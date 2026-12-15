@@ -71,8 +71,11 @@ export function sidebarLogoState(
       return unread ? 'done' : 'idle'
     case 'idle':
       return 'idle'
-    default:
-      // Monitoring, a user Stop and missing evidence keep their own glyph instead of a false alarm.
+    // Monitoring, a user Stop and missing evidence keep their own glyph instead of a false alarm.
+    case 'monitoring':
+    case 'interrupted':
+    case 'unverifiable':
+    case 'unconfirmed':
       return null
   }
 }
@@ -155,7 +158,7 @@ export class SidebarAgentStatusLogo extends React.PureComponent<Props> {
           {star ? (
             <span
               className="sidebar-agent-logo-tint sidebar-agent-logo-mask"
-              style={{ '--sidebar-logo-mask': `url("${geminiUrl}")` } as React.CSSProperties}
+              style={{ maskImage: `url("${geminiUrl}")` }}
             />
           ) : (
             <span className="sidebar-agent-logo-tint">
