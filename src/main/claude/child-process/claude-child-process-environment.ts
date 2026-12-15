@@ -1,3 +1,4 @@
+import { pinClaudeEnv } from '../../claude-accounts/runtime-auth/primary-claude'
 import {
   CLAUDE_AUTH_ENV_VARS,
   applyClaudeEnvPatch
@@ -79,5 +80,5 @@ export function buildClaudeChildProcessEnv(
   for (const key of options.envToDelete ?? []) {
     delete configured[key]
   }
-  return configured
+  return pinClaudeEnv(configured)
 }

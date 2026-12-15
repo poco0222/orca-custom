@@ -1,3 +1,4 @@
+import { primaryClaudeDir } from '../../claude-accounts/runtime-auth/primary-claude'
 // Claude Code takes servers for one run from a 0600 file passed as `--mcp-config=<path>`, as a plain
 // `claude` terminal or an Agent Teams lead started by `orca claude-teams`.
 import { readFile } from 'node:fs/promises'
@@ -99,6 +100,10 @@ function wslConfigDir(guestPath: string, home: string | undefined, distro: strin
  *  in WSL, using only an already-cached guest home so launches never spawn a cold `wsl.exe` probe. */
 async function launchConfigDir(launch: TerminalMcpLaunch): Promise<string | null> {
   if (!launch.wsl) {
+    const isolated = primaryClaudeDir()
+    if (isolated) {
+      return isolated
+    }
     const win = process.platform === 'win32'
     const env = effectiveLaunchEnv(launch)
     const configured = envValue(env, 'CLAUDE_CONFIG_DIR', win)

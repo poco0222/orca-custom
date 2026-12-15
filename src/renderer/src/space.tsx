@@ -14,6 +14,7 @@ import {
 } from './components/workspace-space/space-window-state'
 import { RecoverableRenderErrorBoundary } from './components/error-boundaries/RecoverableRenderErrorBoundary'
 import { applyDocumentTheme } from './app-shell/appearance/document-theme'
+import { useCustomCss } from './app-shell/use-custom-css'
 import { useAppThemePaint } from './app-shell/appearance/use-app-theme-paint'
 import { buildAppFontFamily } from './app-shell/appearance/app-font-family'
 import { getOrCreateRendererRoot } from './app-shell/startup/react-renderer-root'
@@ -34,6 +35,7 @@ function SpaceWindowRoot(): React.JSX.Element {
   const activeModal = useAppStore((state) => state.activeModal)
   useReduceVisualEffects(settings?.reduceVisualEffects)
   useAppThemePaint()
+  useCustomCss()
 
   useEffect(() => {
     const api = window.api.workspaceSpace

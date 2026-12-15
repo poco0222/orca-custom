@@ -2,9 +2,13 @@ import React from 'react'
 import { LoaderCircle } from 'lucide-react'
 
 import { cn } from '@/lib/class-names'
+import { useAppStoreKeyWhen } from '@/store/use-app-store-keys'
+import { useWorktreeHasHeldBrowserPrompt } from '@/components/browser-pane/page-prompts/browser-page-prompt-held-state'
 import { WINDOW_MARKER_ROW_SURFACE_CLASS_NAME } from '@/components/window-ownership/WindowMarkerBadge'
+import { getReadonlyWorkspaceAttachments } from '../../../../../../shared/workspace-attachments/workspace-attachments'
 import WorktreeContextMenu from '../../workspace-actions/context-menu/WorktreeContextMenu'
 import { useIsSleepingWorktree } from '../../workspace-actions/sleep/use-worktree-sleep-state'
+import { useWorktreeAgentExpansionState } from '../activity/worktree-card-agents-expansion-state'
 import { getWorktreeCardFrameGeometry } from './worktree-card-frame-geometry'
 import type { WorktreeCardController } from '../controller/use-worktree-card-controller'
 import { DEFAULT_WORKSPACE_CARD_TEMPLATE } from '../template/default-workspace-card'
@@ -81,6 +85,84 @@ export function WorktreeCardSurface({ card }: { card: WorktreeCardController }):
   )
   const { cardStyle } = geometryFor(frame.statusLane)
   const titleOnlyCard = frame.singleLine
+  const hasVisibleDistinctBranch = card.newCardStyle
+    ? card.cardProps.includes('branch') &&
+      Boolean(card.identityDisplay) &&
+      card.identityDisplay !== worktree.displayName
+    : card.isFolder
+      ? Boolean(card.identityDisplay) && card.identityDisplay !== worktree.displayName
+      : Boolean(card.branch) && card.branch !== worktree.displayName
+  // Why: only collapse a sole same-name header when no metadata, branch, error, window marker, or fold trigger would be lost.
+  const sameNameSoleCandidate = Boolean(
+    !isWindowMarker &&
+    card.hideRepoBadge &&
+    !card.inPinnedSection &&
+    !card.compactLine &&
+    card.isSoleRepoWorktree &&
+    card.repo &&
+    card.visibleCardTitle.trim() === card.repo.displayName.trim() &&
+    card.showInlineAgentList &&
+    card.inlineAgentRows.length > 0 &&
+    !hasVisibleDistinctBranch &&
+    !titleRenaming &&
+    !worktree.firstAgentMessageRenameError &&
+    !isDeleting &&
+    !isSleeping &&
+    !card.conflictOperation &&
+    !card.remoteBranchConflict &&
+    !card.detachedHeadDisplay &&
+    !worktree.isSparse &&
+    !worktree.removalError &&
+    !card.hostContextLabel &&
+    !card.repo.connectionId &&
+    !card.isRuntimeDisconnected &&
+    !card.isRuntimeKnownUnreachable &&
+    !card.isSshDisconnected &&
+    card.parsedRepoHost?.kind !== 'runtime' &&
+    !card.runtimeHostId &&
+    !card.showLineageChildChip &&
+    !card.showDeleteQuickAction &&
+    !card.hoverReview &&
+    !card.statusLaneReview &&
+    !card.hoverIssue &&
+    !card.hoverLinearIssue &&
+    !card.hoverJiraIssue &&
+    getReadonlyWorkspaceAttachments(worktree).length === 0 &&
+    !worktree.comment?.trim() &&
+    !worktree.automationProvenance &&
+    !worktree.cliProvenance &&
+    !card.metaBot &&
+    card.workspacePorts.length === 0 &&
+    card.cacheStartedAt == null
+  )
+  const notificationsMuted = useAppStoreKeyWhen(
+    sameNameSoleCandidate,
+    'notificationsMutedByWorktree',
+    (map) => map?.[worktree.id] === true,
+    false
+  )
+  const hasVmRuntime = useAppStoreKeyWhen(
+    sameNameSoleCandidate,
+    'ephemeralVmRuntimesByWorkspaceId',
+    (map) => Boolean(map[worktree.id]),
+    false
+  )
+  const pendingBrowserPrompt = useWorktreeHasHeldBrowserPrompt(worktree.id, sameNameSoleCandidate)
+  const { compactRootListExpanded } = useWorktreeAgentExpansionState(
+    worktree.id,
+    worktree.hostId,
+    sameNameSoleCandidate && card.newCardStyleV2 && card.agentActivityDisplayMode === 'compact'
+  )
+  const isSoleSameNameWithAgents =
+    sameNameSoleCandidate &&
+    !notificationsMuted &&
+    !hasVmRuntime &&
+    !pendingBrowserPrompt &&
+    !(
+      card.newCardStyleV2 &&
+      card.agentActivityDisplayMode === 'compact' &&
+      !compactRootListExpanded
+    )
 
   const cardBody = (
     <div
@@ -117,6 +199,7 @@ export function WorktreeCardSurface({ card }: { card: WorktreeCardController }):
       data-worktree-card-marker={isWindowMarker ? 'true' : undefined}
       data-worktree-owner-window={windowMarkerOwnerKey ?? undefined}
       data-worktree-card-v2={newCardStyleV2 ? '' : undefined}
+      data-worktree-card-same-name-sole={isSoleSameNameWithAgents ? 'true' : undefined}
       data-worktree-card-single-line={titleOnlyCard || undefined}
       data-worktree-card-active={
         !isWindowMarker && isActiveSurface && !isLineageDropTarget

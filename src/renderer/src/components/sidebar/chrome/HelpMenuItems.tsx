@@ -25,6 +25,11 @@ import {
 import { openHelpLink } from './help-link-open'
 import type { HelpMenuDividers, SetupMilestones } from './help-menu-controller'
 import { appStoreActions } from '@/store/actions'
+import { CUSTOM_BUILD } from '../../../../../shared/custom-build'
+import {
+  checkCustomUpdate,
+  readCustomUpdate
+} from '../../maintenance/custom-update/custom-update-model'
 
 const DOCS_URL = 'https://orca.dev/docs'
 const CHANGELOG_URL = 'https://orca.dev/changelog'
@@ -121,6 +126,13 @@ export function HelpMenuItems({
   const openSettingsPage = appStoreActions.openSettingsPage
   const openSettingsTarget = appStoreActions.openSettingsTarget
   const updateStatus = useAppStore((s) => s.updateStatus)
+  const customPhase = CUSTOM_BUILD ? readCustomUpdate(updateStatus)?.phase : undefined
+  const updateChecking = updateStatus.state === 'checking' || customPhase === 'checking'
+  const updateBusy =
+    updateChecking ||
+    updateStatus.state === 'downloading' ||
+    customPhase === 'building' ||
+    customPhase === 'installing'
   const updateCheckModifiersRef = React.useRef(NO_UPDATE_CHECK_MODIFIERS)
   const updateCheckHint = getUpdateCheckHint()
 
@@ -150,6 +162,10 @@ export function HelpMenuItems({
   const handleCheckForUpdates = (): void => {
     const modifiers = updateCheckModifiersRef.current
     updateCheckModifiersRef.current = NO_UPDATE_CHECK_MODIFIERS
+    if (CUSTOM_BUILD) {
+      checkCustomUpdate()
+      return
+    }
     void window.api.updater.check(getUpdateCheckClickOptions(modifiers))
   }
 
@@ -204,12 +220,12 @@ export function HelpMenuItems({
       </DropdownMenuItem>
       <DropdownMenuSeparator />
       <DropdownMenuItem
-        disabled={updateStatus.state === 'checking' || updateStatus.state === 'downloading'}
+        disabled={updateBusy}
         onPointerDown={handleCheckForUpdatesPointerDown}
         onSelect={handleCheckForUpdates}
-        title={updateCheckHint}
+        title={CUSTOM_BUILD ? undefined : updateCheckHint}
       >
-        {updateStatus.state === 'checking' ? (
+        {updateChecking ? (
           <Loader2 className="size-3.5 animate-spin" />
         ) : (
           <RefreshCw className="size-3.5" />

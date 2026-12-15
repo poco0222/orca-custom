@@ -1,3 +1,4 @@
+import { pinClaudeEnv, primaryClaudeDir } from '../../claude-accounts/runtime-auth/primary-claude'
 import type { ClaudeRuntimeAuthPreparation } from '../../claude-accounts/runtime-auth/runtime-auth-types'
 import { applyClaudeEnvPatch } from '../../claude-accounts/runtime-auth/environment'
 import { readShellStartupEnvVar } from '../../pty/shell-startup/shell-startup-env'
@@ -129,6 +130,9 @@ export async function prepareLocalCommitMessageAgentEnv(
   }
   const base = hostBase ?? cloneProcessEnv()
   stripInheritedAgentSessionEnv(base)
+  if (agentId === 'claude' && target.runtime !== 'wsl' && primaryClaudeDir()) {
+    return { ok: true, env: pinClaudeEnv(base) }
+  }
   if (!resolvers) {
     return { ok: true, env: base }
   }

@@ -1,3 +1,4 @@
+import { CUSTOM_BUILD } from '../../../shared/custom-build'
 import { app, ipcMain } from 'electron'
 import type { IpcMainInvokeEvent } from 'electron'
 import type {
@@ -5,7 +6,8 @@ import type {
   UpdateCheckOptions
 } from '../../../shared/updater/update-status-types'
 import { RELEASE_CHANNELS, type ReleaseChannel } from '../../../shared/updater/release-channel'
-import { isFullTrustUIRenderer } from '../../ipc/ui'
+import { isFullTrustWindowSender } from '../../window/app-window-registry'
+import { isFullTrustUIRenderer, isFullTrustUIRendererMainFrame } from '../../ipc/ui'
 import { updaterErrorMessage } from './updater-coded-error'
 import { updaterCodedMessage } from '../../../shared/updater/updater-failure-copy'
 import { getLoadedUpdateStatus, loadUpdaterService } from '../updater-service-slot'
@@ -17,6 +19,7 @@ const UPDATER_IPC_CHANNELS = [
   'updater:check',
   'updater:download',
   'updater:quitAndInstall',
+  'updater:cancelCustomUpdate',
   'updater:getInstallReadiness',
   'updater:dismissNudge',
   'updater:dismissAvailableUpdate',
@@ -33,19 +36,44 @@ export function registerUpdaterHandlers(): void {
 
   ipcMain.handle('updater:getStatus', () => getLoadedUpdateStatus())
   ipcMain.handle('updater:getVersion', () => app.getVersion())
-  ipcMain.handle('updater:check', async (_event, options?: UpdateCheckOptions) => {
+  ipcMain.handle('updater:check', async (event, options?: UpdateCheckOptions) => {
+    if (CUSTOM_BUILD) {
+      assertTrustedUpdaterRecoverySender(event)
+    }
     await ensureAutoUpdaterConfigured()
     return (await loadUpdaterService()).checkForUpdatesFromMenu(options)
   })
-  ipcMain.handle('updater:download', async () => (await loadUpdaterService()).downloadUpdate())
-  ipcMain.handle('updater:quitAndInstall', async () =>
-    (await loadUpdaterService()).quitAndInstall()
-  )
-  ipcMain.handle('updater:getInstallReadiness', async (_event, expectedVersion?: unknown) =>
-    (await loadUpdaterService()).getInstallReadiness(
-      typeof expectedVersion === 'string' ? expectedVersion : undefined
-    )
-  )
+  ipcMain.handle('updater:download', async (event) => {
+    if (CUSTOM_BUILD) {
+      assertTrustedUpdaterRecoverySender(event)
+    }
+    await ensureAutoUpdaterConfigured()
+    return (await loadUpdaterService()).downloadUpdate()
+  })
+  if (CUSTOM_BUILD) {
+    ipcMain.handle('updater:cancelCustomUpdate', async (event) => {
+      const updater = await import('../custom-updater')
+      assertTrustedUpdaterRecoverySender(event)
+      updater.cancelCustomUpdate()
+    })
+  }
+  ipcMain.handle('updater:quitAndInstall', async (event, candidate?: unknown) => {
+    if (CUSTOM_BUILD) {
+      const updater = await import('../custom-updater')
+      assertTrustedUpdaterRecoverySender(event)
+      return updater.installCustomUpdate(candidate, () => assertTrustedUpdaterRecoverySender(event))
+    }
+    return (await loadUpdaterService()).quitAndInstall()
+  })
+  ipcMain.handle('updater:getInstallReadiness', async (event, expectedVersion?: unknown) => {
+    const version = typeof expectedVersion === 'string' ? expectedVersion : undefined
+    if (CUSTOM_BUILD) {
+      const updater = await import('../custom-updater')
+      assertTrustedUpdaterRecoverySender(event)
+      return updater.customReadiness(version)
+    }
+    return (await loadUpdaterService()).getInstallReadiness(version)
+  })
   ipcMain.handle('updater:dismissNudge', async () => (await loadUpdaterService()).dismissNudge())
   ipcMain.handle('updater:dismissAvailableUpdate', async () =>
     (await loadUpdaterService()).dismissAvailableUpdate()
@@ -90,7 +118,10 @@ export function registerUpdaterHandlers(): void {
 }
 
 function assertTrustedUpdaterRecoverySender(event: IpcMainInvokeEvent): void {
-  if (!isFullTrustUIRenderer(event.sender)) {
+  const trusted = CUSTOM_BUILD
+    ? isFullTrustWindowSender(event.sender) && isFullTrustUIRendererMainFrame(event)
+    : isFullTrustUIRenderer(event.sender)
+  if (!trusted) {
     throw new Error('Unauthorized updater package recovery sender')
   }
 }

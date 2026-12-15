@@ -1,3 +1,7 @@
+import {
+  primaryClaudeDir,
+  primaryClaudeLauncher
+} from '../../claude-accounts/runtime-auth/primary-claude'
 import type { AgentSessionRecord } from '../../../shared/agent-session/lifecycle/agent-session-record'
 import { requireLegacyAgentSessionAccountHome } from '../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
 import { getClaudeProfileRouter } from '../../claude-accounts/profiles/routing/claude-profile-installed-router'
@@ -63,11 +67,13 @@ export function claudeNamingInvocation(
             : {})
       })
       const env = claudeChildEnv(resolved, undefined, { runtimeOnPath: false })
-      const home = policy
-        ? policy.provenance === 'system'
-          ? env.CLAUDE_CONFIG_DIR?.trim() || systemHome || policy.configDir
-          : policy.configDir
-        : savedHome
+      const home =
+        primaryClaudeDir() ??
+        (policy
+          ? policy.provenance === 'system'
+            ? env.CLAUDE_CONFIG_DIR?.trim() || systemHome || policy.configDir
+            : policy.configDir
+          : savedHome)
       if (policy) {
         applyClaudeEnvPatch(env, policy.envPatch)
       }
@@ -98,9 +104,9 @@ export function claudeNamingLaunchInputs(launch: ClaudeStructuredLaunch): Claude
     delete env[key]
   }
   return {
-    command: launch.pathToClaudeCodeExecutable,
+    command: primaryClaudeLauncher() ?? launch.pathToClaudeCodeExecutable,
     cwd: launch.cwd,
-    home: resolve(launch.cwd, launch.claudeConfigDir),
+    home: primaryClaudeDir() ?? resolve(launch.cwd, launch.claudeConfigDir),
     env,
     extraArgs: { ...launch.options.extraArgs }
   }

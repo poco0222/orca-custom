@@ -1,14 +1,16 @@
 import React, { useCallback, useState } from 'react'
-import { DashboardAgentChildDisclosure } from '@/components/dashboard/rows/DashboardAgentChildDisclosure'
-import { AGENT_ROW_TITLE_BESIDE_MODEL_CHIP } from '@/components/dashboard/rows/agent-row-title-floor'
+import {
+  DashboardAgentChildDisclosure,
+  SidebarInlineAgentCliIcon
+} from '@/components/dashboard/rows/DashboardAgentChildDisclosure'
 import {
   AgentStateDot,
   agentStateLabel,
   type AgentDotState
 } from '@/components/agent/status/AgentStateDot'
-import { AgentChildRowContent } from '@/components/agent/status/AgentChildRowContent'
+import { agentChildRowText } from '@/components/agent/status/agent-child-row-text'
+import { SidebarChildDetails, sidebarChildTitle } from './SidebarChildDetails'
 import type { DashboardAgentRow as DashboardAgentRowData } from '@/components/dashboard/rows/dashboard-agent-row'
-import { AgentTypeIcon } from '@/components/agent/icons/agent-type-icon'
 import { formatAgentTypeLabel } from '../../../../../../shared/agent-status/presentation/agent-type-label'
 import { cn } from '@/lib/class-names'
 import { viewClaudeAgentFromRow } from '@/lib/agent-session/navigation/claude-agent-row-view'
@@ -116,6 +118,7 @@ type CompactAgentRowProps = {
   collapsedChildAgentsState?: AgentDotState
   onToggleChildAgents?: () => void
   isFocusedPane?: boolean
+  hasFocusedDescendant?: boolean
   hideIdentityIcon?: boolean
   cacheTimerActive?: boolean
   isUnvisited?: boolean
@@ -135,6 +138,7 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
   collapsedChildAgentsState,
   onToggleChildAgents,
   isFocusedPane = false,
+  hasFocusedDescendant = false,
   hideIdentityIcon = false,
   cacheTimerActive = true,
   isUnvisited = false
@@ -151,8 +155,9 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
   const hideIcon = hideIdentityIcon || agent.rowSource === 'subagent'
   const { presentation, dotStateOverride } = resolveRowProgramStatus(agent)
   const dotState = dotStateOverride ?? getAgentDotState(agent)
-  const { name: conversationName, forked } = useAgentRowConversationNaming(agent)
-  const primary = getCompactAgentPrimary(agent, conversationName)
+  const { name: conversationName, forked, userNamed } = useAgentRowConversationNaming(agent)
+  const child = agent.childRow && agentChildRowText(agent.childRow, now)
+  const primary = child?.lead ?? getCompactAgentPrimary(agent, conversationName)
   const forkNamed = forked && conversationName !== null
   const isLineageChild = agent.lineage?.depth === 1
   // Hold assistant text per positive turn clock; derive during render so a discarded render cannot cache a message
@@ -170,14 +175,42 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
   }
   const stableMessage =
     turnHoldable && !currentMessage && held?.turn === turn ? held.message : undefined
-  const secondary = getCompactAgentSecondary(agent, now, stableMessage, presentation, t)
-  const { leadingText, trailingText } = getCompactAgentLineOrder(agent, primary, secondary, t)
+  const statusSecondary = getCompactAgentStatus(agent, now, stableMessage, presentation, t)
+  // Native CLI icon already identifies the provider; drop redundant "- Claude / - Codex" text fallback.
+  const secondary = hideIcon
+    ? getCompactAgentSecondary(agent, now, stableMessage, presentation, t)
+    : (statusSecondary ?? '')
+  const { leadingText, trailingText } = child
+    ? { leadingText: child.lead, trailingText: child.trail }
+    : getCompactAgentLineOrder(agent, primary, secondary, t)
+  const details = (isLineageChild || child) && !sendTargetStatus
+  const short =
+    details && sidebarChildTitle(agent, primary, Boolean(userNamed || forkNamed), showModel)
   const shownText = (text: string): string =>
-    forkNamed && text === primary ? forkMarkedNameText(t, text) : text
+    text !== primary
+      ? text
+      : forkNamed
+        ? forkMarkedNameText(t, text)
+        : short && short.name
+          ? `${short.name} · ${short.title}`
+          : text
   const shownNode = (text: string): React.ReactNode =>
-    forkNamed && text === primary ? <ForkMarkedName name={text} /> : text
+    text === primary && short ? (
+      <>
+        {short.name && <span className="font-medium text-foreground">{short.name} · </span>}
+        {forkNamed ? <ForkMarkedName name={text} /> : short.title}
+      </>
+    ) : forkNamed && text === primary ? (
+      <ForkMarkedName name={text} />
+    ) : (
+      text
+    )
   const rowTitle = `${shownText(leadingText)}${trailingText ? ` - ${shownText(trailingText)}` : ''}`
   const model = agent.entry.model?.trim() ?? ''
+  // The model preference controls the CLI tooltip and child prefix.
+  const cliTooltipLabel = [formatAgentTypeLabel(agent.agentType), showModel ? model : '']
+    .filter(Boolean)
+    .join(' · ')
   const shortTime = getCompactAgentTime(agent, now, intlLocale)
   const cacheTimer = usePromptCacheCountdownForPane(agent.paneKey, cacheTimerActive)
 
@@ -192,16 +225,16 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
   )
   const menuTrigger = useAgentRowMenuTrigger(agent, handleActivate, sendTargetStatus)
   const sendTargetRow = useAgentSendTargetRow(agent.paneKey, sendTargetStatus, onSendTargetClick)
-  const timestamp = shortTime ? (
+  const timestamp = (
     <span
       className={cn(
-        'min-w-6 shrink-0 text-right text-3xs tabular-nums',
+        'min-w-10 shrink-0 text-right text-3xs tabular-nums whitespace-nowrap',
         highlighted ? 'text-foreground/80' : 'text-muted-foreground/85'
       )}
     >
       {shortTime}
     </span>
-  ) : null
+  )
 
   // Focused fills wash out muted text; brighten the lead while preserving unread emphasis.
   const leadClassName = cn(
@@ -209,22 +242,10 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
     highlighted && !isUnvisited && 'text-foreground'
   )
 
-  const modelChip =
-    showModel && model ? (
-      <span
-        className={cn(
-          'min-w-0 max-w-24 truncate font-mono text-3xs',
-          highlighted ? 'text-foreground/80' : 'text-muted-foreground'
-        )}
-        title={model}
-      >
-        {model}
-      </span>
-    ) : null
   const line = (
     <span
-      className={cn('min-w-0 flex-1 truncate', modelChip && AGENT_ROW_TITLE_BESIDE_MODEL_CHIP)}
-      title={sendTargetDisabledReason ? undefined : rowTitle}
+      className="min-w-0 flex-1 truncate"
+      title={details || sendTargetDisabledReason ? undefined : rowTitle}
     >
       <span className={leadClassName}>{shownNode(leadingText)}</span>
       {trailingText && (
@@ -236,80 +257,46 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
     </span>
   )
 
-  // Per-row extras sit left of the model chip so the chip and timestamp stay aligned columns.
+  // Count pill carries collapsed child count + priority dot; keep only cache timer here.
   const rowBadges = (
-    <>
-      {hasChildDisclosure && !childAgentsExpanded && (
-        <span
-          className={cn(
-            'inline-flex shrink-0 items-center gap-0.5 text-3xs tabular-nums',
-            highlighted ? 'text-foreground/80' : 'text-muted-foreground'
-          )}
-        >
-          {collapsedChildAgentsState && (
-            <AgentStateDot state={collapsedChildAgentsState} size="sm" tooltipSide="right" />
-          )}
-          +{childAgentCount}
-        </span>
-      )}
-      {cacheTimer && <CacheTimer startedAt={cacheTimer.startedAt} ttlMs={cacheTimer.ttlMs} />}
-    </>
+    <>{cacheTimer && <CacheTimer startedAt={cacheTimer.startedAt} ttlMs={cacheTimer.ttlMs} />}</>
   )
+
+  const stateDot = (
+    <AgentStateDot
+      state={agent.childRow?.displayState ?? dotState}
+      size="sm"
+      title={sendTargetDisabledReason ? null : undefined}
+      tooltipSide="right"
+      progress={presentation.progress}
+      unread={isUnvisited}
+    />
+  )
+  const showQuietIdleDot = !child && dotState === 'done' && !isUnvisited
 
   const rowBody = (
     <>
-      {agent.childRow ? (
-        <>
-          {/* Share chat-strip child content so both surfaces report the same state. */}
-          <AgentChildRowContent
-            row={agent.childRow}
-            now={now}
-            leadClassName={leadClassName}
-            trailClassName={highlighted ? 'text-foreground/80' : 'text-muted-foreground'}
-            separator=" - "
-            dotTitle={sendTargetDisabledReason ? null : undefined}
-            tooltipSide="right"
-            lineTitle={!sendTargetDisabledReason}
-            lineClassName={modelChip ? AGENT_ROW_TITLE_BESIDE_MODEL_CHIP : undefined}
-          />
-          {rowBadges}
-          {modelChip}
-        </>
-      ) : (
-        <>
-          {/* Show the actionable disabled reason over every hit area. */}
-          <AgentStateDot
-            state={dotState}
-            size="sm"
-            title={sendTargetDisabledReason ? null : undefined}
-            tooltipSide="right"
-            progress={presentation.progress}
-            unread={isUnvisited}
-          />
-          {!hideIcon && (
-            <span className="inline-flex shrink-0" title={formatAgentTypeLabel(agent.agentType)}>
-              <AgentTypeIcon agentType={agent.agentType} size={13} />
-            </span>
-          )}
-          {modelChip ? (
-            <span className="flex min-w-0 flex-1 items-center gap-1">
-              {line}
-              {rowBadges}
-              {modelChip}
-            </span>
-          ) : (
-            <>
-              {line}
-              {rowBadges}
-            </>
-          )}
-        </>
+      {!isLineageChild && !child && (
+        <span aria-hidden="true" className="w-[13px] shrink-0" data-worktree-agent-lead-slot="" />
       )}
+      {!hideIcon && (
+        <SidebarInlineAgentCliIcon agentType={agent.agentType} tooltipLabel={cliTooltipLabel} />
+      )}
+      {line}
+      {rowBadges}
+      <span
+        data-sidebar-status=""
+        className="inline-flex w-[13px] shrink-0 items-center justify-center"
+      >
+        {!showQuietIdleDot && stateDot}
+      </span>
       {hasChildDisclosure ? (
         <DashboardAgentChildDisclosure
           childAgentCount={childAgentCount}
           childAgentsExpanded={childAgentsExpanded}
           onToggleChildAgents={onToggleChildAgents}
+          collapsedState={collapsedChildAgentsState}
+          variant="count-pill"
           timestamp={timestamp}
         />
       ) : (
@@ -318,15 +305,15 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
     </>
   )
 
-  return (
+  const row = (
     <div
       draggable={false}
       className={cn(
-        'compact-agent-row agent-disclosure-row group/compact-agent-row min-w-0 cursor-pointer rounded-sm px-1 text-[11px] leading-none',
+        'compact-agent-row agent-disclosure-row group/compact-agent-row min-w-0 cursor-pointer rounded-lg px-1.5 text-[12.5px] leading-tight',
         'text-muted-foreground worktree-agent-row-hover',
         hasChildDisclosure && 'worktree-agent-lineage-parent-row',
         isLineageChild && 'worktree-agent-lineage-child-row',
-        'flex h-6 items-center gap-1',
+        'flex h-[30px] items-center gap-1.5',
         highlighted && 'bg-worktree-sidebar-accent',
         sendTargetStatus === 'sending' && 'cursor-progress opacity-75',
         sendTargetStatus === 'disabled' && 'cursor-default opacity-60'
@@ -342,6 +329,10 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
       data-workspace-agent-row=""
       {...menuTrigger}
       data-focused-agent-pane={highlighted ? 'true' : undefined}
+      data-contains-focused-agent={hasFocusedDescendant && !highlighted ? 'true' : undefined}
+      data-lineage-last-sibling={
+        isLineageChild && agent.lineage?.isLastSibling ? 'true' : undefined
+      }
       data-current={view?.current ? 'true' : undefined}
       aria-current={view?.current ? 'true' : undefined}
       aria-description={parentConversationDescription}
@@ -353,5 +344,12 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
     >
       {rowBody}
     </div>
+  )
+  return details ? (
+    <SidebarChildDetails agent={agent} showModel={showModel} title={rowTitle}>
+      {row}
+    </SidebarChildDetails>
+  ) : (
+    row
   )
 })

@@ -46,6 +46,9 @@ export function useWorktreeCardFoundation({
   const agentActivityDisplayMode =
     useAppStoreKey('agentActivityDisplayMode') ?? DEFAULT_AGENT_ACTIVITY_DISPLAY_MODE
   const hasProjectGroups = useAppStoreKey('projectGroups', (groups) => groups.length > 0)
+  const isSoleRepoWorktree = useAppStoreKey('worktreesByRepo', (map) =>
+    repo ? (map[repo.id]?.filter((item) => !item.isArchived).length ?? 0) === 1 : false
+  )
   // A one-line card is always the Compact card, which only the default style has.
   const worktreeCardsIntroChoice = useAppStoreKey('worktreeCardsIntroChoice')
   const drawnCardStyle = selectDrawnWorktreeCardStyle({ settings, worktreeCardsIntroChoice })
@@ -191,6 +194,7 @@ export function useWorktreeCardFoundation({
     cardProps,
     agentActivityDisplayMode,
     hasProjectGroups,
+    isSoleRepoWorktree,
     newCardStyle,
     newCardStyleV2,
     compactCards,

@@ -35,6 +35,15 @@ export type ServeServiceDeps = {
 }
 
 function defaultDeps(): ServeServiceDeps {
+  if (
+    process.env.ORCA_CUSTOM_CLI === '1' ||
+    process.execPath.endsWith('/Contents/MacOS/Orca Custom')
+  ) {
+    throw new RuntimeClientError(
+      'unsupported_platform',
+      'Shared launchd services are disabled in Orca Custom.'
+    )
+  }
   return {
     platform: process.platform,
     env: process.env,

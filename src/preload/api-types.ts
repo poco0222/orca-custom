@@ -64,7 +64,7 @@ import type { WslMoveApi } from './api/wsl/wsl-move-bridge'
 import type { WslDriveProjectApi } from './api/wsl/wsl-drive-project-bridge'
 import type { WslDriveUncConversionApi } from './api/wsl/wsl-drive-unc-conversion-bridge'
 import type { agentCliAutoUpdateApi } from './api/preferences/settings-bridge'
-import type { KeybindingsApi, SettingsApi } from './api/preferences/settings-api'
+import type { CustomCssApi, KeybindingsApi, SettingsApi } from './api/preferences/settings-api'
 import type { ShellApi } from './api/terminal/shell-api'
 import type { BotChangesApi } from './api/bot-changes-api'
 import type { GoogleSetupApi } from './api/google-setup-api'
@@ -142,6 +142,7 @@ export type PreloadApi = {
   agentAwake: AgentAwakeApi
   localhostWorktreeLabels: LocalhostWorktreeLabelsApi
   keybindings: KeybindingsApi
+  customCss: CustomCssApi
   codexAccounts: CodexAccountsApi
   claudeAccounts: ClaudeAccountsApi
   /** Absent from the web client, whose host's own window moves the host's terminals. */

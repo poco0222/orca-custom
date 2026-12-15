@@ -13,7 +13,11 @@ export type UpdaterApi = {
   getStatus: () => Promise<UpdateStatus>
   check: (options?: UpdateCheckOptions) => Promise<void>
   download: () => Promise<void>
-  quitAndInstall: () => Promise<QuitAndInstallAdmission>
+  cancelCustomUpdate?: () => Promise<void>
+  quitAndInstall: (candidate?: {
+    version: string
+    digest: string
+  }) => Promise<QuitAndInstallAdmission>
   /** Desktop-only. Read-only preview of a manual restart for `expectedVersion`. */
   getInstallReadiness: (expectedVersion?: string) => Promise<InstallReadiness>
   dismissNudge: () => Promise<void>

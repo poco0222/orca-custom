@@ -152,7 +152,7 @@ export function SidebarTaskNavButton(): React.JSX.Element | null {
     <ContextMenu>
       <ContextMenuTrigger asChild>
         {/* Why: shortcuts sit beside the Tasks button, not inside it, so each stays keyboard-reachable. */}
-        <div className="group relative">
+        <div className="group relative inline-flex h-[26px] min-w-0 items-center rounded-md">
           <button
             type="button"
             onClick={() => openTaskPage()}
@@ -161,21 +161,24 @@ export function SidebarTaskNavButton(): React.JSX.Element | null {
             aria-current={tasksActive ? 'page' : undefined}
             data-contextual-tour-target="sidebar-tasks"
             className={cn(
-              'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] font-medium tracking-tight transition-colors',
+              'inline-flex h-full min-w-0 items-center gap-1.5 rounded-md px-2 text-left text-[12px] font-medium tracking-tight whitespace-nowrap transition-colors',
               tasksActive
                 ? 'bg-worktree-sidebar-accent text-worktree-sidebar-accent-foreground'
-                : 'text-worktree-sidebar-foreground/60 group-hover:bg-worktree-sidebar-foreground/8'
+                : 'text-worktree-sidebar-foreground/65 group-hover:bg-worktree-sidebar-foreground/8 group-hover:text-worktree-sidebar-foreground'
             )}
           >
             <List
-              className={cn('size-4 shrink-0', !tasksActive && SIDEBAR_NAV_DIMMED_ICON_CLASS_NAME)}
+              className={cn(
+                'size-3.5 shrink-0',
+                !tasksActive && SIDEBAR_NAV_DIMMED_ICON_CLASS_NAME
+              )}
               strokeWidth={tasksActive ? 2.25 : 1.75}
             />
-            <span className="flex-1">
+            <span className="truncate">
               {t('auto.components.sidebar.SidebarNav.fee535205b', 'Tasks')}
             </span>
           </button>
-          <span className="absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-1 can-hover:pointer-events-none can-hover:opacity-0 can-hover:group-hover:pointer-events-auto can-hover:group-hover:opacity-100 can-hover:group-focus-within:pointer-events-auto can-hover:group-focus-within:opacity-100">
+          <span className="ml-0.5 hidden items-center gap-0.5 group-hover:inline-flex group-focus-within:inline-flex">
             {visibleTaskProviders.includes('github') ? (
               <TaskProviderShortcut
                 label={t('auto.components.sidebar.SidebarNav.0ccba862b8', 'Open GitHub tasks')}

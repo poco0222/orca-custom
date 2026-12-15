@@ -121,6 +121,29 @@ async function readSealed(store: SecretStore, path: string): Promise<Buffer | nu
   return Buffer.from(kept, 'hex')
 }
 
+// Verify the existing installation before opening any account or settings store. Never mint a key.
+export async function verifyExistingSealedKey(): Promise<void> {
+  let stage = 'secret store not installed'
+  try {
+    if (hasSecretStore()) {
+      stage = 'macOS Keychain unavailable'
+      const store = sealingStore()
+      if (store) {
+        stage = 'encrypted file unreadable'
+        const sealed = await readFile(join(getCanonicalUserDataPath(), SECRET_FILE))
+        stage = 'decryption failed'
+        if (SECRET_HEX.test(store.decryptString(sealed).trim())) {
+          return
+        }
+        stage = 'invalid decrypted format'
+      }
+    }
+  } catch {
+    // Decryption diagnostics can contain sensitive data.
+  }
+  throw new Error(`Orca Custom could not verify the existing encrypted data (${stage}).`)
+}
+
 /** The keychain-sealed key, or null where nothing can seal it. */
 async function loadSecret(): Promise<Buffer | null> {
   const store = sealingStore()

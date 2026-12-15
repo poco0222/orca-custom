@@ -1,3 +1,4 @@
+import { CUSTOM_BUILD } from '../../../shared/custom-build'
 import { app, type Event } from 'electron'
 import { disposeDesktopBrowserBridgeControl } from '../../ipc/browser/desktop-browser-bridge-reconcile'
 import { browserManager } from '../../browser/guest-lifecycle/manager/browser-manager'
@@ -15,7 +16,9 @@ import { waitForMacMenuBarRetirement } from '../../tray/mac-menu-bar-tray'
 import {
   applyTeamPolicyBeforeQuit,
   isNativeUpdateInstallUnderWay,
-  isQuittingForUpdate
+  isQuittingForUpdate,
+  finishCustomUpdateQuit,
+  stopLoadedUpdater
 } from '../../updater/updater-service-slot'
 import { isSystemSessionEnding } from '../../crash-reporting/process-exits/expected-teardown-state'
 import { recordUpdaterLifecycle } from '../../updater/updater-lifecycle-diagnostics'
@@ -34,6 +37,9 @@ import { stopQuitService } from './quit-service-stop'
 let daemonDisconnectDone = false
 
 export function abortMainProcessQuit(): void {
+  if (CUSTOM_BUILD) {
+    finishCustomUpdateQuit(false)
+  }
   state.isQuitting = false
   quitAttemptCoordinator.abortAttempt()
   clearExpectedRendererReload()
@@ -138,6 +144,9 @@ function installWillQuitHandler(): void {
     void import('../../git/source-control/diffs/git-cat-file-batch-pool')
       .then(({ shutdownGitCatFileBatchPool }) => shutdownGitCatFileBatchPool())
       .catch(() => {})
+    const updaterShutdown = CUSTOM_BUILD
+      ? [{ name: 'custom-updater', promise: stopLoadedUpdater() }]
+      : []
     const updateQuitInProgress = isQuittingForUpdate()
     void (async () => {
       try {
@@ -180,8 +189,9 @@ function installWillQuitHandler(): void {
           }
         )
         // Bound unsettled transports so quit cannot hang (#9447); atomic swaps preserve old files if a debounce is lost.
-        const { teardownsFulfilled } = await finishQuitTeardown({
+        const { teardownsFulfilled, storesClosed } = await finishQuitTeardown({
           teardowns: [
+            ...updaterShutdown,
             ...coreTeardowns,
             // Set by afterPushStopped above; quit observes the helper's exit.
             { name: 'menu-bar-helper', promise: waitForMacMenuBarRetirement() },
@@ -231,6 +241,9 @@ function installWillQuitHandler(): void {
           await maintainOrchestrationDbAtQuit(state.core.runtime, {
             convert: !state.isServeMode && !updateQuitInProgress
           })
+        }
+        if (CUSTOM_BUILD && updateQuitInProgress && teardownsFulfilled && storesClosed) {
+          finishCustomUpdateQuit(true)
         }
       } catch (error) {
         console.error('[quit] Desktop core shutdown failed:', error)

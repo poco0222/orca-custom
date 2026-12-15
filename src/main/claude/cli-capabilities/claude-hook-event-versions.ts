@@ -1,4 +1,8 @@
 import {
+  pinClaudeEnv,
+  primaryClaudeLauncher
+} from '../../claude-accounts/runtime-auth/primary-claude'
+import {
   hasReachedAppVersion,
   isValidAppVersion
 } from '../../../shared/app-lifecycle/identity/app-version'
@@ -124,6 +128,7 @@ export async function probeClaudeCliVersion(
 ): Promise<string | null> {
   try {
     const pathKey = process.platform === 'win32' && process.env.Path !== undefined ? 'Path' : 'PATH'
+    executablePath = primaryClaudeLauncher() ?? executablePath
     const executableDir = path.dirname(executablePath)
     const inheritedPath = process.env[pathKey]
     const result = await runProcess({
@@ -131,12 +136,16 @@ export async function probeClaudeCliVersion(
       args: [...(launch?.prefixArgs ?? []), '--version'],
       terminationBarrier: true,
       // Keep the sibling runtime on PATH for version-manager shims using /usr/bin/env node.
-      env: launch?.env ?? {
-        ...process.env,
-        [pathKey]: inheritedPath
-          ? `${executableDir}${path.delimiter}${inheritedPath}`
-          : executableDir
-      },
+      env: pinClaudeEnv(
+        launch
+          ? { ...launch.env }
+          : {
+              ...process.env,
+              [pathKey]: inheritedPath
+                ? `${executableDir}${path.delimiter}${inheritedPath}`
+                : executableDir
+            }
+      ),
       ...(launch ? { cwd: launch.cwd } : {}),
       timeoutMs: launch?.timeoutMs ?? 5_000,
       maxOutputBytes: 4_096

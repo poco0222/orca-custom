@@ -5,6 +5,7 @@ import {
   type MessageBoxOptions,
   type MessageBoxReturnValue
 } from 'electron'
+import { CUSTOM_BUILD } from '../../../shared/custom-build'
 import type { UpdateCheckOptions } from '../../../shared/updater/update-status-types'
 import type { AppMenuQuitHandlers } from '../../menu/app-menu-quit-item'
 import type { createWebContentsTimedFlag } from './web-contents-timed-flag'
@@ -287,7 +288,9 @@ export function getSystemTrayOptions(): SystemTrayOptions | null {
       if (isWindowRevealBlocked()) {
         return
       }
-      showMainWindowFromTray()
+      if (!CUSTOM_BUILD) {
+        showMainWindowFromTray()
+      }
       runUserInitiatedUpdateCheck()
     },
     onQuit: quitFromSystemTray,

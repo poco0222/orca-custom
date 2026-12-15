@@ -1,3 +1,4 @@
+import { primaryClaudeDir, primaryClaudeLauncher } from '../../runtime-auth/primary-claude'
 import { join } from 'node:path'
 import { isDirectory } from '../claude-profile-homes'
 // Keep the router setup graph out of scan workers.
@@ -41,6 +42,14 @@ export function withClaudeProfileTerminalEnv<Env extends Record<string, string> 
   env: Env,
   target: ClaudeAccountSelectionTarget
 ): Env | Record<string, string> {
+  const isolated = primaryClaudeDir()
+  if (isolated && target.runtime !== 'wsl') {
+    return {
+      ...env,
+      ORCA_CLAUDE_USER_CONFIG_DIR: isolated,
+      ORCA_CLAUDE_LAUNCHER: primaryClaudeLauncher()!
+    }
+  }
   const profileEnv = installed?.terminalEnv(target)
   return profileEnv ? { ...env, ...profileEnv } : env
 }

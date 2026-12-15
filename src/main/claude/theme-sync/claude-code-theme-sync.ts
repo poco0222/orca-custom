@@ -1,3 +1,4 @@
+import { primaryClaudeDir } from '../../claude-accounts/runtime-auth/primary-claude'
 import { randomUUID } from 'node:crypto'
 import { mkdir, readFile, realpath, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
@@ -211,6 +212,10 @@ async function restoreConfigDir(
 
 /** Where Claude Code runs from Orca: the user's own folder, account homes, and folders hooks reported. */
 async function claudeConfigDirs(userDataPath: string): Promise<string[]> {
+  const isolated = primaryClaudeDir()
+  if (isolated) {
+    return [isolated]
+  }
   const router = getClaudeProfileRouter()
   return [
     defaultClaudeConfigDir(router ? { CLAUDE_CONFIG_DIR: router.userConfigDir() } : process.env),

@@ -1,3 +1,4 @@
+import { CUSTOM_BUILD } from '../../shared/custom-build'
 import type { DesktopCore } from './desktop-core'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import type { Store } from '../persistence/loading-store/store'
@@ -114,7 +115,7 @@ export function scheduleDeferredMaintenance(
     })
   }
   // Suspended permission probes left by older builds hold LaunchServices slots until every app launch hangs.
-  if (process.platform === 'darwin') {
+  if (!CUSTOM_BUILD && process.platform === 'darwin') {
     afterFirstWindow(() => {
       void import('../computer/macos-permissions/macos-permission-status-leftover-reap')
         .then(({ reapLeftoverMacOSPermissionStatusHelpers }) =>

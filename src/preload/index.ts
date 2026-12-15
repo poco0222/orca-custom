@@ -39,6 +39,7 @@ import { diagnosticsApi } from './api/diagnostics/diagnostics-bridge'
 import { agentCliAutoUpdateApi, settingsApi } from './api/preferences/settings-bridge'
 import { agentAwakeApi } from './api/agent-status/agent-awake-bridge'
 import { localhostWorktreeLabelsApi } from './api/workspaces/localhost-worktree-labels-bridge'
+import { customCssApi } from './api/custom-css-bridge'
 import { keybindingsApi } from './api/preferences/keybindings-bridge'
 import { codexAccountsApi } from './api/agent-accounts/codex-accounts-bridge'
 import { claudeAccountsApi } from './api/agent-accounts/claude-accounts-bridge'
@@ -162,6 +163,7 @@ const api = {
   agentAwake: agentAwakeApi,
   localhostWorktreeLabels: localhostWorktreeLabelsApi,
   keybindings: keybindingsApi,
+  customCss: customCssApi,
   codexAccounts: codexAccountsApi,
   claudeAccounts: claudeAccountsApi,
   antigravityAccounts: antigravityAccountsApi,

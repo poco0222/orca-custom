@@ -1,3 +1,4 @@
+import { CUSTOM_BUILD } from '../../../shared/custom-build'
 import { existsSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
@@ -127,6 +128,9 @@ export abstract class CliInstallLocation {
   }
 
   protected resolveInstallSpec(): InstallSpec | null {
+    if (CUSTOM_BUILD) {
+      return { commandPath: join(this.homePath, '.local', 'bin', 'orca'), installMethod: 'symlink' }
+    }
     const commandPath = this.resolveCommandPath()
     if (!commandPath) {
       return null

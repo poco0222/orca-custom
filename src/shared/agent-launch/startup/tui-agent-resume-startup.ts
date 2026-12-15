@@ -1,3 +1,4 @@
+import { isPrimaryClaudeTui } from '../../agent-accounts/claude/claude-profile-routing'
 import { getAgentForkArgv, getAgentResumeArgv } from './agent-resume-argv'
 import type {
   AgentProviderSessionMetadata,
@@ -92,7 +93,9 @@ export function buildAgentResumeStartupPlan(args: {
     args.agent === 'codex' && !args.fork
       ? dropRecordedAgentPermissionArgs(args.agent, args, shell)
       : args
-  const resolvedAgentCommand = recorded.agentCommand?.trim()
+  // A recorded executable or account may predate the dedicated local launcher.
+  const primary = isPrimaryClaudeTui(args)
+  const resolvedAgentCommand = primary ? undefined : recorded.agentCommand?.trim()
   const overridesSession = Boolean(
     args.sessionOptionsOverrideRecordedCommand && args.sessionOptions
   )
@@ -154,7 +157,7 @@ export function buildAgentResumeStartupPlan(args: {
     buildAgentResumeLaunchCommand(args.agent, suppressedCommand, argv, shell),
     args.shell
   )
-  const resumeCommand = `${claudeResumeFolderPrefix(args.claudeResumeFolder, shell, args.typedLineShell)}${agentLaunch}`
+  const resumeCommand = `${claudeResumeFolderPrefix(primary ? undefined : args.claudeResumeFolder, shell, args.typedLineShell)}${agentLaunch}`
   const env = suppression.env ? { ...args.agentEnv, ...suppression.env } : args.agentEnv
   const agentCwd = args.providerSession.cwd
   const launchCommand =

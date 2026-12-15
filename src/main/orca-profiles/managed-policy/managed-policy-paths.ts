@@ -1,3 +1,4 @@
+import { CUSTOM_BUILD } from '../../../shared/custom-build'
 import { posix } from 'node:path'
 import {
   WINDOWS_REG_DWORD,
@@ -7,7 +8,9 @@ import {
   type WindowsNativeRegistryValue
 } from '../../windows/windows-native-registry'
 
-export const MACOS_MANAGED_PREFERENCES_BUNDLE_ID = 'com.stablyai.orca'
+export const MACOS_MANAGED_PREFERENCES_BUNDLE_ID = CUSTOM_BUILD
+  ? 'com.orca-custom.app'
+  : 'com.stablyai.orca'
 export const MACOS_MANAGED_PREFERENCES_DIR = '/Library/Managed Preferences'
 export const WINDOWS_MANAGED_POLICY_REG_KEY = 'HKLM\\SOFTWARE\\Policies\\StablyAI\\Orca'
 export const LINUX_MANAGED_POLICY_PATH = '/etc/orca/managed-policy.json'

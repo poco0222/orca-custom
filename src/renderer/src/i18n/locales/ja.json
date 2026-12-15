@@ -204,6 +204,14 @@
         },
         "026624e2ec": "メニューバーアイコンを表示"
       },
+      "customCss": {
+        "title": "カスタム CSS",
+        "description": "このビルドのプロファイルフォルダーにある custom.css を組み込みテーマの上に読み込みます。ファイルを保存するとすぐに反映されます。",
+        "openFile": "custom.css を開く",
+        "revealFile": "ファイルマネージャーで表示",
+        "tooLarge": "custom.css が {{limit}} KB を超えているため読み込まれませんでした。",
+        "unreadable": "custom.css を読み込めませんでした: {{message}}"
+      },
       "chat": {
         "fontFamily": "フォント",
         "fontFamilyDescription": "メッセージ、アクティビティ、入力欄に使用するフォント。",
@@ -1563,6 +1571,44 @@
       "keywordBots": "ボット",
       "keywordSkills": "スキル",
       "keywordShare": "共有"
+    },
+    "customUpdate": {
+      "auto": "新しいバージョンをバックグラウンドで確認して準備します。再起動のタイミングはあなたが決めます。",
+      "checking": "アップデートを確認中…",
+      "current": "最新版です",
+      "available": "バージョン {{version}} が利用可能です。",
+      "availableTitle": "アップデートがあります",
+      "building": "{{version}} を準備中…",
+      "buildingStage": "{{version}} を準備中：{{stage}}…",
+      "buildingTitle": "アップデートを準備中",
+      "buildingBody": "Orca Custom {{version}} をバックグラウンドで準備しています。作業を続けられます。",
+      "ready": "{{version}} の準備ができました。カスタマイズと作業は保持されます。",
+      "readyTitle": "アップデートの準備完了",
+      "readyStill": "{{version}} は引き続き準備済みです。",
+      "installing": "再起動してアップデート中…",
+      "failed": "アップデートが完了しませんでした。{{message}}",
+      "failedTitle": "アップデートが完了しませんでした",
+      "busy": "Orca は使用中です。作業を終え、ターミナルや他の Orca を閉じてから、もう一度お試しください。",
+      "confirmation": "メインウィンドウを開き直し、もう一度アップデートを確認して、このバージョンの確認を完了してください。",
+      "changed": "準備済みのアップデートが変更されました。もう一度確認してください。",
+      "refused": "現在は再起動してアップデートできません。",
+      "prepare": "準備",
+      "cancel": "キャンセル",
+      "restart": "再起動してアップデート",
+      "retry": "再試行",
+      "stage": {
+        "fetch": "ソースを取得",
+        "merge": "カスタマイズを適用",
+        "dependencies": "依存関係をインストール",
+        "check": "チェックを実行",
+        "build": "ビルド",
+        "package": "パッケージ化",
+        "verify": "検証"
+      },
+      "checkFailed": "アップデートを確認できませんでした。",
+      "prepareFailed": "アップデートの準備を開始できませんでした。",
+      "cancelFailed": "アップデートをキャンセルできませんでした。",
+      "productName": "Orca Custom"
     },
     "automaticUpdates": {
       "title": "アップデートの動作",
@@ -35170,7 +35216,10 @@
     "prep": "準備中…",
     "ready": "Orca の準備完了",
     "readyTitle": "Orca v{{v}} の準備完了",
-    "restart": "再起動"
+    "restart": "再起動",
+    "customPreparing": "{{version}} を準備中",
+    "customAvailable": "Orca {{version}} が利用可能",
+    "customReady": "Orca {{version}} 準備完了"
   },
   "window": {
     "workspaceHeader": {

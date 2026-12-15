@@ -1,3 +1,9 @@
+import { access, constants } from 'node:fs/promises'
+import {
+  primaryClaudeCommand,
+  primaryClaudeDir,
+  pinClaudeEnv
+} from '../../../claude-accounts/runtime-auth/primary-claude'
 import { agentSessionAccountHome } from '../../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
 import { applyStructuredChatWorkspaceTrust } from '../../../agent-launch/trust/agent-workspace-trust-spawn'
 import { ACP_LAUNCH_SPECS } from '../../../acp/launch/acp-launch-registry'
@@ -69,13 +75,19 @@ function acpChatProgram(spec: AcpLaunchSpec): StructuredAgentChatProgram {
 function cliChatProgram(agent: 'claude' | 'codex'): StructuredAgentChatProgram {
   return {
     resolve: async (env, commandSettings) => {
+      const primary = primaryClaudeCommand(agent, env)
+      if (primary) {
+        await access(primary.binary, constants.X_OK)
+        return { command: primary.binary, prefixArgs: [], env: primary.env }
+      }
       const homePath = env.HOME ?? env.USERPROFILE
       const pathEnv = env.PATH ?? env.Path ?? null
       const options = { pathEnv, ...(homePath ? { homePath } : {}) }
       return { ...(await resolveStructuredAgentCommandAsync(agent, commandSettings, options)), env }
     },
     // Hosts without the user's own install can install Orca's copy.
-    installable: () => managedAgentCli(agent).available()
+    installable: () =>
+      !(agent === 'claude' && primaryClaudeDir()) && managedAgentCli(agent).available()
   }
 }
 
@@ -208,7 +220,7 @@ export const STRUCTURED_AGENT_RUNTIME_CATALOG: readonly StructuredAgentRuntimeCa
         agentSessionAccountHome(
           CLAUDE_STRUCTURED_AGENT,
           await resolveStructuredClaudeAccountHomePath({
-            launchEnv,
+            launchEnv: location?.wslDistro ? launchEnv : pinClaudeEnv({ ...launchEnv }),
             wslDistro: location?.wslDistro ?? null,
             ...(purpose === 'launch' || purpose === 'identity' ? { purpose: 'identity' } : {}),
             getClaudeConfigDirectory: services.getClaudeConfigDirectory

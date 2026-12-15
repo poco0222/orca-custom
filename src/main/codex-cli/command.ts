@@ -1,3 +1,4 @@
+import { primaryClaudeLauncher } from '../claude-accounts/runtime-auth/primary-claude'
 import {
   resolveCliCommandAsync,
   type AsyncResolveCommandOptions
@@ -119,11 +120,17 @@ export async function resolveOpenCodeCommandForDelete(): Promise<string> {
 }
 
 export function resolveClaudeCommand(options: ResolveCommandOptions = {}): string {
-  return orUseManagedCopy('claude', resolveGuestNativeAgentCommand('claude', options))
+  return (
+    primaryClaudeLauncher() ??
+    orUseManagedCopy('claude', resolveGuestNativeAgentCommand('claude', options))
+  )
 }
 
 export async function resolveClaudeCommandAsync(
   options: ResolveCommandOptions = {}
 ): Promise<string> {
-  return orUseManagedCopy('claude', await resolveGuestNativeAgentCommandAsync('claude', options))
+  return (
+    primaryClaudeLauncher() ??
+    orUseManagedCopy('claude', await resolveGuestNativeAgentCommandAsync('claude', options))
+  )
 }

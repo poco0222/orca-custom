@@ -1,3 +1,4 @@
+import { CUSTOM_BUILD } from '../../shared/custom-build'
 import { mkdir, unlink } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import type { CliInstallStatus } from '../../shared/cli/cli-install-types'
@@ -104,6 +105,9 @@ export class CliInstaller extends CliPathRegistration {
   }
 
   async install(): Promise<CliInstallStatus> {
+    if (CUSTOM_BUILD) {
+      return this.getStatus()
+    }
     return this.runAppImageRegistrationOperation(() => this.installUnlocked())
   }
 
@@ -161,6 +165,9 @@ export class CliInstaller extends CliPathRegistration {
   }
 
   async remove(): Promise<CliInstallStatus> {
+    if (CUSTOM_BUILD) {
+      return this.getStatus()
+    }
     return this.runAppImageRegistrationOperation(() => this.removeUnlocked())
   }
 

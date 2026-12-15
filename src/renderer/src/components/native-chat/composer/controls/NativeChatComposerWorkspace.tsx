@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useContext, useMemo } from 'react'
 import { Folder, GitBranch, GitCommitHorizontal, Server } from 'lucide-react'
 import { useShallow } from '@/store/shallow'
 import { toast } from 'sonner'
@@ -15,12 +15,18 @@ import {
   type NativeChatComposerWorkspaceTarget
 } from './native-chat-composer-workspace'
 import { NativeChatComposerBranchPicker } from './NativeChatComposerBranchPicker'
+import {
+  NativeChatComposerMergedFooterContext,
+  NativeChatComposerMergedWorkspace
+} from './NativeChatComposerMergedWorkspace'
 import { NativeChatSlackMirrorItem } from '../../slack-mirror/NativeChatSlackMirrorItem'
 import { NativeChatAntigravityAuthChip } from '../../antigravity-auth/NativeChatAntigravityAuthChip'
 
 // Trim to cap height so flex centering aligns glyphs with icons; clip x only to keep descenders.
 const FOOTER_TEXT =
   'min-w-0 overflow-x-clip text-ellipsis text-2xs whitespace-nowrap [text-box:trim-both_cap_alphabetic]'
+
+export { NativeChatComposerMergedFooterContext }
 
 export function NativeChatComposerWorkspace({
   terminalTabId,
@@ -34,6 +40,7 @@ export function NativeChatComposerWorkspace({
   isWorking?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
+  const merged = useContext(NativeChatComposerMergedFooterContext)
   const { worktreeId, runtimeEnvironmentId } = structuredTransport ?? {}
   const creationId = pendingCreationId ?? structuredTransport?.pendingCreationId
   const hasTransport = structuredTransport !== undefined
@@ -77,9 +84,7 @@ export function NativeChatComposerWorkspace({
         ? t(
             'components.native-chat.composerWorkspace.detachedCommit',
             'Commit {{head}} (not a branch)',
-            {
-              head: identity.shortHead
-            }
+            { head: identity.shortHead }
           )
         : undefined
   const identityCopyValue = identity?.kind === 'branch' ? identity.branchName : head
@@ -132,6 +137,48 @@ export function NativeChatComposerWorkspace({
         </TooltipContent>
       </Tooltip>
     ) : null
+
+  const switchableBranch =
+    identity?.kind === 'branch' &&
+    rowWorktreeId &&
+    repoId &&
+    hostId &&
+    path &&
+    // Direct SSH ids aren't served by the git switch route; those keep click-to-copy.
+    parseExecutionHostId(hostId)?.kind !== 'ssh'
+      ? identity.branchName
+      : null
+
+  if (merged) {
+    return (
+      <NativeChatComposerMergedWorkspace
+        hostId={hostId}
+        displayedMachine={displayedMachine}
+        renderMachineName={(className) =>
+          hostId === 'local' ? (
+            <LocalMachineName name={displayedMachine ?? ''} className={className} />
+          ) : (
+            <span className={className} title={displayedMachine}>
+              {displayedMachine}
+            </span>
+          )
+        }
+        checkout={checkout}
+        kindLabel={kindLabel}
+        path={path}
+        identity={identity}
+        label={label}
+        identityCopyValue={identityCopyValue}
+        switchableBranch={switchableBranch}
+        rowWorktreeId={rowWorktreeId}
+        repoId={repoId}
+        isWorking={isWorking}
+        footerTextClassName={FOOTER_TEXT}
+        copyIdentityButton={copyIdentityButton}
+        onCopy={copyValue}
+      />
+    )
+  }
 
   return (
     <div className="@container mt-1 flex h-5.5 shrink-0 min-w-0 items-center gap-1.5 px-3 text-2xs text-chat-foreground-faint">
@@ -191,22 +238,16 @@ export function NativeChatComposerWorkspace({
       <NativeChatSlackMirrorItem />
       {identity && (
         <div className="flex min-w-[min(100%,calc(var(--spacing)*18))] flex-1 items-center">
-          {identity.kind === 'branch' &&
-          rowWorktreeId &&
-          repoId &&
-          hostId &&
-          path &&
-          // Direct SSH ids aren't served by the git switch route; those keep click-to-copy.
-          parseExecutionHostId(hostId)?.kind !== 'ssh' ? (
+          {switchableBranch && rowWorktreeId && repoId && hostId && path ? (
             <NativeChatComposerBranchPicker
               worktreeId={rowWorktreeId}
               worktreePath={path}
               hostId={hostId}
               repoId={repoId}
-              branch={identity.branchName}
+              branch={switchableBranch}
               turnActive={isWorking}
               textClassName={FOOTER_TEXT}
-              onCopyBranch={() => void copyValue(identity.branchName)}
+              onCopyBranch={() => void copyValue(switchableBranch)}
               fallback={copyIdentityButton}
             />
           ) : (
@@ -221,10 +262,16 @@ export function NativeChatComposerWorkspace({
   )
 }
 
-function LocalMachineName({ name }: { name: string }): React.JSX.Element {
+function LocalMachineName({
+  name,
+  className = FOOTER_TEXT
+}: {
+  name: string
+  className?: string
+}): React.JSX.Element {
   const published = usePublishedMachineName(name)
   return (
-    <span className={FOOTER_TEXT} title={published ?? undefined}>
+    <span className={className} title={published ?? undefined}>
       {published}
     </span>
   )

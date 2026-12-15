@@ -77,7 +77,7 @@ export async function finishQuitTeardown(input: {
   workerStoreDeadlineMs: number
   shutdownDiagnostics: () => Promise<unknown>
   diagnosticsDeadlineMs?: number | null
-}): Promise<{ teardownsFulfilled: boolean }> {
+}): Promise<{ teardownsFulfilled: boolean; storesClosed: boolean }> {
   const rejected = new Set<string>()
   const pendingTeardowns = await settleTeardownWithinDeadline(
     input.teardowns.map(({ name, promise }) => ({
@@ -92,13 +92,17 @@ export async function finishQuitTeardown(input: {
   if (pendingTeardowns.length > 0) {
     console.warn('[shutdown] Quit teardown deadline reached', { pendingTeardowns })
   }
-  await Promise.all([
+  const [workerClosed, dataClosed] = await Promise.all([
     settleWithinMs(input.closeWorkerStores(), input.workerStoreDeadlineMs).then((result) => {
       if (result.outcome === 'timed-out') {
         console.warn('[shutdown] Worker store close deadline reached')
       }
+      return result.outcome === 'settled'
     }),
-    input.closeDataStores().catch(() => {})
+    input.closeDataStores().then(
+      () => true,
+      () => false
+    )
   ])
   // Telemetry must never prevent app.quit().
   if (input.diagnosticsDeadlineMs != null) {
@@ -113,7 +117,10 @@ export async function finishQuitTeardown(input: {
     await input.shutdownDiagnostics().catch(() => {})
   }
   // A rejected or unsettled teardown may have left a writer behind.
-  return { teardownsFulfilled: pendingTeardowns.length === 0 && rejected.size === 0 }
+  return {
+    storesClosed: workerClosed && dataClosed,
+    teardownsFulfilled: pendingTeardowns.length === 0 && rejected.size === 0
+  }
 }
 
 export type SettledWithinMs<T> =

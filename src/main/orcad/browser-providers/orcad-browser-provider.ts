@@ -1,3 +1,4 @@
+import { CUSTOM_BUILD } from '../../../shared/custom-build'
 import { access, mkdir, open, realpath } from 'node:fs/promises'
 import { constants } from 'node:fs'
 import { homedir } from 'node:os'
@@ -88,6 +89,9 @@ export function installedElectronCandidates(
 ): string[] {
   const joinPath = platform === 'win32' ? win32.join : posix.join
   if (platform === 'darwin') {
+    if (CUSTOM_BUILD) {
+      return [process.execPath]
+    }
     return [
       '/Applications/Orca.app/Contents/MacOS/Orca',
       joinPath(homePath, 'Applications', 'Orca.app', 'Contents', 'MacOS', 'Orca')

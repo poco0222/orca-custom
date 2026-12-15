@@ -1,3 +1,4 @@
+import { isPrimaryClaudeTui } from '../../agent-accounts/claude/claude-profile-routing'
 import { uniqueSourceArgValue } from '../choices/agent-choice-args'
 import { getAgentResumeLaunchModelArgs } from './agent-resume-argv'
 import {
@@ -93,7 +94,9 @@ export function resolveAgentLaunchCommand(args: {
   /** OS that runs the agent when `platform` only picks quoting; null when unreported. */
   agentHostPlatform?: NodeJS.Platform | null
 }): ResolvedAgentLaunchCommand {
-  const override = args.cmdOverrides[args.agent]
+  const override = isPrimaryClaudeTui(args)
+    ? '__orca_primary_claude -- claude'
+    : args.cmdOverrides[args.agent]
   const command =
     override ||
     getTuiAgentLaunchCommand(TUI_AGENT_CONFIG[args.agent], args.platform, {

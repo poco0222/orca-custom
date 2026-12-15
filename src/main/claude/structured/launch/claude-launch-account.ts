@@ -1,3 +1,7 @@
+import {
+  primaryClaudeDir,
+  pinClaudeEnv
+} from '../../../claude-accounts/runtime-auth/primary-claude'
 import { defaultClaudeConfigDir, claudeConfigDirEnvPatch } from './claude-config-dir-pin'
 import type { ClaudeAccountRecipe } from '../../../../shared/agent-session/lifecycle/accounts/agent-session-acquired-account'
 import type { ClaudeProfileRouter } from '../../../claude-accounts/profiles/routing/claude-profile-router'
@@ -27,6 +31,11 @@ export async function prepareClaudeLaunchAccount(
   recordHome: string,
   followDesktopSelection = false
 ): Promise<ClaudeAccountRecipe> {
+  const isolated = primaryClaudeDir()
+  if (isolated) {
+    pinClaudeEnv(env)
+    return { route: 'system', home: isolated, configDir: isolated }
+  }
   if (!router) {
     const home = followDesktopSelection ? defaultClaudeConfigDir(env) : recordHome
     return { route: 'system', home, configDir: env.CLAUDE_CONFIG_DIR ?? null }

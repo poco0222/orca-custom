@@ -19,11 +19,18 @@ export const updaterApi = {
     ipcRenderer.invoke('updater:getLinuxPackageInstallInstructions'),
   showLinuxPackage: () => ipcRenderer.invoke('updater:showLinuxPackage'),
   listBuilds: (channel, options) => ipcRenderer.invoke('updater:listBuilds', channel, options),
-  quitAndInstall: (): Promise<QuitAndInstallAdmission> =>
+  cancelCustomUpdate: () => ipcRenderer.invoke('updater:cancelCustomUpdate'),
+  quitAndInstall: (candidate?: {
+    version: string
+    digest: string
+  }): Promise<QuitAndInstallAdmission> =>
     prepareAndInvokeUpdaterInstall(
       window,
       updaterQuitAbortRelay,
-      () => ipcRenderer.invoke('updater:quitAndInstall'),
+      () =>
+        candidate === undefined
+          ? ipcRenderer.invoke('updater:quitAndInstall')
+          : ipcRenderer.invoke('updater:quitAndInstall', candidate),
       awaitBeforeUnloadCheckpoint
     ),
   getInstallReadiness: (expectedVersion) =>

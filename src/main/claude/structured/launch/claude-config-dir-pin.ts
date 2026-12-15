@@ -1,3 +1,4 @@
+import { primaryClaudeDir } from '../../../claude-accounts/runtime-auth/primary-claude'
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 import {
@@ -27,6 +28,7 @@ export function defaultClaudeConfigDir(
   platform: NodeJS.Platform = process.platform
 ): string {
   return (
+    primaryClaudeDir() ||
     readEnvironmentVariable(env, 'CLAUDE_CONFIG_DIR', platform)?.trim() ||
     join(homedir(), '.claude')
   )
@@ -44,6 +46,10 @@ export function claudeConfigDirEnvPatch(
   accountHome: string,
   options: { env?: NodeJS.ProcessEnv; platform?: NodeJS.Platform } = {}
 ): { CLAUDE_CONFIG_DIR?: string } {
+  const isolated = primaryClaudeDir()
+  if (isolated) {
+    return { CLAUDE_CONFIG_DIR: isolated }
+  }
   const env = options.env ?? process.env
   const platform = options.platform ?? process.platform
   const resolved = accountHome.trim()

@@ -1,0 +1,367 @@
+"""Run on Apple Silicon with python3 -IB. Never use the desktop, real HOME or a live database."""
+import contextlib
+import io
+import errno
+from types import SimpleNamespace
+import json
+import os
+import plistlib
+import shutil
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import uuid
+from pathlib import Path
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).parent.resolve()))
+import install as s
+
+
+def must_block(action):
+    try:
+        action()
+    except s.Blocked:
+        return
+    raise AssertionError('Unsafe operation succeeded')
+
+
+def package(app, version, exe):
+    contents = app/'Contents'
+    extra = contents/'Resources/orca-custom'
+    extra.mkdir(parents=True)
+    (contents/'MacOS').mkdir()
+    (contents/'Resources/bin').mkdir()
+    shutil.copy2(exe, app/s.EXE)
+    (app/s.CLI).write_text('#!/bin/sh\necho ' + version + '\n')
+    (app/s.CLI).chmod(0o700)
+    for name in ['snapshot.json', 'install.py', 'policy.mjs', 'update.mjs']:
+        (extra/name).write_text('stable-' + name)
+    (contents/'Resources/app.asar').write_text(version)
+    info = dict(CFBundleIdentifier='com.orca-custom.app', CFBundlePackageType='APPL',
+                CFBundleExecutable='Orca Custom', CFBundleShortVersionString=version,
+                CFBundleURLTypes=[dict(CFBundleURLSchemes=['orca-custom'])])
+    (contents/'Info.plist').write_bytes(plistlib.dumps(info))
+    s.command('/usr/bin/codesign','-fs','-', '--timestamp=none', app)
+    return s.bundle(app,version)
+
+
+def live_schema(conn,db):
+    version, table = {
+        'profile-state.db': (3, 'profile_state_documents(domain text)'),
+        'agent-session-domain.db': (2, 'agent_session_records(session_id text)'),
+        'orchestration.db': (56, 'runs(id text)')
+    }[db.name]
+    conn.execute('create table if not exists '+table)
+    conn.execute('PRAGMA user_version='+str(version))
+
+
+def interrupt_maintenance(data,root,record):
+    child = subprocess.Popen([sys.executable,'-IB','-c',"""
+import sys,signal,json
+from pathlib import Path
+sys.path.insert(0,sys.argv[1])
+import install as s
+with s.maintenance(Path(sys.argv[2]),Path(sys.argv[3]),json.loads(sys.argv[4])):
+    print('locked',flush=True)
+    signal.pause()
+""",str(Path(__file__).resolve().parent),str(data),str(root),json.dumps(record)],stdout=subprocess.PIPE)
+    try:
+        assert child.stdout.readline()==b'locked\n'
+        proof=s.read(root/'active.json')
+        assert proof['maintenance']['owner']['pid']==child.pid
+        must_block(lambda:s.release_maintenance(data,proof,True))
+    finally:
+        child.kill()
+        assert child.wait(timeout=5)==-9
+    return proof
+
+
+def run(home):
+    exe = home/'empty'
+    subprocess.run(['/usr/bin/clang','-arch','arm64','-x','c','-','-o',str(exe)],
+                   input=b'int main(void) {return 0;}',check=True)
+    app = home/'current'/s.APP
+    root = home/'updates.noindex'
+    root.mkdir(mode=0o700)
+    data = home/'data'
+    dot = home/'dot-orca'
+    roots = {'data':data,'dot-orca':dot}
+    (data/'profiles/p').mkdir(parents=True)
+    (data/'.profile-state-access/participants').mkdir(parents=True)
+    (data/'custom-updates/build-home').mkdir(parents=True)
+    (data/'custom-updates/keep').write_text('personal')
+    (data/'custom-updates/build-home/cache').write_text('managed')
+    (home/'.local/bin').mkdir(parents=True)
+    (home/'.local/bin/orca').symlink_to(app/s.CLI)
+    (data/'custom.css').write_text('theme')
+    dot.mkdir()
+    (dot/'terminal-history').write_text('private')
+    (dot/'link').symlink_to('terminal-history')
+    s.save(data/'orca-profile-index.json',dict(activeProfileId='p'))
+    for db in s.databases(data):
+        with contextlib.closing(sqlite3.connect(db)) as conn:
+            assert conn.execute('PRAGMA journal_mode=WAL').fetchone()==('wal',)
+            conn.execute('create table events(id integer primary key)')
+            live_schema(conn,db)
+            conn.commit()
+            assert conn.execute('PRAGMA wal_checkpoint(TRUNCATE)').fetchone()==(0,0,0)
+        for ext in ('-wal','-shm'):
+            db.with_name(db.name+ext).unlink(missing_ok=True)
+    before=s.manifest(roots)
+    s.check_databases(data,root)
+    s.check_databases(data,root,[3,2,56])
+    assert s.manifest(roots)==before
+    print('PASS clean WAL without sidecars verified offline and at trial, sources unchanged')
+    package(app, '1.4.310', exe)
+    s.require_idle(2,dict(sessions=[],liveRelays=0,runningRelays=0))
+    must_block(lambda:s.require_idle(2,dict(sessions=[1],liveRelays=0,runningRelays=0)))
+    must_block(lambda:s.require_idle(2,dict(sessions=[],liveRelays=1,runningRelays=1)))
+    lock_record = dict(id=str(uuid.uuid4()),version='1.4.310',format=s.MANAGED,phase='backup')
+    with s.maintenance(data,root,lock_record):
+        def concurrent():
+            with s.maintenance(data,root,lock_record):
+                pass
+        must_block(concurrent)
+    base=data/'.profile-state-access'
+    lock=base/'maintenance'
+    lock_record.pop('maintenance')
+    proof=interrupt_maintenance(data,root,lock_record)
+    owner=lock/(proof['id']+'.owner')
+    release=lambda:s.release_maintenance(data,proof,True)
+    with patch.object(s,'alive',side_effect=PermissionError()):
+        try: release()
+        except PermissionError: pass
+        else: raise AssertionError('EPERM is not proof of exit')
+    with patch.object(s,'machine_identity',return_value='different'):
+        must_block(release)
+    s.save(owner,{**proof['maintenance']['owner'],'pid':os.getpid()})
+    must_block(release)
+    assert owner.exists() and s.read(root/'active.json')==proof
+    s.save(owner,proof['maintenance']['owner'])
+    with patch.object(s,'alive',return_value=True),patch.object(s,'process_identity',return_value='darwin-utc-start-ms:1'):
+        release()
+    assert not lock.exists()
+    proof=interrupt_maintenance(data,root,lock_record)
+    staged=base/('.update-'+proof['id'])
+    lock.rename(staged)
+    (staged/owner.name).unlink()
+    with patch.object(s,'machine_identity',return_value=s.machine_identity()), patch.object(s,'boot_identity',return_value='next'),patch.object(s,'command',return_value='sec = 9999999999'):
+        release()
+    assert not staged.exists()
+    print('PASS real SIGKILL owner. Live, unknown, EPERM and foreign machine protected. Simulated PID reuse, reboot and interrupted release.')
+    (root/'active.json').unlink()
+    with patch.object(shutil, 'disk_usage',return_value=shutil._ntuple_diskusage(1024,1023,1)):
+        must_block(lambda:s.space(root))
+    with patch.object(s.SYSTEM, 'clonefile', return_value=-1):
+        must_block(lambda:s.clone(dot/'terminal-history',dot/'copy'))
+        assert not (dot/'copy').exists()
+    with contextlib.closing(sqlite3.connect(data/'agent-session-domain.db')) as db:
+        db.execute('PRAGMA journal_mode=WAL')
+        db.execute('PRAGMA user_version=99')
+        db.execute('insert into events values (1)')
+        db.commit()
+        with tempfile.TemporaryDirectory(dir=root) as stage:
+            s.manifest(roots, Path(stage))
+            assert (Path(stage)/'data/agent-session-domain.db-wal').is_file()
+            (Path(stage)/'data/agent-session-domain.db-shm').unlink()
+            before=s.manifest({'data':Path(stage)/'data'})
+            s.check_databases(Path(stage)/'data',root)
+            must_block(lambda:s.check_databases(Path(stage)/'data',root,[3,2,56]))
+            assert s.manifest({'data':Path(stage)/'data'})==before
+            print('PASS pending WAL schema detected without shm and no writes to the backup')
+            with contextlib.closing(sqlite3.connect(Path(stage)/'data/agent-session-domain.db')) as copy:
+                assert copy.execute('select id from events').fetchall()==[(1,)]
+        db.execute('PRAGMA user_version=2')
+        db.execute('BEGIN IMMEDIATE')
+        db.execute('insert into events values (2)')
+        s.check_databases(data,supported=[3,2,56])
+        assert db.in_transaction
+        db.rollback()
+    path=data/'orchestration.db'
+    path.chmod(0o400)
+    must_block(lambda:s.check_databases(data,supported=[3,2,56]))
+    path.chmod(0o600)
+    print('PASS concurrent WAL writer undisturbed, read-only schema rejected')
+    bootstrap=str(uuid.uuid4())
+    prior=root/('pair-'+bootstrap)
+    prior.mkdir(mode=0o700)
+    package(prior/s.APP,'1.4.309',exe)
+    s.manifest(roots,prior)
+    s.register_bootstrap(root,bootstrap,'1.4.309','1.4.310')
+    assert prior.is_dir()
+    print('PASS registered staged bootstrap pair')
+    with patch.object(s,'command',return_value='p5\0n'+str(data/'orchestration.db')+'\0'):
+        must_block(lambda:s.check_handles([data]))
+    sample = f"4 1 {app/s.EXE}\n5 4 {app/s.EXE}\n6 1 {app/s.EXE}"
+    with patch.object(s, 'command', return_value=sample):
+        s.check_instances(app,4,{6})
+        must_block(lambda:s.check_instances(app,4))
+        must_block(lambda:s.check_instances(app))
+    child=subprocess.Popen([sys.executable,'-IB','-c',
+        "f=open('custom.css','rb');print('ok',flush=True);input();g=open('custom.css','ab');print('ok',flush=True);input()"],
+        stdin=subprocess.PIPE, stdout=subprocess.PIPE,cwd=data)
+    try:
+        for write in (False,True):
+            assert child.stdout.readline()==b'ok\n'
+            fields=s.command('/usr/sbin/lsof','-nP','-F0pfatn','-p',str(child.pid))
+            assert str(data/'custom.css') in fields
+            with patch.object(s,'command',return_value=fields):
+                must_block(lambda:s.check_handles([data]))
+                if write:
+                    must_block(lambda:s.check_handles([data], writers=True))
+                else:
+                    s.check_handles([data], writers=True)
+            child.stdin.write(b'go\n')
+            child.stdin.flush()
+    finally:
+        child.stdin.close()
+        child.wait(timeout=5)
+    for field in ('f4\0ar\0tREG\0n'+str(data/'profile-state.db-wal'), 'ftxt\0tREG\0n'+str(app/s.EXE)):
+        with patch.object(s,'command',return_value='p5\0'+field+'\0'):
+            must_block(lambda:s.check_handles([data,app],writers=True))
+    print('PASS real lsof scoped to isolated child: directory/read-only vs append. Synthetic database and executable handles blocked')
+    child=subprocess.Popen([sys.executable,'-IB','-c','import time;time.sleep(0.1)'])
+    s.wait_exit(child.pid, 5)
+    assert child.wait()==0
+    print('PASS synthetic writer detected and real kqueue process exit')
+    print('PASS busy daemon, exclusive lock, insufficient space, no clone fallback, WAL recovery')
+    attachment = data/'attachment'
+    attachment.write_bytes(os.urandom(16*1024**2))
+    before = shutil.disk_usage(home).free
+    s.clone(attachment,home/'clone')
+    after = shutil.disk_usage(home).free
+    (home/'clone').write_bytes(b'changed')
+    assert attachment.stat().st_size==16*1024**2
+    print('APFS 16 MiB clone observed volume free delta bytes:', before-after,'(concurrent disk activity not isolated)')
+    # A real non-GUI executable exercises the same Popen, environment, cwd and macOS ps identity.
+    trial = home/'probe'/s.APP
+    binary=trial/s.EXE
+    binary.parent.mkdir(parents=True)
+    subprocess.run(['/usr/bin/clang','-arch','arm64','-x','c','-','-o',str(binary)], input=b'''
+    #include <stdlib.h>
+    #include <unistd.h>
+    #include <string.h>
+    int main(void) {
+        if (chdir(getenv("HOME")) || !getenv("ORCA_CUSTOM_TRIAL") || strcmp(getenv("ORCA_CUSTOM_TRIAL"),"probe")
+            || getenv("ELECTRON_RUN_AS_NODE") || getenv("ORCA_CUSTOM_BUILD")) return 2;
+        usleep(500000);
+        return 0;
+    }''',check=True)
+    with patch.object(s.pwd,'getpwuid',return_value=SimpleNamespace(pw_dir=str(home),pw_name='test',pw_shell='/bin/sh')):
+        child=s.start(trial,'probe')
+        assert s.command('/bin/ps','-p',str(child.pid),'-o','comm=')==str(binary)
+        assert child.wait(timeout=4)==0
+    print('PASS real arm64 non-GUI Popen, sanitized trial environment, cwd and executable identity')
+    original = s.command
+    def command(*args):
+        if args[0]=='/bin/ps':
+            return str(app/s.EXE) if '-p' in args else str(os.getpid())+' 1 '+str(app/s.EXE)
+        return original(*args)
+    with patch.object(s,'command',command), patch.object(s,'wait_exit'), patch.object(s,'no_writers'), patch.object(s,'check_handles'), patch.object(s,'start'):
+        for i in (311,312):
+            version = '1.4.'+str(i)
+            staged = root/version/s.APP
+            source=home/'synthetic'/s.APP
+            expected = package(source,version,exe)
+            publish = '''
+              import {publish} from './config/orca-custom/update.mjs'
+              const [root,source,version]=process.argv.slice(1)
+              console.log(JSON.stringify(publish(root,source,{version,commit:'b'.repeat(40)},()=>{})))
+            '''
+            result=json.loads(s.command('node','--input-type=module','-e',publish,root,source,version))
+            assert result['digest']==expected and result['phase']=='ready'
+            assert s.read(root/'ready.json')['digest']==expected
+            if i==311:
+                stale=root/'1.4.308'/s.APP
+                stale_hash=package(stale,'1.4.308',exe)
+                s.save(stale.parent/'.orca-candidate.json',dict(version='1.4.308',commit='x',digest=stale_hash))
+                (root/'1.4.308.sha').write_text('x')
+                (stale.parent/'mine').write_text('keep')
+            (root/version/'personal').write_text('keep')
+            (root/(version+'.sha')).write_text('b'*40)
+            def attempt(closed=True):
+                token=str(uuid.uuid4())
+                if closed:
+                    s.save(root/(token+'.closed'),os.getpid())
+                s.install(home,root,app,roots,token,os.getpid(),version,expected)
+                return token
+            must_block(lambda:attempt(False))
+            with patch.object(s,'backup',side_effect=s.Blocked('clone failed')):
+                must_block(attempt)
+            assert not (root/'active.json').exists()
+            if i==312:
+                assert s.read(root/'last.json')['version']=='1.4.311'
+            with patch.object(s,'exchange',side_effect=s.Blocked('before switch')):
+                must_block(attempt)
+            assert not (root/'active.json').exists()
+            with patch.object(s,'start',side_effect=OSError(errno.EACCES, 'refused exec')):
+                try:
+                    attempt()
+                except OSError as error:
+                    assert error.errno==errno.EACCES
+                else:
+                    raise AssertionError('Expected launch refusal')
+                assert not (root/'active.json').exists() and s.bundle(staged,version)==expected
+            actual=s.exchange
+            def interrupted(a,b):
+                actual(a,b)
+                raise KeyboardInterrupt()
+            with patch.object(s,'exchange',interrupted):
+                try:
+                    attempt()
+                except KeyboardInterrupt:
+                    pass
+            partial=s.read(root/'active.json')
+            assert partial['phase']=='swapping'
+            interrupt_maintenance(data,root,partial)
+            s.recover(root,app,data)
+            assert not lock.exists()
+            assert not (root/'active.json').exists() and s.bundle(staged,version)==expected
+            token=attempt()
+            pair=root/('pair-'+token)
+            assert (pair/'data/custom-updates/keep').read_text()=='personal'
+            assert not (pair/'data/custom-updates/build-home').exists()
+            assert (pair/'dot-orca/link').is_symlink()
+            assert s.digest(attachment)==s.digest(pair/'data/attachment')
+            assert s.bundle(app,version)==expected
+            active=s.read(root/'active.json')
+            (data/'custom.css').write_text('edited'+version)
+            must_block(lambda:s.undo_unlaunched(root,app,active))
+            trial = root/(token+'.trial')
+            s.save(trial,os.getpid())
+            must_block(lambda:s.recover(root,app,data))
+            trial.unlink()
+            recovered=io.StringIO()
+            with contextlib.redirect_stdout(recovered):
+                s.recover(root,app,data)
+            assert recovered.getvalue().strip()==token
+            assert (data/'custom.css').read_text()=='edited'+version
+            s.save(trial,os.getpid())
+            s.save(root/(token+'.healthy'),os.getpid())
+            with contextlib.closing(sqlite3.connect(data/'agent-session-domain.db')) as db:
+                db.execute('PRAGMA user_version=99')
+                must_block(lambda:s.commit(home,root,app,roots,token,os.getpid(),[3,2,56]))
+                assert (root/'active.json').exists() and len(list(root.glob('pair-*')))==2
+                db.execute('PRAGMA user_version=2')
+            s.commit(home,root,app,roots,token,os.getpid(),[3,2,56])
+            assert list(root.glob('pair-*'))==[pair]
+            assert (root/version/'personal').read_text()=='keep'
+            assert not (root/'active.json').exists()
+            assert s.read(root/'last.json')['version']==version
+            assert not stale.exists() and (stale.parent/'mine').read_text()=='keep'
+            print('PASS',version,'Node handoff, ad hoc codesign, clone, interrupted swap, write guard, future schema hold, retry and one pair')
+        (app/'Contents/Resources/app.asar').write_text('tampered')
+        try:
+            s.bundle(app,version)
+        except subprocess.CalledProcessError:
+            pass
+        else:
+            raise AssertionError('Tampered bundle accepted')
+    print('PASS signature tamper blocked. Desktop PID, quit, process scan and launch simulated.')
+
+
+if __name__=='__main__':
+    with tempfile.TemporaryDirectory() as temp:
+        run(Path(temp).resolve())

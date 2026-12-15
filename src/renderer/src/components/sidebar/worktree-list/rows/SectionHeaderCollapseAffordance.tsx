@@ -16,7 +16,7 @@ export function SectionHeaderCollapseAffordance({
   return (
     <div
       className={cn(
-        'flex size-5 shrink-0 items-center justify-center rounded-md text-muted-foreground/80 transition-[color,background-color,opacity] hover:bg-accent/50 hover:text-foreground',
+        'flex size-4 shrink-0 items-center justify-center rounded text-muted-foreground/75 transition-[color,background-color,opacity] hover:bg-accent/50 hover:text-foreground',
         highlightOnRowHover && 'group-hover:bg-accent/50 group-hover:text-foreground',
         // Why: inline chevrons (Pinned) hide while expanded until the row is hovered/focused; a collapsed
         // section keeps it visible so users can still tell content is folded away.

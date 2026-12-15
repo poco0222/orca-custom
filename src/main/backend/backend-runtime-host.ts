@@ -1,3 +1,4 @@
+import { guardCustomUpdate } from '../persistence/profile-state/access/custom-update-admission'
 import type { BackendPortRpc } from '../../shared/backend/backend-port-rpc'
 import {
   BACKEND_PUBLIC_USAGE_METHOD,
@@ -78,6 +79,7 @@ export async function startDesktopBackendRuntimeHost(args: {
   // Retain profile-state runtime admission until after Store writers stop (cleanups run in reverse).
   const profileAdmission = acquireProfileStateRuntimeAdmission(config.paths.userData)
   registerCleanup(() => profileAdmission.release())
+  await guardCustomUpdate(config.paths.userData, true)
   const hostSend = (
     senderId: number | null,
     channel: BackendCoreIpcHostSendChannel,

@@ -29,7 +29,9 @@ export function buildDevMenuBarApp(parentAppPath, parentBundleId) {
 
 export function buildMenuBarApp({
   appPath,
-  bundleId = 'com.stablyai.orca.menu-bar',
+  bundleId = process.env.ORCA_CUSTOM_BUILD === '1'
+    ? 'com.orca-custom.app.menu-bar'
+    : 'com.stablyai.orca.menu-bar',
   singleArch = false
 } = {}) {
   if (process.platform !== 'darwin') {

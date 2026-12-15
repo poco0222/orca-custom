@@ -1,3 +1,4 @@
+import { CUSTOM_BUILD } from '../../shared/custom-build'
 import { access, readdir, rm, rmdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import {
@@ -75,6 +76,9 @@ function isOrcaOwnedCli(status: CliInstallStatus | null): status is CliInstallSt
 
 /** Read-only: lists what Orca added outside its own folders. */
 export async function buildOrcaUninstallPlan(host: OrcaUninstallHost): Promise<OrcaUninstallPlan> {
+  if (CUSTOM_BUILD) {
+    throw new Error('Shared uninstall actions are disabled in Orca Custom')
+  }
   const registryAgents: OrcaUninstallAgentEntry[] = (await getManagedAgentHookStatuses())
     .filter((status) => status.managedHooksPresent)
     .map((status) => ({
@@ -289,6 +293,9 @@ export async function runOrcaUninstallStep(
   host: OrcaUninstallHost,
   only?: readonly string[]
 ): Promise<OrcaUninstallPlan> {
+  if (CUSTOM_BUILD) {
+    throw new Error('Shared uninstall actions are disabled in Orca Custom')
+  }
   const filter = only && only.length > 0 ? new Set(only) : null
   switch (step) {
     case 'agent-hooks':

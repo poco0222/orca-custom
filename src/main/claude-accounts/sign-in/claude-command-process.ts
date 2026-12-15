@@ -1,3 +1,4 @@
+import { pinClaudeLoginEnv } from '../runtime-auth/primary-claude'
 import { spawnProcess } from '@orca/process-host'
 import { buildWindowsCmdShimCommandLine } from '@orca/process-host/windows-command-line'
 import { withCliRuntimeOnPath } from '../../../shared/shell/command-resolution/node-cli-command-resolution'
@@ -88,7 +89,7 @@ export function runClaudeCommandProcess(
     const child = spawnProcess({
       program: spawnConfig.command,
       args: spawnConfig.args,
-      env: spawnConfig.env,
+      env: pinClaudeLoginEnv(configDir, spawnConfig.env),
       // Keep stdin open so Claude's auth callback survives until the browser returns.
       stdio: interactiveLogin
         ? interactiveLogin.stdio

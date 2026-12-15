@@ -1,3 +1,4 @@
+import { CUSTOM_BUILD } from '../../shared/custom-build'
 import { ORCA_DESKTOP_CORE_OWNER_IS_BACKEND } from '../../shared/backend/desktop-core-owner-switch'
 import { initializeMainProcessI18nAndMenu } from './main-window/main-process-i18n-menu'
 import { mainProcessState as state } from './main-process-state'
@@ -16,6 +17,11 @@ export async function initializeMainProcessReady(
     )
   }
   try {
+    const primary = CUSTOM_BUILD && state.devInstanceIdentity?.isDev === false
+    if (primary) {
+      const { verifyExistingSealedKey } = await import('../mcp-servers/mcp-server-set-key-secret')
+      await verifyExistingSealedKey()
+    }
     if (ORCA_DESKTOP_CORE_OWNER_IS_BACKEND && !state.isServeMode) {
       const { initializeBackendOwnedMainProcessReady } =
         await import('./main-process-ready-backend')
@@ -32,6 +38,14 @@ export async function initializeMainProcessReady(
       import('./runtime-startup/main-process-runtime-launch')
     ])
     await initializeReadyFoundation()
+    if (primary && state.store && !state.store.getSettings().customPrimaryInitialized) {
+      await state.store.updateSettingsAndFlush({
+        customPrimaryInitialized: true,
+        customCssEnabled: true,
+        automaticUpdates: true,
+        automaticUpdateMode: 'auto'
+      })
+    }
     await state.wslMoveStartupRewriteReady
     await initializeReadyRuntimeServices()
     // Window creation can proceed while translations and the native menu initialize.

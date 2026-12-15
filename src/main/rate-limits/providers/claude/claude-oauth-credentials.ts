@@ -1,3 +1,4 @@
+import { CUSTOM_BUILD } from '../../../../shared/custom-build'
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
@@ -152,6 +153,13 @@ export async function readClaudeOAuthCredentials(
   const keychainExpired =
     keychain.accessTokenExpiresAt !== undefined && keychain.accessTokenExpiresAt <= Date.now()
   if (keychain.token && !keychainExpired) {
+    return keychain
+  }
+  if (
+    CUSTOM_BUILD &&
+    (!options?.credentialsFileConfigDir ||
+      path.resolve(options.credentialsFileConfigDir) === path.join(homedir(), '.claude'))
+  ) {
     return keychain
   }
   try {

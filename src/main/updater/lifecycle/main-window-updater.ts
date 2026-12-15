@@ -1,3 +1,4 @@
+import { CUSTOM_BUILD } from '../../../shared/custom-build'
 import { app } from 'electron'
 import type { BrowserWindow } from 'electron'
 import { join } from 'node:path'
@@ -142,6 +143,29 @@ async function setupAutoUpdaterWithAppProxy(
   nativeSettings: NativeSettingsProjection,
   options?: UpdaterSetupHooks
 ): Promise<void> {
+  if (CUSTOM_BUILD) {
+    if (options?.isServeMode || !mainWindow) {
+      return
+    }
+    const service = await loadUpdaterService()
+    service.setupAutoUpdater(mainWindow, {
+      getMainWindow: () => mainWindow,
+      teamRestart: {
+        scope: () => undefined,
+        hasWorkingAgents: options?.hasWorkingAgents ?? (() => false)
+      },
+      onBeforeQuit: async () => {
+        await options?.onBeforeUpdateQuit?.()
+        await nativeSettings.requestCoreWrite({ kind: 'flush-pending' })
+      },
+      getAutomaticUpdateMode: () => resolveAutomaticUpdateMode(nativeSettings.getSettings()),
+      getLastUpdateCheckAt: () => nativeSettings.getUI().lastUpdateCheckAt,
+      setLastUpdateCheckAt: (lastUpdateCheckAt) => {
+        void nativeSettings.requestCoreWrite({ kind: 'ui', updates: { lastUpdateCheckAt } })
+      }
+    })
+    return
+  }
   const [
     updaterService,
     { applyProxyToElectronUpdaterSession },

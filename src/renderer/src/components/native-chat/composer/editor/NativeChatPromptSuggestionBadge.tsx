@@ -1,21 +1,27 @@
 import { ShortcutKeyCombo } from '@/components/ui/ShortcutKeyCombo'
 import { useTranslate } from '@/i18n/use-translate'
+import { cn } from '@/lib/class-names'
 
 /** A clickable Tab key right after the editor's suggestion placeholder.
  *  An invisible copy of the text lays out exactly as the placeholder does, so the key lands where it ends;
  *  the `group/suggestion` wrapper shows it only while that placeholder is showing. */
 export function NativeChatPromptSuggestionBadge({
   suggestion,
-  onAccept
+  onAccept,
+  className
 }: {
   suggestion: string
   onAccept: () => void
+  className?: string
 }): React.JSX.Element {
   const t = useTranslate()
   return (
     <div
       dir="auto"
-      className="pointer-events-none absolute inset-x-2 inset-y-1 hidden overflow-hidden text-sm whitespace-break-spaces break-words group-has-[p.is-editor-empty:only-child]/suggestion:block"
+      className={cn(
+        'pointer-events-none absolute inset-x-2 inset-y-1 hidden overflow-hidden text-sm whitespace-break-spaces break-words group-has-[p.is-editor-empty:only-child]/suggestion:block',
+        className
+      )}
     >
       <span className="invisible">{suggestion}</span>
       <button

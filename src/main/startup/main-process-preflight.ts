@@ -214,7 +214,7 @@ function initializeMainProcessPreflight(options: MainProcessPreflightOptions): b
 
   // Electron fixes the Keychain service name before ready; dev userData is already pinned so renaming cannot shift it.
   if (state.devInstanceIdentity && shouldApplyPreReadyAppName(state.devInstanceIdentity)) {
-    app.setName(state.devInstanceIdentity.appName)
+    app.setName(isDev ? state.devInstanceIdentity.appName : 'orca')
   }
   state.startupDiagnosticsEnabled = isStartupDiagnosticsEnabled()
   if (state.startupDiagnosticsEnabled) {

@@ -1,3 +1,9 @@
+import {
+  customUpdateText,
+  noteCustomUpdateNotice,
+  readCustomUpdate
+} from '@/components/maintenance/custom-update/custom-update-model'
+import { isMainWindow } from '@/lib/workspace/ownership/window-ownership-client'
 import { toast } from 'sonner'
 import type { UpdateStatus } from '../../../../../shared/updater/update-status-types'
 import { translate } from '@/i18n/i18n'
@@ -8,6 +14,15 @@ const AUTOMATIC_UPDATE_TOAST_ID = 'automatic-desktop-update'
 function applyUpdaterStatus(status: UpdateStatus): void {
   const { updateStatus: previous, setUpdateStatus } = useAppStore.getState()
   setUpdateStatus(status)
+  const custom = readCustomUpdate(status)
+  if (custom?.manual || custom?.notify) {
+    if (isMainWindow()) {
+      noteCustomUpdateNotice(custom.manual)
+    } else if (custom.notify) {
+      const notify = custom.phase === 'error' ? toast.error : toast.info
+      notify(customUpdateText(custom), { id: AUTOMATIC_UPDATE_TOAST_ID })
+    }
+  }
   if (status.automaticDownload && status.state === 'downloading') {
     if (!previous.automaticDownload || previous.state !== 'downloading') {
       toast.info(
@@ -36,10 +51,20 @@ function applyUpdaterStatus(status: UpdateStatus): void {
 
 /** Installs updater listeners in their historical snapshot-before-push order. */
 export function registerUpdaterStatusIpcBridge(unsubs: (() => void)[]): void {
-  // Current behavior intentionally permits the initial snapshot to overwrite an earlier push.
-  window.api.updater.getStatus().then(applyUpdaterStatus)
+  // A new window can receive progress before its initial snapshot resolves.
+  let receivedCustomStatus = false
+  window.api.updater.getStatus().then((status) => {
+    if (!receivedCustomStatus) {
+      applyUpdaterStatus(status)
+    }
+  })
 
-  unsubs.push(window.api.updater.onStatus(applyUpdaterStatus))
+  unsubs.push(
+    window.api.updater.onStatus((status) => {
+      receivedCustomStatus ||= !!status.custom
+      applyUpdaterStatus(status)
+    })
+  )
   unsubs.push(
     window.api.updater.onClearDismissal(() => {
       useAppStore.getState().clearDismissedUpdateVersion()

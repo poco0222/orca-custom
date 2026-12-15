@@ -204,6 +204,14 @@
         },
         "026624e2ec": "메뉴 바 아이콘 표시"
       },
+      "customCss": {
+        "title": "사용자 지정 CSS",
+        "description": "이 빌드의 프로필 폴더에 있는 custom.css를 기본 테마 위에 불러옵니다. 파일을 저장하면 바로 적용됩니다.",
+        "openFile": "custom.css 열기",
+        "revealFile": "파일 관리자에 표시",
+        "tooLarge": "custom.css가 {{limit}}KB를 초과하여 불러오지 않았습니다.",
+        "unreadable": "custom.css를 읽을 수 없습니다: {{message}}"
+      },
       "chat": {
         "fontFamily": "글꼴",
         "fontFamilyDescription": "메시지, 활동 및 메시지 입력란에 사용하는 글꼴입니다.",
@@ -1397,6 +1405,44 @@
       "cleanup": {
         "recipeDescription": "받아쓰기한 텍스트를 입력되기 전에 정리합니다."
       }
+    },
+    "customUpdate": {
+      "auto": "새 버전을 백그라운드에서 확인하고 준비합니다. 재시작 시점은 직접 정합니다.",
+      "checking": "업데이트 확인 중…",
+      "current": "최신 버전입니다",
+      "available": "{{version}} 버전을 사용할 수 있습니다.",
+      "availableTitle": "업데이트 있음",
+      "building": "{{version}} 준비 중…",
+      "buildingStage": "{{version}} 준비 중: {{stage}}…",
+      "buildingTitle": "업데이트 준비 중",
+      "buildingBody": "Orca Custom {{version}}을(를) 백그라운드에서 준비하고 있습니다. 계속 작업하셔도 됩니다.",
+      "ready": "{{version}} 준비 완료. 사용자 설정과 작업은 유지됩니다.",
+      "readyTitle": "업데이트 준비 완료",
+      "readyStill": "{{version}}은(는) 여전히 준비되어 있습니다.",
+      "installing": "업데이트를 위해 재시작 중…",
+      "failed": "업데이트를 마치지 못했습니다. {{message}}",
+      "failedTitle": "업데이트를 마치지 못함",
+      "busy": "Orca가 사용 중입니다. 진행 중인 작업을 마치고 터미널이나 다른 Orca 인스턴스를 닫은 후 다시 시도하세요.",
+      "confirmation": "기본 창을 다시 열고 업데이트를 다시 확인하여 이 버전의 확인을 완료하세요.",
+      "changed": "준비된 업데이트가 변경되었습니다. 업데이트를 다시 확인하세요.",
+      "refused": "지금은 재시작하여 업데이트할 수 없습니다.",
+      "prepare": "준비",
+      "cancel": "취소",
+      "restart": "재시작 후 업데이트",
+      "retry": "다시 시도",
+      "stage": {
+        "fetch": "소스 가져오기",
+        "merge": "사용자 설정 적용",
+        "dependencies": "의존성 설치",
+        "check": "검사 실행",
+        "build": "빌드",
+        "package": "패키징",
+        "verify": "검증"
+      },
+      "checkFailed": "업데이트를 확인하지 못했습니다.",
+      "prepareFailed": "업데이트 준비를 시작하지 못했습니다.",
+      "cancelFailed": "업데이트를 취소하지 못했습니다.",
+      "productName": "Orca Custom"
     },
     "automaticUpdates": {
       "title": "업데이트 동작",
@@ -35196,7 +35242,10 @@
     "prep": "준비 중…",
     "ready": "Orca 준비 완료",
     "readyTitle": "Orca v{{v}} 준비 완료",
-    "restart": "다시 시작"
+    "restart": "다시 시작",
+    "customPreparing": "{{version}} 준비 중",
+    "customAvailable": "Orca {{version}} 사용 가능",
+    "customReady": "Orca {{version}} 준비 완료"
   },
   "window": {
     "workspaceHeader": {

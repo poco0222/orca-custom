@@ -1,3 +1,4 @@
+import { CUSTOM_BUILD } from '../../shared/custom-build'
 import { app } from 'electron'
 import type { Dirent } from 'node:fs'
 import { lstat, lutimes, readdir, realpath, rm, writeFile } from 'node:fs/promises'
@@ -27,7 +28,13 @@ export function resolvePackagedMainCompileCacheDir(mainDir: string): string {
 }
 
 export function resolveMacMainCompileCacheRoot(homeDir: string = homedir()): string {
-  return join(homeDir, 'Library', 'Caches', ORCA_APP_ID, MAIN_COMPILE_CACHE_DIRNAME)
+  return join(
+    homeDir,
+    'Library',
+    'Caches',
+    CUSTOM_BUILD ? 'com.orca-custom.app' : ORCA_APP_ID,
+    MAIN_COMPILE_CACHE_DIRNAME
+  )
 }
 
 function isSafeVersionSegment(version: string): boolean {

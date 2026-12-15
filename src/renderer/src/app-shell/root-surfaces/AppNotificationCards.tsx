@@ -14,6 +14,8 @@ import { WorkspaceCleanupRunCard } from '../../components/workspace-cleanup/remo
 import { isMainWindow } from '@/lib/workspace/ownership/window-ownership-client'
 import { OverlayBoundary } from './app-root-surface-boundaries'
 import { useAppStore } from '../../store/index'
+import { CUSTOM_BUILD } from '../../../../shared/custom-build'
+import { readCustomUpdate } from '../../components/maintenance/custom-update/custom-update-model'
 
 const AgentCliUpdateCard = lazy(() =>
   import('../../components/agent-cli-update/AgentCliUpdateCard').then((module) => ({
@@ -29,6 +31,11 @@ const ChatUiHereCornerCard = lazy(() =>
 const UpdateCard = lazy(() =>
   import('../../components/maintenance/update-card/UpdateCard').then((module) => ({
     default: module.UpdateCard
+  }))
+)
+const CustomUpdateCard = lazy(() =>
+  import('../../components/maintenance/custom-update/CustomUpdateCard').then((module) => ({
+    default: module.CustomUpdateCard
   }))
 )
 const UnexpectedSignoutCard = lazy(() =>
@@ -80,6 +87,13 @@ export function AppNotificationCards({
   const cliCard = useAppStore((s) => (mainWindow ? agentCliCardGate(s) : null))
   const suppressStandardCliToast = useAppStore((s) => s.statusBarVisible)
   const mountCliCard = cliCard !== null && (!suppressStandardCliToast || cliCard !== 'standard')
+  const mountCustomUpdateCard = useAppStore(
+    (s) =>
+      CUSTOM_BUILD &&
+      mainWindow &&
+      !isPairedWebClientWindow() &&
+      readCustomUpdate(s.updateStatus) !== undefined
+  )
 
   return (
     <NotificationCardStack>
@@ -101,6 +115,13 @@ export function AppNotificationCards({
         <Suspense fallback={null}>
           <OverlayBoundary boundaryId="overlay.update-card" resetKey={activeView}>
             <UpdateCard />
+          </OverlayBoundary>
+        </Suspense>
+      ) : null}
+      {mountCustomUpdateCard ? (
+        <Suspense fallback={null}>
+          <OverlayBoundary boundaryId="overlay.custom-update-card" resetKey={activeView}>
+            <CustomUpdateCard />
           </OverlayBoundary>
         </Suspense>
       ) : null}

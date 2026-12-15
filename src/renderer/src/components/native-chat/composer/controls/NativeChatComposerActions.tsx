@@ -1,11 +1,8 @@
 import { NativeChatComposerDraftNotSavedIcon } from '../../drafts/NativeChatComposerDraftNotSavedIcon'
 import { NativeChatRoomContext } from '../../native-chat-room-context'
-import { memo, useContext } from 'react'
-import { ArrowUp, CircleStop, CornerDownRight, ListEnd, Loader2, Save, Square } from 'lucide-react'
+import { memo, useContext, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
-import { getScreenSubmitShortcutLabel } from '@/lib/keyboard/screen-submit-shortcut'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
 import type { NativeChatFollowUpBehavior } from '../../../../../../shared/native-chat/input/composer/native-chat-follow-up-behavior'
 import type {
@@ -21,13 +18,69 @@ import { NativeChatSessionOptionPickers } from '../../session/options/controls/N
 import type { NativeChatHarnessSwitchControl } from '../../session/options/structured/use-native-chat-harness-switch'
 import { NativeChatComposerPermissionPicker } from '../../session/options/controls/NativeChatPermissionModePicker'
 import { NativeChatComposerGoalChip } from './NativeChatComposerGoalChip'
-import { NativeChatComposerPrimaryButton } from './NativeChatComposerPrimaryButton'
+import {
+  NativeChatComposerInlineTrailing,
+  useComposerPrimaryControl
+} from './NativeChatComposerPrimaryControl'
 import { NativeChatAttachButton } from './NativeChatAttachButton'
 import { NativeChatDictationButton } from './NativeChatDictationButton'
+import { NativeChatComposerMergedFooterContext } from './NativeChatComposerMergedWorkspace'
 import { NativeChatContextUsageRing } from '../../usage/NativeChatContextUsageRing'
 import type { NativeChatContextUsageSummary } from '../../../../../../shared/native-chat/native-chat-context-usage-summary'
 import type { NativeChatOptionPickerRequest } from '../../session/options/controls/native-chat-option-picker-request'
 import type { NativeChatSteerChordPreview } from '../../../../../../shared/native-chat/input/composer/use-native-chat-steer-chord-preview'
+
+export function NativeChatComposerSingleRowInline({
+  editor,
+  actionsProps
+}: {
+  editor: ReactNode
+  actionsProps: NativeChatComposerActionsProps
+}): React.JSX.Element {
+  return (
+    <div data-custom-composer-row="" className="flex items-end gap-1">
+      <div
+        data-custom-composer-leading=""
+        className="inline-flex shrink-0 items-center text-chat-foreground-faint"
+      >
+        <NativeChatAttachButton
+          disabled={actionsProps.attachDisabled}
+          onAttach={actionsProps.onAttach}
+        />
+      </div>
+      {editor}
+      <div
+        data-custom-composer-trailing=""
+        className="inline-flex shrink-0 items-center gap-0.5 text-chat-foreground-faint"
+      >
+        <NativeChatComposerInlineTrailing {...actionsProps} />
+      </div>
+    </div>
+  )
+}
+
+export function NativeChatComposerMergedFooter({
+  actionsProps,
+  workspaceFooter
+}: {
+  actionsProps: NativeChatComposerActionsProps
+  workspaceFooter?: ReactNode
+}): React.JSX.Element {
+  return (
+    <div
+      data-custom-composer-footer-wrap=""
+      className="mt-[5px] px-2 [&:not(:has([data-composer-control]>*,[data-composer-middle]>*))]:hidden"
+    >
+      <NativeChatComposerMergedFooterContext.Provider value={true}>
+        <NativeChatComposerActions
+          {...actionsProps}
+          mergedFooter
+          workspaceFooter={workspaceFooter}
+        />
+      </NativeChatComposerMergedFooterContext.Provider>
+    </div>
+  )
+}
 
 export type NativeChatComposerActionsProps = {
   editSession?: { cancel: () => void; saveBlockedReason?: string }
@@ -75,6 +128,10 @@ export type NativeChatComposerActionsProps = {
   agent?: string
   /** A launch prompt: Attach and dictation are its only controls; launching is the panel's. */
   launchPrompt?: boolean
+  /** Custom desktop docked single-row footer: Attach, dictation and primary live inside the card. */
+  mergedFooter?: boolean
+  /** Workspace details slot rendered in the merged single-row footer's middle zone. */
+  workspaceFooter?: ReactNode
 }
 
 // Memoized: typing re-renders the composer per keystroke, and these controls rarely change with it.
@@ -110,104 +167,35 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
   contextUsage,
   focusComposer,
   agent,
-  launchPrompt = false
+  launchPrompt = false,
+  mergedFooter = false,
+  workspaceFooter
 }: NativeChatComposerActionsProps): React.JSX.Element {
   const t = useTranslate()
   useUiLanguageRevision()
-  const saveReason =
-    editSession && sendDisabled && saveReasonId ? editSession.saveBlockedReason : undefined
   const roomReplies = useContext(NativeChatRoomContext)?.replies
   const mode = useNativeChatPlanMode({
     surface: sessionOptionsSurface,
     snapshot: sessionOptionsSnapshot,
     focusComposer
   })
-  // Like Enter, a typed draft sends while the agent works; Esc still stops.
-  const stops = isWorking && !hasDraft
-  const handleCriticalAction = (event: React.MouseEvent<HTMLButtonElement>): void => {
-    // Ignore a double-click’s second press after Send becomes Stop so it cannot cancel the newly started turn.
-    if (event.detail > 1) {
-      return
-    }
-    if (stops) {
-      onStop?.()
-    } else {
-      onSend()
-    }
-  }
-  const sendReason = stops ? null : (sendBlockedReason ?? null)
-  const sendHint =
-    sendReason ??
-    (!stops && alternateSend
-      ? alternateSend === 'steer'
-        ? steerInterrupts
-          ? t(
-              'components.native-chat.composer.alternateInterruptHint',
-              '{{shortcut}} to interrupt & send',
-              {
-                shortcut: getScreenSubmitShortcutLabel()
-              }
-            )
-          : t('components.native-chat.composer.alternateSteerHint', '{{shortcut}} to steer', {
-              shortcut: getScreenSubmitShortcutLabel()
-            })
-        : t('components.native-chat.composer.alternateQueueHint', '{{shortcut}} to queue', {
-            shortcut: getScreenSubmitShortcutLabel()
-          })
-      : null)
-  const interruptsPreview =
-    steerInterrupts && isWorking && (steerPreview === 'steer' || steerPreview === 'steer-queued')
-  const steerPreviewLabel =
-    steerPreview === 'queue'
-      ? t('components.native-chat.composer.previewQueue', 'Queue')
-      : interruptsPreview
-        ? t('components.native-chat.queuedMessages.interrupt', 'Interrupt & send')
-        : steerPreview === 'steer'
-          ? t('components.native-chat.composer.previewSteer', 'Steer')
-          : t('components.native-chat.composer.previewSteerQueued', 'Steer queued')
-  const sendButton = editSession ? (
-    <Button
-      type="button"
-      variant="composer-primary"
-      size="sm"
-      aria-label={t('components.native-chat.queuedMessages.save', 'Save')}
-      aria-describedby={saveReason ? saveReasonId : undefined}
-      className="group-data-[terminal=true]/toolbar:size-8 pointer-coarse:group-data-[terminal=true]/toolbar:size-10"
-      disabled={sendDisabled}
-      onMouseDown={(event) => event.preventDefault()}
-      onClick={handleCriticalAction}
-    >
-      <span data-composer-primary-label>
-        {t('components.native-chat.queuedMessages.save', 'Save')}
-      </span>
-      <span data-composer-primary-icon aria-hidden="true" className="hidden">
-        <Save className="size-4" />
-      </span>
-    </Button>
-  ) : (
-    <NativeChatComposerPrimaryButton
-      data-native-chat-critical-action={stops ? 'stop' : undefined}
-      focusComposer={focusComposer}
-      aria-label={
-        stops
-          ? isStopping
-            ? t('components.native-chat.status.stopping', 'Stopping…')
-            : t('components.native-chat.stop', 'Stop the agent')
-          : (sendReason ?? t('components.native-chat.composer.send', 'Send'))
-      }
-      disabled={sendDisabled || (stops && isStopping)}
-      onClick={handleCriticalAction}
-      variant={stops ? 'composer-secondary' : 'composer-primary'}
-    >
-      {stops ? (
-        <Square className="size-3.5 fill-current" />
-      ) : sendPending ? (
-        <Loader2 className="size-4 animate-spin" />
-      ) : (
-        <ArrowUp className="size-4" />
-      )}
-    </NativeChatComposerPrimaryButton>
-  )
+  const { saveReason, primary } = useComposerPrimaryControl({
+    editSession,
+    sendDisabled,
+    saveReasonId,
+    sendBlockedReason,
+    sendPending,
+    isWorking,
+    hasDraft,
+    alternateSend,
+    isStopping,
+    onSend,
+    steerPreview,
+    steerInterrupts,
+    onSteerPreview,
+    onStop,
+    focusComposer
+  })
 
   const attach = <NativeChatAttachButton disabled={attachDisabled} onAttach={onAttach} />
   const dictation = (
@@ -230,7 +218,7 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
   }
 
   const left: NativeChatComposerControl[] = [
-    { id: 'attach', priority: 6, content: attach },
+    ...(mergedFooter ? [] : [{ id: 'attach', priority: 6, content: attach }]),
     ...(roomReplies ? [{ id: 'room-replies', priority: 6, content: roomReplies }] : []),
     {
       id: 'permissions',
@@ -241,6 +229,7 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
           snapshot={sessionOptionsSnapshot}
           {...(agent ? { agent } : {})}
           switchAgent={harnessSwitch?.pendingSwitch?.agent}
+          appearance={mergedFooter ? 'compact' : 'icon'}
         />
       )
     },
@@ -297,7 +286,7 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
           }
         ]
       : []),
-    { id: 'dictation', priority: 2, content: dictation },
+    ...(mergedFooter ? [] : [{ id: 'dictation', priority: 2, content: dictation }]),
     ...(draftNotSaved
       ? [{ id: 'draft', priority: 1, content: <NativeChatComposerDraftNotSavedIcon shown /> }]
       : []),
@@ -318,42 +307,11 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
   const toolbar = (
     <NativeChatComposerToolbar
       left={left}
+      middle={mergedFooter ? workspaceFooter : undefined}
       focusComposer={focusComposer}
       right={right}
-      primary={
-        steerPreview && !editSession && (steerPreview === 'steer-queued' || !sendDisabled) ? (
-          <NativeChatComposerPrimaryButton
-            data-native-chat-steer-preview={steerPreview}
-            aria-label={steerPreviewLabel}
-            onClick={(event) => {
-              // As Send: the action can change between a double-click's presses (Steer, then Steer queued).
-              if (event.detail <= 1) {
-                onSteerPreview?.()
-              }
-            }}
-          >
-            {steerPreview === 'queue' ? (
-              <ListEnd className="size-4" />
-            ) : interruptsPreview ? (
-              <CircleStop className="size-4" />
-            ) : (
-              <CornerDownRight className="size-4" />
-            )}
-          </NativeChatComposerPrimaryButton>
-        ) : sendHint ? (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              {/* A disabled button gets no pointer events, so the wrapper carries the hover. */}
-              <span className="inline-flex">{sendButton}</span>
-            </TooltipTrigger>
-            <TooltipContent side="top" sideOffset={4}>
-              {sendHint}
-            </TooltipContent>
-          </Tooltip>
-        ) : (
-          sendButton
-        )
-      }
+      primary={mergedFooter ? undefined : primary}
+      mergedFooter={mergedFooter}
     />
   )
   if (!saveReason) {

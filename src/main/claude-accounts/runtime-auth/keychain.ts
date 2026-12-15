@@ -1,3 +1,4 @@
+import { CUSTOM_BUILD } from '../../../shared/custom-build'
 import { createHash } from 'node:crypto'
 import { lstat, realpath } from 'node:fs/promises'
 import { userInfo } from 'node:os'
@@ -10,6 +11,9 @@ export async function readActiveClaudeKeychainCredentialsStrict(
   batchAliases = false
 ): Promise<string | null> {
   if (!configDir) {
+    if (CUSTOM_BUILD) {
+      return null
+    }
     return readKeychainPassword(claudeKeychainService(), getKeychainUser())
   }
   // Profile aliases must never fall back to System default credentials.

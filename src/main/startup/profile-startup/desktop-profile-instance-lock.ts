@@ -1,4 +1,5 @@
 /** Share orcad's profile lock to prevent concurrent desktop/serve writers; Electron's own instance lock cannot fence plain Node. */
+import { CUSTOM_BUILD } from '../../../shared/custom-build'
 import {
   ownProfileIndexInThisProcess,
   releaseProfileIndexInThisProcess
@@ -25,7 +26,12 @@ export function acquireDesktopProfileInstanceLock(
   try {
     const lock = acquire(userDataPath, {
       role: 'desktop',
-      onExclusivityLost: releaseProfileIndexInThisProcess
+      onExclusivityLost: () => {
+        releaseProfileIndexInThisProcess()
+        if (CUSTOM_BUILD) {
+          process.exit(1)
+        }
+      }
     })
     // Best effort: a lock left by a dead pid is reclaimed on the next start anyway.
     process.once('exit', () => lock.release())
@@ -40,6 +46,9 @@ export function acquireDesktopProfileInstanceLock(
     ) {
       writeStartupDiagnosticLine(`[single-instance] ${error.message}`, write)
       return { state: 'held', message: error.message }
+    }
+    if (CUSTOM_BUILD) {
+      throw new Error('Orca Custom could not lock the profile. Startup stopped.', { cause: error })
     }
     // Only live or unverifiable holders block startup; unrelated acquisition errors preserve legacy behavior.
     console.warn('[single-instance] Could not take the shared profile lock:', error)

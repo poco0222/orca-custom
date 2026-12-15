@@ -1,3 +1,4 @@
+import { CUSTOM_BUILD } from '../../shared/custom-build'
 import { disposeAgentCliAutoUpdate } from '../runtime/construction/runtime-agent-cli-auto-update'
 import type { DesktopCore } from './desktop-core'
 import type { DesktopCoreProfile } from './desktop-core-startup-failure'
@@ -200,6 +201,9 @@ export function beginDesktopCoreShutdown(
         }
       } catch (error) {
         console.error('[persistence] Failed to finalize profile state:', error)
+        if (CUSTOM_BUILD && trigger === 'update') {
+          throw error
+        }
       }
     })()
     return { sshShutdown, watcherShutdown, storeFlush }

@@ -139,6 +139,16 @@ export type UpdateStatus = (
       installBlock?: UpdateInstallBlock
     }
 ) & {
+  custom?: {
+    notify?: boolean
+    manual?: boolean
+    quiet?: boolean
+    phase: 'checking' | 'current' | 'available' | 'building' | 'ready' | 'error' | 'installing'
+    stage?: 'fetch' | 'merge' | 'dependencies' | 'check' | 'build' | 'package' | 'verify'
+    digest?: string
+    version?: string
+    message?: string
+  }
   source?: UpdateSource
   automaticDownload?: boolean
   requiredByTeam?: boolean

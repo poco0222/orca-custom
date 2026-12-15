@@ -95,4 +95,6 @@ export type NativeChatComposerFieldProps = {
   workspaceFooter?: React.ReactNode
   /** Send opens `/btw` and `/side` drafts as side chats here. */
   sideChat?: boolean
+  /** Fixtures only: force the custom desktop single-row layout on or off. */
+  singleRowLayout?: boolean
 }

@@ -15,10 +15,16 @@ const entitlementsPath = path.join(
   'build',
   'entitlements.computer-use.mac.plist'
 )
-const bundleId = process.env.ORCA_COMPUTER_MACOS_BUNDLE_ID ?? 'com.stablyai.orca.computer-use'
+const bundleId =
+  process.env.ORCA_CUSTOM_BUILD === '1'
+    ? 'com.orca-custom.app.computer-use'
+    : (process.env.ORCA_COMPUTER_MACOS_BUNDLE_ID ?? 'com.stablyai.orca.computer-use')
 const displayName = 'Orca Computer Use'
 const signingIdentity = resolveSigningIdentity()
-const universalTriples = ['arm64-apple-macosx', 'x86_64-apple-macosx']
+const universalTriples =
+  process.env.ORCA_CUSTOM_BUILD === '1'
+    ? ['arm64-apple-macosx']
+    : ['arm64-apple-macosx', 'x86_64-apple-macosx']
 
 if (process.platform !== 'darwin') {
   process.exit(0)
@@ -53,6 +59,7 @@ function buildUniversalBinary() {
       packagePath,
       '--triple',
       triple,
+      ...(process.env.ORCA_CUSTOM_BUILD === '1' ? ['-Xswiftc', '-DORCA_CUSTOM'] : []),
       '--build-system',
       'native'
     ])
@@ -92,6 +99,9 @@ function codesignArgs(identity, targetPath) {
 }
 
 function resolveSigningIdentity() {
+  if (process.env.ORCA_CUSTOM_BUILD === '1') {
+    return '-'
+  }
   const explicitIdentity = process.env.ORCA_COMPUTER_MACOS_SIGN_IDENTITY ?? process.env.CSC_NAME
   if (explicitIdentity) {
     return explicitIdentity

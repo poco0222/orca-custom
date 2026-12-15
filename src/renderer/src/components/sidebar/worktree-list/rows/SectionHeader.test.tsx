@@ -224,7 +224,7 @@ describe('renderWorktreeSectionHeaderRow', () => {
     expect(offlineIndicator(true)).not.toBeNull()
   })
 
-  it('keeps the repo header chevron inside trailing header actions', () => {
+  it('renders the repo header chevron inline ahead of the label instead of in trailing actions', () => {
     const row: GroupHeaderRow = {
       type: 'header',
       key: 'repo:r1',
@@ -246,7 +246,7 @@ describe('renderWorktreeSectionHeaderRow', () => {
     const affordance = container.querySelector('[data-repo-header-collapse-affordance]')
     expect(actions).not.toBeNull()
     expect(affordance).not.toBeNull()
-    expect(actions?.contains(affordance!)).toBe(true)
+    expect(actions?.contains(affordance!)).toBe(false)
   })
 
   it('does not expose role=button, tabIndex, or keyboard interception on empty non-collapsible headers', () => {

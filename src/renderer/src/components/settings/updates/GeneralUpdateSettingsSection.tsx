@@ -1,3 +1,5 @@
+import { CUSTOM_BUILD } from '../../../../../shared/custom-build'
+import { CustomUpdateSettingsRow } from './CustomUpdateSettingsRow'
 import type React from 'react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
@@ -118,6 +120,14 @@ export function GeneralUpdateSettingsSection({
     })
   }
 
+  if (CUSTOM_BUILD && !isWebClientLocation()) {
+    return (
+      <SettingsGroup title={t('settings.general.about.title', 'Orca Updates')}>
+        <CustomUpdateSettingsRow appVersion={appVersion} />
+        <AutomaticUpdatesSetting appVersion={appVersion} forceVisible={showAllRows} />
+      </SettingsGroup>
+    )
+  }
   const model = getUpdateStatusRowModel(updateStatus, {
     showManualRestart,
     retainedVersion: nextRetainedVersion,

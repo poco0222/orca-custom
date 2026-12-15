@@ -1,3 +1,4 @@
+import { guardCustomUpdate } from '../../persistence/profile-state/access/custom-update-admission'
 import { agentSessionRecordStoreHostServing } from '../../runtime/agent-session/records/agent-session-record-store-serving'
 import { closeEnvironmentStore } from '../../../shared/remote-runtime/host-store/runtime-environment-store-worker-client'
 import { worktreeRemovalLifetime } from '../../workspaces/removal/worktree-removal-lifetime'
@@ -39,10 +40,7 @@ delete process.env[ORCAD_BUNDLED_LAUNCHER_ENV]
 
 function createIdempotentOrcadCleanup(cleanup: () => Promise<void>): () => Promise<void> {
   let completion: Promise<void> | null = null
-  return () => {
-    completion ??= Promise.resolve().then(cleanup)
-    return completion
-  }
+  return () => (completion ??= Promise.resolve().then(cleanup))
 }
 
 export type OrcadShutdownBeforeStop = {
@@ -284,6 +282,7 @@ export async function startOrcadWithHost<T extends object>(
   return startOrcadWithLifecycle(
     async (registerCleanup) => {
       admission = await admitOrcadToProfile(() => acquireProfileStateRuntimeAdmission(userDataPath))
+      await guardCustomUpdate(userDataPath)
       // Browser authorization UI must not block RPC readiness.
       browserProvider = startOrcadBrowserProvider({ userDataPath })
       // Only managed SSH hosts have opted-in desktop bridges; WSL and user-started hosts route to paired page hosts.

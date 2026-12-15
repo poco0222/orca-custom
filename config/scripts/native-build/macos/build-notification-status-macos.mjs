@@ -21,11 +21,14 @@ if (process.platform !== 'darwin') {
 }
 
 const args = process.argv.slice(2)
-const bundleId = readArg('--bundle-id') ?? 'com.stablyai.orca'
+const bundleId =
+  process.env.ORCA_CUSTOM_BUILD === '1'
+    ? 'com.orca-custom.app'
+    : (readArg('--bundle-id') ?? 'com.stablyai.orca')
 const outputPath = readArg('--output') ?? defaultOutputPath
 // Why: dev launches only need the host architecture; release builds ship a
 // universal binary matching the app's x64 + arm64 targets.
-const singleArch = args.includes('--single-arch')
+const singleArch = process.env.ORCA_CUSTOM_BUILD === '1' || args.includes('--single-arch')
 
 const workDir = path.join(tmpdir(), `orca-notification-status-${process.pid}`)
 mkdirSync(workDir, { recursive: true })

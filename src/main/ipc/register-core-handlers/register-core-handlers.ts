@@ -1,3 +1,5 @@
+import { CUSTOM_BUILD } from '../../../shared/custom-build'
+import { registerCustomCssHandlers } from '../custom-css'
 import { registerDesktopReceipts } from '../settings/desktop-cli-receipts'
 import { registerAgentCliAutoUpdate } from '../settings/agent-cli-auto-update'
 import { app } from 'electron'
@@ -155,6 +157,9 @@ export async function registerCoreHandlers(
           onChanged: () => pluginService?.reconcileActivationState()
         })
       )
+    }
+    if (CUSTOM_BUILD) {
+      registerCustomCssHandlers()
     }
     if (pluginService) {
       registerPluginHandlers(store, pluginService, marketplaceServices)

@@ -1,5 +1,5 @@
 import { app, clipboard, dialog, ipcMain, type BrowserWindow } from 'electron'
-import { isRoutedOrcaDeepLink } from './startup/open-routing/orca-deep-link-url'
+import * as deepLinkRouting from './startup/open-routing/orca-deep-link-url'
 import { createMacAppActivationHandler } from './window/activation/macos-app-activation'
 import {
   isBackgroundLaunch,
@@ -210,12 +210,12 @@ if (preflightReady) {
       readWslInstallation()
     )
   }
-  app.on('open-url', (event, url) => {
-    if (!state.deepLinks.accepts(url) && !isRoutedOrcaDeepLink(url)) {
-      return
+  app.on('open-url', (event, incoming) => {
+    const url = deepLinkRouting.normalizeDesktopLink(incoming)
+    if (state.deepLinks.accepts(url) || deepLinkRouting.isRoutedOrcaDeepLink(url)) {
+      event.preventDefault()
+      requestDesktopActivation([url])
     }
-    event.preventDefault()
-    requestDesktopActivation([url])
   })
   // macOS can deliver Open With before ready; claim only supported paths.
   app.on('open-file', (event, filePath) => {

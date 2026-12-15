@@ -1,3 +1,4 @@
+import { primaryClaudeCommand } from '../claude-accounts/runtime-auth/primary-claude'
 import {
   generationArgumentText,
   type GenerationArgument
@@ -51,8 +52,12 @@ export async function runGenerationRequest(input: {
   spawnAgent: SpawnSourceControlAgent
   shouldExecute?: () => boolean
 }): Promise<InternalTextGenerationResult> {
+  const primary =
+    input.target.kind === 'local' &&
+    primaryClaudeCommand(input.params.agentId, input.target.env ?? {}, input.target.wslDistro)
   const params = {
     ...input.params,
+    ...(primary ? { agentCommandOverride: primary.agentCommandOverride } : {}),
     backslash: commandBackslashMode(input.target),
     toolFree: input.operation === 'dictation-cleanup'
   }
@@ -125,7 +130,7 @@ export async function runGenerationRequest(input: {
         : runLocalPlanForAgent({
             agentId: input.params.agentId,
             plan,
-            target: input.target,
+            target: primary ? { ...input.target, env: primary.env } : input.target,
             operation: input.operation,
             spawnAgent: input.spawnAgent,
             shouldExecute: input.shouldExecute,

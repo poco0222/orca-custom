@@ -1,3 +1,4 @@
+import { primaryClaudeDir } from '../../../claude-accounts/runtime-auth/primary-claude'
 import type { ClaudeRuntimeAuthPreparation } from '../../../claude-accounts/runtime-auth/runtime-auth-types'
 
 /** System provenance preserves the explicit agent overlay; managed provenance pins its own home. */
@@ -6,6 +7,10 @@ export function claudeLaunchDestinationHome<T extends string | undefined>(
   launchEnv: NodeJS.ProcessEnv,
   systemDefaultHome: T
 ): string | T {
+  const isolated = primaryClaudeDir()
+  if (isolated) {
+    return isolated
+  }
   return preparation.provenance === 'system'
     ? launchEnv.CLAUDE_CONFIG_DIR?.trim() || systemDefaultHome
     : preparation.configDir

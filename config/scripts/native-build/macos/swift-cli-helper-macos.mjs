@@ -14,9 +14,10 @@ export function buildSwiftCliHelper({ nativeDir, executable, argv, minimumMacOSV
   const outputPath =
     readArg(argv, '--output') ??
     path.join(repoRoot, 'native', nativeDir, '.build', 'release', executable)
-  const triples = argv.includes('--single-arch')
-    ? [process.arch === 'arm64' ? 'arm64-apple-macosx' : 'x86_64-apple-macosx']
-    : ['arm64-apple-macosx', 'x86_64-apple-macosx']
+  const triples =
+    process.env.ORCA_CUSTOM_BUILD === '1' || argv.includes('--single-arch')
+      ? [process.arch === 'arm64' ? 'arm64-apple-macosx' : 'x86_64-apple-macosx']
+      : ['arm64-apple-macosx', 'x86_64-apple-macosx']
   const workDir = mkdtempSync(path.join(tmpdir(), `${executable}-`))
   try {
     const builtBinaries = triples.map((triple) => {

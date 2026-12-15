@@ -1,9 +1,10 @@
+import { CUSTOM_BUILD } from '../../../shared/custom-build'
 import { createHash } from 'node:crypto'
 import path from 'node:path'
 import type { AppIdentity } from '../../../shared/app-lifecycle/identity/app-identity'
 
-const BASE_APP_NAME = 'Orca'
-const BASE_APP_USER_MODEL_ID = 'com.stablyai.orca'
+const BASE_APP_NAME = CUSTOM_BUILD ? 'Orca Custom' : 'Orca'
+const BASE_APP_USER_MODEL_ID = CUSTOM_BUILD ? 'com.orca-custom.app' : 'com.stablyai.orca'
 const MAX_LABEL_LENGTH = 80
 
 export type DevInstanceIdentity = AppIdentity & {
@@ -12,9 +13,9 @@ export type DevInstanceIdentity = AppIdentity & {
   appName: string
 }
 
-/** Electron fixes the Keychain service before ready. Rename dev only; packaged forks must retain their CFBundleName-derived encryption keys. */
+/** Electron fixes the Keychain service before ready. The stock package sets its lowercase name before restoring the display name. */
 export function shouldApplyPreReadyAppName(identity: Pick<AppIdentity, 'isDev'>): boolean {
-  return identity.isDev
+  return identity.isDev || CUSTOM_BUILD
 }
 
 function cleanEnvValue(value: string | undefined): string | null {

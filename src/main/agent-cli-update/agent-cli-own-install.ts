@@ -1,3 +1,4 @@
+import { primaryClaudeDir } from '../claude-accounts/runtime-auth/primary-claude'
 // The user's own agent CLI on this host, as a new chat finds it; never Orca's copy.
 
 import { readFile, realpath } from 'node:fs/promises'
@@ -57,6 +58,9 @@ export async function findOwnAgentCli(
   agent: AgentCliUpdateAgent,
   settings: AgentCliUpdateSettings
 ): Promise<OwnAgentCli | null> {
+  if (agent === 'claude' && primaryClaudeDir()) {
+    return null
+  }
   const spec = acpLaunchSpecFor(agent)
   // A Command setting may name a wrapper, which has no update of its own; chats that ignore it
   // still run the stock CLI.

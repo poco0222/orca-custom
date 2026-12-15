@@ -184,7 +184,18 @@ const extraMetadata = buildElectronBuilderExtraMetadata({
 })
 // Separate dev-channel repos: 24 hourly tags/day would evict stable/RC from the ten-entry release feed; isolate adhoc from hourly subscribers too.
 const devChannelRepo = isHourlyChannel ? 'orca-hourly' : isAdhocChannel ? 'orca-adhoc' : null
-const appId = 'com.stablyai.orca'
+const custom = process.env.ORCA_CUSTOM_BUILD === '1'
+if (custom && (isMacRelease || process.platform !== 'darwin')) {
+  throw new Error('Custom builds require local macOS packaging')
+}
+const appId = custom ? 'com.orca-custom.app' : 'com.stablyai.orca'
+if (custom) {
+  Object.assign(extraMetadata, {
+    name: 'orca-custom',
+    productName: 'Orca Custom',
+    main: './custom-boot.cjs'
+  })
+}
 const featureWallResources = {
   from: 'resources/onboarding/feature-wall',
   to: 'onboarding/feature-wall'
@@ -343,8 +354,10 @@ const ORCA_MAC_TEAM_ID = '6CX3WHS9HZ'
 /** @type {import('electron-builder').Configuration} */
 module.exports = {
   appId,
-  productName: 'Orca',
-  protocols: [{ name: 'Orca', schemes: ['orca'] }],
+  productName: custom ? 'Orca Custom' : 'Orca',
+  protocols: custom
+    ? [{ name: 'Orca Custom', schemes: ['orca-custom'] }]
+    : [{ name: 'Orca', schemes: ['orca'] }],
   releaseInfo: createUpdateManifestReleaseInfo(),
   toolsets: { appimage: '1.0.3' },
   // Temporary while on SignPath quota: omit the INTEGRITY/ELECTRONASAR resource from Orca.exe
@@ -357,6 +370,8 @@ module.exports = {
     buildResources: 'resources/build'
   },
   files: [
+    ...(custom ? [{ from: 'config/orca-custom', to: '.', filter: ['custom-boot.cjs'] }] : []),
+    ...(custom ? ['!.codegraph{,/**/*}', '!.git{,/**/*}'] : []),
     '!**/.vscode/*',
     // Repo inputs already bundled/copied through extraResources would bloat app.asar.
     '!src{,/**/*}',
@@ -517,6 +532,13 @@ module.exports = {
     ensureProviderExec = ensureBundledProviderExec
   ) => {
     // The template is the server every SSH host gets, so a dark test template must never ship.
+    if (
+      custom &&
+      (context.electronPlatformName !== 'darwin' ||
+        normalizeElectronArchitecture(context.arch) !== 'arm64')
+    ) {
+      throw new Error('Expected a local Mac arm64 build')
+    }
     assertNotDarkBuild([join(__dirname, '..', 'out', 'main'), mobileWebBundleDir, orcadTemplateDir])
     assertPackagedNativeVariantsInstalled(context.electronPlatformName, context.arch)
     assertBundledRipgrepInstalled()
@@ -626,8 +648,10 @@ module.exports = {
         context.packager.appInfo.id
       )
       const architecture = macSliceArch(context.arch, 'local-build compatibility')
-      const schedulingAddon = buildMacShipItScheduling(resourcesDir, architecture)
-      await signMacStandaloneHelper(schedulingAddon, 'ShipIt scheduling', context.packager)
+      if (!custom) {
+        const schedulingAddon = buildMacShipItScheduling(resourcesDir, architecture)
+        await signMacStandaloneHelper(schedulingAddon, 'ShipIt scheduling', context.packager)
+      }
       const menuDeadKeyAddon = buildMacNativeAddon(
         resourcesDir,
         architecture,
@@ -913,23 +937,26 @@ module.exports = {
     include: resolve(__dirname, 'nsis', 'orca-installer-hooks.nsh')
   },
   mac: {
+    ...(custom ? { identity: '-' } : {}),
     // Alternate rank preserves Finder’s default; one entry per extension because app-builder globs the value as a string.
-    fileAssociations: [
-      ...MARKDOWN_FILE_EXTENSIONS.map((ext) => ({
-        ext,
-        name: 'Markdown Document',
-        description: 'Markdown Document',
-        role: 'Editor',
-        rank: 'Alternate'
-      })),
-      ...TABULAR_FILE_EXTENSIONS.map((ext) => ({
-        ext,
-        name: `${ext.toUpperCase()} Document`,
-        description: `${ext.toUpperCase()} Document`,
-        role: 'Editor',
-        rank: 'Alternate'
-      }))
-    ],
+    fileAssociations: custom
+      ? []
+      : [
+          ...MARKDOWN_FILE_EXTENSIONS.map((ext) => ({
+            ext,
+            name: 'Markdown Document',
+            description: 'Markdown Document',
+            role: 'Editor',
+            rank: 'Alternate'
+          })),
+          ...TABULAR_FILE_EXTENSIONS.map((ext) => ({
+            ext,
+            name: `${ext.toUpperCase()} Document`,
+            description: `${ext.toUpperCase()} Document`,
+            role: 'Editor',
+            rank: 'Alternate'
+          }))
+        ],
     // Set for ONNX Runtime (#22690, #39135), now gone; transcribe-cpp needs 11.0, Electron 12.0. Kept until
     // Kelvin decides. The update-manifest gate reads this from Info.plist.
     minimumSystemVersion: '13.4',
@@ -959,6 +986,16 @@ module.exports = {
     extraResources: [
       ...commonExtraResources,
       ...createPlatformRustHelperResources('darwin'),
+      ...(custom
+        ? [
+            {
+              from: 'config/orca-custom',
+              to: 'orca-custom',
+              filter: ['update.mjs', 'install.py', 'policy.mjs']
+            },
+            { from: '.tmp/orca-custom', to: 'orca-custom', filter: ['snapshot.json'] }
+          ]
+        : []),
       ...createPackagedRuntimeNodeModuleResources('darwin'),
       {
         from: 'resources/darwin/bin/orca',
@@ -1126,14 +1163,16 @@ module.exports = {
   // Dual-arch builds need target node-pty rebuilds or Intel Macs get arm64 binaries and posix_spawnp failure.
   // beforeBuild performs targeted rebuild then returns false to skip optional cpu-features.
   npmRebuild: true,
-  publish: {
-    provider: 'github',
-    owner: 'stablyai',
-    repo: devChannelRepo ?? 'orca',
-    // Keep main-repo releases draft until release-cut verifies all assets; early --publish always would expose missing Windows installers.
-    releaseType: devChannelRepo ? 'prerelease' : 'draft',
-    ...getWindowsUpdateChannelPublishOptions()
-  }
+  publish: custom
+    ? null
+    : {
+        provider: 'github',
+        owner: 'stablyai',
+        repo: devChannelRepo ?? 'orca',
+        // Keep main-repo releases draft until release-cut verifies all assets; early --publish always would expose missing Windows installers.
+        releaseType: devChannelRepo ? 'prerelease' : 'draft',
+        ...getWindowsUpdateChannelPublishOptions()
+      }
 }
 
 // Stamp the effective channel version where node-mode CLI code can read it.
@@ -1191,11 +1230,12 @@ async function signMacComputerUseHelper(helperAppPath, packager) {
     isMacRelease && process.env.CSC_LINK && packager?.codeSigningInfo?.value
       ? await packager.codeSigningInfo.value
       : null
-  const identity =
-    process.env.ORCA_COMPUTER_MACOS_SIGN_IDENTITY ??
-    process.env.CSC_NAME ??
-    findInstalledMacSigningIdentity(codeSigningInfo?.keychainFile) ??
-    (isMacRelease ? null : '-')
+  const identity = custom
+    ? '-'
+    : (process.env.ORCA_COMPUTER_MACOS_SIGN_IDENTITY ??
+      process.env.CSC_NAME ??
+      findInstalledMacSigningIdentity(codeSigningInfo?.keychainFile) ??
+      (isMacRelease ? null : '-'))
   if (!identity) {
     throw new Error('Missing signing identity for Orca Computer Use helper app')
   }
@@ -1252,10 +1292,11 @@ async function signMacStandaloneHelper(helperPath, helperName, packager, entitle
     isMacRelease && process.env.CSC_LINK && packager?.codeSigningInfo?.value
       ? await packager.codeSigningInfo.value
       : null
-  const identity =
-    process.env.CSC_NAME ??
-    findInstalledMacSigningIdentity(codeSigningInfo?.keychainFile) ??
-    (isMacRelease ? null : '-')
+  const identity = custom
+    ? '-'
+    : (process.env.CSC_NAME ??
+      findInstalledMacSigningIdentity(codeSigningInfo?.keychainFile) ??
+      (isMacRelease ? null : '-'))
   if (!identity) {
     throw new Error(`Missing signing identity for ${helperName} helper`)
   }

@@ -1,3 +1,4 @@
+import { primaryClaudeDir } from '../../claude-accounts/runtime-auth/primary-claude'
 import { basename, isAbsolute, join, relative, sep, type posix } from 'node:path'
 import { stablePathId } from './skill-discovery-classification'
 import type { SkillScanRoot } from './skill-discovery-sources'
@@ -30,11 +31,13 @@ export function getClaudePluginMetadataPaths(
   cwd: string,
   pathApi: SkillDiscoveryPathApi = defaultPathApi
 ): { installedPlugins: string; settings: string[] } {
+  const config =
+    (pathApi === defaultPathApi && primaryClaudeDir()) || pathApi.join(homeDir, '.claude')
   return {
-    installedPlugins: pathApi.join(homeDir, '.claude', 'plugins', 'installed_plugins.json'),
+    installedPlugins: pathApi.join(config, 'plugins', 'installed_plugins.json'),
     // Claude merges user, project, then project-local settings in this order.
     settings: [
-      pathApi.join(homeDir, '.claude', 'settings.json'),
+      pathApi.join(config, 'settings.json'),
       pathApi.join(cwd, '.claude', 'settings.json'),
       pathApi.join(cwd, '.claude', 'settings.local.json')
     ]

@@ -1,3 +1,4 @@
+import { CUSTOM_BUILD } from '../../custom-build'
 /** The pane's path to the which-account file the `claude` shell function re-reads on every launch. */
 export const CLAUDE_PROFILE_POINTER_ENV = 'ORCA_CLAUDE_PROFILE_POINTER'
 
@@ -12,3 +13,34 @@ export const CLAUDE_PROFILE_MISSING_MESSAGE =
 
 export const CLAUDE_PROFILE_SETUP_FAILED_MESSAGE =
   'The selected Claude account could not be set up. Try again or choose another account.'
+
+export const PRIMARY_CLAUDE_AUTH_KEYS = [
+  'CLAUDE_CODE_CUSTOM_OAUTH_URL',
+  'ANTHROPIC_API_KEY',
+  'ANTHROPIC_AUTH_TOKEN',
+  'ANTHROPIC_BASE_URL',
+  'ANTHROPIC_CUSTOM_HEADERS',
+  'CLAUDE_CODE_OAUTH_TOKEN',
+  'CLAUDE_CODE_OAUTH_TOKEN_FILE_DESCRIPTOR',
+  'CLAUDE_CODE_API_KEY_FILE_DESCRIPTOR',
+  'CLAUDE_CODE_USE_BEDROCK',
+  'CLAUDE_CODE_USE_VERTEX',
+  'CLAUDE_CODE_USE_FOUNDRY',
+  'AWS_BEARER_TOKEN_BEDROCK',
+  'ANTHROPIC_FOUNDRY_API_KEY',
+  'ORCA_CLAUDE_INJECTED_CONFIG_DIR'
+] as const
+
+export function isPrimaryClaudeTui(args: {
+  agent: string
+  isRemote?: boolean
+  platform: NodeJS.Platform
+  agentHostPlatform?: NodeJS.Platform | null
+}): boolean {
+  return (
+    CUSTOM_BUILD &&
+    args.agent === 'claude' &&
+    !args.isRemote &&
+    (args.agentHostPlatform ?? args.platform) === 'darwin'
+  )
+}

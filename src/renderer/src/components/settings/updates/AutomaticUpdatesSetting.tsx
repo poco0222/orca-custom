@@ -1,3 +1,4 @@
+import { CUSTOM_BUILD } from '../../../../../shared/custom-build'
 import { useId, useState } from 'react'
 import { toast } from 'sonner'
 import { useTranslate } from '@/i18n/use-translate'
@@ -35,10 +36,10 @@ export function AutomaticUpdatesSetting({
   const labelId = useId()
   const descriptionId = useId()
   const [saving, setSaving] = useState(false)
-  const { title, description } = getAutomaticUpdatesSettingCopy(t)
+  const { title, description } = getAutomaticUpdatesSettingCopy(t, mode)
 
   const { teamDisabled, teamForced, teamMinimumRequired, effectiveMode } =
-    resolveAutomaticUpdatesSettingState(mode, teamPolicy, appVersion)
+    resolveAutomaticUpdatesSettingState(mode, CUSTOM_BUILD ? undefined : teamPolicy, appVersion)
 
   function selectMode(next: AutomaticUpdateMode): void {
     if (next === effectiveMode || (next === 'off' && teamMinimumRequired)) {

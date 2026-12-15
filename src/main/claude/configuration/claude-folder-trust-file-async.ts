@@ -1,3 +1,4 @@
+import { pinClaudeEnv } from '../../claude-accounts/runtime-auth/primary-claude'
 import { readdir, stat } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { dirname, join, posix, win32 } from 'node:path'
@@ -279,7 +280,7 @@ export async function resolveLocalClaudeTrustConfigAsync(args: {
     ) || homedir()
   return {
     configFile: await resolveClaudeGlobalConfigFileAsync({
-      env: args.env,
+      env: pinClaudeEnv({ ...args.env }),
       homeDir,
       style,
       cwd: args.workspacePath

@@ -1,3 +1,4 @@
+import { CUSTOM_BUILD } from '../../../shared/custom-build'
 import { spawn } from 'node:child_process'
 import { runProcess } from '@orca/process-host'
 import { assertTeamAllowsComputerUse } from '../computer-team-policy'
@@ -7,7 +8,7 @@ import {
   COMPUTER_SCREEN_LOCKED_MESSAGE
 } from '../../../shared/computer/computer-use-runtime-types'
 import { isHostShuttingDown } from '../../startup/quit/host-shutdown-state'
-import { readMacosBundleId, resetMacosTccPermission } from '../../macos-permissions/macos-tcc-reset'
+import * as tcc from '../../macos-permissions/macos-tcc-reset'
 import { resolveMacOSComputerUseAppPath } from '../macos-native/macos-native-provider-paths'
 import { resolveComputerUseHelperUnavailableReason } from './macos-computer-use-permission-status'
 import { computerUsePermissionStatusGate } from './macos-computer-use-permission-status-gate'
@@ -17,8 +18,6 @@ import type {
   ComputerUsePermissionSetupResult,
   ComputerUsePermissionStatusResult
 } from '../../../shared/computer/computer-use-permissions-types'
-
-const DEFAULT_COMPUTER_USE_BUNDLE_ID = 'com.stablyai.orca.computer-use'
 
 // One setup-helper spawn per 5s across every permission, on the monotonic clock; claimed synchronously.
 const SETUP_HELPER_LAUNCH_WINDOW_MS = 5_000
@@ -287,7 +286,8 @@ async function resetComputerUsePermissionsAsync(): Promise<ComputerUsePermission
     throw new RuntimeClientError('accessibility_error', unavailableReason)
   }
 
-  const bundleId = (await readMacosBundleId(helperAppPath)) ?? DEFAULT_COMPUTER_USE_BUNDLE_ID
+  const bundleId =
+    (await tcc.readMacosBundleId(helperAppPath)) ?? tcc.DEFAULT_COMPUTER_USE_BUNDLE_ID
   await setupLaunchInFlight?.done.catch(() => {})
   await closeExistingPermissionHelpers()
   try {
@@ -310,7 +310,8 @@ async function closeExistingPermissionHelpers(): Promise<void> {
     'orca-computer-use-macos[[:space:]]+--permission([[:space:]]|$)',
     'orca-computer-use-macos[[:space:]]+--permissions([[:space:]]|$)'
   ]
-  for (const pattern of setupHelperPatterns) {
+  // pkill matches permission helpers from every installed copy.
+  for (const pattern of CUSTOM_BUILD ? [] : setupHelperPatterns) {
     // Only actual completion permits a later launch; a timeout can settle before child exit.
     await runProcess({
       program: '/usr/bin/pkill',
@@ -323,7 +324,7 @@ async function closeExistingPermissionHelpers(): Promise<void> {
 
 async function resetTccPermission(service: string, bundleId: string): Promise<void> {
   // TCC grants survive uninstall; explicitly reset the helper's stable bundle identity.
-  const result = await resetMacosTccPermission(service, bundleId)
+  const result = await tcc.resetMacosTccPermission(service, bundleId)
   if (!result.ok) {
     throw new RuntimeClientError(
       'accessibility_error',

@@ -41,6 +41,7 @@ export function useAgentRowConversationName(agent: DashboardAgentRow): string | 
 export function useAgentRowConversationNaming(agent: DashboardAgentRow): {
   name: string | null
   forked: boolean
+  userNamed?: boolean
 } {
   const parentPaneKey = agent.entry.orchestration?.parentPaneKey
   const usesParentTab =
@@ -107,7 +108,11 @@ export function useAgentRowConversationNaming(agent: DashboardAgentRow): {
       chatNaming.userNamed ? 'user' : undefined
     )
   if (structuredName) {
-    return { name: structuredName, forked: chatNaming.forkSourceId !== null }
+    return {
+      name: structuredName,
+      forked: chatNaming.forkSourceId !== null,
+      userNamed: Boolean(structuredTab.customLabel?.trim() || chatNaming.userNamed)
+    }
   }
   // Why: attributed rows can arrive before their tab metadata.
   const effectiveTab =
@@ -119,5 +124,5 @@ export function useAgentRowConversationNaming(agent: DashboardAgentRow): {
     paneLiveTitle,
     agent.entry.providerSession?.id
   )
-  return { name, forked: false }
+  return { name, forked: false, userNamed: Boolean(effectiveTab.customTitle?.trim()) }
 }

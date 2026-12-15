@@ -1,0 +1,218 @@
+import React, { useId, useState } from 'react'
+import type { DashboardAgentRow } from '@/components/dashboard/rows/dashboard-agent-row'
+import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
+import { findStructuredAgentSessionReadOwner } from '@/components/native-chat/session/structured/read/structured-agent-session-read-owner-registry'
+import { structuredAgentSessionOwnerForTab } from '@/runtime/native-chat/session-ownership/structured-agent-session-owner'
+import { structuredChatTabById } from '@/lib/agent-session/tab-identity/structured-chat-tab-index'
+import { useAppStore } from '@/store'
+import { useTranslate } from '@/i18n/use-translate'
+import { chatPaneKey } from '../../../../../../shared/agent-session/view/structured-agent-session-projection'
+import { agentMessageDisplayText } from '../../../../../../shared/agent-session/view/messages/agent-message-display-text'
+import { isRootAgentJournalItem } from '../../../../../../shared/agent-session/journal/agent-session-journal-producer'
+import { isAgentSessionContextClear } from '../../../../../../shared/agent-session/conversation-context/agent-session-context-clear'
+import { parseAntigravityLevelModelId } from '../../../../../../shared/agent-session/options/catalog-providers/agent-session-option-catalog-antigravity'
+import { getOrcaDispatchBriefPointerDispatchId } from '../../../../../../shared/orchestration/workers/orca-dispatch-status-prompt'
+import { workerSelection } from '../../../../../../shared/orchestration/workers/worker-settings'
+import {
+  getAgentRowPrimaryText,
+  getOrcaDispatchTaskId,
+  orchestrationLabelsMatchLiveDispatch
+} from '../../../../../../shared/agent-status/presentation/agent-row-primary-text'
+
+function shortModel(model: string) {
+  if (/^gpt[- ]\d+(?:\.\d+)?[- ]astra$/i.test(model)) {
+    return 'Astra'
+  }
+  const id = model.toLowerCase().replaceAll(' ', '-')
+  if (/^gemini-\d+(?:\.\d+)?-neon$/.test(parseAntigravityLevelModelId(id)?.family ?? id)) {
+    return 'Neon'
+  }
+  if (/^(?:claude[- ])?(?:opus|sonnet|haiku)(?:[- .]\d+)*(?:\s*\[1m\])?$/i.test(model)) {
+    return 'Claude'
+  }
+  return model
+}
+
+export function sidebarChildTitle(
+  agent: DashboardAgentRow,
+  conversationName: string,
+  userNamed: boolean,
+  showModel: boolean
+) {
+  const model = (agent.childRow ? agent.childRow.model : agent.entry.model)?.trim()
+  const name = showModel && model ? shortModel(model) : ''
+  const { prompt, orchestration } = agent.entry
+  // A reused chat can keep its first generated name. Replacing it requires a matching
+  // ID, even though the shared matcher also accepts truncated legacy prompts.
+  if (
+    !name ||
+    userNamed ||
+    agent.childRow ||
+    !orchestrationLabelsMatchLiveDispatch(agent.entry) ||
+    (!getOrcaDispatchTaskId(prompt) && !getOrcaDispatchBriefPointerDispatchId(prompt))
+  ) {
+    return { name, title: conversationName }
+  }
+  const currentLabel = orchestration?.displayName?.trim() || orchestration?.taskTitle?.trim()
+  const title = currentLabel || conversationName
+  // Drop only a matching salutation, never rewrite an unrelated task or an authored name.
+  const lead = title.match(
+    /^(Astra|Neon|Claude(?: Opus)?)(?:\s*[（(](?:none|minimal|low|medium|high|xhigh|max)[）)])?\s*[,，:：、]\s*(?:(?:low|medium|high|xhigh|max)\s*[,，:：、]\s*)?(?:请(?:按以下要求|独立)?[：:]?)?\s*/i
+  )
+  const rest = lead && title.slice(lead[0].length)
+  const preview = !currentLabel && getAgentRowPrimaryText({ prompt })
+  if (
+    !rest ||
+    lead[1].split(' ', 1)[0].toLowerCase() !== name.toLowerCase() ||
+    (preview && !preview.startsWith(title.replace(/\.\.\.$/, '')))
+  ) {
+    return { name, title }
+  }
+  return {
+    name,
+    title: rest.split(/[，。；\n]/, 1)[0].trim() || rest
+  }
+}
+
+// Only the task already held by this local chat. Never fetch a brief or advance read state on hover.
+function loadedTask(agent: DashboardAgentRow) {
+  const ctx = agent.entry.orchestration
+  if (
+    agent.childRow ||
+    !ctx?.dispatchId ||
+    !ctx.taskId ||
+    !orchestrationLabelsMatchLiveDispatch(agent.entry)
+  ) {
+    return
+  }
+  const state = useAppStore.getState()
+  const tab = structuredChatTabById(state.unifiedTabsByWorktree, agent.tab.worktreeId, agent.tab.id)
+  if (
+    !tab ||
+    chatPaneKey(tab.entityId) !== agent.paneKey ||
+    structuredAgentSessionOwnerForTab(state, tab) !== 'local'
+  ) {
+    return
+  }
+  const items = findStructuredAgentSessionReadOwner(tab.entityId, { kind: 'local' })?.getSnapshot()
+    .state.items
+  if (!items) {
+    return
+  }
+  for (let i = items.length - 1; i >= 0; i--) {
+    const { body, shortened } = items[i]
+    if (isAgentSessionContextClear(body)) {
+      return
+    }
+    if (body.kind !== 'message' || body.role !== 'user' || !isRootAgentJournalItem(items[i])) {
+      continue
+    }
+    const source = body.from?.orchestration
+    if (source?.message === 'mail-notice') {
+      continue
+    }
+    if (
+      shortened ||
+      source?.message !== 'task' ||
+      source.taskId !== ctx.taskId ||
+      source.dispatchId !== ctx.dispatchId
+    ) {
+      return
+    }
+    const text = body.blocks.find((b) => b.type === 'text')?.text
+    const task = agentMessageDisplayText(body.blocks, body.from)
+    if (!task || !text || getOrcaDispatchTaskId(text) !== ctx.taskId) {
+      return
+    }
+    const header = text.slice(0, Math.min(1024, text.length - task.length))
+    const config = header.match(
+      /^Configured (?:model=(\S+) ?)?(?:effort=(\S+))?\. If asked, quote these settings without guessing\.\r?$/m
+    )
+    return { task, ...workerSelection({ model: config?.[1], effort: config?.[2] }) }
+  }
+  return undefined
+}
+
+function TaskDetails({
+  agent,
+  showModel,
+  title
+}: {
+  agent: DashboardAgentRow
+  showModel: boolean
+  title: string
+}) {
+  const t = useTranslate()
+  const loaded = loadedTask(agent)
+  const model = (agent.childRow ? agent.childRow.model : agent.entry.model)?.trim() || loaded?.model
+  const summary = agent.childRow
+    ? agent.childRow.name || title
+    : getAgentRowPrimaryText({ prompt: agent.entry.prompt }) || title
+  return (
+    <>
+      {title !== (loaded?.task ?? summary) && <div className="font-medium">{title}</div>}
+      {showModel && model && (
+        <div>
+          {t('components.native-chat.composer.model', 'Model')} · {model}
+        </div>
+      )}
+      {showModel && loaded?.effort && (
+        <div>
+          {t('sidebar.childDetails.configuredEffort', 'Configured effort')} · {loaded.effort}
+        </div>
+      )}
+      <div className="mt-1 text-muted-foreground">
+        {loaded
+          ? t('sidebar.childDetails.originalTask', 'Original task')
+          : t('sidebar.childDetails.taskPreview', 'Task preview')}
+      </div>
+      <div className="whitespace-pre-wrap">{loaded?.task ?? summary}</div>
+    </>
+  )
+}
+
+export function SidebarChildDetails({
+  agent,
+  showModel,
+  title,
+  children
+}: {
+  agent: DashboardAgentRow
+  showModel: boolean
+  title: string
+  children: React.ReactElement
+}) {
+  const id = useId()
+  const [open, setOpen] = useState(false)
+  return (
+    <HoverCard open={open} onOpenChange={setOpen} openDelay={350}>
+      <HoverCardTrigger
+        asChild
+        aria-describedby={open ? id : undefined}
+        onKeyDown={(event) => {
+          if (!open || !['PageUp', 'PageDown'].includes(event.key)) {
+            return
+          }
+          const pane = document.getElementById(id)
+          if (pane && pane.scrollHeight > pane.clientHeight) {
+            event.preventDefault()
+            event.stopPropagation()
+            pane.scrollBy(0, (event.key === 'PageUp' ? -1 : 1) * pane.clientHeight * 0.8)
+          }
+        }}
+      >
+        {children}
+      </HoverCardTrigger>
+      <HoverCardContent
+        side="right"
+        variant="row-details"
+        id={id}
+        role="tooltip"
+        data-sidebar-child-details=""
+        className="w-[300px] max-w-[calc(100vw-2rem)] max-h-[min(24rem,var(--radix-hover-card-content-available-height))]"
+      >
+        <TaskDetails agent={agent} showModel={showModel} title={title} />
+      </HoverCardContent>
+    </HoverCard>
+  )
+}

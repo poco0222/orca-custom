@@ -1,3 +1,4 @@
+import { primaryClaudeCommand } from '../../claude-accounts/runtime-auth/primary-claude'
 import { StringDecoder } from 'node:string_decoder'
 import { isMissingProviderExecutable } from '../../provider-process/provider-executable-missing'
 import { mergeCommandEnvironment } from '../../../shared/shell/launch/command-environment'
@@ -69,6 +70,8 @@ export async function discoverModelsLocal(
     return staticModelDiscoveryResult(spec)
   }
 
+  const primary = primaryClaudeCommand(input.agentId, input.env ?? {}, input.options.wslDistro)
+  input = primary ? { ...input, ...primary } : input
   const planned = planModelDiscovery(spec, input.agentCommandOverride, input.backslash)
   if (!planned.ok) {
     return { success: false, error: planned.error }

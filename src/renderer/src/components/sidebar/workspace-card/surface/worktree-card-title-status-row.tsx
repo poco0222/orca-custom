@@ -60,12 +60,7 @@ export function WorktreeCardTitleStatus(): React.JSX.Element | null {
   const hasLoudPill =
     status.ownAttention !== null ||
     status.exceptions.some((e) => e.kind === 'needs' || e.kind === 'failed')
-  const showLiveWorkInTimeSlot =
-    status.showStatus &&
-    !status.vmState &&
-    !status.offline &&
-    !hasLoudPill &&
-    status.liveWork !== null
+  const showQuietStatus = status.showStatus && !status.vmState && !status.offline && !hasLoudPill
   const pendingPromptLabel = t('browserTab.pendingPrompt', 'Page is waiting for a response')
   const workingLabel = t('sidebar.cardSlot.working', 'Working')
   const monitoringLabel = t('sidebar.cardSlot.monitoring', 'Monitoring')
@@ -100,16 +95,6 @@ export function WorktreeCardTitleStatus(): React.JSX.Element | null {
                 resolveTargets={status.resolveTargets}
               />
               {ownPill?.kind === 'failed' ? <WorktreeCardStatusPill signal={ownPill} /> : null}
-              {!hasLoudPill && status.liveWork === null && status.sleeping ? (
-                <span
-                  role="img"
-                  aria-label={sleepingLabel}
-                  title={sleepingLabel}
-                  className="inline-flex size-3.5 shrink-0 items-center justify-center"
-                >
-                  <Moon className="size-3 text-muted-foreground" aria-hidden="true" />
-                </span>
-              ) : null}
             </>
           )}
         </>
@@ -117,26 +102,41 @@ export function WorktreeCardTitleStatus(): React.JSX.Element | null {
         // Why: a disconnected bot line hides live status but must still say it is offline.
         <WorktreeCardSlot signal={OFFLINE_SLOT_SIGNAL} now={0} />
       ) : null}
-      {showLiveWorkInTimeSlot ? (
+      {!status.offline || (status.showStatus && status.vmState) ? (
         <span
-          role="img"
-          aria-label={status.liveWork === 'working' ? workingLabel : monitoringLabel}
-          title={status.liveWork === 'working' ? workingLabel : monitoringLabel}
-          data-worktree-card-slot={status.liveWork}
-          className="inline-flex min-w-[2.5em] shrink-0 items-center justify-end text-3xs leading-none"
+          data-sidebar-meta=""
+          className="inline-flex shrink-0 items-center gap-1.5 [&>[data-worktree-card-slot=time]]:min-w-10"
         >
-          {status.liveWork === 'working' ? (
-            <AgentWorkingSpinner size={12} />
-          ) : (
-            <Activity
-              className="size-3 text-agent-working-text"
-              strokeWidth={2.4}
-              aria-hidden="true"
-            />
-          )}
+          <span
+            data-sidebar-status=""
+            className="inline-flex w-[13px] shrink-0 items-center justify-center"
+          >
+            {showQuietStatus && status.liveWork !== null ? (
+              <span
+                role="img"
+                aria-label={status.liveWork === 'working' ? workingLabel : monitoringLabel}
+                title={status.liveWork === 'working' ? workingLabel : monitoringLabel}
+                data-worktree-card-slot={status.liveWork}
+                className="inline-flex shrink-0 items-center justify-center text-3xs leading-none"
+              >
+                {status.liveWork === 'working' ? (
+                  <AgentWorkingSpinner size={12} />
+                ) : (
+                  <Activity
+                    className="size-3 text-agent-working-text"
+                    strokeWidth={2.4}
+                    aria-hidden="true"
+                  />
+                )}
+              </span>
+            ) : showQuietStatus && status.sleeping ? (
+              <span role="img" aria-label={sleepingLabel} title={sleepingLabel}>
+                <Moon className="size-3 text-muted-foreground" aria-hidden="true" />
+              </span>
+            ) : null}
+          </span>
+          <LiveTitleTime exceptions={status.exceptions} at={status.at} />
         </span>
-      ) : !status.offline || (status.showStatus && status.vmState) ? (
-        <LiveTitleTime exceptions={status.exceptions} at={status.at} />
       ) : null}
     </>
   )

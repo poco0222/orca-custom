@@ -278,6 +278,11 @@
       "hideIdleChildren": "Hide {{count}} idle child agents",
       "showIdleChildren": "Show {{count}} idle child agents"
     },
+    "childDetails": {
+      "configuredEffort": "Configured effort",
+      "originalTask": "Original task",
+      "taskPreview": "Task preview"
+    },
     "cardProperties": {
       "agentModel": "Agent model"
     },
@@ -1252,6 +1257,14 @@
           "activity": "activity"
         },
         "026624e2ec": "Show menu bar icon"
+      },
+      "customCss": {
+        "title": "Custom CSS",
+        "description": "Load custom.css from this build's profile folder on top of the built-in theme. Changes apply as soon as you save the file.",
+        "openFile": "Open custom.css",
+        "revealFile": "Reveal in File Manager",
+        "tooLarge": "custom.css is larger than {{limit}} KB and was not loaded.",
+        "unreadable": "custom.css could not be read: {{message}}"
       },
       "chat": {
         "fontFamily": "Font family",
@@ -2612,6 +2625,44 @@
           "description": "Suggest deleting Orca chats with their workspace when chat history grows large."
         }
       }
+    },
+    "customUpdate": {
+      "auto": "Checks for and prepares new versions in the background. You choose when to restart.",
+      "checking": "Checking for updates…",
+      "current": "Up to date",
+      "available": "Version {{version}} is available.",
+      "availableTitle": "Update available",
+      "building": "Preparing {{version}}…",
+      "buildingStage": "Preparing {{version}}: {{stage}}…",
+      "buildingTitle": "Preparing update",
+      "buildingBody": "Orca Custom {{version}} is being prepared in the background. You can keep working.",
+      "ready": "Version {{version}} is ready. Your customizations and work are kept.",
+      "readyTitle": "Ready to update",
+      "readyStill": "Version {{version}} is still ready.",
+      "installing": "Restarting to update…",
+      "failed": "The update didn't finish. {{message}}",
+      "failedTitle": "Update didn't finish",
+      "busy": "Orca is busy. Finish active work and close terminals or other Orca instances, then try again.",
+      "confirmation": "Reopen the main window and check for updates again to finish confirming this version.",
+      "changed": "The prepared update changed. Check for updates again.",
+      "refused": "Orca can't restart to update right now.",
+      "prepare": "Prepare",
+      "cancel": "Cancel",
+      "restart": "Restart and update",
+      "retry": "Try again",
+      "stage": {
+        "fetch": "Fetching source",
+        "merge": "Applying customizations",
+        "dependencies": "Installing dependencies",
+        "check": "Running checks",
+        "build": "Building",
+        "package": "Packaging",
+        "verify": "Verifying"
+      },
+      "checkFailed": "Couldn't check for updates.",
+      "prepareFailed": "Couldn't start preparing the update.",
+      "cancelFailed": "Couldn't cancel the update.",
+      "productName": "Orca Custom"
     },
     "automaticUpdates": {
       "saveFailed": "Could not save automatic updates.",
@@ -35258,7 +35309,10 @@
     "prep": "Preparing…",
     "ready": "Orca ready",
     "readyTitle": "Orca v{{v}} ready",
-    "restart": "Restart"
+    "restart": "Restart",
+    "customPreparing": "Preparing {{version}}",
+    "customAvailable": "Orca {{version}} available",
+    "customReady": "Orca {{version}} ready"
   },
   "agentOptions": {
     "modelDescription": {

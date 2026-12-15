@@ -183,7 +183,7 @@ export function renderWorktreeSectionHeaderRow(
       className={cn(
         'left-0 right-0',
         // Why: drop the inter-group spacer once the header pins so it sits flush at top (see getActiveStickyHeaderIndexForScroll).
-        args.hasHeaderTopSpacing && !isActiveStickyHeader && 'pt-1',
+        args.hasHeaderTopSpacing && !isActiveStickyHeader && 'pt-2.5',
         isActiveStickyHeader
           ? cn(
               'sticky z-20 bg-worktree-sidebar',
@@ -322,6 +322,7 @@ export function renderWorktreeSectionHeaderRow(
                   'cursor-grab active:cursor-grabbing'
               )}
             >
+              {isPinnedHeader ? null : collapseAffordance}
               {isPinnedHeader ? null : (
                 <div
                   className={cn(
@@ -366,8 +367,6 @@ export function renderWorktreeSectionHeaderRow(
 
             {isPinnedHeader ? null : (
               <ProjectHeaderActions>
-                {collapseAffordance}
-
                 {isProjectGroupHeader && !row.repo && projectGroupIdForHeader ? (
                   <ProjectGroupHeaderMenu
                     groupId={projectGroupIdForHeader}

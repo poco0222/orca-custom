@@ -13,24 +13,36 @@ export type NativeChatComposerControl = {
   overflow?: (close: () => void) => ReactNode
 }
 
-type Layout = { compact: boolean; hidden: string[]; terminal: boolean }
+type Layout = { compact: boolean; compactLeft: boolean; hidden: string[]; terminal: boolean }
 
 export function NativeChatComposerToolbar({
   left,
+  middle,
   right,
   primary,
-  focusComposer
+  focusComposer,
+  mergedFooter = false
 }: {
   left: NativeChatComposerControl[]
+  middle?: ReactNode
   right: NativeChatComposerControl[]
-  primary: ReactNode
+  primary?: ReactNode
   focusComposer?: () => void
+  mergedFooter?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
   const root = useRef<HTMLDivElement>(null)
+  const leftGroupRef = useRef<HTMLDivElement>(null)
+  const middleRef = useRef<HTMLDivElement>(null)
+  const rightGroupRef = useRef<HTMLDivElement>(null)
   const primaryRef = useRef<HTMLDivElement>(null)
   const moreRef = useRef<HTMLDivElement>(null)
-  const [layout, setLayout] = useState<Layout>({ compact: false, hidden: [], terminal: false })
+  const [layout, setLayout] = useState<Layout>({
+    compact: false,
+    compactLeft: false,
+    hidden: [],
+    terminal: false
+  })
   const [open, setOpen] = useState(false)
   const menuControls = useRef<string[]>([])
   const focusReturn = useNativeChatPickerFocusReturn(focusComposer, true)
@@ -41,38 +53,74 @@ export function NativeChatComposerToolbar({
       return
     }
     const nodes = Array.from(bar.querySelectorAll<HTMLElement>('[data-composer-control]'))
+    const nodeById = new Map(nodes.map((node) => [node.dataset.composerControl!, node]))
+    const hasNodeContent = (id: string): boolean => Boolean(nodeById.get(id)?.childElementCount)
     bar.dataset.terminal = 'false'
     const widths = new Map<string, number>()
     const gap = (element: Element | null): number =>
       element ? Number.parseFloat(getComputedStyle(element).columnGap) || 0 : 0
-    const leftGap = gap(bar.firstElementChild)
-    const rightGap = gap(bar.lastElementChild)
+    const leftGap = gap(leftGroupRef.current)
+    const rightGap = gap(rightGroupRef.current)
     const groupGap = gap(bar)
     const primaryWidth = primaryRef.current?.getBoundingClientRect().width ?? 0
     const moreWidth = moreRef.current?.getBoundingClientRect().width ?? 0
+    const middleNode = middleRef.current
+    const hasMiddle = Boolean(middleNode && middleNode.childElementCount > 0)
+    const middleMinEl = hasMiddle
+      ? middleNode!.querySelector<HTMLElement>('[data-composer-workspace-min]')
+      : null
+    const middleMinWidth = hasMiddle
+      ? (middleMinEl?.getBoundingClientRect().width ||
+          middleNode!.getBoundingClientRect().width ||
+          0) + (mergedFooter ? 10 : 0)
+      : 0
     const required = (hidden: string[]): number => {
       const shown = (items: NativeChatComposerControl[]) =>
-        items.filter((item) => !hidden.includes(item.id))
+        items.filter(
+          (item) => !hidden.includes(item.id) && (!mergedFooter || hasNodeContent(item.id))
+        )
       const leading = shown(left)
       const trailing = shown(right)
       const more = hidden.length > 0 || open
-      return (
-        [...leading, ...trailing].reduce((sum, item) => sum + (widths.get(item.id) ?? 0), 0) +
-        primaryWidth +
+      const hasLeft = leading.length > 0 || more
+      const hasRight = trailing.length > 0 || primary !== undefined
+      const leftWidth =
+        leading.reduce((sum, item) => sum + (widths.get(item.id) ?? 0), 0) +
         (more ? moreWidth : 0) +
-        Math.max(0, leading.length + Number(more) - 1) * leftGap +
-        trailing.length * rightGap +
-        (leading.length > 0 || more ? groupGap : 0)
-      )
+        Math.max(0, leading.length + Number(more) - 1) * leftGap
+      const rightWidth =
+        trailing.reduce((sum, item) => sum + (widths.get(item.id) ?? 0), 0) +
+        primaryWidth +
+        Math.max(0, trailing.length + Number(primary !== undefined) - 1) * rightGap
+      const slotCount = Number(hasLeft) + Number(hasMiddle) + Number(hasRight)
+      return leftWidth + middleMinWidth + rightWidth + Math.max(0, slotCount - 1) * groupGap
     }
-    let next: Layout = { compact: false, hidden: [], terminal: false }
+    let next: Layout = { compact: false, compactLeft: false, hidden: [], terminal: false }
     // Probe the same mounted controls before paint; hidden controls retain their natural measure.
-    for (const compact of open ? [true] : [false, true]) {
+    const stages: { compactLeft: boolean; compact: boolean }[] = open
+      ? [{ compactLeft: mergedFooter, compact: true }]
+      : mergedFooter
+        ? [
+            { compactLeft: false, compact: false },
+            { compactLeft: true, compact: false },
+            { compactLeft: true, compact: true }
+          ]
+        : [
+            { compactLeft: false, compact: false },
+            { compactLeft: false, compact: true }
+          ]
+    for (const { compactLeft, compact } of stages) {
+      bar.dataset.compactLeft = String(compactLeft)
       bar.dataset.compact = String(compact)
       for (const node of nodes) {
         widths.set(node.dataset.composerControl!, node.getBoundingClientRect().width)
       }
-      next = { compact, hidden: open ? [...menuControls.current] : [], terminal: false }
+      next = {
+        compact,
+        compactLeft,
+        hidden: open ? [...menuControls.current] : [],
+        terminal: false
+      }
       if (required(next.hidden) <= bar.clientWidth) {
         break
       }
@@ -82,7 +130,10 @@ export function NativeChatComposerToolbar({
         const candidates = controls
           .filter(
             (item) =>
-              item.priority !== undefined && item.id !== active && !next.hidden.includes(item.id)
+              item.priority !== undefined &&
+              item.id !== active &&
+              !next.hidden.includes(item.id) &&
+              (!mergedFooter || hasNodeContent(item.id))
           )
           .sort((a, b) => a.priority! - b.priority!)
         for (const item of candidates) {
@@ -96,6 +147,7 @@ export function NativeChatComposerToolbar({
         const atomicWidth = Math.max(
           primaryRef.current?.getBoundingClientRect().width ?? 0,
           moreWidth,
+          middleMinWidth,
           ...controls
             .filter((item) => !next.hidden.includes(item.id))
             .map((item) => widths.get(item.id) ?? 0)
@@ -111,9 +163,11 @@ export function NativeChatComposerToolbar({
     if (open) {
       menuControls.current = next.hidden
     }
+    bar.dataset.compactLeft = String(next.compactLeft)
     bar.dataset.compact = String(next.compact)
     setLayout((previous) =>
       previous.compact === next.compact &&
+      previous.compactLeft === next.compactLeft &&
       previous.hidden.join() === next.hidden.join() &&
       previous.terminal === next.terminal
         ? previous
@@ -136,6 +190,12 @@ export function NativeChatComposerToolbar({
       }
       for (const node of bar.querySelectorAll<HTMLElement>('[data-composer-control]')) {
         resize.observe(node)
+      }
+      const middleMin = middleRef.current?.querySelector<HTMLElement>(
+        '[data-composer-workspace-min]'
+      )
+      if (middleMin) {
+        resize.observe(middleMin)
       }
       if (primaryRef.current) {
         resize.observe(primaryRef.current)
@@ -170,7 +230,7 @@ export function NativeChatComposerToolbar({
         data-composer-control={item.id}
         aria-hidden={hidden || undefined}
         inert={hidden || undefined}
-        className={`inline-flex w-max shrink-0 ${hidden ? 'pointer-events-none invisible absolute' : ''}`}
+        className={`inline-flex w-max shrink-0 empty:hidden ${hidden ? 'pointer-events-none invisible absolute' : ''}`}
       >
         {item.content}
       </div>
@@ -181,10 +241,24 @@ export function NativeChatComposerToolbar({
     <div
       ref={root}
       data-compact={layout.compact}
+      data-compact-left={layout.compactLeft}
       data-terminal={layout.terminal}
-      className="group/toolbar flex w-full items-center justify-between gap-2 text-chat-foreground-faint data-[terminal=true]:flex-wrap data-[terminal=true]:justify-end data-[terminal=true]:[&_[data-composer-primary-label]]:hidden data-[terminal=true]:[&_[data-composer-primary-icon]]:block data-[terminal=false]:[&_[data-composer-primary-icon]]:hidden data-[compact=true]:[&_[data-composer-label]]:invisible data-[compact=true]:[&_[data-composer-label]]:absolute data-[compact=true]:[&_[data-composer-label]]:w-max data-[compact=true]:[&_[data-composer-compact-icon]]:block data-[compact=false]:[&_[data-composer-compact-icon]]:hidden"
+      data-custom-composer-footer={mergedFooter ? '' : undefined}
+      className={
+        mergedFooter
+          ? 'group/toolbar flex min-h-6 w-full min-w-0 items-center justify-between gap-1 overflow-x-clip text-chat-foreground-faint data-[terminal=false]:h-6 data-[terminal=true]:flex-wrap data-[terminal=true]:justify-end data-[terminal=true]:[&_[data-composer-primary-label]]:hidden data-[terminal=true]:[&_[data-composer-primary-icon]]:block data-[terminal=false]:[&_[data-composer-primary-icon]]:hidden data-[compact-left=true]:[&_[data-composer-left]_[data-composer-label]]:invisible data-[compact-left=true]:[&_[data-composer-left]_[data-composer-label]]:absolute data-[compact-left=true]:[&_[data-composer-left]_[data-composer-label]]:w-max data-[compact=true]:[&_[data-composer-label]]:invisible data-[compact=true]:[&_[data-composer-label]]:absolute data-[compact=true]:[&_[data-composer-label]]:w-max data-[compact=true]:[&_[data-composer-compact-icon]]:block data-[compact=false]:[&_[data-composer-compact-icon]]:hidden [&_[data-native-chat-context-usage]]:pointer-fine:size-6'
+          : 'group/toolbar flex w-full items-center justify-between gap-2 text-chat-foreground-faint data-[terminal=true]:flex-wrap data-[terminal=true]:justify-end data-[terminal=true]:[&_[data-composer-primary-label]]:hidden data-[terminal=true]:[&_[data-composer-primary-icon]]:block data-[terminal=false]:[&_[data-composer-primary-icon]]:hidden data-[compact=true]:[&_[data-composer-label]]:invisible data-[compact=true]:[&_[data-composer-label]]:absolute data-[compact=true]:[&_[data-composer-label]]:w-max data-[compact=true]:[&_[data-composer-compact-icon]]:block data-[compact=false]:[&_[data-composer-compact-icon]]:hidden'
+      }
     >
-      <div className="flex shrink-0 items-center gap-0.5 group-data-[terminal=true]/toolbar:contents">
+      <div
+        ref={leftGroupRef}
+        data-composer-left=""
+        className={
+          mergedFooter
+            ? 'flex shrink-0 items-center gap-0.5 group-data-[terminal=true]/toolbar:contents [&:not(:has([data-composer-control]>*,[data-composer-more-visible]))]:hidden'
+            : 'flex shrink-0 items-center gap-0.5 group-data-[terminal=true]/toolbar:contents'
+        }
+      >
         {left.map(renderControl)}
         <Popover
           open={open}
@@ -195,6 +269,7 @@ export function NativeChatComposerToolbar({
         >
           <div
             ref={moreRef}
+            data-composer-more-visible={more ? '' : undefined}
             inert={!more || undefined}
             aria-hidden={!more || undefined}
             className={more ? 'inline-flex shrink-0' : 'pointer-events-none invisible absolute'}
@@ -234,11 +309,30 @@ export function NativeChatComposerToolbar({
           </PopoverContent>
         </Popover>
       </div>
-      <div className="ml-auto flex shrink-0 items-center gap-1.5 group-data-[terminal=true]/toolbar:contents">
-        {right.map(renderControl)}
-        <div ref={primaryRef} className="inline-flex shrink-0">
-          {primary}
+      {middle !== undefined ? (
+        <div
+          ref={middleRef}
+          data-composer-middle=""
+          className="flex min-w-0 flex-1 items-center empty:hidden [[data-composer-left]:has([data-composer-control]>*,[data-composer-more-visible])+&]:before:mx-1 [[data-composer-left]:has([data-composer-control]>*,[data-composer-more-visible])+&]:before:h-2.5 [[data-composer-left]:has([data-composer-control]>*,[data-composer-more-visible])+&]:before:w-px [[data-composer-left]:has([data-composer-control]>*,[data-composer-more-visible])+&]:before:shrink-0 [[data-composer-left]:has([data-composer-control]>*,[data-composer-more-visible])+&]:before:bg-border [[data-composer-left]:has([data-composer-control]>*,[data-composer-more-visible])+&]:before:content-['']"
+        >
+          {middle}
         </div>
+      ) : null}
+      <div
+        ref={rightGroupRef}
+        data-composer-right=""
+        className={
+          mergedFooter
+            ? 'ml-auto flex shrink-0 items-center gap-0.5 group-data-[terminal=true]/toolbar:contents [&:not(:has([data-composer-control]>*))]:hidden'
+            : 'ml-auto flex shrink-0 items-center gap-1.5 group-data-[terminal=true]/toolbar:contents'
+        }
+      >
+        {right.map(renderControl)}
+        {primary !== undefined ? (
+          <div ref={primaryRef} className="inline-flex shrink-0">
+            {primary}
+          </div>
+        ) : null}
       </div>
     </div>
   )

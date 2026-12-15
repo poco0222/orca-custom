@@ -1,3 +1,4 @@
+import { CUSTOM_BUILD } from '../../../shared/custom-build'
 import { writeFileSync, realpathSync } from 'node:fs'
 import { isAbsolute } from 'node:path'
 import { app, dialog } from 'electron'
@@ -20,6 +21,9 @@ import { acquireSingleInstanceLock } from './single-instance-lock'
 
 /** The process owning both locks performs recovery before Electron can initialize a runtime. */
 export function runProfileStateRecoveryPreflight(argv: readonly string[] = process.argv): boolean {
+  if (app.isPackaged && CUSTOM_BUILD !== (app.getName() === 'Orca Custom')) {
+    throw new Error('Mismatched custom build')
+  }
   if (argv.includes(PROFILE_STATE_DESKTOP_RECOVERY_FLAG)) {
     runDesktopRecovery(argv)
     return true
@@ -112,6 +116,9 @@ function runRecoveryRequest(payload: string | undefined): ProfileStateRecoveryRe
       )
     }
     const userDataPath = realpathSync(parsed.data.userDataPath)
+    if (CUSTOM_BUILD && userDataPath !== app.getPath('userData')) {
+      throw new Error('Unexpected recovery profile')
+    }
     app.setPath('userData', userDataPath)
     process.env.ORCA_USER_DATA_PATH = userDataPath
     const maintenance = acquireProfileStateMaintenance(userDataPath)

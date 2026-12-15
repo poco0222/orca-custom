@@ -12,15 +12,6 @@ function real_file() {
 	done
 	echo "$(cd -P "$(dirname "$source")" >/dev/null 2>&1 && pwd)/$(basename "$source")"
 }
-SESSION_CLI="${ORCA_CLI_COMMAND:-}"
-if [[ $SESSION_CLI == /* ]] && [ "${ORCA_CLI_HANDOFF:-}" != "$SESSION_CLI" ] &&
-	[ -f "$SESSION_CLI" ] && [ -x "$SESSION_CLI" ] &&
-	[ "$(real_file "$SESSION_CLI")" != "$(real_file "${BASH_SOURCE[0]}")" ]; then
-	export ORCA_CLI_HANDOFF="$SESSION_CLI"
-	exec "$SESSION_CLI" "$@"
-fi
-unset ORCA_CLI_HANDOFF
-
 function app_realpath() {
 	SOURCE=$1
 	while [ -h "$SOURCE" ]; do
@@ -39,7 +30,39 @@ if [ -z "$APP_PATH" ]; then
 fi
 
 CONTENTS="$APP_PATH/Contents"
+if [[ -x "$CONTENTS/MacOS/Orca Custom" ]]; then
+  ELECTRON="$CONTENTS/MacOS/Orca Custom"
+  DATA="$HOME/Library/Application Support/orca"
+  if [[ -e "$HOME/DevTools/apps/orca-custom/updates.noindex/active.json" || -L "$HOME/DevTools/apps/orca-custom/updates.noindex/active.json" ]]; then
+    if [[ $# != 1 || ${1-} != --version ]]; then
+      echo "Orca Custom is updating. Open the desktop app to resume recovery." >&2
+      exit 1
+    fi
+  fi
+  [[ "$HOME" = /* && ! -L "$DATA" && "${ORCA_USER_DATA_PATH:-$DATA}" = "$DATA" ]] || exit 1
+  case "${1-}" in
+    --version|-v|--help) ;;
+    *) [[ -d "$DATA" && -f "$DATA/orca-custom-primary.json" && ! -L "$DATA/orca-custom-primary.json" ]] || {
+      echo "Orca Custom has not been activated for this profile." >&2
+      exit 1
+    } ;;
+  esac
+  unset ORCA_CLI_HANDOFF ORCA_DEV_USER_DATA_PATH ORCA_APP_EXECUTABLE ORCA_APP_EXECUTABLE_NEEDS_APP_ROOT ORCA_ELECTRON_ARGS
+  export ORCA_USER_DATA_PATH="$DATA" ORCA_CUSTOM_CLI=1
+  export ORCA_CLI_COMMAND="$CONTENTS/Resources/bin/orca"
+  export ORCA_CLI_ELECTRON_EXECUTABLE="$ELECTRON"
+else
+SESSION_CLI="${ORCA_CLI_COMMAND:-}"
+if [[ $SESSION_CLI == /* ]] && [ "${ORCA_CLI_HANDOFF:-}" != "$SESSION_CLI" ] &&
+	[ -f "$SESSION_CLI" ] && [ -x "$SESSION_CLI" ] &&
+	[ "$(real_file "$SESSION_CLI")" != "$(real_file "${BASH_SOURCE[0]}")" ]; then
+	export ORCA_CLI_HANDOFF="$SESSION_CLI"
+	exec "$SESSION_CLI" "$@"
+fi
+unset ORCA_CLI_HANDOFF
+
 ELECTRON="$CONTENTS/MacOS/Orca"
+fi
 CLI="$CONTENTS/Resources/app.asar.unpacked/out/cli/index.js"
 
 export ORCA_NODE_OPTIONS="${NODE_OPTIONS-}"

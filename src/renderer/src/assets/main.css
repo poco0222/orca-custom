@@ -4112,6 +4112,242 @@ html.native-shell .app-layout {
   }
 }
 
+/* Orca Custom left-sidebar V4: single glass focus layer, sole same-name deduplication,
+   dispatch-only ├─/└─ connectors, count-only disclosure pill, and 15px native CLI icons.
+   Specificity beats later-loaded V8 custom.css outer-card fills without modifying custom.css. */
+[data-app-left-column] [data-worktree-card-surface][data-worktree-card-same-name-sole='true'] {
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+
+[data-app-left-column]
+  [data-worktree-card-surface][data-worktree-card-same-name-sole='true']
+  [data-worktree-card-hover-trigger] {
+  display: none;
+}
+
+/* Specificity (0,8,0) beats later-loaded V8 custom.css (0,7,0) without !important or editing custom.css. */
+:root
+  [data-app-left-column]:not([data-sidebar-tinted])
+  [data-worktree-card-surface][data-worktree-card-active='primary']:has(
+    [data-workspace-agent-row][data-focused-agent-pane='true']
+  ):not(:focus-visible) {
+  background-color: transparent;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+[data-app-left-column] [data-workspace-agent-row].worktree-agent-lineage-parent-row,
+[data-app-left-column] [data-workspace-agent-row].worktree-agent-lineage-child-row {
+  background: transparent;
+  box-shadow: none;
+}
+
+[data-app-left-column] [data-workspace-agent-row].worktree-agent-lineage-child-row::before {
+  content: none;
+}
+
+[data-app-left-column]
+  [data-workspace-agent-row].worktree-agent-row-hover:hover:not([data-focused-agent-pane='true']) {
+  background-color: color-mix(in srgb, var(--worktree-sidebar-foreground) 5.5%, transparent);
+}
+
+:root
+  [data-app-left-column]
+  [data-worktree-card-surface]
+  [data-workspace-agent-row][data-focused-agent-pane='true'],
+:root.dark
+  [data-app-left-column]
+  [data-worktree-card-surface]
+  [data-workspace-agent-row][data-focused-agent-pane='true'] {
+  background-color: var(
+    --sg-state,
+    var(
+      --worktree-sidebar-active,
+      color-mix(in srgb, var(--worktree-sidebar-foreground) 9%, transparent)
+    )
+  );
+  box-shadow:
+    inset 0 1px 0 var(--sg-state-rim, transparent),
+    0 0 0 1px
+      var(
+        --sg-state-edge,
+        var(
+          --worktree-sidebar-active-border,
+          color-mix(in srgb, var(--worktree-sidebar-foreground) 12%, transparent)
+        )
+      ),
+    0 1px 2px var(--sg-contact, transparent);
+  color: var(--worktree-sidebar-foreground);
+}
+
+[data-app-left-column]
+  [data-workspace-agent-row][data-contains-focused-agent='true']:not(
+    [data-focused-agent-pane='true']
+  ) {
+  position: relative;
+  color: var(--worktree-sidebar-foreground);
+}
+
+[data-app-left-column]
+  [data-workspace-agent-row][data-contains-focused-agent='true']:not(
+    [data-focused-agent-pane='true']
+  )::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 6px;
+  bottom: 6px;
+  width: 2px;
+  border-radius: 9999px;
+  background-color: color-mix(in srgb, var(--worktree-sidebar-foreground) 50%, transparent);
+}
+
+[data-app-left-column] [data-compact-agent-list='true'] {
+  margin-inline-start: 0;
+  width: 100%;
+}
+
+[data-app-left-column] .worktree-agent-lineage-children {
+  --worktree-lineage-indent: 40px;
+  --worktree-lineage-axis: 32px;
+  --worktree-lineage-arm: 10px;
+  --worktree-lineage-branch-color: color-mix(
+    in srgb,
+    var(--worktree-sidebar-foreground) 18%,
+    transparent
+  );
+  margin-left: 0;
+  padding-left: 0;
+  border-left: 0;
+  margin-top: 1px;
+}
+
+/* Depth-2+ rows omit the top-level leading dot slot, so step cleanly under each child's CLI icon. */
+[data-app-left-column] .worktree-agent-lineage-children .worktree-agent-lineage-children {
+  --worktree-lineage-indent: 22px;
+  --worktree-lineage-axis: 13px;
+  --worktree-lineage-arm: 10px;
+}
+
+[data-app-left-column] .worktree-agent-lineage-children[data-active-lineage='true'] {
+  --worktree-lineage-branch-color: color-mix(
+    in srgb,
+    var(--worktree-sidebar-foreground) 30%,
+    transparent
+  );
+}
+
+[data-app-left-column] [data-worktree-agent-mark-stack][aria-expanded='true'] > span {
+  display: none;
+}
+
+[data-app-left-column] .worktree-agent-lineage-children > div:not(.compact-agent-expansion-grid),
+[data-app-left-column] .worktree-agent-lineage-children > [data-idle-child-agent-group],
+[data-app-left-column]
+  .worktree-agent-lineage-children
+  > .compact-agent-expansion-grid-expanded
+  .compact-agent-expansion-content
+  > div {
+  position: relative;
+  padding-left: var(--worktree-lineage-indent);
+}
+
+[data-app-left-column]
+  .worktree-agent-lineage-children
+  > div:not(.compact-agent-expansion-grid)::before,
+[data-app-left-column] .worktree-agent-lineage-children > [data-idle-child-agent-group]::before,
+[data-app-left-column]
+  .worktree-agent-lineage-children
+  > .compact-agent-expansion-grid-expanded
+  .compact-agent-expansion-content
+  > div::before {
+  content: '';
+  position: absolute;
+  left: var(--worktree-lineage-axis);
+  top: 0;
+  bottom: -2px;
+  width: 1px;
+  background-color: var(--worktree-lineage-branch-color);
+  pointer-events: none;
+}
+
+[data-app-left-column]
+  .worktree-agent-lineage-children
+  > div:not(.compact-agent-expansion-grid)::after,
+[data-app-left-column] .worktree-agent-lineage-children > [data-idle-child-agent-group]::after,
+[data-app-left-column]
+  .worktree-agent-lineage-children
+  > .compact-agent-expansion-grid-expanded
+  .compact-agent-expansion-content
+  > div::after {
+  content: '';
+  position: absolute;
+  left: var(--worktree-lineage-axis);
+  top: 15px;
+  width: var(--worktree-lineage-arm);
+  height: 1px;
+  background-color: var(--worktree-lineage-branch-color);
+  pointer-events: none;
+}
+
+[data-app-left-column]
+  .worktree-agent-lineage-children
+  > div:not(.compact-agent-expansion-grid):last-child::before,
+[data-app-left-column]
+  .worktree-agent-lineage-children
+  > [data-idle-child-agent-group][aria-expanded='false']::before,
+[data-app-left-column]
+  .worktree-agent-lineage-children
+  > .compact-agent-expansion-grid-expanded
+  .compact-agent-expansion-content
+  > div:last-child::before {
+  display: none;
+}
+
+[data-app-left-column]
+  .worktree-agent-lineage-children
+  > div:not(.compact-agent-expansion-grid):last-child::after,
+[data-app-left-column]
+  .worktree-agent-lineage-children
+  > [data-idle-child-agent-group][aria-expanded='false']::after,
+[data-app-left-column]
+  .worktree-agent-lineage-children
+  > .compact-agent-expansion-grid-expanded
+  .compact-agent-expansion-content
+  > div:last-child::after {
+  top: 0;
+  height: 16px;
+  width: var(--worktree-lineage-arm);
+  background-color: transparent;
+  border-left: 1px solid var(--worktree-lineage-branch-color);
+  border-bottom: 1px solid var(--worktree-lineage-branch-color);
+  border-bottom-left-radius: 5px;
+}
+
+[data-app-left-column] .worktree-agent-count-pill {
+  background-color: transparent;
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--worktree-sidebar-foreground) 12%, transparent);
+}
+
+[data-app-left-column]
+  [data-workspace-agent-row][data-focused-agent-pane='true']
+  .worktree-agent-count-pill {
+  color: var(--worktree-sidebar-foreground);
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--worktree-sidebar-foreground) 16%, transparent);
+}
+
+[data-app-left-column] .worktree-agent-count-pill:hover {
+  background-color: color-mix(in srgb, var(--worktree-sidebar-foreground) 8%, transparent);
+}
+
+[data-app-left-column] .worktree-agent-cli-icon img {
+  filter: saturate(0.76);
+}
+
 .scroll-to-current-workspace-reveal-highlight {
   position: relative;
   isolation: isolate;

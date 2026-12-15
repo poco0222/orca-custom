@@ -1,3 +1,4 @@
+import { primaryClaudeDir } from '../../claude-accounts/runtime-auth/primary-claude'
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { getAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
@@ -52,7 +53,8 @@ export class ClaudeAgentViewService {
   private writesConfig = false
   private pluginRoot?: string
   private readonly configs = new Set<string>()
-  private defaultConfig = process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude')
+  private defaultConfig =
+    primaryClaudeDir() ?? (process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude'))
 
   constructor(
     private readonly userDataPath: string,
@@ -69,7 +71,8 @@ export class ClaudeAgentViewService {
     const enabled =
       settings.claudeSubagentNavigationEnabled !== false &&
       isAgentStatusHooksEnabledForAgent(settings, 'claude')
-    const customConfig = settings.agentDefaultEnv?.claude?.CLAUDE_CONFIG_DIR
+    const isolated = primaryClaudeDir()
+    const customConfig = isolated ?? settings.agentDefaultEnv?.claude?.CLAUDE_CONFIG_DIR
     const key = JSON.stringify([enabled, customConfig])
     if (key === this.key) {
       return this.tail
@@ -79,20 +82,22 @@ export class ClaudeAgentViewService {
     this.pluginRoot = undefined
     const generation = ++this.generation
     return this.enqueue(async () => {
-      const env = enabled ? await this.deps.loginEnv() : process.env
+      const env = enabled && !isolated ? await this.deps.loginEnv() : process.env
       // Without Claude, leave its config untouched: neither add the binding nor remove one.
       const writesConfig = !enabled || (await this.deps.claudeOnPath(settings).catch(() => false))
       if (generation === this.generation) {
         this.writesConfig = writesConfig
       }
-      const cachedEnv = enabled ? undefined : await this.deps.loginEnv({ cachedOnly: true })
+      const cachedEnv =
+        enabled || isolated ? undefined : await this.deps.loginEnv({ cachedOnly: true })
       this.defaultConfig =
-        env.CLAUDE_CONFIG_DIR || process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude')
+        isolated ??
+        (env.CLAUDE_CONFIG_DIR || process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude'))
       for (const dir of [
         this.defaultConfig,
         cachedEnv?.CLAUDE_CONFIG_DIR,
         customConfig,
-        ...(await this.deps.listProfiles(this.userDataPath))
+        ...(isolated ? [] : await this.deps.listProfiles(this.userDataPath))
       ]) {
         if (dir) {
           this.configs.add(resolve(dir))
@@ -109,7 +114,7 @@ export class ClaudeAgentViewService {
   }
 
   prepareProfile(configDir: string): Promise<void> {
-    const dir = resolve(configDir)
+    const dir = resolve(primaryClaudeDir() ?? configDir)
     if (this.configs.has(dir)) {
       return this.tail
     }
@@ -145,6 +150,7 @@ export class ClaudeAgentViewService {
   }
 
   read(configDir = this.defaultConfig): { pluginDir: string; configDir: string } | undefined {
+    configDir = primaryClaudeDir() ?? configDir
     return this.pluginRoot && this.configs.has(resolve(configDir))
       ? { pluginDir: this.pluginRoot, configDir }
       : undefined

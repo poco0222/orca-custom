@@ -1,3 +1,4 @@
+import { primaryClaudeDir } from '../../claude-accounts/runtime-auth/primary-claude'
 // Orca's own Claude Code follows the user's Claude update channel; chats prefer the user's own install.
 
 import { readFile } from 'node:fs/promises'
@@ -55,7 +56,7 @@ export async function claudeUpdateChannel(
   env: NodeJS.ProcessEnv = process.env,
   platform: NodeJS.Platform = process.platform
 ): Promise<'latest' | 'stable'> {
-  const configDir = env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude')
+  const configDir = primaryClaudeDir() || env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude')
   const files = [join(configDir, 'settings.json'), claudeManagedSettingsFile(env, platform)]
   const channels = await Promise.all(
     files.map(async (path) => {

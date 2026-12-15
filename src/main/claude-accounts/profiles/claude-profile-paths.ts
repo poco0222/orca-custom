@@ -1,3 +1,4 @@
+import { primaryClaudeDir } from '../runtime-auth/primary-claude'
 import { lstatSync, mkdirSync, readFileSync, realpathSync, unlinkSync } from 'node:fs'
 import * as hostPath from 'node:path'
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
@@ -263,6 +264,10 @@ export function readUserClaudeConfigDirAsSet(
   env: NodeJS.ProcessEnv,
   platform: NodeJS.Platform = process.platform
 ): string | undefined {
+  const isolated = primaryClaudeDir()
+  if (typeof isolated === 'string' && platform === 'darwin') {
+    return isolated
+  }
   const configDir = readEnvironmentVariable(env, 'CLAUDE_CONFIG_DIR', platform)
   if (!configDir?.trim()) {
     return undefined

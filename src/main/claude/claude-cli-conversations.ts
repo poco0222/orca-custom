@@ -1,3 +1,4 @@
+import { primaryClaudeDir } from '../claude-accounts/runtime-auth/primary-claude'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { getClaudeProfileRouter } from '../claude-accounts/profiles/routing/claude-profile-installed-router'
@@ -14,7 +15,7 @@ const CLAUDE_TRANSCRIPT_IMPORT = directoryTranscriptImport({
   conversationStore: ({ accountHomePath }) => join(accountHomePath, 'projects'),
   accountHomeCandidates: ({ selectedAccountHomePath }) => [
     selectedAccountHomePath,
-    join(homedir(), '.claude'),
+    primaryClaudeDir() ?? join(homedir(), '.claude'),
     ...(getClaudeProfileRouter()?.accountHomes() ?? [])
   ],
   findTranscript: ({ providerSessionId, store, workspaceCwd, strictErrors }) =>

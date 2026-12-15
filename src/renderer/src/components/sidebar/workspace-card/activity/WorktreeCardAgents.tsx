@@ -199,12 +199,11 @@ function WorktreeCardAgentsBody({
               keysToRender={roots}
               context={context}
               timerActive={expansion.compactRootListExpanded}
-              root
             />
           </CompactAgentExpansion>
         </div>
       ) : (
-        <AgentBranches keysToRender={roots} context={context} timerActive root />
+        <AgentBranches keysToRender={roots} context={context} timerActive />
       )}
     </div>
   )
@@ -212,24 +211,16 @@ function WorktreeCardAgentsBody({
 const AgentBranches = React.memo(function AgentBranches({
   keysToRender,
   context,
-  timerActive,
-  root = false
+  timerActive
 }: {
   keysToRender: readonly string[]
   context: BranchContext
   timerActive: boolean
-  root?: boolean
 }) {
   return (
     <>
       {keysToRender.map((key) => (
-        <AgentBranch
-          key={key}
-          paneKey={key}
-          context={context}
-          timerActive={timerActive}
-          root={root}
-        />
+        <AgentBranch key={key} paneKey={key} context={context} timerActive={timerActive} />
       ))}
     </>
   )
@@ -237,13 +228,11 @@ const AgentBranches = React.memo(function AgentBranches({
 const AgentBranch = React.memo(function AgentBranch({
   paneKey,
   context,
-  timerActive,
-  root
+  timerActive
 }: {
   paneKey: string
   context: BranchContext
   timerActive: boolean
-  root: boolean
 }) {
   const row = useWorktreeAgentRow(paneKey)
   const children = useAgentPresentation(
@@ -256,7 +245,9 @@ const AgentBranch = React.memo(function AgentBranch({
       (p) => {
         const seen = new Set<string>()
         for (
-          let key = context.focusedPaneKey;
+          let key = context.focusedPaneKey
+            ? (p.row(context.focusedPaneKey)?.lineage?.parentPaneKey ?? null)
+            : null;
           key && !seen.has(key);
           key = p.row(key)?.lineage?.parentPaneKey ?? null
         ) {
@@ -299,22 +290,29 @@ const AgentBranch = React.memo(function AgentBranch({
     collapsedChildAgentsState: hasChildren && !expanded ? children.signal : undefined,
     onToggleChildAgents:
       hasChildren && !context.targets ? () => context.toggleLineage(paneKey) : undefined,
-    isFocusedPane: paneKey === context.focusedPaneKey || (!expanded && focusedDescendant),
+    isFocusedPane: paneKey === context.focusedPaneKey,
+    hasFocusedDescendant: !expanded && focusedDescendant,
     sendTargetStatus: target?.status,
     sendTargetDisabledReason: target?.disabledReason,
     onSendTargetClick: context.targets ? context.onSend : undefined
   }
-  const childList = (
-    <AgentBranchChildren
-      row={row}
-      childState={children}
-      context={context}
-      timerActive={timerActive && expanded}
-      idleExpanded={idleExpanded}
-    />
-  )
+  const activeLineage = paneKey === context.focusedPaneKey || focusedDescendant
+  const childList = hasChildren ? (
+    <div
+      className="worktree-agent-lineage-children flex flex-col gap-0.5"
+      data-active-lineage={activeLineage ? 'true' : undefined}
+    >
+      <AgentBranchChildren
+        row={row}
+        childState={children}
+        context={context}
+        timerActive={timerActive && expanded}
+        idleExpanded={idleExpanded}
+      />
+    </div>
+  ) : null
   return (
-    <div className={compact ? cn('min-w-0', root && 'ms-2') : undefined}>
+    <div className="min-w-0">
       {compact ? (
         <CompactAgentRow
           {...common}
@@ -332,15 +330,14 @@ const AgentBranch = React.memo(function AgentBranch({
           stateDotSize="sm"
           hideExpand
           hideLineageConnectors
+          sidebarInline
         />
       )}
-      {hasChildren ? (
+      {childList ? (
         compact ? (
-          <CompactAgentExpansion expanded={expanded}>
-            <div className="worktree-agent-lineage-children flex flex-col gap-0.5">{childList}</div>
-          </CompactAgentExpansion>
+          <CompactAgentExpansion expanded={expanded}>{childList}</CompactAgentExpansion>
         ) : expanded ? (
-          <div className="worktree-agent-lineage-children">{childList}</div>
+          childList
         ) : null
       ) : null}
     </div>

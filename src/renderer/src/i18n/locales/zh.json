@@ -204,6 +204,14 @@
         },
         "026624e2ec": "显示菜单栏图标"
       },
+      "customCss": {
+        "title": "自定义 CSS",
+        "description": "在内置主题之上加载此版本配置文件夹中的 custom.css。保存文件后立即生效。",
+        "openFile": "打开 custom.css",
+        "revealFile": "在文件管理器中显示",
+        "tooLarge": "custom.css 超过 {{limit}} KB，未加载。",
+        "unreadable": "无法读取 custom.css：{{message}}"
+      },
       "chat": {
         "fontFamily": "字体",
         "fontFamilyDescription": "用于消息、活动和消息输入框的字体",
@@ -1563,6 +1571,44 @@
       "noDiscordBots": "Discord 上还没有 bots",
       "noTelegramBots": "Telegram 上还没有 bots",
       "noLarkBots": "飞书 / Lark 上还没有 bots"
+    },
+    "customUpdate": {
+      "auto": "后台自动检查并准备新版本，由你决定何时重启。",
+      "checking": "正在检查更新…",
+      "current": "已是最新版本",
+      "available": "发现新版本 {{version}}。",
+      "availableTitle": "有可用更新",
+      "building": "正在准备 {{version}}…",
+      "buildingStage": "正在准备 {{version}}：{{stage}}…",
+      "buildingTitle": "正在准备更新",
+      "buildingBody": "正在后台准备 Orca Custom {{version}}，可以继续工作。",
+      "ready": "{{version}} 已准备好，定制和工作都会保留。",
+      "readyTitle": "更新已就绪",
+      "readyStill": "{{version}} 仍可更新。",
+      "installing": "正在重启以完成更新…",
+      "failed": "更新未完成。{{message}}",
+      "failedTitle": "更新未完成",
+      "busy": "Orca 正忙。请先完成当前任务，关闭终端或其他 Orca 实例后重试。",
+      "confirmation": "请重新打开主窗口，再点“检查更新”完成当前版本的确认。",
+      "changed": "已准备的更新有变化，请重新检查更新。",
+      "refused": "现在无法重启更新。",
+      "prepare": "准备更新",
+      "cancel": "取消",
+      "restart": "重启并更新",
+      "retry": "重试",
+      "stage": {
+        "fetch": "获取源码",
+        "merge": "合入定制",
+        "dependencies": "安装依赖",
+        "check": "运行检查",
+        "build": "构建",
+        "package": "打包",
+        "verify": "校验"
+      },
+      "checkFailed": "无法检查更新。",
+      "prepareFailed": "无法开始准备更新。",
+      "cancelFailed": "无法取消更新。",
+      "productName": "Orca Custom"
     },
     "automaticUpdates": {
       "title": "更新方式",
@@ -26592,6 +26638,11 @@
       "showIdleChildren": "显示 {{count}} 个空闲子智能体",
       "agentCount_one": "{{count}} 个智能体"
     },
+    "childDetails": {
+      "configuredEffort": "派单档位",
+      "originalTask": "原始指令",
+      "taskPreview": "任务摘要"
+    },
     "cardProperties": {
       "agentModel": "智能体模型"
     },
@@ -35170,7 +35221,10 @@
     "prep": "正在准备…",
     "ready": "Orca 已就绪",
     "readyTitle": "Orca v{{v}} 已就绪",
-    "restart": "重启"
+    "restart": "重启",
+    "customPreparing": "正在准备 {{version}}",
+    "customAvailable": "Orca {{version}} 可更新",
+    "customReady": "Orca {{version}} 已就绪"
   },
   "window": {
     "workspaceHeader": {

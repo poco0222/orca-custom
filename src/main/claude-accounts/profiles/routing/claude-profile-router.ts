@@ -1,8 +1,5 @@
-import {
-  claudeAccountUsagePreparation,
-  claudeHostLaunchEnv,
-  claudeHostLaunchPreparation
-} from './claude-account-usage-preparation'
+import { primaryClaudeDir } from '../../runtime-auth/primary-claude'
+import * as usage from './claude-account-usage-preparation'
 import { claudeSystemDefaultRunsAnotherAccount } from './claude-profile-routed-home'
 import { claudeProfileSelectionHomes } from './claude-profile-selection-homes'
 import * as profileLifecycle from './claude-profile-launch-preparation'
@@ -107,7 +104,7 @@ export class ClaudeProfileRouter {
 
   selectedProfile(): ClaudeProfileDescriptor | null {
     const id = getSelectedClaudeAccountIdForTarget(this.args.getSettings(), { runtime: 'host' })
-    return id ? this.describe(id) : null
+    return id && !primaryClaudeDir() ? this.describe(id) : null
   }
 
   private routedProfile(): ClaudeProfileDescriptor | null {
@@ -169,6 +166,9 @@ export class ClaudeProfileRouter {
   }
 
   private writePointer(): boolean {
+    if (primaryClaudeDir()) {
+      return false
+    }
     if (this.args.getSettings().claudeManagedAccounts.length === 0) {
       rmSync(this.pointerPath, { force: true })
       return false
@@ -289,7 +289,10 @@ export class ClaudeProfileRouter {
   }
 
   launchEnv(): ClaudeEnvPatch {
-    return claudeHostLaunchEnv(this.pointerPath, this.routedHome())
+    const dir = primaryClaudeDir()
+    return dir
+      ? { CLAUDE_CONFIG_DIR: dir }
+      : usage.claudeHostLaunchEnv(this.pointerPath, this.routedHome())
   }
 
   /** A broken account selection must not prevent opening a terminal. */
@@ -322,7 +325,7 @@ export class ClaudeProfileRouter {
   }
 
   preparation(): ClaudeRuntimeAuthPreparation {
-    return claudeHostLaunchPreparation(this, this.routedProfile())
+    return usage.claudeHostLaunchPreparation(this, this.routedProfile())
   }
 
   /** Compare pre-routing terminals against the selection; null means no account is selected. */
@@ -336,7 +339,8 @@ export class ClaudeProfileRouter {
 
   /** Read usage from the same login the account would launch with. */
   accountUsagePreparation(accountId: string): ClaudeRuntimeAuthPreparation {
-    return claudeAccountUsagePreparation(this, accountId)
+    const auth = usage.claudeAccountUsagePreparation(this, accountId)
+    return primaryClaudeDir() && auth.provenance === 'system' ? this.preparation() : auth
   }
 
   async accountSelectionHomes(launchEnv: NodeJS.ProcessEnv = process.env): Promise<string[]> {

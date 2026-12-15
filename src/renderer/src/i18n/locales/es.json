@@ -204,6 +204,14 @@
         },
         "026624e2ec": "Mostrar icono en la barra de menús"
       },
+      "customCss": {
+        "title": "CSS personalizado",
+        "description": "Carga custom.css desde la carpeta de perfil de esta compilación sobre el tema integrado. Los cambios se aplican en cuanto guardas el archivo.",
+        "openFile": "Abrir custom.css",
+        "revealFile": "Mostrar en el administrador de archivos",
+        "tooLarge": "custom.css supera los {{limit}} KB y no se cargó.",
+        "unreadable": "No se pudo leer custom.css: {{message}}"
+      },
       "chat": {
         "fontFamily": "Fuente",
         "fontFamilyDescription": "Fuente de los mensajes, la actividad y el cuadro de mensaje.",
@@ -1421,6 +1429,44 @@
       },
       "windowsUnsupported": "Requiere Windows 11 versión 22H2 o posterior.",
       "fc2ba9b528": "Material de la ventana"
+    },
+    "customUpdate": {
+      "auto": "Busca y prepara nuevas versiones en segundo plano. Tú decides cuándo reiniciar.",
+      "checking": "Buscando actualizaciones…",
+      "current": "Al día",
+      "available": "Versión {{version}} disponible.",
+      "availableTitle": "Actualización disponible",
+      "building": "Preparando {{version}}…",
+      "buildingStage": "Preparando {{version}}: {{stage}}…",
+      "buildingTitle": "Preparando la actualización",
+      "buildingBody": "Orca Custom {{version}} se prepara en segundo plano. Puedes seguir trabajando.",
+      "ready": "{{version}} está lista. Se conservan tus personalizaciones y tu trabajo.",
+      "readyTitle": "Lista para actualizar",
+      "readyStill": "{{version}} sigue lista.",
+      "installing": "Reiniciando para actualizar…",
+      "failed": "La actualización no terminó. {{message}}",
+      "failedTitle": "La actualización no terminó",
+      "busy": "Orca está ocupado. Termina las tareas activas y cierra las terminales u otras instancias de Orca antes de intentarlo de nuevo.",
+      "confirmation": "Vuelve a abrir la ventana principal y busca actualizaciones para terminar de confirmar esta versión.",
+      "changed": "La actualización preparada cambió. Vuelve a buscar actualizaciones.",
+      "refused": "Orca no puede reiniciarse para actualizar ahora.",
+      "prepare": "Preparar",
+      "cancel": "Cancelar",
+      "restart": "Reiniciar y actualizar",
+      "retry": "Reintentar",
+      "stage": {
+        "fetch": "Obteniendo el código",
+        "merge": "Aplicando personalizaciones",
+        "dependencies": "Instalando dependencias",
+        "check": "Ejecutando comprobaciones",
+        "build": "Compilando",
+        "package": "Empaquetando",
+        "verify": "Verificando"
+      },
+      "checkFailed": "No se pudieron buscar actualizaciones.",
+      "prepareFailed": "No se pudo empezar a preparar la actualización.",
+      "cancelFailed": "No se pudo cancelar la actualización.",
+      "productName": "Orca Custom"
     },
     "automaticUpdates": {
       "title": "Comportamiento de las actualizaciones",
@@ -35788,7 +35834,10 @@
     "prep": "Preparando…",
     "ready": "Orca listo",
     "readyTitle": "Orca v{{v}} listo",
-    "restart": "Reiniciar"
+    "restart": "Reiniciar",
+    "customPreparing": "Preparando {{version}}",
+    "customAvailable": "Orca {{version}} disponible",
+    "customReady": "Orca {{version}} lista"
   },
   "window": {
     "workspaceHeader": {

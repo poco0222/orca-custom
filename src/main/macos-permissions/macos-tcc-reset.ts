@@ -1,7 +1,11 @@
+import { CUSTOM_BUILD } from '../../shared/custom-build'
 import { join } from 'node:path'
 import { runProcess } from '@orca/process-host'
 import type { ProcessResult } from '@orca/process-host/process-spec'
 
+export const DEFAULT_COMPUTER_USE_BUNDLE_ID = CUSTOM_BUILD
+  ? 'com.orca-custom.app.computer-use'
+  : 'com.stablyai.orca.computer-use'
 const TCC_COMMAND_TIMEOUT_MS = 10_000
 
 export type MacosTccResetResult = { ok: true } | { ok: false; detail: string }
@@ -28,6 +32,12 @@ export async function resetMacosTccPermission(
   service: string,
   bundleId: string
 ): Promise<MacosTccResetResult> {
+  if (
+    CUSTOM_BUILD &&
+    !['com.orca-custom.app', 'com.orca-custom.app.computer-use'].includes(bundleId)
+  ) {
+    return { ok: false, detail: 'Unexpected permission target' }
+  }
   let result: ProcessResult
   try {
     result = await runProcess({

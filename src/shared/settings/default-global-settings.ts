@@ -1,3 +1,4 @@
+import { CUSTOM_BUILD } from '../custom-build'
 import type { GlobalSettings } from './global-settings-types'
 import { DEFAULT_EXPERIMENTAL_SETTINGS } from './default-experimental-settings'
 import { DEFAULT_LINK_OPENING_SETTINGS } from './default-link-opening-settings'
@@ -134,6 +135,8 @@ export function buildDefaultSettings(args: {
     windowBackgroundBlur: false,
     reduceVisualEffects: false,
     minimizeToTrayOnClose: false,
+    ...(CUSTOM_BUILD ? { automaticUpdates: true, automaticUpdateMode: 'auto' as const } : {}),
+    customCssEnabled: false,
     // Why: default-on everywhere so it round-trips across platforms; only darwin acts on it.
     showMenuBarIcon: true,
     terminalClipboardOnSelect: false,
