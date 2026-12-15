@@ -23,6 +23,7 @@ import {
   readClaudeOAuthCredentials,
   resolveClaudeOAuthCredentialReadOptions
 } from './claude-oauth-credentials'
+import { claudeUsageAccount } from './claude-primary-usage-proxy'
 import { requestClaudeOAuthEndpoint, type ClaudeUsageAccount } from './claude-oauth-usage-request'
 import { resolveClaudeResetGrantUserAgent, sanitizeClaudeResetReason } from './claude-reset-grants'
 
@@ -236,7 +237,7 @@ export async function executeClaudeResetGrant(args: {
     requestId: args.requestId,
     signal: args.signal,
     shouldAbortBeforeSend: staleOffer,
-    account: { configDir: auth.configDir, networkProxySettings: args.getNetworkProxySettings() }
+    account: claudeUsageAccount(auth, args.getNetworkProxySettings())
   })
   if (outcome === 'staleOffer' || args.isStopped()) {
     return { outcome }

@@ -17,7 +17,8 @@ export type MainHttpClient = {
   fetchThroughProxy?(
     proxy: NetworkProxySettings,
     url: string,
-    init?: RequestInit
+    init?: RequestInit,
+    beforeSend?: (resolvedProxy: string) => void
   ): Promise<Response>
   /** Desktop only: fetch using an isolated partition with Orca's proxy + proxy-login policy applied. */
   fetchFromPartition?(

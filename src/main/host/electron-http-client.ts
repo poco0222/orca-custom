@@ -55,7 +55,8 @@ async function fetchFromDefaultSession(url: string, init?: RequestInit): Promise
 async function fetchThroughProxy(
   proxy: NetworkProxySettings,
   url: string,
-  init?: RequestInit
+  init?: RequestInit,
+  beforeSend?: (resolvedProxy: string) => void
 ): Promise<Response> {
   // Hash so proxy credentials never appear in the partition name.
   const key = createHash('sha256')
@@ -63,9 +64,17 @@ async function fetchThroughProxy(
     .digest('hex')
     .slice(0, 32)
   const proxySession = session.fromPartition(`orca-proxy-${key}`)
-  const applied = await applyProxySettingsToSession(proxySession, proxy, { probeUrl: url })
+  const applying = applyProxySettingsToSession(proxySession, proxy, { probeUrl: url })
+  const applied = beforeSend
+    ? await waitForPromiseWithSignal(applying, init?.signal ?? undefined)
+    : await applying
   if (applied.source !== 'settings') {
     throw new Error('Proxy settings are invalid')
+  }
+  if (beforeSend) {
+    beforeSend(
+      await waitForPromiseWithSignal(proxySession.resolveProxy(url), init?.signal ?? undefined)
+    )
   }
   return fetchFromSession(proxySession, url, { ...init, credentials: 'omit' })
 }

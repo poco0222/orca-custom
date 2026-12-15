@@ -8,6 +8,7 @@ import {
   type ClaudeOAuthCredentialReadResult,
   resolveClaudeOAuthCredentialReadOptions
 } from './claude-oauth-credentials'
+import { claudeUsageAccount } from './claude-primary-usage-proxy'
 import { fetchClaudeOAuthUsage } from './claude-oauth-usage-request'
 import { fetchClaudeResetGrants } from './claude-reset-grants'
 import { summarizeClaudeResetCredits } from '../../../../shared/agent-usage/rate-limits/claude-reset-grants'
@@ -142,14 +143,7 @@ async function readActiveClaudeRateLimits(
   }
   try {
     const authPreparation = options?.authPreparation
-    // A WSL guest's proxy address may not resolve from the Windows host.
-    const proxyAccount =
-      authPreparation && authPreparation.runtime !== 'wsl'
-        ? {
-            configDir: authPreparation.configDir,
-            networkProxySettings: options?.networkProxySettings
-          }
-        : undefined
+    const proxyAccount = claudeUsageAccount(authPreparation, options?.networkProxySettings)
     const usage = await fetchClaudeOAuthUsage(credentials.token, options?.signal, proxyAccount)
     if (usage.status !== 'ok') {
       return usage

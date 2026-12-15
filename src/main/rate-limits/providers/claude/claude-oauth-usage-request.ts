@@ -13,13 +13,15 @@ import {
 import { mapClaudeUsageWindow, type ClaudeUsageWindowInput } from './claude-usage-window'
 import { abortedClaudeRateLimitResult } from './claude-usage-result'
 import { readClaudeSettingsProxy } from './claude-settings-proxy'
-import type { NetworkProxySettings } from '../../../../shared/network/network-proxy'
+import { primaryUsageProxy, type ClaudeUsageAccount } from './claude-primary-usage-proxy'
 import {
   mapClaudeExtraUsage,
   mapClaudeSpendLimitWindow,
   type ClaudeOAuthExtraUsage,
   type ClaudeOAuthSpend
 } from './claude-usage-credits'
+
+export type { ClaudeUsageAccount } from './claude-primary-usage-proxy'
 
 const OAUTH_USAGE_URL = 'https://api.anthropic.com/api/oauth/usage'
 const API_TIMEOUT_MS = 10_000
@@ -97,12 +99,6 @@ function oauthRequestInit(
   }
 }
 
-export type ClaudeUsageAccount = {
-  /** The account's Claude folder, whose settings.json proxy Claude uses over the one Orca launches it with. */
-  configDir: string
-  networkProxySettings?: NetworkProxySettings
-}
-
 const PROXY_ATTEMPT_TIMEOUT_MS = 3_000
 const FAILED_PROXY_BACKOFF_MS = 60_000
 const MAX_FAILED_PROXY_ENTRIES = 64
@@ -137,15 +133,32 @@ export async function requestClaudeOAuthEndpoint(
   account: ClaudeUsageAccount | undefined
 ): Promise<Response> {
   const client = getMainHttpClient()
+  signal?.throwIfAborted()
+  const isPost = options.method === 'POST'
+  const primary = await primaryUsageProxy(
+    account,
+    isPost ? 'claim' : url === OAUTH_USAGE_URL ? 'usage' : 'grants',
+    signal
+  )
+  if (
+    primary &&
+    (!primary.httpProxyUrl ||
+      client.appliesConfiguredProxy !== true ||
+      new URL(url).origin !== new URL(OAUTH_USAGE_URL).origin)
+  ) {
+    throw new Error('Claude usage proxy unavailable.')
+  }
   // Headless client.fetch does not apply app networkProxySettings, so compare only against process.env there.
-  const accountProxy = account
-    ? await readClaudeSettingsProxy(
-        account.configDir,
-        client.appliesConfiguredProxy !== false && client.fetchThroughProxy
-          ? account.networkProxySettings
-          : undefined
-      )
-    : null
+  const accountProxy =
+    primary ??
+    (account
+      ? await readClaudeSettingsProxy(
+          account.configDir,
+          client.appliesConfiguredProxy !== false && client.fetchThroughProxy
+            ? account.networkProxySettings
+            : undefined
+        )
+      : null)
   if (accountProxy?.httpProxyUrl) {
     if (signal?.aborted || options.shouldAbortBeforeSend?.()) {
       throw new DOMException('Request aborted before send', 'AbortError')
@@ -156,27 +169,50 @@ export async function requestClaudeOAuthEndpoint(
         'Claude account settings.json configures a proxy that this host cannot enforce for usage checks.'
       )
     }
-    const isPost = options.method === 'POST'
-    const proxyKey = `${accountProxy.httpProxyUrl}\0${accountProxy.httpProxyBypassRules}`
+    const proxyKey = `${primary ? 'primary:' : ''}${accountProxy.httpProxyUrl}\0${accountProxy.httpProxyBypassRules}`
     const failed = !isPost ? failedAccountProxyBackoff.get(proxyKey) : undefined
     if (failed && failed.until > Date.now()) {
       throw new Error(failed.message)
     }
     const timeoutMs = isPost ? (options.timeoutMs ?? API_TIMEOUT_MS) : PROXY_ATTEMPT_TIMEOUT_MS
-    options.onBeforeDispatch?.()
+    const init = oauthRequestInit(token, options, signal, timeoutMs)
+    if (primary) {
+      init.redirect = 'manual'
+    } else {
+      options.onBeforeDispatch?.()
+    }
     try {
       const response = await client.fetchThroughProxy(
         accountProxy,
         url,
-        oauthRequestInit(token, options, signal, timeoutMs)
+        init,
+        primary
+          ? (resolved) => {
+              if (resolved !== `PROXY ${new URL(primary.httpProxyUrl).host}`) {
+                throw new Error('Claude usage proxy unavailable.')
+              }
+              if (init.signal?.aborted || options.shouldAbortBeforeSend?.()) {
+                throw new DOMException('Request aborted before send', 'AbortError')
+              }
+              options.onBeforeDispatch?.()
+            }
+          : undefined
       )
+      if (primary && (response.redirected || (response.status >= 300 && response.status < 400))) {
+        void response.body?.cancel().catch(() => {})
+        throw new Error('Claude usage redirect refused.')
+      }
       failedAccountProxyBackoff.delete(proxyKey)
       return response
     } catch (error) {
-      if (!signal?.aborted && !isPost && !options.shouldAbortBeforeSend?.()) {
-        recordFailedAccountProxy(proxyKey, error, Date.now())
+      if (primary && (signal?.aborted || options.shouldAbortBeforeSend?.())) {
+        throw new DOMException('Request aborted before send', 'AbortError')
       }
-      throw error
+      const failure = primary ? new Error('Claude usage proxy unavailable.') : error
+      if (!signal?.aborted && !isPost && !options.shouldAbortBeforeSend?.()) {
+        recordFailedAccountProxy(proxyKey, failure, Date.now())
+      }
+      throw failure
     }
   }
   await ensureProxyFromEnvironment(url)
@@ -188,6 +224,18 @@ export async function requestClaudeOAuthEndpoint(
     url,
     oauthRequestInit(token, options, signal, options.timeoutMs ?? API_TIMEOUT_MS)
   )
+}
+
+function safeRateLimitMessage(message: string): string {
+  const restriction = message.match(
+    /\baccount (?:is |was |has been )?(?:currently |temporarily )?(?:(?:placed |put )?on )?(hold|suspended|suspension)\b/i
+  )
+  if (!restriction) {
+    return 'Claude usage is rate limited right now.'
+  }
+  return restriction[1].toLowerCase() === 'hold'
+    ? 'Claude account is on hold.'
+    : 'Claude account is suspended.'
 }
 
 export async function fetchClaudeOAuthUsage(
@@ -203,7 +251,18 @@ export async function fetchClaudeOAuthUsage(
   try {
     const response = await requestClaudeOAuthEndpoint(OAUTH_USAGE_URL, token, {}, signal, account)
     if (!response.ok) {
-      throw await createOAuthUsageError(response)
+      const error = await createOAuthUsageError(response)
+      if (account?.primaryDir) {
+        error.message =
+          error.status === 429
+            ? safeRateLimitMessage(error.message)
+            : error.status === 403 && error.message.includes('user:profile')
+              ? 'Missing user:profile scope.'
+              : /revoked/i.test(error.message)
+                ? 'Access revoked.'
+                : `OAuth API returned ${error.status}`
+      }
+      throw error
     }
 
     data = await response.json()
