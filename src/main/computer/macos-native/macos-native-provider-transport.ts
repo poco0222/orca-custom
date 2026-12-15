@@ -1,3 +1,4 @@
+import { customMacHelper, customLaunchArgs, verifyCustomLauncher } from './custom-helper'
 import { spawn, type ChildProcess } from 'node:child_process'
 import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import type net from 'node:net'
@@ -98,15 +99,29 @@ export async function startMacOSNativeProviderSocket({
   isCurrent: (socketPath: string) => boolean
   providerProcess: MacOSProviderProcessOwner
 }): Promise<StartedMacOSProviderSocket> {
+  if (customMacHelper) {
+    await verifyCustomLauncher(helperExecutablePath)
+  }
   // Why: macOS caps socket paths at 104 bytes and TMPDIR can already exceed it (#63955).
   const socketDirectory = mkdtempSync(join('/tmp', 'orca-computer-use-'))
-  chmodSync(socketDirectory, 0o700)
   const socketPath = join(socketDirectory, 'provider.sock')
   const socketToken = randomUUID()
   const socketTokenPath = join(socketDirectory, 'provider.token')
-  writeFileSync(socketTokenPath, socketToken, { encoding: 'utf8', mode: 0o600 })
-  // Spawn the signed helper directly so TCC does not charge LaunchServices activity to Orca.app.
-  const provider = spawnProvider(helperExecutablePath, socketPath, socketTokenPath)
+  let provider: ChildProcess
+  try {
+    if (!isCurrent(socketPath)) {
+      throw new RuntimeClientError(
+        'accessibility_error',
+        'native macOS provider startup was superseded'
+      )
+    }
+    chmodSync(socketDirectory, 0o700)
+    writeFileSync(socketTokenPath, socketToken, { encoding: 'utf8', mode: 0o600, flag: 'wx' })
+    provider = spawnProvider(helperExecutablePath, socketPath, socketTokenPath)
+  } catch (error) {
+    cleanupSocketDirectory(socketDirectory)
+    throw error
+  }
   // Own the helper before connecting so shutdown during startup cannot strand it.
   providerProcess.adopt(provider)
   const providerFailure = waitForProviderLaunchFailure(provider)
@@ -147,10 +162,13 @@ function spawnProvider(
 ): ChildProcess {
   const args = ['--agent', socketPath, '--token-file', socketTokenPath]
   // Why: a dev helper is not nested in Orca.app, so TCC must judge the helper, not the dev spawner.
-  if (process.env[COMPUTER_SIDECAR_DEV_BUILD_ENV] === '1') {
+  if (!customMacHelper && process.env[COMPUTER_SIDECAR_DEV_BUILD_ENV] === '1') {
     args.push('--self-responsible')
   }
-  const provider = spawn(helperExecutablePath, args, { detached: true, stdio: 'ignore' })
+  const provider = spawn(helperExecutablePath, customMacHelper ? customLaunchArgs(args) : args, {
+    detached: true,
+    stdio: 'ignore'
+  })
   provider.unref()
   return provider
 }

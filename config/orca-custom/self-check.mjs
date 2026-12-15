@@ -1,11 +1,20 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, writeFileSync, readFileSync, rmSync, mkdirSync, symlinkSync } from 'node:fs'
+import {
+  realpathSync,
+  mkdtempSync,
+  writeFileSync,
+  readFileSync,
+  rmSync,
+  mkdirSync,
+  symlinkSync
+} from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { spawnSync } from 'node:child_process'
+import { pathToFileURL } from 'node:url'
 import { merge, latest, publish, version, withBuildLock, update, requireSpace } from './update.mjs'
 
-const root = mkdtempSync(join(tmpdir(), 'orca-custom-check-'))
+const root = realpathSync(mkdtempSync(join(tmpdir(), 'orca-custom-check-')))
 try {
   assert.throws(() => requireSpace(root, { bavail: 1, bsize: 4096 }), /Insufficient/)
   const tree = join(root, 'source')
@@ -108,30 +117,24 @@ try {
   const create = () => {
     mkdirSync(join(pkg, 'Contents/MacOS'), { recursive: true })
     writeFileSync(join(pkg, 'Contents/MacOS/Orca Custom'), 'app')
-    mkdirSync(join(pkg, 'Contents/Resources/orca-custom'), { recursive: true })
-    mkdirSync(join(pkg, 'Contents/_CodeSignature'), { recursive: true })
-    for (const file of [
-      'Info.plist',
-      'Resources/app.asar',
-      'Resources/orca-custom/snapshot.json',
-      'Resources/orca-custom/update.mjs',
-      'Resources/orca-custom/install.py',
-      'Resources/orca-custom/policy.mjs',
-      '_CodeSignature/CodeResources'
-    ]) {
-      writeFileSync(join(pkg, 'Contents', file), 'test')
-    }
   }
   create()
-  publish(root, pkg, candidate, () => {})
+  const controls = join(root, 'controls')
+  mkdirSync(controls)
+  for (const name of ['update.mjs', 'policy.mjs']) {
+    writeFileSync(join(controls, name), readFileSync(join(import.meta.dirname, name)))
+  }
+  writeFileSync(join(controls, 'install.py'), "print('a' * 64)")
+  const fixture = await import(pathToFileURL(join(controls, 'update.mjs')).href)
+  const publishFixture = () => fixture.publish(root, pkg, candidate)
+  publishFixture()
+  assert.equal((await fixture.update('ready', root, '1.4.309')).phase, 'ready')
+  await assert.rejects(update('ready', root, '1.4.309'), /install.py/)
   const before = readFileSync(join(root, 'ready.json'), 'utf8')
   create()
   assert.throws(
-    () =>
-      publish(root, pkg, { ...candidate, version: '1.4.311' }, () => {
-        throw new Error('identity')
-      }),
-    /identity/
+    () => publish(root, pkg, { ...candidate, version: '1.4.311' }, () => {}),
+    /install.py/
   )
   assert.equal(readFileSync(join(root, 'ready.json'), 'utf8'), before)
   assert.equal(
@@ -146,7 +149,7 @@ try {
   writeFileSync(marker, 'user file')
   rmSync(join(dir, 'Orca Custom.app'), { recursive: true })
   assert.equal((await update('ready', root, '1.4.309')).phase, 'current')
-  publish(root, pkg, candidate, () => {})
+  publishFixture()
   assert.equal(readFileSync(marker, 'utf8'), 'user file')
   console.log(
     'Live and crashed locks, suppressed repeat, manual retry, newer tag, moved candidate and user files passed.'

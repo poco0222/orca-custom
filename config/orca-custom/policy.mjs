@@ -114,7 +114,7 @@ export function buildPolicy(dir) {
       .filter(
         (line) =>
           !line.startsWith('//') &&
-          /ORCA_CUSTOM_BUILD|ORCA_MAC_RELEASE|\bcustom\b|appId\b|productName:|protocols:|\bidentity\b|codesign|notari[sz]|CSC_|publish\b|\.app\/Contents|\/usr\/local\/|\/Applications\/|install-dev-cli|(?:--global|(?:npm|pnpm) (?:i|install|link) -g)|security find-identity/i.test(
+          /ORCA_CUSTOM_BUILD|ORCA_MAC_RELEASE|afterSign|afterAllArtifactBuild|disableAsarIntegrity|\bcustom\b|appId\b|productName:|protocols:|\bidentity\b|codesign|notari[sz]|CSC_|publish\b|\.app\/Contents|\/usr\/local\/|\/Applications\/|install-dev-cli|(?:--global|(?:npm|pnpm) (?:i|install|link) -g)|security find-identity/i.test(
             line
           )
       )

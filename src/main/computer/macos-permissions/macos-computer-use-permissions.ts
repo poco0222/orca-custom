@@ -1,4 +1,3 @@
-import { CUSTOM_BUILD } from '../../../shared/custom-build'
 import { spawn } from 'node:child_process'
 import { runProcess } from '@orca/process-host'
 import { assertTeamAllowsComputerUse } from '../computer-team-policy'
@@ -9,14 +8,23 @@ import {
 } from '../../../shared/computer/computer-use-runtime-types'
 import { isHostShuttingDown } from '../../startup/quit/host-shutdown-state'
 import * as tcc from '../../macos-permissions/macos-tcc-reset'
+import {
+  customMacHelper,
+  closeCustomSetup,
+  startCustomSetup,
+  verifyCustomLauncher
+} from '../macos-native/custom-helper'
 import { resolveMacOSComputerUseAppPath } from '../macos-native/macos-native-provider-paths'
-import { resolveComputerUseHelperUnavailableReason } from './macos-computer-use-permission-status'
+import {
+  resolveComputerUseHelperUnavailableReason,
+  unsupportedStatus,
+  nextPermissionStep
+} from './macos-computer-use-permission-status'
 import { computerUsePermissionStatusGate } from './macos-computer-use-permission-status-gate'
 import type {
   ComputerUsePermissionId,
   ComputerUsePermissionResetResult,
-  ComputerUsePermissionSetupResult,
-  ComputerUsePermissionStatusResult
+  ComputerUsePermissionSetupResult
 } from '../../../shared/computer/computer-use-permissions-types'
 
 // One setup-helper spawn per 5s across every permission, on the monotonic clock; claimed synchronously.
@@ -135,15 +143,23 @@ async function launchSetupHelper(
   assertTeamAllowsComputerUse()
   // Kill and relaunch so a repeated click always brings the helper back to the front.
   await closeExistingPermissionHelpers()
+  const launcher = customMacHelper ? await verifyCustomLauncher() : null
   if (generation !== setupGeneration || isHostShuttingDown()) {
     return 'cancelled'
   }
   assertTeamAllowsComputerUse()
-  const helper = spawn(
-    '/usr/bin/open',
-    ['-n', request.helperAppPath, '--args', ...request.helperArgs],
-    { detached: true, stdio: 'ignore' }
-  )
+  if (launcher) {
+    await startCustomSetup(launcher, request.helperArgs)
+    if (generation !== setupGeneration || isHostShuttingDown()) {
+      await closeCustomSetup()
+      return 'cancelled'
+    }
+  } else {
+    spawn('/usr/bin/open', ['-n', request.helperAppPath, '--args', ...request.helperArgs], {
+      detached: true,
+      stdio: 'ignore'
+    }).unref()
+  }
   // Measured after the spawn so a slow pkill can't pull the next spawn inside the window.
   lastLaunch = {
     seq: request.seq,
@@ -151,8 +167,14 @@ async function launchSetupHelper(
     argsKey: request.helperArgs.join(' '),
     at: performance.now()
   }
-  helper.unref()
   return 'launched'
+}
+
+function setupCancelled(): RuntimeClientError {
+  return new RuntimeClientError(
+    'accessibility_error',
+    'Computer Use setup was cancelled because permissions were reset or Orca is quitting'
+  )
 }
 
 async function openComputerUsePermissionsAsync(
@@ -164,23 +186,14 @@ async function openComputerUsePermissionsAsync(
   assertTeamAllowsComputerUse()
   if (process.platform !== 'darwin') {
     return {
-      platform: process.platform,
-      helperAppPath: null,
+      ...unsupportedStatus(),
       permissionId,
       openedSettings: false,
       launchedHelper: false,
-      permissions: [
-        { id: 'accessibility', status: 'unsupported' },
-        { id: 'screenshots', status: 'unsupported' }
-      ],
       nextStep: null
     }
   }
 
-  const helperAppPath = resolveMacOSComputerUseAppPath()
-  if (!helperAppPath) {
-    throw new RuntimeClientError('accessibility_error', 'Orca Computer Use.app was not found')
-  }
   // Wait out a reset before reading status, so this Open never sees pre-reset grants.
   while (resetInProgress) {
     await resetInProgress.catch(() => {})
@@ -188,8 +201,12 @@ async function openComputerUsePermissionsAsync(
   assertTeamAllowsComputerUse()
   const status = await computerUsePermissionStatusGate.peek()
   assertTeamAllowsComputerUse()
-  if (status.helperUnavailableReason) {
-    throw new RuntimeClientError('accessibility_error', status.helperUnavailableReason)
+  const helperAppPath = status.helperAppPath
+  if (status.helperUnavailableReason || !helperAppPath) {
+    throw new RuntimeClientError(
+      'accessibility_error',
+      status.helperUnavailableReason ?? 'Orca Computer Use.app was not found'
+    )
   }
   // Why: behind the lock screen macOS reports Accessibility as untrusted, so setup would open Settings for nothing.
   if (status.sessionLocked) {
@@ -198,10 +215,7 @@ async function openComputerUsePermissionsAsync(
   const nextStep = nextPermissionStep(status.permissions)
   if (generation !== setupGeneration || isHostShuttingDown()) {
     // An error rather than launchedHelper: false, which clients render as "setup complete".
-    throw new RuntimeClientError(
-      'accessibility_error',
-      'Computer Use setup was cancelled because permissions were reset or Orca is quitting'
-    )
+    throw setupCancelled()
   }
 
   const alreadyGranted = permissionId
@@ -228,10 +242,7 @@ async function openComputerUsePermissionsAsync(
   }
   const launch = await requestSetupHelperLaunch({ seq, helperAppPath, helperArgs })
   if (launch === 'cancelled') {
-    throw new RuntimeClientError(
-      'accessibility_error',
-      'Computer Use setup was cancelled because permissions were reset or Orca is quitting'
-    )
+    throw setupCancelled()
   }
 
   return {
@@ -264,16 +275,7 @@ export function resetComputerUsePermissions(): Promise<ComputerUsePermissionRese
 
 async function resetComputerUsePermissionsAsync(): Promise<ComputerUsePermissionResetResult> {
   if (process.platform !== 'darwin') {
-    return {
-      platform: process.platform,
-      helperAppPath: null,
-      helperUnavailableReason: null,
-      bundleId: null,
-      permissions: [
-        { id: 'accessibility', status: 'unsupported' },
-        { id: 'screenshots', status: 'unsupported' }
-      ]
-    }
+    return { ...unsupportedStatus(), helperUnavailableReason: null, bundleId: null }
   }
 
   const helperAppPath = resolveMacOSComputerUseAppPath()
@@ -286,8 +288,12 @@ async function resetComputerUsePermissionsAsync(): Promise<ComputerUsePermission
     throw new RuntimeClientError('accessibility_error', unavailableReason)
   }
 
-  const bundleId =
-    (await tcc.readMacosBundleId(helperAppPath)) ?? tcc.DEFAULT_COMPUTER_USE_BUNDLE_ID
+  if (customMacHelper) {
+    await verifyCustomLauncher()
+  }
+  const bundleId = customMacHelper
+    ? tcc.DEFAULT_COMPUTER_USE_BUNDLE_ID
+    : ((await tcc.readMacosBundleId(helperAppPath)) ?? tcc.DEFAULT_COMPUTER_USE_BUNDLE_ID)
   await setupLaunchInFlight?.done.catch(() => {})
   await closeExistingPermissionHelpers()
   try {
@@ -305,13 +311,16 @@ async function resetComputerUsePermissionsAsync(): Promise<ComputerUsePermission
 }
 
 async function closeExistingPermissionHelpers(): Promise<void> {
+  if (customMacHelper) {
+    return closeCustomSetup()
+  }
   // Preserve concurrent status probes when replacing permission-setup helpers.
   const setupHelperPatterns = [
     'orca-computer-use-macos[[:space:]]+--permission([[:space:]]|$)',
     'orca-computer-use-macos[[:space:]]+--permissions([[:space:]]|$)'
   ]
   // pkill matches permission helpers from every installed copy.
-  for (const pattern of CUSTOM_BUILD ? [] : setupHelperPatterns) {
+  for (const pattern of setupHelperPatterns) {
     // Only actual completion permits a later launch; a timeout can settle before child exit.
     await runProcess({
       program: '/usr/bin/pkill',
@@ -331,14 +340,4 @@ async function resetTccPermission(service: string, bundleId: string): Promise<vo
       `Could not reset ${service}: ${result.detail}`
     )
   }
-}
-
-function nextPermissionStep(
-  permissions: ComputerUsePermissionStatusResult['permissions']
-): string | null {
-  const missing = permissions.find((permission) => permission.status !== 'granted')
-  if (!missing) {
-    return null
-  }
-  return `Grant ${missing.id === 'accessibility' ? 'Accessibility' : 'Screen Recording'} to Orca Computer Use, then retry get-app-state.`
 }

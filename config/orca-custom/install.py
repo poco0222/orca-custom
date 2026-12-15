@@ -26,6 +26,10 @@ APP = "Orca Custom.app"
 EXE = "Contents/MacOS/Orca Custom"
 CLI = "Contents/Resources/bin/orca"
 MANAGED = "orca-custom-install-v1"
+LEAF = "1a64886fc7e5e1f662dc5067290692d01303f009"
+# update-v7-wal/release.json pins the pre-installer recovery copy and the full 310-r1 bundle.
+PRE_INSTALL = "c445f7896c39acf1a89611ce1f843844e3b5fb952225b114fb5ab24875398c45"
+R1 = "974b822ed7177fdb4fecb0977302304dc4b19d2abc246bda55b5fae3df3bb2b8"
 SYSTEM = ctypes.CDLL(None, use_errno=True)
 SYSTEM.clonefile.argtypes = SYSTEM.renamex_np.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_uint]
 
@@ -91,14 +95,49 @@ def command(*args):
                           timeout=90).stdout.decode(errors="surrogateescape").strip()
 
 
+def verify_signer(app, identifier):
+    requirement = f'identifier "{identifier}" and certificate leaf = H"{LEAF}"'
+    command('/usr/bin/codesign', '--verify', '--strict', '-R', '=' + requirement, app)
+    require(command('/usr/bin/codesign', '-d', '-r-', app) == 'designated => ' + requirement,
+            'Unstable designated requirement')
+
+
+def verify_identity(app, info):
+    integrity = info.get('ElectronAsarIntegrity', {}).get('Resources/app.asar', {})
+    require(integrity.get('algorithm') == 'SHA256' and re.fullmatch('[a-f0-9]{64}', integrity.get('hash', '')),
+            'Missing Electron integrity metadata')
+    verify_signer(app, 'com.orca-custom.app')
+    for path, suffix, name in (
+        ('Helpers/Orca Agents.app', '', 'Orca Agents'),
+        ('Resources/Orca Computer Use.app', '.computer-use', 'orca-computer-use-macos'),
+        ('Resources/Orca Menu Bar.app', '.menu-bar', 'orca-menu-bar'),
+    ):
+        helper = app / 'Contents' / path
+        owned(helper)
+        plist = helper / 'Contents/Info.plist'
+        regular(plist)
+        regular(helper / 'Contents/MacOS' / name)
+        identity = 'com.orca-custom.app' + suffix
+        metadata = plistlib.loads(plist.read_bytes())
+        require(metadata['CFBundleIdentifier'] == identity and metadata['CFBundleExecutable'] == name,
+                'Invalid helper identity')
+        if suffix == '.computer-use':
+            require(metadata['CFBundleName'] == metadata['CFBundleDisplayName'] == 'Orca Custom Computer Use',
+                    'Invalid Computer Use display name')
+        verify_signer(helper, identity)
+        command('/usr/bin/codesign', '--verify', '--deep', '--strict', helper)
+
+
 def bundle(app, version, legacy=False):
     owned(app)
     files = ["MacOS/Orca Custom", "Info.plist", "Resources/app.asar",
              "Resources/orca-custom/snapshot.json", "Resources/orca-custom/update.mjs",
              "Resources/orca-custom/install.py", "Resources/orca-custom/policy.mjs", "_CodeSignature/CodeResources"]
-    if legacy:
-        files = [f for f in files if f not in ('Resources/orca-custom/install.py','Resources/orca-custom/policy.mjs')]
     contents = app / 'Contents'
+    controls = ('Resources/orca-custom/install.py', 'Resources/orca-custom/policy.mjs')
+    prior = legacy and not any(exists(contents / name) for name in controls)
+    if prior:
+        files = [name for name in files if name not in controls]
     for name in files:
         regular(contents / name)
     info = plistlib.loads((contents / "Info.plist").read_bytes())
@@ -109,7 +148,15 @@ def bundle(app, version, legacy=False):
             command("/usr/bin/lipo", "-archs", app / EXE) == "arm64" and
             os.access(app / CLI, os.X_OK), "Unexpected custom package")
     command('/usr/bin/codesign', '--verify', '--deep', '--strict', app)
-    return hashlib.sha256(''.join(digest(contents / f) for f in files).encode()).hexdigest()
+    fingerprint = hashlib.sha256(''.join(digest(contents / f) for f in files).encode()).hexdigest()
+    if legacy and version == '1.4.310' and fingerprint == (PRE_INSTALL if prior else R1):
+        return fingerprint
+    require(not prior and app.name == APP, 'Unrecognized legacy package')
+    regular(app / CLI)
+    require(not any(exists(contents / 'Resources' / name) for name in
+                    ('app-update.yml', 'orca_shipit_scheduling.node')), 'Unexpected native feed')
+    verify_identity(app, info)
+    return fingerprint
 
 
 def clone(source, target):
@@ -557,8 +604,14 @@ def start(app, token=None):
                LANG='en_US.UTF-8', PATH='/usr/bin:/bin:/usr/sbin:/sbin')
     if token:
         env['ORCA_CUSTOM_TRIAL'] = token
-    return subprocess.Popen([str(app/EXE)], cwd=app.parent, env=env, start_new_session=True,
-                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    # LaunchServices inherits the clean environment. Never put trial credentials in argv.
+    return subprocess.Popen(['/usr/bin/open', '-n', str(app)], cwd=app.parent, env=env, start_new_session=True,
+                            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def requested(child):
+    # A failed or timed-out open may have already delivered its request to LaunchServices.
+    require(child.wait(timeout=30) == 0, 'Unable to confirm launch request. Keep the recovery files.')
 
 
 def pending(root, record, phase):
@@ -657,7 +710,7 @@ def switch(home, root, app, roots, record):
             no_writers(roots, app)
         pending(root, record, 'trial')
         try:
-            start(app, token)
+            child = start(app, token)
         except OSError as error:
             # Only exec refusal, never an exit code, timeout or missing health receipt, proves no launch.
             if (error.errno in (errno.ENOENT, errno.ENOEXEC, errno.EACCES, errno.EPERM)
@@ -665,6 +718,7 @@ def switch(home, root, app, roots, record):
                 no_writers(roots, app)
                 pending(root, record, 'swapping')
             raise
+        requested(child)
     except Exception:
         if record['phase'] != 'trial':
             if record.get('maintenance'):
@@ -745,11 +799,14 @@ def recover(root, app, data):
         require(not alive(read(trial)), 'A trial is already running')
         trial.unlink()
     (root/(token+'.healthy')).unlink(missing_ok=True)
-    print(token)
+    return token
 
 
 def main():
     os.umask(0o077)
+    if sys.argv[1] == 'verify':
+        print(bundle(Path(sys.argv[2]), sys.argv[3]))
+        return
     home = Path(pwd.getpwuid(os.getuid()).pw_dir)
     parent = home / 'DevTools/apps/orca-custom'
     root = parent/'updates.noindex'
@@ -763,7 +820,8 @@ def main():
         if mode == 'register-bootstrap':
             return register_bootstrap(root,*sys.argv[2:])
         if mode == 'recover':
-            return recover(root,app,roots['data'])
+            token = recover(root,app,roots['data'])
+            return requested(start(app, token))
         pid = int(sys.argv[2])
         if mode == 'probe':
             require(not exists(root/'active.json') and
@@ -787,7 +845,9 @@ def main():
                 save(root/(token+'.error'), message)
             if exists(root/(token+'.ready')) and not alive(pid) and not exists(root/'active.json'):
                 save(root/'failure.json', message)
-                start(app)
+                current = plistlib.loads((app/'Contents/Info.plist').read_bytes())['CFBundleShortVersionString']
+                bundle(app, current)
+                requested(start(app))
             raise
         finally:
             for suffix in ('.py','.closed','.ready','.cancel'):

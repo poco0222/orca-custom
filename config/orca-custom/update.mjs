@@ -1,7 +1,7 @@
 // Runs in a separate, low-priority Node process. Nothing in a downloaded tree runs before admission.
 import { buildPolicy, file, sha, read, json, requireThat } from './policy.mjs'
 export { buildPolicy }
-import { execFileSync, spawnSync } from 'node:child_process'
+import { execFileSync } from 'node:child_process'
 import {
   existsSync,
   readdirSync,
@@ -159,79 +159,17 @@ export async function latest(request = get) {
 }
 
 export function verify(app, target) {
-  const plist = join(app, 'Contents/Info.plist')
-  const readKey = (key) =>
-    run(app, '/usr/libexec/PlistBuddy', ['-c', `Print :${key}`, plist]).trim()
-  requireThat(
-    realpathSync(app) === app &&
-      basename(app) === appName &&
-      readKey('CFBundleIdentifier') === 'com.orca-custom.app' &&
-      readKey('CFBundleExecutable') === 'Orca Custom' &&
-      readKey('CFBundleShortVersionString') === target &&
-      readKey('CFBundleURLTypes:0:CFBundleURLSchemes:0') === 'orca-custom',
-    'Invalid custom package identity'
-  )
-  requireThat(
-    run(app, '/usr/bin/lipo', ['-archs', 'Contents/MacOS/Orca Custom']).trim() === 'arm64',
-    'Invalid architecture'
-  )
-  run(app, '/usr/bin/codesign', ['--verify', '--deep', '--strict', app])
-  const details = spawnSync('/usr/bin/codesign', ['-dv', app], { encoding: 'utf8', timeout: 30000 })
-  requireThat(
-    details.status === 0 && /^Signature=adhoc$/m.test(details.stderr),
-    'Expected ad hoc signature'
-  )
-  for (const [path, suffix] of [
-    ['Resources/Orca Computer Use.app', '.computer-use'],
-    ['Resources/Orca Menu Bar.app', '.menu-bar'],
-    ['Helpers/Orca Agents.app', '']
-  ]) {
-    const id = run(app, '/usr/libexec/PlistBuddy', [
-      '-c',
-      'Print :CFBundleIdentifier',
-      join(app, 'Contents', path, 'Contents/Info.plist')
-    ]).trim()
-    requireThat(id === `com.orca-custom.app${suffix}`, 'Invalid helper identity')
-  }
-  requireThat(
-    !existsSync(join(app, 'Contents/Resources/app-update.yml')) &&
-      !existsSync(join(app, 'Contents/Resources/orca_shipit_scheduling.node')),
-    'Unexpected native feed'
-  )
-  for (const resource of [
-    'app.asar',
-    'bin/orca',
-    'orca-custom/snapshot.json',
-    'orca-custom/update.mjs',
-    'orca-custom/policy.mjs',
-    'orca-custom/install.py'
-  ]) {
-    requireThat(
-      lstatSync(join(app, 'Contents/Resources', resource)).isFile(),
-      `Missing ${resource}`
-    )
-  }
-}
-function fingerprint(app) {
-  const contents = join(app, 'Contents')
-  return sha(
-    [
-      'MacOS/Orca Custom',
-      'Info.plist',
-      'Resources/app.asar',
-      'Resources/orca-custom/snapshot.json',
-      'Resources/orca-custom/update.mjs',
-      'Resources/orca-custom/install.py',
-      'Resources/orca-custom/policy.mjs',
-      '_CodeSignature/CodeResources'
-    ]
-      .map((name) => {
-        const path = join(contents, name)
-        requireThat(realpathSync(path) === path && lstatSync(path).isFile(), 'Unsafe bundle path')
-        return sha(readFileSync(path))
-      })
-      .join('')
-  )
+  requireThat(realpathSync(app) === app && basename(app) === appName, 'Unsafe custom package')
+  // Use the running updater's verifier, never execute a staged installer.
+  const digest = run(app, '/usr/bin/python3', [
+    '-IB',
+    join(import.meta.dirname, 'install.py'),
+    'verify',
+    app,
+    version(target)
+  ]).trim()
+  requireThat(/^[a-f0-9]{64}$/.test(digest), 'Invalid verified package digest')
+  return digest
 }
 
 function ready(root, current) {
@@ -249,20 +187,18 @@ function ready(root, current) {
   }
   requireThat(realpathSync(app) === app, 'Unsafe candidate path')
   requireThat(
-    digest === fingerprint(app) &&
+    digest === verify(app, target) &&
       /^[0-9a-f]{40}$/.test(commit) &&
       read(file(root, `${target}.sha`)) === commit,
     'Candidate signature changed'
   )
-  verify(app, target)
   return { phase: 'ready', version: target, commit, digest }
 }
 
-export function publish(root, source, release, validate = verify) {
+export function publish(root, source, release) {
   const target = version(release.version)
   const dest = file(root, target)
-  validate(source, target)
-  const digest = fingerprint(source)
+  const digest = verify(source, target)
   const tmp = mkdtempSync(join(root, '.publish-'))
   try {
     const pointer = join(tmp, 'ready.json')
@@ -558,10 +494,9 @@ export async function update(
       requireThat(
         saved.version === release.version &&
           saved.commit === release.commit &&
-          saved.digest === fingerprint(orphan),
+          saved.digest === verify(orphan, release.version),
         'Candidate changed'
       )
-      verify(orphan, release.version)
       const next = file(root, `.next-${process.pid}`)
       writeFileSync(next, JSON.stringify(saved), { flag: 'wx' })
       renameSync(next, file(root, 'ready.json'))

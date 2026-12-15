@@ -1,3 +1,10 @@
+import {
+  customHelperName,
+  customMacHelper,
+  customLaunchArgs,
+  customHelperPath,
+  verifyCustomLauncher
+} from '../macos-native/custom-helper'
 import { runProcess } from '@orca/process-host'
 import type {
   ComputerUsePermissionId,
@@ -28,15 +35,7 @@ async function getComputerUsePermissionStatusAsync(
   onHelperSpawn: () => void
 ): Promise<ComputerUsePermissionStatusResult> {
   if (process.platform !== 'darwin') {
-    return {
-      platform: process.platform,
-      helperAppPath: null,
-      helperUnavailableReason: null,
-      permissions: [
-        { id: 'accessibility', status: 'unsupported' },
-        { id: 'screenshots', status: 'unsupported' }
-      ]
-    }
+    return { ...unsupportedStatus(), helperUnavailableReason: null }
   }
 
   const helperAppPath = resolveMacOSComputerUseAppPath()
@@ -45,7 +44,7 @@ async function getComputerUsePermissionStatusAsync(
   if (!helperAppPath || !executablePath || unavailableReason) {
     return createUnavailablePermissionStatus(
       unavailableReason ?? 'Orca Computer Use.app was not found',
-      helperAppPath
+      customMacHelper ? null : helperAppPath
     )
   }
 
@@ -53,7 +52,7 @@ async function getComputerUsePermissionStatusAsync(
 
   return {
     platform: process.platform,
-    helperAppPath,
+    helperAppPath: customMacHelper ? customHelperPath() : helperAppPath,
     helperUnavailableReason: null,
     permissions: [
       { id: 'accessibility', status: raw.accessibility ?? 'not-granted' },
@@ -94,10 +93,13 @@ async function readPermissionStatusFromHelper(
   executablePath: string,
   onHelperSpawn: () => void
 ): Promise<HelperPermissionStatus> {
-  // A direct child, so a timeout stops this probe by PID; the helper disclaims Orca so TCC checks its own grant.
+  if (customMacHelper) {
+    await verifyCustomLauncher(executablePath)
+  }
+  const args = ['--permission-status']
   const probe = runProcess({
     program: executablePath,
-    args: ['--permission-status'],
+    args: customMacHelper ? customLaunchArgs(args) : args,
     timeoutMs: PERMISSION_STATUS_HELPER_TIMEOUT_MS,
     maxOutputBytes: 64 * 1024,
     stdio: ['ignore', 'pipe', 'pipe']
@@ -118,4 +120,28 @@ async function readPermissionStatusFromHelper(
   }
   const status: HelperPermissionStatus = JSON.parse(result.stdout)
   return status
+}
+
+export function unsupportedStatus(): Pick<
+  ComputerUsePermissionStatusResult,
+  'platform' | 'helperAppPath' | 'permissions'
+> {
+  return {
+    platform: process.platform,
+    helperAppPath: null,
+    permissions: [
+      { id: 'accessibility', status: 'unsupported' },
+      { id: 'screenshots', status: 'unsupported' }
+    ]
+  }
+}
+
+export function nextPermissionStep(
+  permissions: ComputerUsePermissionStatusResult['permissions']
+): string | null {
+  const missing = permissions.find((permission) => permission.status !== 'granted')
+  if (!missing) {
+    return null
+  }
+  return `Grant ${missing.id === 'accessibility' ? 'Accessibility' : 'Screen Recording'} to ${customMacHelper ? customHelperName : 'Orca Computer Use'}, then retry get-app-state.`
 }

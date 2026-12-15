@@ -68,8 +68,7 @@ function boot() {
       if (!/^[0-9a-f-]{36}$/.test(record.id) || realpathSync(pending) !== pending) {
         throw new Error('Invalid recovery record')
       }
-      const id = trial || app.commandLine.getSwitchValue('orca-custom-trial')
-      app.commandLine.removeSwitch('orca-custom-trial')
+      const id = trial
       if (!id) {
         return app.whenReady().then(() => {
           const started = ['trial', 'committed'].includes(record.phase)
@@ -102,8 +101,7 @@ function boot() {
             )
             process.exit(1)
           }
-          const retryId = recovery.stdout.trim()
-          app.relaunch({ args: retryId ? [`--orca-custom-trial=${retryId}`] : [] })
+          // The verified installer already requested a fresh LaunchServices instance.
           app.exit(0)
         })
       }

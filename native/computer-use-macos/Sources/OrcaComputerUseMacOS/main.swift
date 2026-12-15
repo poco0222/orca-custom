@@ -1021,7 +1021,7 @@ final class Provider {
             // Why: agents retry failed observations. Only the explicit setup flow
             // should open macOS privacy prompts/settings; runtime calls stay quiet.
             throw ProviderError.accessibilityUntrusted(
-                "Accessibility permission is required for Orca Computer Use. Run `orca computer permissions` or open Settings > Computer Use, grant Accessibility to Orca Computer Use, then retry."
+                "Accessibility permission is required for \(PermissionWindowCopy.helperName). Run `orca computer permissions` or open Settings > Computer Use, grant Accessibility to \(PermissionWindowCopy.helperName), then retry."
             )
         }
         let appElement = AXUIElementCreateApplication(app.pid)
@@ -1098,7 +1098,7 @@ final class Provider {
         let screenshotStatus: ScreenshotStatus = if screenshot != nil {
             .captured
         } else if includeScreenshot && !canCaptureScreenshot {
-            .failed("Screen Recording permission is required for Orca Computer Use; grant permission or pass --no-screenshot to inspect accessibility state only.")
+            .failed("Screen Recording permission is required for \(PermissionWindowCopy.helperName); grant permission or pass --no-screenshot to inspect accessibility state only.")
         } else if includeScreenshot && visibility != .onScreen {
             .failed("the window \(visibility.reason), so it has no pixels to capture; the accessibility tree is still current. Pass --no-screenshot to skip the capture.")
         } else if includeScreenshot {
@@ -2023,7 +2023,7 @@ private func focusedWindow(appElement: AXUIElement, app: AppDescriptor, inventor
         }
         var windows: CFTypeRef?
         if AXUIElementCopyAttributeValue(appElement, kAXWindowsAttribute as CFString, &windows) == .apiDisabled {
-            throw ProviderError.coded("permission_denied", "app '\(app.name)' has visible windows but macOS refuses accessibility reads (AX reads stayed blocked for \(outcome.waitedMs)ms after retries). macOS Accessibility may need Orca Computer Use toggled off and on again in System Settings.")
+            throw ProviderError.coded("permission_denied", "app '\(app.name)' has visible windows but macOS refuses accessibility reads (AX reads stayed blocked for \(outcome.waitedMs)ms after retries). macOS Accessibility may need \(PermissionWindowCopy.helperName) toggled off and on again in System Settings.")
         }
     }
     let offScreen = observable.filter { $0.visibility != .onScreen && $0.element != nil }
@@ -5210,7 +5210,7 @@ private final class DraggableAppTile: NSView, NSDraggingSource {
         icon.imageScaling = .scaleProportionallyUpOrDown
         icon.translatesAutoresizingMaskIntoConstraints = false
 
-        let title = NSTextField(labelWithString: "Orca Computer Use")
+        let title = NSTextField(labelWithString: PermissionWindowCopy.helperName)
         title.font = NSFont.systemFont(ofSize: 15, weight: .semibold)
         title.textColor = PermissionPalette.primaryText
         title.translatesAutoresizingMaskIntoConstraints = false
@@ -5474,7 +5474,7 @@ private func existingPathMode(_ path: String) -> mode_t? {
     return statInfo.st_mode
 }
 
-private func peerProcessId(_ fd: Int32) -> pid_t? {
+func peerProcessId(_ fd: Int32) -> pid_t? {
     var pid = pid_t(0)
     var length = socklen_t(MemoryLayout<pid_t>.size)
     let result = withUnsafeMutablePointer(to: &pid) { pointer in
@@ -5483,7 +5483,7 @@ private func peerProcessId(_ fd: Int32) -> pid_t? {
     return result == 0 && pid > 0 ? pid : nil
 }
 
-private func peerAuditToken(_ fd: Int32) -> audit_token_t? {
+func peerAuditToken(_ fd: Int32) -> audit_token_t? {
     var token = audit_token_t()
     var length = socklen_t(MemoryLayout<audit_token_t>.size)
     let result = withUnsafeMutablePointer(to: &token) { pointer in
@@ -5561,6 +5561,9 @@ private func isAuthorizedAgentPeer(fd: Int32) -> Bool {
     else {
         return false
     }
+    #if ORCA_CUSTOM
+    guard signedPeer(fd, identifier: "com.orca-custom.app") else { return false }
+    #endif
     // Release-signed helpers require cryptographic SecCode verification via LOCAL_PEERTOKEN.
     if let expectedTeamId = requiredPeerTeamIdentifier {
         guard let auditToken = peerAuditToken(fd) else {
@@ -5740,7 +5743,7 @@ private func becomeSelfResponsible(required: Bool) {
 }
 
 private func runStdio() {
-    fputs("Orca Computer Use provider must be launched by Orca in app-agent mode.\n", stderr)
+    fputs("\(PermissionWindowCopy.helperName) provider must be launched by Orca in app-agent mode.\n", stderr)
     exit(13)
 }
 
@@ -5807,7 +5810,7 @@ private func handleRequest(
     }
 }
 
-private func readLine(from fd: Int32) -> String? {
+func readLine(from fd: Int32) -> String? {
     var bytes: [UInt8] = []
     var byte: UInt8 = 0
     while true {
@@ -5843,7 +5846,7 @@ private func writeJSON(_ object: Any, to fd: Int32?) {
     }
 }
 
-private func writeAll(_ data: Data, to fd: Int32) -> Bool {
+func writeAll(_ data: Data, to fd: Int32) -> Bool {
     data.withUnsafeBytes { rawBuffer in
         guard let baseAddress = rawBuffer.baseAddress else {
             return true
@@ -5867,6 +5870,21 @@ private func writeAll(_ data: Data, to fd: Int32) -> Bool {
 }
 
 let arguments = Array(CommandLine.arguments.dropFirst())
+#if ORCA_CUSTOM
+private let owner: CustomHelperOwner
+do {
+    if arguments.first == "--launch-custom", arguments.count >= 3 {
+        try CustomHelperLaunch().run(target: URL(fileURLWithPath: arguments[1]), args: Array(arguments.dropFirst(2)))
+    }
+    guard arguments.count >= 3, arguments[arguments.count - 2] == "--supervisor",
+          let path = arguments.last else { throw CustomHelperError.launchFailed }
+    guard ResponsibilityDisclaimAPI.resolve()?.isSelfResponsible != false else { throw CustomHelperError.launchFailed }
+    owner = try CustomHelperOwner(path: path)
+} catch {
+    fputs("Orca Custom Computer Use: \(error)\n", stderr)
+    exit(70)
+}
+#endif
 let permissionLocale = arguments.firstIndex(of: "--locale").flatMap { index -> String? in
     let valueIndex = index + 1
     return valueIndex < arguments.count ? arguments[valueIndex] : nil
@@ -5889,9 +5907,11 @@ if arguments.first == "--agent" {
         fputs("orca-computer-use-macos --agent requires a non-empty --token-file\n", stderr)
         exit(2)
     }
+    #if !ORCA_CUSTOM
     if shouldAgentBecomeSelfResponsible(arguments: arguments) {
         becomeSelfResponsible(required: false)
     }
+    #endif
     runAgent(socketPath: arguments[1], token: token)
 } else if arguments.first == "--permissions" {
     runPermissionCheck(copy: permissionCopy)
@@ -5901,8 +5921,12 @@ if arguments.first == "--agent" {
         copy: permissionCopy
     )
 } else if arguments.first == "--permission-status" {
+    #if ORCA_CUSTOM
+    _ = writeAll(Data((permissionStatusJSON() + "\n").utf8), to: owner.fd)
+    #else
     becomeSelfResponsible(required: true)
     printPermissionStatus()
+    #endif
 } else {
     runStdio()
 }

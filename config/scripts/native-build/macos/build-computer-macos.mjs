@@ -19,7 +19,8 @@ const bundleId =
   process.env.ORCA_CUSTOM_BUILD === '1'
     ? 'com.orca-custom.app.computer-use'
     : (process.env.ORCA_COMPUTER_MACOS_BUNDLE_ID ?? 'com.stablyai.orca.computer-use')
-const displayName = 'Orca Computer Use'
+const displayName =
+  process.env.ORCA_CUSTOM_BUILD === '1' ? 'Orca Custom Computer Use' : 'Orca Computer Use'
 const signingIdentity = resolveSigningIdentity()
 const universalTriples =
   process.env.ORCA_CUSTOM_BUILD === '1'
@@ -80,7 +81,11 @@ function createHelperApp() {
   copyFileSync(path.join(repoRoot, 'resources', 'build', 'icon.icns'), appIconPath)
   chmodSync(appExecutablePath, 0o755)
   writeFileSync(path.join(appPath, 'Contents', 'Info.plist'), infoPlist(), 'utf8')
-  const signer = spawnSync('codesign', codesignArgs(signingIdentity, appPath), { stdio: 'inherit' })
+  const signer = spawnSync(
+    process.env.ORCA_CUSTOM_BUILD === '1' ? '/usr/bin/codesign' : 'codesign',
+    codesignArgs(signingIdentity, appPath),
+    { stdio: 'inherit' }
+  )
   if (signer.signal) {
     process.kill(process.pid, signer.signal)
   }
@@ -90,7 +95,12 @@ function createHelperApp() {
 }
 
 function codesignArgs(identity, targetPath) {
-  const args = ['--force', '--deep', '--sign', identity]
+  const args = [
+    '--force',
+    ...(process.env.ORCA_CUSTOM_BUILD === '1' ? [] : ['--deep']),
+    '--sign',
+    identity
+  ]
   if (process.env.ORCA_MAC_RELEASE === '1' && identity !== '-') {
     args.push('--options', 'runtime', '--timestamp', '--entitlements', entitlementsPath)
   }
@@ -162,9 +172,9 @@ function infoPlist() {
   <key>LSUIElement</key>
   <true/>
   <key>NSAccessibilityUsageDescription</key>
-  <string>Orca Computer Use needs Accessibility permission to read and interact with app interfaces when you ask Orca to use apps.</string>
+  <string>${escapePlist(displayName)} needs Accessibility permission to read and interact with app interfaces when you ask Orca to use apps.</string>
   <key>NSScreenCaptureUsageDescription</key>
-  <string>Orca Computer Use needs Screen Recording permission to capture app windows when you ask Orca to inspect your screen.</string>
+  <string>${escapePlist(displayName)} needs Screen Recording permission to capture app windows when you ask Orca to inspect your screen.</string>
 </dict>
 </plist>
 `

@@ -539,6 +539,9 @@ module.exports = {
     ) {
       throw new Error('Expected a local Mac arm64 build')
     }
+    if (custom && typeof context.packager?.config?.afterSign !== 'function') {
+      throw new Error('Use config/orca-custom/package.cjs for final signing')
+    }
     assertNotDarkBuild([join(__dirname, '..', 'out', 'main'), mobileWebBundleDir, orcadTemplateDir])
     assertPackagedNativeVariantsInstalled(context.electronPlatformName, context.arch)
     assertBundledRipgrepInstalled()
@@ -1241,10 +1244,16 @@ async function signMacComputerUseHelper(helperAppPath, packager) {
   }
   // Why: TCC grants attach to this nested app's code identity. Sign it before
   // the outer Orca.app is sealed so production builds preserve that identity.
-  execFileSync('codesign', codesignArgs(identity, helperAppPath), { stdio: 'inherit' })
-  execFileSync('codesign', ['--verify', '--deep', '--strict', helperAppPath], {
+  execFileSync(custom ? '/usr/bin/codesign' : 'codesign', codesignArgs(identity, helperAppPath), {
     stdio: 'inherit'
   })
+  execFileSync(
+    custom ? '/usr/bin/codesign' : 'codesign',
+    ['--verify', '--deep', '--strict', helperAppPath],
+    {
+      stdio: 'inherit'
+    }
+  )
 }
 
 // electron-builder `Arch` enum: x64=1, arm64=3. A universal (4) slice has no single arch.
@@ -1309,12 +1318,14 @@ async function signMacStandaloneHelper(helperPath, helperName, packager, entitle
     args.push('--entitlements', entitlements)
   }
   args.push(helperPath)
-  execFileSync('codesign', args, { stdio: 'inherit' })
-  execFileSync('codesign', ['--verify', '--strict', helperPath], { stdio: 'inherit' })
+  execFileSync(custom ? '/usr/bin/codesign' : 'codesign', args, { stdio: 'inherit' })
+  execFileSync(custom ? '/usr/bin/codesign' : 'codesign', ['--verify', '--strict', helperPath], {
+    stdio: 'inherit'
+  })
 }
 
 function codesignArgs(identity, targetPath) {
-  const args = ['--force', '--deep', '--sign', identity]
+  const args = ['--force', ...(custom ? [] : ['--deep']), '--sign', identity]
   if (isMacRelease) {
     args.push(
       '--options',

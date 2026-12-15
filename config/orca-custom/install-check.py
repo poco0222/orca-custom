@@ -1,6 +1,5 @@
 """Run on Apple Silicon with python3 -IB. Never use the desktop, real HOME or a live database."""
 import contextlib
-import io
 import errno
 from types import SimpleNamespace
 import json
@@ -18,6 +17,8 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).parent.resolve()))
 import install as s
 
+verify_signer = s.verify_signer
+
 
 def must_block(action):
     try:
@@ -27,7 +28,7 @@ def must_block(action):
     raise AssertionError('Unsafe operation succeeded')
 
 
-def package(app, version, exe):
+def package(app, version, exe, prior=False, r1=False):
     contents = app/'Contents'
     extra = contents/'Resources/orca-custom'
     extra.mkdir(parents=True)
@@ -37,13 +38,33 @@ def package(app, version, exe):
     (app/s.CLI).write_text('#!/bin/sh\necho ' + version + '\n')
     (app/s.CLI).chmod(0o700)
     for name in ['snapshot.json', 'install.py', 'policy.mjs', 'update.mjs']:
-        (extra/name).write_text('stable-' + name)
+        (extra/name).write_text(('r1-' if r1 else 'stable-') + name)
+    if prior:
+        for name in ['install.py', 'policy.mjs']:
+            (extra/name).unlink()
+    for path, suffix, name in (
+        ('Helpers/Orca Agents.app', '', 'Orca Agents'),
+        ('Resources/Orca Computer Use.app', '.computer-use', 'orca-computer-use-macos'),
+        ('Resources/Orca Menu Bar.app', '.menu-bar', 'orca-menu-bar'),
+    ):
+        helper = contents/path
+        (helper/'Contents/MacOS').mkdir(parents=True)
+        shutil.copy2(exe, helper/'Contents/MacOS'/name)
+        info = dict(CFBundleIdentifier='com.orca-custom.app'+suffix, CFBundleExecutable=name,
+                    CFBundleName='Orca Custom Computer Use',CFBundleDisplayName='Orca Custom Computer Use')
+        (helper/'Contents/Info.plist').write_bytes(plistlib.dumps(info))
+        s.command('/usr/bin/codesign','-fs','-', '--timestamp=none', helper)
     (contents/'Resources/app.asar').write_text(version)
     info = dict(CFBundleIdentifier='com.orca-custom.app', CFBundlePackageType='APPL',
                 CFBundleExecutable='Orca Custom', CFBundleShortVersionString=version,
+                ElectronAsarIntegrity={'Resources/app.asar':dict(algorithm='SHA256',hash='a'*64)},
                 CFBundleURLTypes=[dict(CFBundleURLSchemes=['orca-custom'])])
     (contents/'Info.plist').write_bytes(plistlib.dumps(info))
     s.command('/usr/bin/codesign','-fs','-', '--timestamp=none', app)
+    if prior:
+        files = ['MacOS/Orca Custom','Info.plist','Resources/app.asar','Resources/orca-custom/snapshot.json',
+                 'Resources/orca-custom/update.mjs','_CodeSignature/CodeResources']
+        return s.hashlib.sha256(''.join(s.digest(contents/f) for f in files).encode()).hexdigest()
     return s.bundle(app,version)
 
 
@@ -114,7 +135,38 @@ def run(home):
     s.check_databases(data,root,[3,2,56])
     assert s.manifest(roots)==before
     print('PASS clean WAL without sidecars verified offline and at trial, sources unchanged')
-    package(app, '1.4.310', exe)
+    current = package(app, '1.4.310', exe, r1=True)
+    with patch.object(s,'verify_signer',verify_signer):
+        for legacy in (False, True):
+            try:
+                s.bundle(app,'1.4.310',legacy)
+            except subprocess.CalledProcessError as error:
+                assert '-R' in error.cmd
+            else:
+                raise AssertionError('Unpinned ad hoc package accepted')
+        with patch.object(s,'R1',current):
+            assert s.bundle(app,'1.4.310',True)==current
+            try:
+                s.bundle(app,'1.4.310')
+            except subprocess.CalledProcessError:
+                pass
+            else:
+                raise AssertionError('Legacy migration pin allowed for a new candidate')
+        probe=home/'forged'
+        shutil.copy2(exe,probe)
+        req='identifier "com.orca-custom.app" and certificate leaf = H"1a64886fc7e5e1f662dc5067290692d01303f009"'
+        s.command('/usr/bin/codesign','-fs','-','--timestamp=none','--identifier','com.orca-custom.app',
+                  '--requirements','=designated => '+req,probe)
+        assert s.command('/usr/bin/codesign','-d','-r-',probe)=='designated => '+req
+        try:
+            s.verify_signer(probe,'com.orca-custom.app')
+        except subprocess.CalledProcessError as error:
+            assert '-R' in error.cmd and '='+req in error.cmd
+        else:
+            raise AssertionError('A forged designated requirement bypassed certificate validation')
+        with patch.object(s,'command',return_value='designated => cdhash H"deadbeef"'):
+            must_block(lambda:s.verify_signer(probe,'com.orca-custom.app'))
+    print('PASS ad hoc, forged leaf, unstable requirement and bootstrap downgrade blocked')
     s.require_idle(2,dict(sessions=[],liveRelays=0,runningRelays=0))
     must_block(lambda:s.require_idle(2,dict(sessions=[1],liveRelays=0,runningRelays=0)))
     must_block(lambda:s.require_idle(2,dict(sessions=[],liveRelays=1,runningRelays=1)))
@@ -187,9 +239,9 @@ def run(home):
     bootstrap=str(uuid.uuid4())
     prior=root/('pair-'+bootstrap)
     prior.mkdir(mode=0o700)
-    package(prior/s.APP,'1.4.309',exe)
+    s.PRE_INSTALL=package(prior/s.APP,'1.4.310',exe,prior=True)
     s.manifest(roots,prior)
-    s.register_bootstrap(root,bootstrap,'1.4.309','1.4.310')
+    s.register_bootstrap(root,bootstrap,'1.4.310','1.4.310')
     assert prior.is_dir()
     print('PASS registered staged bootstrap pair')
     with patch.object(s,'command',return_value='p5\0n'+str(data/'orchestration.db')+'\0'):
@@ -235,42 +287,65 @@ def run(home):
     (home/'clone').write_bytes(b'changed')
     assert attachment.stat().st_size==16*1024**2
     print('APFS 16 MiB clone observed volume free delta bytes:', before-after,'(concurrent disk activity not isolated)')
-    # A real non-GUI executable exercises the same Popen, environment, cwd and macOS ps identity.
-    trial = home/'probe'/s.APP
-    binary=trial/s.EXE
-    binary.parent.mkdir(parents=True)
-    subprocess.run(['/usr/bin/clang','-arch','arm64','-x','c','-','-o',str(binary)], input=b'''
-    #include <stdlib.h>
-    #include <unistd.h>
-    #include <string.h>
-    int main(void) {
-        if (chdir(getenv("HOME")) || !getenv("ORCA_CUSTOM_TRIAL") || strcmp(getenv("ORCA_CUSTOM_TRIAL"),"probe")
-            || getenv("ELECTRON_RUN_AS_NODE") || getenv("ORCA_CUSTOM_BUILD")) return 2;
-        usleep(500000);
-        return 0;
-    }''',check=True)
-    with patch.object(s.pwd,'getpwuid',return_value=SimpleNamespace(pw_dir=str(home),pw_name='test',pw_shell='/bin/sh')):
-        child=s.start(trial,'probe')
-        assert s.command('/bin/ps','-p',str(child.pid),'-o','comm=')==str(binary)
-        assert child.wait(timeout=4)==0
-    print('PASS real arm64 non-GUI Popen, sanitized trial environment, cwd and executable identity')
+    with patch.object(s.pwd,'getpwuid',return_value=SimpleNamespace(pw_dir=str(home),pw_name='test',pw_shell='/bin/sh')), \
+            patch.object(s.subprocess,'Popen') as launch, patch.dict(os.environ,{'ELECTRON_RUN_AS_NODE':'1','ORCA_CUSTOM_TRIAL':'foreign'}):
+        for token in ('probe',None):
+            s.start(app,token)
+            assert launch.call_args.args[0]==['/usr/bin/open','-n',str(app)]
+            env=launch.call_args.kwargs['env']
+            assert env.get('ORCA_CUSTOM_TRIAL')==token and 'ELECTRON_RUN_AS_NODE' not in env
+    print('PASS simulated exact-path LaunchServices launch, trial credential isolated')
     original = s.command
     def command(*args):
         if args[0]=='/bin/ps':
             return str(app/s.EXE) if '-p' in args else str(os.getpid())+' 1 '+str(app/s.EXE)
         return original(*args)
-    with patch.object(s,'command',command), patch.object(s,'wait_exit'), patch.object(s,'no_writers'), patch.object(s,'check_handles'), patch.object(s,'start'):
+    with patch.object(s,'command',command), patch.object(s,'wait_exit'), patch.object(s,'no_writers'), patch.object(s,'check_handles'), patch.object(s,'start') as launch:
+        launch.return_value.wait.return_value = 0
+        version = '1.4.310'
+        staged = root/version/s.APP
+        expected = package(staged, version, exe)
+        token = str(uuid.uuid4())
+        record = dict(format=s.MANAGED,id=token,previous=version,version=version,
+                      old=current,digest=expected,oldInode=app.stat().st_ino,nextInode=staged.stat().st_ino)
+        must_block(lambda:s.check_bundles(app,staged,record))
+        record['bootstrap']=True
+        s.R1=current
+        def reject_old(path, identifier):
+            if path.stat().st_ino==record['oldInode']:
+                raise s.Blocked('Old signature outside bootstrap')
+        with patch.object(s,'verify_signer',reject_old):
+            must_block(lambda:s.check_bundles(app,staged,{**record,'old':'0'*64}))
+            s.switch(home,root,app,roots,record)
+            assert prior.exists() and s.read(root/'active.json')['phase']=='trial'
+            s.save(root/(token+'.trial'),os.getpid())
+            s.save(root/(token+'.healthy'),os.getpid())
+            s.commit(home,root,app,roots,token,os.getpid(),[3,2,56])
+            assert not prior.exists() and s.read(root/'last.json')['old']==current
+            s.verify_pair(root/('pair-'+token),record)
+        print('PASS pinned same-version bootstrap, full old digest, recovery retention until health commit')
+        for name in ['update.mjs','policy.mjs']:
+            shutil.copy2(Path(__file__).parent/name,home/name)
+        (home/'install.py').write_text(f'''
+import sys
+from pathlib import Path
+sys.path.insert(0,{str(Path(__file__).resolve().parent)!r})
+import install as s
+s.verify_signer=lambda *args: None
+s.main()
+''')
+        publish = '''
+              import {pathToFileURL} from 'node:url'
+              const [root,source,version,entry]=process.argv.slice(1)
+              const {publish}=await import(pathToFileURL(entry))
+              console.log(JSON.stringify(publish(root,source,{version,commit:'b'.repeat(40)})))
+            '''
         for i in (311,312):
             version = '1.4.'+str(i)
             staged = root/version/s.APP
             source=home/'synthetic'/s.APP
             expected = package(source,version,exe)
-            publish = '''
-              import {publish} from './config/orca-custom/update.mjs'
-              const [root,source,version]=process.argv.slice(1)
-              console.log(JSON.stringify(publish(root,source,{version,commit:'b'.repeat(40)},()=>{})))
-            '''
-            result=json.loads(s.command('node','--input-type=module','-e',publish,root,source,version))
+            result=json.loads(s.command('node','--input-type=module','-e',publish,root,source,version,home/'update.mjs'))
             assert result['digest']==expected and result['phase']=='ready'
             assert s.read(root/'ready.json')['digest']==expected
             if i==311:
@@ -319,7 +394,22 @@ def run(home):
             s.recover(root,app,data)
             assert not lock.exists()
             assert not (root/'active.json').exists() and s.bundle(staged,version)==expected
-            token=attempt()
+            if i==311:
+                launch.return_value.wait.return_value=1
+                must_block(attempt)
+                token=s.read(root/'active.json')['id']
+                launch.return_value.wait.return_value=0
+            else:
+                launch.return_value.wait.side_effect=subprocess.TimeoutExpired('open',30)
+                try:
+                    attempt()
+                except subprocess.TimeoutExpired:
+                    pass
+                else:
+                    raise AssertionError('Launch timeout ignored')
+                launch.return_value.wait.side_effect=None
+                token=s.read(root/'active.json')['id']
+            assert s.read(root/'active.json')['phase']=='trial'
             pair=root/('pair-'+token)
             assert (pair/'data/custom-updates/keep').read_text()=='personal'
             assert not (pair/'data/custom-updates/build-home').exists()
@@ -333,10 +423,7 @@ def run(home):
             s.save(trial,os.getpid())
             must_block(lambda:s.recover(root,app,data))
             trial.unlink()
-            recovered=io.StringIO()
-            with contextlib.redirect_stdout(recovered):
-                s.recover(root,app,data)
-            assert recovered.getvalue().strip()==token
+            assert s.recover(root,app,data)==token
             assert (data/'custom.css').read_text()=='edited'+version
             s.save(trial,os.getpid())
             s.save(root/(token+'.healthy'),os.getpid())
@@ -364,4 +451,5 @@ def run(home):
 
 if __name__=='__main__':
     with tempfile.TemporaryDirectory() as temp:
-        run(Path(temp).resolve())
+        with patch.object(s,'verify_signer'), patch.dict(os.environ,{'HOME':temp,'TMPDIR':temp}):
+            run(Path(temp).resolve())

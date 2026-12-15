@@ -86,4 +86,66 @@ const config = require(join(u, 'config/electron-builder.config.cjs'))
 assert.equal(config.appId, 'com.orca-custom.app')
 assert.equal(config.publish, null)
 
+assert.equal(config.mac.identity, '-')
+assert.equal(config.afterSign, undefined)
+assert.equal(config.afterAllArtifactBuild, undefined)
+config.forceCodeSigning = true
+let verified = false
+config.afterSign = async ({ appOutDir, electronPlatformName, arch }) => {
+  assert.equal(electronPlatformName, 'darwin')
+  assert.equal(arch, 3)
+  assert.equal(appOutDir, join(u, 'dist/mac-arm64'))
+  const app = join(appOutDir, 'Orca Custom.app')
+  const leaf = '1A64886FC7E5E1F662DC5067290692D01303F009'
+  const keychain = join(
+    require('node:os').userInfo().homedir,
+    'Library/Keychains/login.keychain-db'
+  )
+  const entitlements = (path) => run('/usr/bin/codesign', ['-d', '--entitlements', '-', path])
+  const targets = [
+    ['Contents/Helpers/Orca Agents.app', '', 'Orca Agents'],
+    ['Contents/Resources/Orca Computer Use.app', '.computer-use', 'orca-computer-use-macos'],
+    ['Contents/Resources/Orca Menu Bar.app', '.menu-bar', 'orca-menu-bar'],
+    ['', '', 'Orca Custom']
+  ]
+  run('/usr/bin/codesign', ['--verify', '--deep', '--strict', app])
+  for (const [relative, suffix, name] of targets) {
+    const path = join(app, relative)
+    const file = join(path, 'Contents/Info.plist')
+    const id = config.appId + suffix
+    for (const item of [file, join(path, 'Contents/MacOS', name)]) {
+      assert.equal(fs.realpathSync(item), item)
+      assert.equal(fs.lstatSync(item).nlink, 1)
+    }
+    const info = JSON.parse(run('/usr/bin/plutil', ['-convert', 'json', '-o', '-', file]))
+    assert.equal(info.CFBundleIdentifier, id)
+    assert.equal(info.CFBundleExecutable, name)
+    const grants = entitlements(path)
+    const plist = fs.readFileSync(file)
+    run('/usr/bin/codesign', [
+      '--force',
+      '--sign',
+      leaf,
+      '--keychain',
+      keychain,
+      '--timestamp=none',
+      '--identifier',
+      id,
+      '--preserve-metadata=entitlements',
+      '--requirements',
+      `=designated => identifier "${id}" and certificate leaf = H"${leaf}"`,
+      path
+    ])
+    assert.deepEqual(entitlements(path), grants)
+    assert.deepEqual(fs.readFileSync(file), plist)
+  }
+  const { verify } = await import('./update.mjs')
+  verify(app, require(join(u, 'package.json')).version)
+  verified = true
+}
+config.afterAllArtifactBuild = () => {
+  assert(verified, 'Missing final Orca Custom signature')
+  return []
+}
+
 module.exports = config

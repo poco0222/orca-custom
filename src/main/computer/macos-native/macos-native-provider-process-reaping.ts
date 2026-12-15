@@ -36,11 +36,13 @@ export function reapMacOSProviderProcess(provider: ChildProcess): void {
   }
   const escalation = setTimeout(forceReap, PROVIDER_SIGKILL_GRACE_MS)
   escalation.unref()
-  if (pendingReaps.size === 0) {
-    // Sidecar shutdown calls process.exit(), so timer escalation alone can strand a helper.
-    process.once('exit', forcePendingReaps)
+  // The LaunchServices supervisor watches our exit and must survive long enough to reap a suspended app.
+  if (provider.spawnargs?.[1] !== '--launch-custom') {
+    if (pendingReaps.size === 0) {
+      process.once('exit', forcePendingReaps)
+    }
+    pendingReaps.add(forceReap)
   }
-  pendingReaps.add(forceReap)
   provider.once('exit', cleanup)
   provider.kill('SIGTERM')
 }

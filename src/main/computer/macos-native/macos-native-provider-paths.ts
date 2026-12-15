@@ -1,3 +1,4 @@
+import { customMacHelper } from './custom-helper'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import {
@@ -7,7 +8,7 @@ import {
 
 export function resolveMacOSComputerUseAppPath(): string | null {
   const override = process.env.ORCA_COMPUTER_MACOS_HELPER_APP_PATH
-  if (override && existsSync(override)) {
+  if (!customMacHelper && override && existsSync(override)) {
     return override
   }
 
@@ -18,7 +19,7 @@ export function resolveMacOSComputerUseAppPath(): string | null {
   const dev = checkoutRoot
     ? [join(checkoutRoot, 'native/computer-use-macos/.build/release/Orca Computer Use.app')]
     : []
-  const candidates = [...packaged, ...dev]
+  const candidates = customMacHelper ? packaged : [...packaged, ...dev]
 
   return candidates.find((candidate) => candidate && existsSync(candidate)) ?? null
 }
