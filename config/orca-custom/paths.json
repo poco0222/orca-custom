@@ -158,6 +158,7 @@
   "src/renderer/src/components/sidebar/updates/CustomUpdatePill.tsx",
   "src/renderer/src/components/sidebar/updates/SidebarUpdatePillGate.tsx",
   "src/renderer/src/components/sidebar/updates/sidebar-update-pill-classes.ts",
+  "src/renderer/src/components/sidebar/workspace-card/activity/SidebarAgentStatusLogo.tsx",
   "src/renderer/src/components/sidebar/workspace-card/activity/SidebarChildDetails.tsx",
   "src/renderer/src/components/sidebar/workspace-card/activity/WorktreeCardAgents.tsx",
   "src/renderer/src/components/sidebar/workspace-card/activity/worktree-card-agents-expansion-state.ts",

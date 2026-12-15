@@ -6,8 +6,10 @@ import {
 import {
   AgentStateDot,
   agentStateLabel,
+  agentStateProgressLabel,
   type AgentDotState
 } from '@/components/agent/status/AgentStateDot'
+import { SidebarLogoProgress, sidebarRowLogo } from './SidebarAgentStatusLogo'
 import { agentChildRowText } from '@/components/agent/status/agent-child-row-text'
 import { SidebarChildDetails, sidebarChildTitle } from './SidebarChildDetails'
 import type { DashboardAgentRow as DashboardAgentRowData } from '@/components/dashboard/rows/dashboard-agent-row'
@@ -273,23 +275,33 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
     />
   )
   const showQuietIdleDot = !child && dotState === 'done' && !isUnvisited
+  const statusState = agent.childRow?.displayState ?? dotState
+  const logoStatusLabel =
+    isUnvisited && statusState === 'done'
+      ? t('workspace.activity.unreadLabel', '{{status}} · Unread', {
+          status: agentStateLabel(statusState, t)
+        })
+      : agentStateProgressLabel(statusState, presentation.progress, agentStateLabel(statusState, t))
+  const logo = sidebarRowLogo(agent, statusState, isUnvisited, logoStatusLabel, hideIcon)
 
   const rowBody = (
     <>
       {!isLineageChild && !child && (
         <span aria-hidden="true" className="w-[13px] shrink-0" data-worktree-agent-lead-slot="" />
       )}
-      {!hideIcon && (
-        <SidebarInlineAgentCliIcon agentType={agent.agentType} tooltipLabel={cliTooltipLabel} />
-      )}
+      {!hideIcon && <SidebarInlineAgentCliIcon {...logo.icon} tooltipLabel={cliTooltipLabel} />}
       {line}
       {rowBadges}
-      <span
-        data-sidebar-status=""
-        className="inline-flex w-[13px] shrink-0 items-center justify-center"
-      >
-        {!showQuietIdleDot && stateDot}
-      </span>
+      {logo.status ? (
+        <SidebarLogoProgress status={logo.status} />
+      ) : (
+        <span
+          data-sidebar-status=""
+          className="inline-flex w-[13px] shrink-0 items-center justify-center"
+        >
+          {!showQuietIdleDot && stateDot}
+        </span>
+      )}
       {hasChildDisclosure ? (
         <DashboardAgentChildDisclosure
           childAgentCount={childAgentCount}

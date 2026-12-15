@@ -7,6 +7,11 @@ import { AgentStateDot, type AgentDotState } from '@/components/agent/status/Age
 import { AgentTypeIcon } from '@/components/agent/icons/agent-type-icon'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
+import {
+  SidebarAgentStatusLogo,
+  sidebarWearsStar,
+  type SidebarLogoStatus
+} from '@/components/sidebar/workspace-card/activity/SidebarAgentStatusLogo'
 import type { AgentType } from '../../../../../shared/agent-status/contracts/agent-status-types'
 
 type Props = {
@@ -136,11 +141,15 @@ export function DashboardAgentChildDisclosure({
 
 export function SidebarInlineAgentCliIcon({
   agentType,
-  tooltipLabel
+  tooltipLabel,
+  status
 }: {
   agentType: AgentType
   tooltipLabel: string
+  /** When set, the logo itself shows the row's state and the label names it. */
+  status?: SidebarLogoStatus | null
 }) {
+  const label = status ? `${tooltipLabel} · ${status.label}` : tooltipLabel
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -149,12 +158,17 @@ export function SidebarInlineAgentCliIcon({
           className="worktree-agent-cli-icon inline-flex size-4 shrink-0 items-center justify-center"
           data-cli-agent-type={agentType}
           title=""
+          {...(status ? { role: 'img', 'aria-label': label } : {})}
         >
-          <AgentTypeIcon agentType={agentType} size={15} />
+          {status || sidebarWearsStar(agentType) ? (
+            <SidebarAgentStatusLogo agentType={agentType} state={status?.state ?? 'idle'} />
+          ) : (
+            <AgentTypeIcon agentType={agentType} size={15} />
+          )}
         </span>
       </TooltipTrigger>
       <TooltipContent side="top" sideOffset={4}>
-        {tooltipLabel}
+        {label}
       </TooltipContent>
     </Tooltip>
   )

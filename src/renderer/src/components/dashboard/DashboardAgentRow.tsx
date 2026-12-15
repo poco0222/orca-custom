@@ -20,6 +20,7 @@ import {
   SidebarInlineAgentDot
 } from './rows/DashboardAgentChildDisclosure'
 import { DashboardAgentRowMessage } from './rows/DashboardAgentRowMessage'
+import { sidebarRowLogo } from '../sidebar/workspace-card/activity/SidebarAgentStatusLogo'
 import { DashboardAgentRowTrailingControls } from './rows/DashboardAgentRowTrailingControls'
 import { DashboardAgentRowToolStep } from './rows/DashboardAgentRowToolStep'
 import { AGENT_ROW_TITLE_BESIDE_MODEL_CHIP } from './rows/agent-row-title-floor'
@@ -286,6 +287,7 @@ const DashboardAgentRow = React.memo(function DashboardAgentRow({
     </span>
   )
 
+  const logo = sidebarRowLogo(agent, dotState, isUnvisited, dotTooltipLabel, hideIdentityIcon)
   const dot = (
     <SidebarInlineAgentDot
       state={dotState}
@@ -348,10 +350,9 @@ const DashboardAgentRow = React.memo(function DashboardAgentRow({
             )
           : dot}
         {/* Why: subagent rows skip the icon — agentType holds a child's name, which AgentTypeIcon would draw as a misleading letter; nesting conveys identity. */}
-        {!hideIdentityIcon &&
-          agent.rowSource !== 'subagent' &&
+        {logo.shown &&
           (sidebarInline ? (
-            <SidebarInlineAgentCliIcon agentType={agent.agentType} tooltipLabel={cliTooltipLabel} />
+            <SidebarInlineAgentCliIcon {...logo.icon} tooltipLabel={cliTooltipLabel} />
           ) : (
             <span className="inline-flex shrink-0" title={identityTitle}>
               <AgentTypeIcon agentType={agent.agentType} size={14} />
@@ -376,6 +377,7 @@ const DashboardAgentRow = React.memo(function DashboardAgentRow({
           </>
         )}
         <DashboardAgentRowTrailingControls
+          statusLogo={logo.status}
           sidebarStatus={
             sidebarInline && (agent.childRow || dotState !== 'done' || isUnvisited) && dot
           }

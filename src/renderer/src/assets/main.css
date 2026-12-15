@@ -4348,6 +4348,114 @@ html.native-shell .app-layout {
   filter: saturate(0.76);
 }
 
+/* Sidebar agent logo as status: gold and turning while working, upright and breathing when it needs you. */
+.sidebar-agent-logo {
+  --sidebar-logo-tone: currentColor;
+  position: relative;
+  display: inline-flex;
+  width: 15px;
+  height: 15px;
+}
+.sidebar-agent-logo[data-logo-state='running'] {
+  --sidebar-logo-tone: var(--agent-working);
+}
+.sidebar-agent-logo[data-logo-state='attention'] {
+  --sidebar-logo-tone: var(--agent-question);
+}
+.sidebar-agent-logo[data-logo-state='done'] {
+  --sidebar-logo-tone: var(--color-emerald-500);
+}
+.sidebar-agent-logo[data-logo-state='failed'] {
+  --sidebar-logo-tone: var(--color-red-500);
+}
+.sidebar-agent-logo-body {
+  position: absolute;
+  inset: 0;
+}
+.sidebar-agent-logo-brand,
+.sidebar-agent-logo-tint {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  transition: opacity 320ms ease;
+}
+.sidebar-agent-logo-tint {
+  opacity: 0;
+  color: var(--sidebar-logo-tone);
+}
+.sidebar-agent-logo-mask {
+  background-color: var(--sidebar-logo-tone);
+  mask: var(--sidebar-logo-mask) center / contain no-repeat;
+}
+.sidebar-agent-logo:not([data-logo-state='idle']) .sidebar-agent-logo-tint {
+  opacity: 1;
+}
+.sidebar-agent-logo:not([data-logo-state='idle']) .sidebar-agent-logo-brand {
+  opacity: 0;
+}
+@keyframes sidebar-agent-logo-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@keyframes sidebar-agent-logo-breathe {
+  50% {
+    opacity: 0.5;
+  }
+}
+/* 12 steps a second, the spinners' cadence: a smooth turn would make the GPU present every refresh. */
+.sidebar-agent-logo[data-logo-state='running'] .sidebar-agent-logo-body {
+  animation: sidebar-agent-logo-turn 6s steps(72, end) infinite;
+}
+.sidebar-agent-logo[data-logo-state='running'][data-logo-mark='gemini'] .sidebar-agent-logo-body {
+  animation-duration: 8s;
+  animation-timing-function: steps(96, end);
+}
+/* Breathing starts once the turn has settled upright; the mark below never fades. */
+.sidebar-agent-logo[data-logo-state='attention'] .sidebar-agent-logo-body {
+  animation: sidebar-agent-logo-breathe 2.8s steps(34, end) 0.7s infinite;
+}
+.sidebar-agent-logo-mark {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  color: white;
+  font: 800 8px/1 var(--font-sans);
+  background-color: var(--sidebar-logo-tone);
+  box-shadow: 0 0 0 1.5px var(--worktree-sidebar);
+  transform: scale(0);
+  transition: transform 260ms cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.sidebar-agent-logo:is([data-logo-state='attention'], [data-logo-state='failed'])
+  .sidebar-agent-logo-mark {
+  transform: scale(1);
+}
+.sidebar-agent-logo-progress {
+  color: var(--agent-question);
+}
+.sidebar-agent-logo-progress[data-logo-state='running'] {
+  color: var(--agent-working-text);
+}
+/* Match the state rules' specificity: their animation shorthand would otherwise resume offscreen loops. */
+.sidebar-agent-logo .sidebar-agent-logo-body[data-animation-offscreen],
+[data-row-offscreen] .sidebar-agent-logo .sidebar-agent-logo-body {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-agent-logo[data-logo-state] .sidebar-agent-logo-body {
+    animation: none;
+  }
+  .sidebar-agent-logo *,
+  .sidebar-agent-logo-mark {
+    transition: none;
+  }
+}
+
 .scroll-to-current-workspace-reveal-highlight {
   position: relative;
   isolation: isolate;

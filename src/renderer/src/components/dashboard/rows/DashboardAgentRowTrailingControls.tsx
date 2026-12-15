@@ -1,5 +1,9 @@
 import React, { useCallback } from 'react'
 import { ChevronDown, Send, X } from 'lucide-react'
+import {
+  SidebarLogoProgress,
+  type SidebarLogoStatus
+} from '@/components/sidebar/workspace-card/activity/SidebarAgentStatusLogo'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { DashboardAgentChildDisclosure } from './DashboardAgentChildDisclosure'
@@ -10,6 +14,8 @@ type DashboardAgentRowTrailingControlsProps = {
   childAgentsExpanded?: boolean
   collapsedChildAgentsState?: AgentDotState
   sidebarStatus?: React.ReactNode
+  /** The identity logo shows the state, so the fixed status slot gives way to any progress. */
+  statusLogo?: SidebarLogoStatus | null
   countPillDisclosure?: boolean
   onToggleChildAgents?: () => void
   paneKey: string
@@ -29,6 +35,7 @@ export function DashboardAgentRowTrailingControls({
   childAgentsExpanded = false,
   collapsedChildAgentsState,
   sidebarStatus,
+  statusLogo,
   countPillDisclosure = false,
   onToggleChildAgents,
   paneKey,
@@ -111,14 +118,17 @@ export function DashboardAgentRowTrailingControls({
           <X className="size-3.5" />
         </button>
       )}
-      {countPillDisclosure && (
-        <span
-          data-sidebar-status=""
-          className="inline-flex w-[13px] shrink-0 items-center justify-center"
-        >
-          {sidebarStatus}
-        </span>
-      )}
+      {countPillDisclosure &&
+        (statusLogo ? (
+          <SidebarLogoProgress status={statusLogo} />
+        ) : (
+          <span
+            data-sidebar-status=""
+            className="inline-flex w-[13px] shrink-0 items-center justify-center"
+          >
+            {sidebarStatus}
+          </span>
+        ))}
       <span
         className={
           countPillDisclosure
