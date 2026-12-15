@@ -1,3 +1,5 @@
+import type { ComputerUsePermissionSetupResult } from '../../shared/computer/computer-use-permissions-types'
+import { terminalSafeLine } from '../../shared/terminal/output/terminal-safe-text'
 import type {
   ComputerActionResult,
   ComputerLaunchAppResult,
@@ -52,29 +54,28 @@ export const COMPUTER_HANDLERS: Record<string, CommandHandler> = {
   'computer permissions': async ({ flags, client, json }) => {
     const id = getComputerPermissionSetupId(flags)
     // Agents run this on errors; System Settings over the user's work is only worth it when something is missing.
-    const result = await client.call<{
-      platform: NodeJS.Platform
-      helperAppPath: string | null
-      openedSettings: boolean
-      launchedHelper: boolean
-      launchQueued?: boolean
-      permissions?: { id: string; status: string }[]
-      nextStep?: string | null
-    }>('computer.permissions', id ? { id, skipGranted: true } : {})
+    const result = await client.call<ComputerUsePermissionSetupResult>(
+      'computer.permissions',
+      id ? { id, skipGranted: true } : {}
+    )
     printResult(result, json, (value) => {
       if (value.platform !== 'darwin') {
         return 'Computer-use permission setup is only required on macOS.'
       }
-      const firstLine = permissionSetupHeadline(value)
+      const helperName = ['Orca Computer Use', 'Orca Custom Computer Use'].find((name) =>
+        value.helperAppPath?.endsWith(`/${name}.app`)
+      )
       return [
-        firstLine,
-        `Helper app: ${value.helperAppPath}`,
+        permissionSetupHeadline(value, helperName ?? 'Computer Use'),
+        value.helperAppPath ? `Helper app: ${terminalSafeLine(value.helperAppPath)}` : null,
         `Permissions: ${value.permissions?.map((permission) => `${permission.id}=${permission.status}`).join(', ') ?? 'unknown'}`,
         value.nextStep
           ? `Next: ${value.nextStep}`
           : 'Computer Use permissions are already granted.',
         value.launchedHelper
-          ? 'Use the Allow buttons or drag "Orca Computer Use" into the macOS permission list.'
+          ? helperName
+            ? `Use the Allow buttons or drag "${helperName}" into the macOS permission list.`
+            : 'Use the Allow buttons in the permission setup window.'
           : null
       ]
         .filter((line) => line !== null)
@@ -289,14 +290,11 @@ function formatComputerCapabilities(value: ComputerProviderCapabilities): string
   ].join('\n')
 }
 
-function permissionSetupHeadline(result: {
-  launchedHelper: boolean
-  launchQueued?: boolean
-}): string {
+function permissionSetupHeadline(result: ComputerUsePermissionSetupResult, name: string): string {
   if (result.launchQueued) {
-    return 'Queued Orca Computer Use permission setup; a newer request or a reset may replace it.'
+    return `Queued ${name} permission setup; a newer request or a reset may replace it.`
   }
   return result.launchedHelper
-    ? 'Opened Orca Computer Use permission setup.'
+    ? `Opened ${name} permission setup.`
     : 'Computer Use permissions checked.'
 }

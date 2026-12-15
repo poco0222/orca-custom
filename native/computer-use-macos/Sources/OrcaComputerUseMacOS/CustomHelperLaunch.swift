@@ -40,8 +40,9 @@ final class CustomHelperLaunch {
     private var app: NSRunningApplication?
     private var ready = false
     private let path = "/private/tmp/orca-cu-\(UUID().uuidString).sock"
-    private let termination = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
-    private let parent = DispatchSource.makeProcessSource(identifier: getppid(), eventMask: .exit, queue: .main)
+    // Releasing a suspended source traps if launch validation throws before resume().
+    private lazy var termination = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
+    private lazy var parent = DispatchSource.makeProcessSource(identifier: getppid(), eventMask: .exit, queue: .main)
 
     private func stop(_ code: Int32) -> Never {
         if !ready { unlink(path) }

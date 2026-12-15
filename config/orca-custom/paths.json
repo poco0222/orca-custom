@@ -21,6 +21,7 @@
   "native/computer-use-macos/Sources/OrcaComputerUseMacOSCore/PermissionWindowCopy.swift",
   "native/computer-use-macos/Sources/OrcaComputerUseMacOSCore/TrustedOrcaApplication.swift",
   "resources/darwin/bin/orca",
+  "src/cli/computer/computer.ts",
   "src/cli/server/serve-service.ts",
   "src/main/agent-cli-update/agent-cli-own-install.ts",
   "src/main/backend/backend-runtime-host.ts",
