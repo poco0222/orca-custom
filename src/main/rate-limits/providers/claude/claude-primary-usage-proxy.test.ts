@@ -100,6 +100,7 @@ function claim(shouldAbortBeforeSend?: () => boolean) {
 }
 
 describe.skipIf(process.platform !== 'darwin')('Custom Claude usage isolation', () => {
+  const now = Date.parse('2026-12-08T00:00:00Z')
   let tool: string
   beforeEach(() => {
     fixture.home = realpathSync(mkdtempSync(join(tmpdir(), 'usage-gate-')))
@@ -136,6 +137,7 @@ print(json.dumps({'port': ${fixture.port}, 'configDir': os.path.join(os.environ[
     setMainHttpClient(electronHttpClient)
   })
   afterEach(() => {
+    vi.useRealTimers()
     setMainHttpClient(null)
     Reflect.deleteProperty(process, 'orcaCustomClaudeDir')
     Reflect.deleteProperty(process, 'orcaCustomClaudeLauncher')
@@ -232,6 +234,7 @@ print(json.dumps({'port': ${fixture.port}, 'configDir': os.path.join(os.environ[
   })
 
   it('keeps account restrictions distinct from ordinary 429s without exposing the response', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now })
     for (const [message, expected] of [
       ['Your account has been placed on hold', 'Claude account is on hold.'],
       ['Your account is temporarily suspended', 'Claude account is suspended.'],
@@ -247,12 +250,13 @@ print(json.dumps({'port': ${fixture.port}, 'configDir': os.path.join(os.environ[
       const result = await read()
       expect(result.error).toBe(expected)
       expect(result.usageMetadata?.failureKind).toBe('rate-limited')
-      expect(result.usageMetadata?.retryAtMs).toBeGreaterThan(Date.now() + 55000)
+      expect(result.usageMetadata?.retryAtMs).toBe(now + 60_000)
       expect(JSON.stringify(result)).not.toContain('secret')
     }
   })
 
   it('preserves 429 delay and auth classification without forwarding raw errors or redirects', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now })
     for (const [status, kind] of [
       [429, 'rate-limited'],
       [403, 'missing-scope']
@@ -267,7 +271,7 @@ print(json.dumps({'port': ${fixture.port}, 'configDir': os.path.join(os.environ[
       expect(result.usageMetadata?.failureKind).toBe(kind)
       expect(JSON.stringify(result)).not.toContain('secret')
       if (status === 429) {
-        expect(result.usageMetadata?.retryAtMs).toBeGreaterThan(Date.now() + 55000)
+        expect(result.usageMetadata?.retryAtMs).toBe(now + 60_000)
       }
     }
     fixture.send.mockResolvedValueOnce(Response.redirect('https://untrusted.invalid'))
