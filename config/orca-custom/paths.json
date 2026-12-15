@@ -1,5 +1,6 @@
 [
   "config/electron-builder.config.cjs",
+  "config/main-blocking-helper-baseline.txt",
   "config/orca-custom/custom-boot.cjs",
   "config/orca-custom/install-check.py",
   "config/orca-custom/install.py",
