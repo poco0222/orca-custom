@@ -57,6 +57,7 @@ export function switchChatTarget(
 }
 
 export type TargetOptions = {
+  loading: boolean
   options: readonly SessionOptionDescriptor[]
   set: (row: SessionOptionDescriptor, value: SessionOptionValue) => void
 }
@@ -70,7 +71,7 @@ function SelectedTarget({
   entry,
   draft
 }: Props & { entry: AgentPickerEntry; draft: AgentPickerDraft }) {
-  const { currentModel, optionRows } = useAgentLaunchSetupState(
+  const { currentModel, optionRows, catalogPending } = useAgentLaunchSetupState(
     entry,
     draft,
     target.switching,
@@ -79,6 +80,7 @@ function SelectedTarget({
   useDemandSetupModelEfforts(entry, currentModel)
   useLayoutEffect(() => {
     publish({
+      loading: Boolean(catalogPending || entry.structuredDefaultsPending),
       options: optionRows,
       set: (row, value) => {
         const edit = optionEdit(entry, row, value, currentModel)
@@ -93,7 +95,7 @@ function SelectedTarget({
       }
     })
     return () => publish(null)
-  }, [entry, currentModel, optionRows, draft, publish, target])
+  }, [entry, currentModel, catalogPending, optionRows, draft, publish, target])
   return null
 }
 
@@ -121,4 +123,50 @@ export function NativeChatGlassTarget(props: Props) {
   ) : (
     <ObservedTarget {...props} />
   )
+}
+
+export function hasGlassOptions(options: readonly SessionOptionDescriptor[]) {
+  return options.some(
+    (o) =>
+      !o.action &&
+      ['effort', 'serviceTier', 'fastMode'].includes(o.id) &&
+      (o.kind.type === 'select'
+        ? o.kind.choices.length > 0
+        : o.kind.type === 'boolean' && o.id === 'fastMode')
+  )
+}
+
+export function selectedTier(
+  speed: SessionOptionDescriptor | undefined,
+  target?: NativeChatHarnessSwitchControl
+) {
+  const pending = target?.pickedTargetSelection?.options ?? target?.pendingSwitch
+  if (pending?.serviceTier) {
+    return pending.serviceTier
+  }
+  if (pending?.fastMode !== undefined) {
+    return pending.fastMode === 'true' ? 'priority' : 'default'
+  }
+  if (!speed || speed.valueSource === 'unknown') {
+    return undefined
+  }
+  if (speed.kind.type === 'boolean') {
+    return speed.kind.currentValue ? 'priority' : 'default'
+  }
+  // A settled launch row can know Standard without an explicit CLI override.
+  return (
+    speed.kind.currentValue ??
+    (speed.valueSource === 'default' && speed.id === 'serviceTier' ? 'default' : undefined)
+  )
+}
+
+export function focusSlider(e: Event) {
+  if (!(e.currentTarget instanceof HTMLElement)) {
+    return
+  }
+  const slider = e.currentTarget.querySelector<HTMLElement>('[role=slider]')
+  if (slider) {
+    e.preventDefault()
+    slider.focus({ preventScroll: true })
+  }
 }

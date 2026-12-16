@@ -1,6 +1,14 @@
 import { Dust, Bolt, glassStyle } from './NativeChatGlassIcons'
-import { NativeChatGlassTarget, type TargetOptions } from './NativeChatGlassTarget'
+import {
+  NativeChatGlassTarget,
+  selectedTier,
+  focusSlider,
+  type TargetOptions
+} from './NativeChatGlassTarget'
 import type { NativeChatHarnessSwitchControl } from '../structured/use-native-chat-harness-switch'
+import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
+import { useTranslate } from '@/i18n/use-translate'
+import { Toggle } from '@/components/ui/toggle'
 import { useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -10,13 +18,19 @@ import type {
   SessionOptionValue,
   SessionOptionSelectChoice
 } from '../../../../../../../shared/native-chat/input/native-chat-session-options'
-import { nativeChatSessionChoiceLabel } from '../../../../../../../shared/native-chat/input/session-options/native-chat-session-option-labels'
+import {
+  nativeChatSessionChoiceLabel,
+  nativeChatSessionOptionDisabledReason
+} from '../../../../../../../shared/native-chat/input/session-options/native-chat-session-option-labels'
 import { sayNativeChatSessionOptionTranslated as say } from './native-chat-session-option-labels-text'
-import { effortSliderLevels } from './native-chat-effort-levels'
+import {
+  effortSliderLevels,
+  effortLevelUnderUltracode,
+  ULTRACODE_EFFORT,
+  ARGUMENTS_EFFORT
+} from './native-chat-effort-levels'
 import { useNativeChatPickerFocusReturn } from '../../../composer/focus/native-chat-picker-focus-return'
 
-const label = (choice: SessionOptionSelectChoice) =>
-  nativeChatSessionChoiceLabel(choice, say, 'effort')
 const speedName = (value: string) =>
   value === 'priority' ? 'fast' : value === 'default' ? 'standard' : value
 
@@ -37,17 +51,33 @@ export function NativeChatGlassEffort({
   blocked: boolean
   isWorking: boolean
 }) {
+  useUiLanguageRevision()
+  const t = useTranslate()
+  const label = (choice: SessionOptionSelectChoice) =>
+    nativeChatSessionChoiceLabel(choice, say, 'effort')
+  const speedText = (choice: SessionOptionSelectChoice) =>
+    nativeChatSessionChoiceLabel(choice, say, 'serviceTier')
   const { triggerRef, notePick, onInteractOutside, onCloseAutoFocus } =
     useNativeChatPickerFocusReturn(focusComposer)
   const [drag, setDrag] = useState<{ index: number; p: number; pointer: number } | null>(null)
   const [picked, setPicked] = useState<TargetOptions | null>(null)
-  const options = target ? (picked?.options ?? []) : live
-  const pending = target?.pendingSwitch
+  const pending = target?.pickedTargetSelection?.options ?? target?.pendingSwitch
+  const selection = JSON.stringify(pending)
+  const [cached, cache] = useState<{
+    selection: string | undefined
+    options: readonly SessionOptionDescriptor[]
+  }>()
+  const options = target
+    ? (picked?.options ?? (cached && cached.selection === selection ? cached.options : []))
+    : live
   const effort = options.find((o) => o.id === 'effort' && !o.action)
   const speed =
     options.find((o) => o.id === 'serviceTier' && !o.action) ??
     options.find((o) => o.id === 'fastMode' && !o.action)
-  const levels = effort?.kind.type === 'select' ? effortSliderLevels(effort.kind.choices).stops : []
+  const choices = effort?.kind.type === 'select' ? effort.kind.choices : []
+  const { stops: levels, ultracode } = effortSliderLevels(choices)
+  const reason = nativeChatSessionOptionDisabledReason(effort?.disabledReason, say)
+  const speedReason = nativeChatSessionOptionDisabledReason(speed?.disabledReason, say)
   const tiers =
     speed?.kind.type === 'select'
       ? speed.kind.choices
@@ -58,28 +88,24 @@ export function NativeChatGlassEffort({
           ]
         : []
   const current =
-    effort?.valueSource === 'unknown' ? undefined : (effort?.kind.currentValue ?? pending?.effort)
-  const index = levels.findIndex((l) => l.value === current)
-  const tier =
-    speed?.valueSource === 'unknown'
-      ? undefined
-      : speed?.kind.type === 'boolean'
-        ? speed.kind.currentValue
-          ? 'priority'
-          : 'default'
-        : (speed?.kind.currentValue ??
-          pending?.serviceTier ??
-          (pending?.fastMode === 'true' ? 'priority' : undefined))
-  const speedIndex = tiers.findIndex((l) => l.value === tier)
-  if (!target && !levels.length && !tiers.length) {
-    return null
+    pending?.effort ?? (effort?.valueSource === 'unknown' ? undefined : effort?.kind.currentValue)
+  const ultra = current === ULTRACODE_EFFORT
+  const [remembered, remember] = useState<string>()
+  if (typeof current === 'string' && !ultra && current !== remembered) {
+    remember(current)
   }
+  const underlying = effortLevelUnderUltracode(levels, remembered)
+  const index = levels.findIndex((l) => l.value === (ultra ? underlying : current))
+  const tier = selectedTier(speed, target)
+  const speedIndex = tiers.findIndex((l) => l.value === tier)
   const name = speedName(tier ?? 'default')
   const n = Math.max(1, levels.length - 1)
   const i = Math.min(Math.max(0, levels.length - 1), drag?.index ?? Math.max(index, 0))
   const many = levels.length > 5 || (levels.length > 3 && levels.some((l) => label(l).length > 10))
   const enabled = (row?: SessionOptionDescriptor) =>
     row?.settable &&
+    row.kind.currentValue !== ARGUMENTS_EFFORT &&
+    (!target || (picked && !picked.loading)) &&
     !blocked &&
     (!isWorking || row.transport === 'agent-session') &&
     !pendingIds.has(row.id)
@@ -112,16 +138,22 @@ export function NativeChatGlassEffort({
       p: ratio < 1 ? stop / n + d * (0.6 + 0.4 * ratio) : f
     }
   }
-  const level = levels[index]
-    ? label(levels[index])
-    : typeof current === 'string'
-      ? nativeChatSessionChoiceLabel({ value: current, label: current }, say, 'effort')
-      : say('notSet')
-  const speedLabel =
-    tiers[speedIndex]?.label ??
-    (name === 'fast' ? say('fast') : name === 'ultrafast' ? 'Ultrafast' : (tier ?? say('notSet')))
-  const hasLevel = levels.length > 0 || Boolean(pending?.effort)
+  const level =
+    typeof current === 'string'
+      ? label(choices.find((l) => l.value === current) ?? { value: current, label: current })
+      : (reason ??
+        (target || (levels.length && effort?.valueSource === 'unknown')
+          ? t('agentPicker.effortDefault', 'Default')
+          : say('notSet')))
+  const speedLabel = tiers[speedIndex]
+    ? speedText(tiers[speedIndex])
+    : name === 'fast'
+      ? say('fast')
+      : tier === 'default'
+        ? say('standard')
+        : (tier ?? say('notSet'))
   const hasSpeed = tiers.length > 0 || Boolean(tier)
+  const hasLevel = Boolean(effort || pending?.effort || (target && !hasSpeed))
   const title =
     [
       hasLevel ? `${say('effort')} · ${level}` : null,
@@ -133,6 +165,9 @@ export function NativeChatGlassEffort({
     <Popover
       onOpenChange={(open) => {
         if (!open) {
+          if (picked && !picked.loading) {
+            cache({ selection, options: picked.options })
+          }
           setPicked(null)
           setDrag(null)
         }
@@ -148,7 +183,7 @@ export function NativeChatGlassEffort({
           data-osp-role="effort"
           ref={triggerRef}
           aria-label={title}
-          title={title}
+          title={[title, reason, speedReason].filter(Boolean).join(' · ')}
           style={glassStyle({ '--ef': Math.max(index, 0) / n })}
         >
           <svg data-osp-part="star" width="13" height="13" viewBox="0 0 13 13" aria-hidden="true">
@@ -164,7 +199,7 @@ export function NativeChatGlassEffort({
               ))}
             </span>
           )}
-          {hasSpeed && (!hasLevel || name !== 'standard') && (
+          {hasSpeed && (!hasLevel || name !== 'standard' || !tier) && (
             <span data-osp-part="speed">
               {hasLevel && <span data-osp-part="separator">·</span>}
               <Bolt speed={name} />
@@ -179,16 +214,7 @@ export function NativeChatGlassEffort({
         sideOffset={10}
         collisionPadding={8}
         aria-label={title}
-        onOpenAutoFocus={(e) => {
-          if (!(e.currentTarget instanceof HTMLElement)) {
-            return
-          }
-          const slider = e.currentTarget.querySelector<HTMLElement>('[role=slider]')
-          if (slider) {
-            e.preventDefault()
-            slider.focus({ preventScroll: true })
-          }
-        }}
+        onOpenAutoFocus={focusSlider}
         data-osp-panel="effort"
         data-many={many}
         style={glassStyle({ '--osp-n1': n })}
@@ -202,14 +228,34 @@ export function NativeChatGlassEffort({
         }}
       >
         {target && <NativeChatGlassTarget target={target} publish={setPicked} />}
-        {target && !levels.length && !tiers.length && (
-          <div data-osp-part="heading">{picked ? say('noEffortLevels') : title}</div>
+        {target && (!picked || picked.loading || (!levels.length && !tiers.length)) && (
+          <div data-osp-part="heading">
+            {!picked || picked.loading
+              ? say('modelsLoading')
+              : (reason ?? (effort ? level : say('noEffortLevels')))}
+          </div>
+        )}
+        {reason && levels.length > 0 && <div data-osp-part="heading">{reason}</div>}
+        {speedReason && <div data-osp-part="heading">{speedReason}</div>}
+        {ultracode && (
+          <Toggle
+            variant="chip"
+            size="xs"
+            pressed={ultra}
+            disabled={!enabled(effort) || (ultra && !underlying)}
+            onPressedChange={(on) => write(effort, on ? ULTRACODE_EFFORT : underlying)}
+          >
+            {label(ultracode)}
+          </Toggle>
+        )}
+        {!levels.length && effort && (!target || tiers.length > 0) && !ultracode && (
+          <div data-osp-part="heading">{level}</div>
         )}
         {levels.length > 0 && (
           <>
             <div data-osp-part="heading">
               <span data-osp-part={many ? 'level-name' : undefined} data-peak={many && i === n}>
-                {many || index === -1 ? (drag ? label(levels[i]) : level) : say('effort')}
+                {many || index === -1 ? (drag || ultra ? label(levels[i]) : level) : say('effort')}
               </span>
               <span data-osp-part="description" title={levels[i]?.description}>
                 {levels[i]?.description}
@@ -222,7 +268,7 @@ export function NativeChatGlassEffort({
               aria-valuemin={0}
               aria-valuemax={levels.length - 1}
               aria-valuenow={i}
-              aria-valuetext={drag ? label(levels[i]) : level}
+              aria-valuetext={drag || ultra ? label(levels[i]) : level}
               aria-disabled={!enabled(effort)}
               data-dragging={Boolean(drag)}
               data-persistent={levels[i]?.value === 'persistent'}
@@ -342,7 +388,7 @@ export function NativeChatGlassEffort({
                 }}
               >
                 <Bolt speed={speedName(l.value)} />
-                <span>{l.label}</span>
+                <span>{speedText(l)}</span>
               </button>
             ))}
           </div>

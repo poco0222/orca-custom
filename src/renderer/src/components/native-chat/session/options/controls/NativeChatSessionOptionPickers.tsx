@@ -1,3 +1,5 @@
+import { hasGlassOptions } from './NativeChatGlassTarget'
+import { keepSearchOpen, focusPicker } from './NativeChatGlassModels'
 import { NativeChatGlassEffort } from './NativeChatGlassEffort'
 import { memo, useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -119,7 +121,11 @@ function SessionOptionPopover(
   const pendingSwitch = harnessSwitch?.pendingSwitch ?? null
   const queuedSwitch = harnessSwitch?.queuedSwitch ?? null
   const targetSelection = harnessSwitch?.pickedTargetSelection
-  const targetModel = targetSelection?.options?.model ?? model.kind.currentValue
+  const split =
+    props.glass &&
+    harnessSwitch &&
+    !harnessSwitch.unavailable &&
+    (targetSelection || hasGlassOptions(options))
   const shownAgent = harnessSwitch ? harnessSwitch.selectedAgent : null
   const shownAgentLabel = shownAgent ? structuredAgentLabel(shownAgent) : null
   const modelLabel =
@@ -200,14 +206,16 @@ function SessionOptionPopover(
     <>
       <Popover open={open} onOpenChange={(next) => setOpen(next && canOpen)}>
         <NativeChatSessionOptionPickerTrigger
-          glass={props.glass}
-          agentIcon={shownAgent ?? (props.glass ? props.agent : null)}
+          glass={Boolean(split)}
+          agentIcon={shownAgent}
           modelLabel={modelLabel}
           optionsLabel={optionsLabel}
           tooltipLabel={baseTooltipLabel}
           pendingSwitchHint={pendingSwitchHint}
-          accessibleName={accessibleName}
-          ariaDescription={ariaDescription}
+          accessibleName={
+            split ? [shownAgentLabel, modelLabel].filter(Boolean).join(' · ') : accessibleName
+          }
+          ariaDescription={split ? (pendingSwitchHint ?? undefined) : ariaDescription}
           disabled={!canOpen}
           disabledReason={harnessSwitch ? null : (modelReason ?? optionsReason)}
           dispatched={
@@ -240,32 +248,11 @@ function SessionOptionPopover(
                 : 'flex w-96 max-w-(--radix-popover-content-available-width) flex-col'
           }
           onOpenAutoFocus={(event) => {
-            const content = event.currentTarget
             const optionId = requestedOptionId
             setRequestedOptionId(null)
-            if (!(content instanceof HTMLElement)) {
-              return
-            }
-            if (optionId) {
-              const row = content.querySelector(`[data-option-id="${CSS.escape(optionId)}"]`)
-              const control =
-                row?.querySelector<HTMLElement>('[role="slider"]:not([aria-disabled])') ??
-                row?.querySelector<HTMLElement>('[aria-checked="true"]:not(:disabled)') ??
-                row?.querySelector<HTMLElement>('button:not(:disabled)')
-              if (control) {
-                event.preventDefault()
-                control.focus()
-                return
-              }
-            }
-            if (harnessSwitch) {
-              const search = content.querySelector<HTMLElement>('[cmdk-input]')
-              if (search) {
-                event.preventDefault()
-                search.focus({ preventScroll: true })
-              }
-            }
+            focusPicker(event, optionId, Boolean(harnessSwitch))
           }}
+          onEscapeKeyDown={grouped ? keepSearchOpen : undefined}
           onInteractOutside={focusReturn.onInteractOutside}
           onCloseAutoFocus={focusReturn.onCloseAutoFocus}
           // Close through a level tooltip’s first Escape; let Radix handle search Escape after IME.
@@ -339,11 +326,15 @@ function SessionOptionPopover(
           )}
         </PopoverContent>
       </Popover>
-      {props.glass && !harnessSwitch?.unavailable && (
+      {split && (
         <NativeChatGlassEffort
-          key={JSON.stringify([shownAgent, targetModel])}
+          key={JSON.stringify([
+            shownAgent,
+            targetSelection?.options?.model,
+            model.kind.currentValue
+          ])}
           isWorking={props.isWorking}
-          target={targetSelection ? (harnessSwitch ?? undefined) : undefined}
+          target={targetSelection ? harnessSwitch : undefined}
           options={options}
           pendingIds={pendingIds}
           blocked={Boolean(harnessSwitch?.switching) || pendingIds.has(model.id)}

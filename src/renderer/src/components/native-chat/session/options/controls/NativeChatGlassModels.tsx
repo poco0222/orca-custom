@@ -1,3 +1,4 @@
+import { structuredAgentLabel } from '@/lib/agent-session/launch/structured-agent-session-launch-label'
 import { useMemo, useState } from 'react'
 import { Check, SlidersHorizontal } from 'lucide-react'
 import {
@@ -36,7 +37,7 @@ export function GlassModelName({ agent, label }: { agent?: string | null; label:
       )}
       <span data-osp-part="model-name">{label}</span>
       {routed && (
-        <span data-osp-part="route">
+        <span data-osp-part="route" aria-hidden title={structuredAgentLabel('antigravity')}>
           {t('components.native-chat.composer.antigravityBadge', 'AG')}
         </span>
       )}
@@ -95,12 +96,19 @@ export function NativeChatGlassModels({
       shouldFilter={false}
       defaultValue={current}
       data-input={keyboard ? 'kbd' : 'pointer'}
-      onKeyDown={() => setKeyboard(true)}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && query && !event.nativeEvent.isComposing) {
+          event.preventDefault()
+          event.stopPropagation()
+          setQuery('')
+          onQuery('')
+        }
+        setKeyboard(true)
+      }}
       onPointerMove={() => setKeyboard(false)}
     >
       <CommandInput
         variant="switcher"
-
         placeholder={search}
         value={query}
         onValueChange={(next) => {
@@ -178,4 +186,40 @@ export function NativeChatGlassModels({
       </CommandList>
     </Command>
   )
+}
+
+export function keepSearchOpen(event: KeyboardEvent) {
+  if (
+    event.target instanceof HTMLInputElement &&
+    event.target.value &&
+    event.target.hasAttribute('cmdk-input')
+  ) {
+    event.preventDefault()
+  }
+}
+
+export function focusPicker(event: Event, optionId: string | null, harnessSwitch: boolean) {
+  const content = event.currentTarget
+  if (!(content instanceof HTMLElement)) {
+    return
+  }
+  if (optionId) {
+    const row = content.querySelector(`[data-option-id="${CSS.escape(optionId)}"]`)
+    const control =
+      row?.querySelector<HTMLElement>('[role="slider"]:not([aria-disabled])') ??
+      row?.querySelector<HTMLElement>('[aria-checked="true"]:not(:disabled)') ??
+      row?.querySelector<HTMLElement>('button:not(:disabled)')
+    if (control) {
+      event.preventDefault()
+      control.focus()
+      return
+    }
+  }
+  if (harnessSwitch) {
+    const search = content.querySelector<HTMLElement>('[cmdk-input]')
+    if (search) {
+      event.preventDefault()
+      search.focus({ preventScroll: true })
+    }
+  }
 }
