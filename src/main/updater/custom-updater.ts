@@ -94,7 +94,7 @@ async function check(manual: boolean, prepareVersion?: string): Promise<void> {
     let version = prepareVersion
     if (!version) {
       publish({ phase: 'checking' }, manual)
-      await confirmTrial()
+      await confirmTrial(settings)
       if (signal.aborted || shutdown.signal.aborted) {
         return
       }
@@ -238,7 +238,7 @@ export const customUpdater: typeof UpdaterService = {
       return
     }
     settings = options
-    void confirmTrial()
+    void confirmTrial(options)
       .then(async () => {
         await command('clean')
         return command('ready')

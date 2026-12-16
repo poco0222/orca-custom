@@ -202,6 +202,11 @@ export async function attachMainWindowServices(
   registerTccPromptNoticeHandlers(mainWindow)
   scheduleMainWindowAutoUpdaterSetup(mainWindow, nativeSettings, {
     ...options,
+    // Use the existing handle without creating a missing database or starting background services.
+    prepareCustomTrial: (schema) =>
+      runtime
+        .getExistingOrchestrationDbForReceipts()
+        ?.db.pragma('user_version', { simple: true }) === schema,
     hasWorkingAgents: () => hasWorkingUpdateAgents(runtime.getAgentStatusSnapshotFn?.() ?? [])
   })
   registerRuntimeWindowLifecycle(mainWindow, runtime)

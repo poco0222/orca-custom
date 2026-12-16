@@ -38,6 +38,7 @@ export function ensureAutoUpdaterConfigured(): Promise<void> {
 }
 
 type UpdaterSetupHooks = {
+  prepareCustomTrial?: UpdaterSetupOptions['prepareCustomTrial']
   onBeforeUpdateQuit?: () => void | Promise<void>
   onBeforeUpdateQuitFailure?: PreQuitCleanupFailureMode
   updateInstallMode?: UpdateInstallMode
@@ -150,6 +151,7 @@ async function setupAutoUpdaterWithAppProxy(
     const service = await loadUpdaterService()
     service.setupAutoUpdater(mainWindow, {
       getMainWindow: () => mainWindow,
+      prepareCustomTrial: options?.prepareCustomTrial,
       teamRestart: {
         scope: () => undefined,
         hasWorkingAgents: options?.hasWorkingAgents ?? (() => false)

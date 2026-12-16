@@ -174,8 +174,8 @@ export async function probeInstall(): Promise<boolean> {
 
 let confirmation: Promise<void> | undefined
 
-export function confirmTrial(): Promise<void> {
-  confirmation ??= confirmOnce().catch((error: unknown) => {
+export function confirmTrial(options: UpdaterSetupOptions): Promise<void> {
+  confirmation ??= confirmOnce(options).catch((error: unknown) => {
     confirmation = undefined
     throw error
   })
@@ -198,7 +198,7 @@ async function windowReady(): Promise<boolean> {
   return ready === true && !window.isDestroyed() && window === mainWindow()
 }
 
-async function confirmOnce(): Promise<void> {
+async function confirmOnce(options: UpdaterSetupOptions): Promise<void> {
   const id =
     'orcaCustomTrial' in process && typeof process.orcaCustomTrial === 'string'
       ? process.orcaCustomTrial
@@ -227,6 +227,10 @@ async function confirmOnce(): Promise<void> {
     if (!(await windowReady())) {
       await delay(250)
       continue
+    }
+    // A painted window does not imply that renderer hydration has opened the orchestration DB.
+    if (!options.prepareCustomTrial?.(SCHEMA_VERSION)) {
+      throw new Error('Orchestration database not ready for trial')
     }
     const file = join(updatesRoot(), `${id}.healthy`)
     try {

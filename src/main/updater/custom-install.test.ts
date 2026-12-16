@@ -4,7 +4,13 @@ import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it, vi } from 'vitest'
-import { armInstall, finishCustomQuit, isCustomUpdateQuit, updatesRoot } from './custom-install'
+import {
+  armInstall,
+  confirmTrial,
+  finishCustomQuit,
+  isCustomUpdateQuit,
+  updatesRoot
+} from './custom-install'
 
 const state = vi.hoisted(() => ({
   home: '',
@@ -17,11 +23,15 @@ const state = vi.hoisted(() => ({
 vi.mock('electron', () => ({
   app: { getPath: () => state.home, quit: () => state.quit.resolve() }
 }))
-vi.mock('../window/app-window-registry', () => ({}))
+vi.mock('../window/app-window-registry', () => {
+  const window = { isDestroyed: () => false, webContents: { executeJavaScript: async () => true } }
+  return { mainWindow: () => window }
+})
 vi.mock('./lifecycle/automatic-install-blocking-work', () => ({
   hasAutomaticInstallBlockingWork: () => false
 }))
 vi.mock('@orca/process-host', () => ({
+  runProcess: async () => ({ code: 0 }),
   spawnProcess: ({ args }: { args: string[] }) => {
     state.script = args[1]
     writeFileSync(state.script.replace(/\.py$/, '.ready'), String(process.pid))
@@ -91,3 +101,36 @@ it.each(['flush-error', 'cancel', 'closed', 'failed'] as const)(
     }
   }
 )
+
+it('holds the healthy receipt until the existing orchestration database has migrated', async () => {
+  state.home = mkdtempSync(join(tmpdir(), 'custom-trial-'))
+  state.flush = Promise.withResolvers<void>()
+  state.flush.resolve()
+  const file = join(updatesRoot(), 'trial.healthy')
+  const resources = Object.getOwnPropertyDescriptor(process, 'resourcesPath')
+  try {
+    Object.defineProperty(process, 'resourcesPath', { configurable: true, value: state.home })
+    Object.defineProperty(process, 'orcaCustomTrial', { configurable: true, value: 'trial' })
+    mkdirSync(updatesRoot(), { recursive: true, mode: 0o700 })
+    await expect(confirmTrial({ prepareCustomTrial: () => false })).rejects.toThrow('not ready')
+    expect(existsSync(file)).toBe(false)
+    await expect(
+      confirmTrial({
+        prepareCustomTrial: () => {
+          throw new Error('migration failed')
+        }
+      })
+    ).rejects.toThrow('migration failed')
+    expect(existsSync(file)).toBe(false)
+    await confirmTrial({ prepareCustomTrial: (schema) => schema === 58 })
+    expect(readFileSync(file, 'utf8')).toBe(String(process.pid))
+  } finally {
+    Reflect.deleteProperty(process, 'orcaCustomTrial')
+    if (resources) {
+      Object.defineProperty(process, 'resourcesPath', resources)
+    } else {
+      Reflect.deleteProperty(process, 'resourcesPath')
+    }
+    rmSync(state.home, { recursive: true, force: true })
+  }
+})
