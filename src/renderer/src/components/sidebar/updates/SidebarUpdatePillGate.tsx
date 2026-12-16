@@ -1,8 +1,7 @@
+import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
 import React, { Suspense } from 'react'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
-import { useAppStore } from '@/store/index'
-import { useAppStoreKeys3 } from '@/store/use-app-store-keys'
 import { CUSTOM_BUILD } from '../../../../../shared/custom-build'
 import {
   isCustomUpdatePillVisible,
@@ -19,7 +18,7 @@ const CustomUpdatePill = lazy(() =>
 )
 
 const CustomUpdatePillGate = React.memo(function CustomUpdatePillGate() {
-  const custom = useAppStore((s) => readCustomUpdate(s.updateStatus))
+  const custom = readCustomUpdate(useAppStoreKey('updateStatus'))
   const ui = useCustomUpdateUi()
   return isCustomUpdatePillVisible(custom, ui) ? (
     <Suspense fallback={null}>
@@ -29,12 +28,13 @@ const CustomUpdatePillGate = React.memo(function CustomUpdatePillGate() {
 })
 
 const StockUpdatePillGate = React.memo(function StockUpdatePillGate() {
-  const show = useAppStoreKeys3(
-    'updateStatus',
-    'dismissedUpdateVersion',
-    'updateUserInitiatedCycle',
-    (status, dismissed, initiated) =>
-      !!classifyAppKind(status, dismissed, initiated, isPairedWebClientWindow())
+  const show = useAppStoreFields(
+    ['updateStatus', 'dismissedUpdateVersion', 'updateUserInitiatedCycle'],
+    ({
+      updateStatus: status,
+      dismissedUpdateVersion: dismissed,
+      updateUserInitiatedCycle: initiated
+    }) => !!classifyAppKind(status, dismissed, initiated, isPairedWebClientWindow())
   )
   return show ? (
     <Suspense fallback={null}>

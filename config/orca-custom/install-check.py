@@ -473,12 +473,16 @@ def run(home):
             assert (data/'custom.css').read_text()=='edited'+version
             s.save(trial,os.getpid())
             s.save(root/(token+'.healthy'),os.getpid())
+            if i==311:
+                must_block(lambda:s.commit(home,root,app,roots,token,os.getpid(),[3,2,58]))
+                with contextlib.closing(sqlite3.connect(data/'orchestration.db')) as migrated:
+                    migrated.execute('PRAGMA user_version=58')
             with contextlib.closing(sqlite3.connect(data/'agent-session-domain.db')) as db:
                 db.execute('PRAGMA user_version=99')
-                must_block(lambda:s.commit(home,root,app,roots,token,os.getpid(),[3,2,56]))
+                must_block(lambda:s.commit(home,root,app,roots,token,os.getpid(),[3,2,58]))
                 assert (root/'active.json').exists() and len(list(root.glob('pair-*')))==2
                 db.execute('PRAGMA user_version=2')
-            s.commit(home,root,app,roots,token,os.getpid(),[3,2,56])
+            s.commit(home,root,app,roots,token,os.getpid(),[3,2,58])
             assert list(root.glob('pair-*'))==[pair]
             assert (root/target/'personal').read_text()=='keep'
             assert not (root/'active.json').exists()

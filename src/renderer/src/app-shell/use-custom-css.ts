@@ -3,11 +3,11 @@ import { useEffect } from 'react'
 import type { CustomCssSnapshot } from '../../../shared/custom-css'
 import { applyCustomCssSheet, buildCustomCssSheet } from '@/lib/custom-css-sheet'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
-import { useAppStore } from '../store'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 
 /** Applies `custom.css` to this window while the setting is on, following edits live. */
 export function useCustomCss(): void {
-  const enabled = useAppStore((s) => s.settings?.customCssEnabled === true)
+  const enabled = useAppStoreKey('settings', (settings) => settings?.customCssEnabled === true)
 
   useEffect(() => {
     // Why: the paired web client cannot reach the host's profile folder.

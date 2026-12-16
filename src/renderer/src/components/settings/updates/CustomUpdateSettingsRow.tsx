@@ -1,4 +1,4 @@
-import { useAppStore } from '../../../store/index'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useTranslate } from '@/i18n/use-translate'
 import { resolveAutomaticUpdateMode } from '../../../../../shared/updater/automatic-update-mode'
 import { SettingsRow } from '../form-controls/SettingsFormControls'
@@ -23,8 +23,8 @@ export function CustomUpdateSettingsRow({
   appVersion: string | null
 }): React.JSX.Element {
   const t = useTranslate()
-  const custom = useAppStore((s) => readCustomUpdate(s.updateStatus))
-  const mode = useAppStore((s) => resolveAutomaticUpdateMode(s.settings))
+  const custom = useAppStoreKey('updateStatus', readCustomUpdate)
+  const mode = useAppStoreKey('settings', resolveAutomaticUpdateMode)
   const ui = useCustomUpdateUi()
   const phase = custom?.phase
   const working = phase === 'checking' || phase === 'building' || phase === 'installing'

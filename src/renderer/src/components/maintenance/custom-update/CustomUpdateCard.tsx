@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { Minus } from 'lucide-react'
 import { usePrefersReducedMotion } from '@/hooks/theme/usePrefersReducedMotion'
 import { useTranslate } from '@/i18n/use-translate'
-import { useAppStore } from '../../../store/index'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { Button } from '../../ui/button'
 import { Card } from '../../ui/card'
 import {
@@ -25,7 +25,7 @@ import {
 /** Orca Custom's update notice; it never restarts without the click on its restart button. */
 export function CustomUpdateCard(): React.JSX.Element | null {
   const t = useTranslate()
-  const custom = useAppStore((s) => readCustomUpdate(s.updateStatus))
+  const custom = useAppStoreKey('updateStatus', readCustomUpdate)
   const ui = useCustomUpdateUi()
   const reducedMotion = usePrefersReducedMotion()
   const visible = isCustomUpdateCardVisible(custom, ui)

@@ -33,6 +33,7 @@ for (const key of Object.keys(process.env)) {
     delete process.env[key]
   }
 }
+process.env.ORCA_DISABLE_BUN_AOT_RUNTIME = '1'
 function boot() {
   if (scratch) {
     const home = join(dirname(data), 'home')

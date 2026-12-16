@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
-import { useAppStore } from '@/store/index'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import {
   cancelCustomUpdate,
   checkCustomUpdate,
@@ -26,7 +26,7 @@ import {
 /** Orca Custom's sidebar pill: same surface as the stock pill, local build phases only. */
 export function CustomUpdatePill(): React.JSX.Element | null {
   const t = useTranslate()
-  const custom = useAppStore((s) => readCustomUpdate(s.updateStatus))
+  const custom = useAppStoreKey('updateStatus', readCustomUpdate)
   const ui = useCustomUpdateUi()
   const [open, setOpen] = useState(false)
   if (!custom) {

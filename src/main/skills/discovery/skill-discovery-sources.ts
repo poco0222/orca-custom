@@ -24,7 +24,8 @@ import { resolveXdgAppConfigDirectory } from '../../../shared/agent-launch/envir
 import {
   resolveDefaultHermesSkillsRoot,
   resolveEnvironmentHomeSkillsRoot,
-  resolveEnvironmentSkillProviderRoots
+  resolveEnvironmentSkillProviderRoots,
+  resolveQwenCodeSkillsRoot
 } from '../providers/skill-provider-runtime-roots'
 
 export type SkillScanRoot = Omit<SkillDiscoverySource, 'exists' | 'skippedReason'>
@@ -60,17 +61,10 @@ function providerHomeSources(
     const label = `${provider.displayName} home`
     const providers = skillProvidersFor(provider.id)
     const defaultPath = pathApi.join(home, ...provider.globalSegments)
-    if (keepsDefaultHomes && provider.id === 'claude' && primaryClaudeDir()) {
-      return [
-        source(
-          id,
-          label,
-          pathApi.join(primaryClaudeDir()!, 'skills'),
-          'home',
-          providers,
-          provider.id
-        )
-      ]
+    const primary = keepsDefaultHomes && provider.id === 'claude' && primaryClaudeDir()
+    if (primary) {
+      const path = pathApi.join(primary, 'skills')
+      return [source(id, label, path, 'home', providers, provider.id)]
     }
     const relocated = overrides[provider.id]
     if (!relocated || relocated === defaultPath) {
@@ -141,7 +135,8 @@ const PROJECT_SKILL_FOLDERS: readonly (readonly [AgentType, string, SkillProvide
   ['opencode', '.opencode', ['agent-skills']],
   ['prime-agent', '.prime/agent', ['agent-skills']],
   ['omp', '.omp', ['agent-skills']],
-  ['dsh', '.dsh', ['agent-skills']]
+  ['dsh', '.dsh', ['agent-skills']],
+  ['qwen-code', '.qwen', ['agent-skills']]
 ]
 
 export function buildSkillDiscoverySources(
@@ -161,7 +156,7 @@ export function buildSkillDiscoverySources(
   const cwd = args.cwd ?? process.cwd()
   const providerRootOverrides =
     args.providerRootOverrides ?? (args.pathApi ? {} : resolveEnvironmentSkillProviderRoots())
-  // Read HERMES_HOME, DSH_HOME and OpenCode's and Muse's XDG_CONFIG_HOME only on this process's host; a custom path adapter describes another host with POSIX defaults.
+  // Read HERMES_HOME, DSH_HOME, Qwen env overrides, and OpenCode's and Muse's XDG_CONFIG_HOME only on this process's host; a custom path adapter describes another host with POSIX defaults.
   const hermesSkillsRoot = args.pathApi
     ? pathApi.join(home, '.hermes', 'skills')
     : (resolveEnvironmentHomeSkillsRoot('HERMES_HOME') ??
@@ -169,6 +164,9 @@ export function buildSkillDiscoverySources(
   const dshSkillsRoot = args.pathApi
     ? pathApi.join(home, '.dsh', 'skills')
     : (resolveEnvironmentHomeSkillsRoot('DSH_HOME') ?? join(home, '.dsh', 'skills'))
+  const qwenCodeSkillsRoot = args.pathApi
+    ? pathApi.join(home, '.qwen', 'skills')
+    : resolveQwenCodeSkillsRoot(home)
   const openCodeSkillsRoot = args.pathApi
     ? pathApi.join(home, '.config', 'opencode', 'skills')
     : join(
@@ -226,6 +224,14 @@ export function buildSkillDiscoverySources(
       )
     ),
     source('home-dsh', 'DSH home', dshSkillsRoot, 'home', ['agent-skills'], 'dsh'),
+    source(
+      'home-qwen-code',
+      'Qwen Code home',
+      qwenCodeSkillsRoot,
+      'home',
+      ['agent-skills'],
+      'qwen-code'
+    ),
     source('home-muse', 'Muse home', museSkillsRoot, 'home', ['agent-skills'], 'muse'),
     source(
       'home-opencode',
@@ -306,22 +312,11 @@ function linkedSkillsFolderSources(
   pathApi: SkillDiscoveryPathApi
 ): SkillScanRoot[] {
   const id = stablePathId(folder)
+  const label = 'Linked projects'
+  const claude = pathApi.join(folder, '.claude', 'skills')
+  const agents = pathApi.join(folder, 'skills')
   return [
-    source(
-      `linked-claude-${id}`,
-      'Linked projects',
-      pathApi.join(folder, '.claude', 'skills'),
-      'repo',
-      ['claude'],
-      'claude'
-    ),
-    source(
-      `linked-agents-${id}`,
-      'Linked projects',
-      pathApi.join(folder, 'skills'),
-      'repo',
-      ['codex', 'agent-skills'],
-      null
-    )
+    source(`linked-claude-${id}`, label, claude, 'repo', ['claude'], 'claude'),
+    source(`linked-agents-${id}`, label, agents, 'repo', ['codex', 'agent-skills'], null)
   ]
 }

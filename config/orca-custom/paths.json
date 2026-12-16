@@ -67,6 +67,7 @@
   "src/main/daemon/executable-host/macos/macos-daemon-job-label.ts",
   "src/main/host/electron-http-client.ts",
   "src/main/index.ts",
+  "src/main/ipc/bun-aot-runtime.ts",
   "src/main/ipc/custom-css.ts",
   "src/main/ipc/filesystem/watcher-process/native-subscriptions/rebinding-file-watch.ts",
   "src/main/ipc/register-core-handlers/register-core-handlers.ts",

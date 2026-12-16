@@ -9,7 +9,7 @@ import { SettingsGroupDisclosure } from '../section-layout/SettingsGroupDisclosu
 import { SettingsSearchableSelect } from '../form-controls/SettingsSearchableSelect'
 import { CustomCssSetting } from './CustomCssSetting'
 import { getCustomCssEntries } from './appearance-custom-css-search'
-import { useAppStore } from '../../../store/index'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useShortcutKeyComboDetails } from '@/lib/keyboard/useShortcutLabel'
 import { ShortcutHintList } from './AppearanceShortcutHintList'
 import { AppFontFamilyControl } from './fonts/AppFontFamilyControl'
@@ -60,7 +60,7 @@ export function AppearanceInterfaceSection({
   forceVisiblePrimary = false
 }: AppearanceInterfaceSectionProps): React.JSX.Element {
   const t = useTranslate()
-  const searchQuery = useAppStore((state) => state.settingsSearchQuery)
+  const searchQuery = useAppStoreKey('settingsSearchQuery')
   const iconThemes = useIconThemePickerLabels()
   const pluginIconThemes = iconThemes.themes
   const themeSlots = [

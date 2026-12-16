@@ -580,7 +580,11 @@ class Recovery(unittest.TestCase):
         s.save(self.trial,44)
         s.save(self.root/(token+'.healthy'),44)
         def commit():
-            s.commit(self.root,self.root,self.app,self.roots,token,44,[3,2,56])
+            s.commit(self.root,self.root,self.app,self.roots,token,44,[3,2,58])
+        with self.assertRaises(s.Blocked):
+            commit()
+        with closing(sqlite3.connect(s.databases(self.data)[2])) as db:
+            db.execute('PRAGMA user_version=58')
         before = s.manifest(self.roots)
         scratch = self.interrupt_sqlite(commit,'PRAGMA user_version')
         self.assertEqual(scratch.parent.parent,self.root)
