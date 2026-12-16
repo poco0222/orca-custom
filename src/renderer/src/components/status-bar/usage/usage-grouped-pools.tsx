@@ -8,7 +8,7 @@ import {
 } from '../../../../../shared/agent-usage/display/grouped-usage-pool'
 import { compareUsageWindows } from '../../../../../shared/agent-usage/display/usage-provider-windows'
 import { formatPoolWindowLabel } from './usage-pool-label'
-import { formatBareUsagePercentage } from './usage-percentage-label'
+import { ResetCountdown, UsagePercentValue } from './usage-reading-parts'
 import { useTranslate } from '../../../i18n/use-translate'
 
 // Why not `name`: it repeats when agy omits bucket names, so key by length and its occurrence count.
@@ -28,12 +28,15 @@ export function GroupedPoolUsage({
   visibleBuckets,
   allBuckets,
   display,
-  now
+  now,
+  hideGroupName = false
 }: {
   visibleBuckets: readonly GroupedUsagePool[]
   allBuckets: readonly RateLimitBucket[]
   display: UsagePercentageDisplay
   now?: number
+  /** The provider icon names a lone primary pool; screen readers still get its name. */
+  hideGroupName?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
   const poolLabels = createPoolGroupLabelIndex(allBuckets)
@@ -49,20 +52,25 @@ export function GroupedPoolUsage({
         const windows = keyedWindows(buckets)
         return (
           <React.Fragment key={group}>
-            {groupIndex > 0 ? (
-              <span aria-hidden="true" className="h-3 w-px shrink-0 bg-border" />
-            ) : null}
-            <span className="max-w-[120px] truncate" title={group}>
+            <span
+              className={
+                hideGroupName
+                  ? 'sr-only'
+                  : `max-w-[120px] truncate text-2xs text-foreground/60${groupIndex > 0 ? ' ml-1.5' : ''}`
+              }
+              title={hideGroupName ? undefined : group}
+            >
               {formatPoolGroupLabel(group, poolLabels)}
             </span>
             {windows.map(({ bucket, key }, index) => {
-              const percentage = formatBareUsagePercentage(bucket.usedPercent, display, t)
               const window = formatPoolWindowLabel(bucket, t, now)
               return (
-                <React.Fragment key={key}>
-                  {index > 0 ? <span className="text-muted-foreground">·</span> : null}
-                  <span className="tabular-nums">{`${percentage} ${window}`.trim()}</span>
-                </React.Fragment>
+                <span key={key} className={index > 0 ? 'ml-[5px] tabular-nums' : 'tabular-nums'}>
+                  <UsagePercentValue usedPercent={bucket.usedPercent} display={display} />
+                  {window ? (
+                    <ResetCountdown resetsAt={bucket.resetsAt} now={now} label={window} />
+                  ) : null}
+                </span>
               )
             })}
           </React.Fragment>

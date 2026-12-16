@@ -127,7 +127,8 @@ export function StatusBarUsageArea({
                   data-usage-trigger=""
                   className={cn(
                     'inline-flex items-center rounded px-1 py-0.5',
-                    compactBar ? 'gap-3.5' : 'gap-3'
+                    // Detailed chips carry their own fill; not gap-3, which older custom.css widened.
+                    compactBar ? 'gap-3.5' : 'gap-1.5'
                   )}
                   aria-label={t('auto.components.status.bar.UsageRosterPanel.title', 'Usage')}
                   aria-describedby={alertDescription ? alertDescriptionId : undefined}

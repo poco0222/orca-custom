@@ -1,0 +1,1310 @@
+@property --osp-p {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0.3333;
+}
+
+@property --osp-trail {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+[data-composer-field]:has([data-osp-card]),
+.osp-pop {
+  --osp-ease: cubic-bezier(0.2, 0, 0, 1);
+  --osp-font: var(
+    --app-font-family,
+    -apple-system,
+    BlinkMacSystemFont,
+    'SF Pro Text',
+    'PingFang SC',
+    system-ui,
+    sans-serif
+  );
+}
+
+:root.dark [data-composer-field]:has([data-osp-card]),
+:root.dark .osp-pop {
+  --osp-fg: var(--foreground, oklch(0.985 0 0));
+  --osp-fg-soft: color-mix(in oklch, var(--foreground, oklch(0.985 0 0)) 90%, transparent);
+  --osp-muted-fg: var(--chat-foreground-faint, oklch(0.72 0 0));
+  --osp-faint-fg: color-mix(in oklch, var(--muted-foreground, oklch(0.72 0 0)) 76%, transparent);
+  --osp-border: var(--border, oklch(1 0 0 / 9%));
+  --osp-hover-faint: oklch(1 0 0 / 5%);
+  --osp-hover: oklch(1 0 0 / 7%);
+  --osp-state: oklch(1 0 0 / 8%);
+  --osp-state-rim: oklch(1 0 0 / 11%);
+  --osp-state-edge: oklch(1 0 0 / 6%);
+  --osp-focus-line: oklch(1 0 0 / 40%);
+  --osp-popover: oklch(0.225 0.004 265 / 97%);
+  --osp-popover-edge: oklch(1 0 0 / 8%);
+  --osp-popover-under: oklch(0 0 0 / 0%);
+  --osp-rim: oklch(1 0 0 / 11%);
+  --osp-shade: oklch(0 0 0 / 60%);
+  --osp-lift: oklch(0 0 0 / 28%);
+  --osp-blur: blur(26px);
+  --osp-pop-shadow: 0 18px 44px -16px var(--osp-shade), 0 6px 16px -6px var(--osp-lift);
+  /* The card: Solid Glass Card, same values as the v6 study */
+  --osp-card: oklch(0.29 0.008 265 / 46%);
+  --osp-inner: oklch(1 0 0 / 4%);
+  --osp-edge: oklch(1 0 0 / 6%);
+  --osp-contact: oklch(0 0 0 / 10%);
+  --osp-glow: oklch(1 0 0 / 34%);
+  --osp-glow-in: oklch(1 0 0 / 3.2%);
+  --osp-focus-rim: oklch(1 0 0 / 20%);
+  --osp-focus-halo: oklch(1 0 0 / 4%);
+  --osp-amber: oklch(0.8 0.15 75);
+  /* Effort light band */
+  --osp-c1: oklch(0.7 0.14 250);
+  --osp-c2: oklch(0.64 0.18 284);
+  --osp-c3: oklch(0.62 0.22 306);
+  --osp-band-bg: oklch(1 0 0 / 6.5%);
+  --osp-band-in: oklch(0 0 0 / 50%);
+  --osp-band-rim: oklch(1 0 0 / 7%);
+  --osp-mark-off: oklch(1 0 0 / 30%);
+  --osp-mark-on: oklch(1 0 0 / 70%);
+  --osp-label-off: oklch(0.72 0 0);
+  --osp-plate: oklch(1 0 0 / 8%);
+}
+
+:root.light [data-composer-field]:has([data-osp-card]),
+:root.light .osp-pop {
+  --osp-fg: var(--foreground, oklch(0.16 0 0));
+  --osp-fg-soft: color-mix(in oklch, var(--foreground, oklch(0.16 0 0)) 88%, transparent);
+  --osp-muted-fg: var(--chat-foreground-faint, oklch(0.47 0 0));
+  --osp-faint-fg: color-mix(in oklch, var(--muted-foreground, oklch(0.47 0 0)) 80%, transparent);
+  --osp-border: var(--border, oklch(0.3 0.02 265 / 11%));
+  --osp-hover-faint: oklch(0.3 0.02 265 / 5.5%);
+  --osp-hover: oklch(0.3 0.02 265 / 7%);
+  --osp-state: oklch(0.3 0.02 265 / 8%);
+  --osp-state-rim: oklch(1 0 0 / 85%);
+  --osp-state-edge: oklch(0.3 0.02 265 / 13%);
+  --osp-focus-line: oklch(0.2 0 0 / 50%);
+  --osp-popover: oklch(0.99 0.002 265 / 97%);
+  --osp-popover-edge: oklch(0.38 0.03 265 / 18%);
+  --osp-popover-under: oklch(0.38 0.03 265 / 16%);
+  --osp-rim: oklch(1 0 0 / 95%);
+  --osp-shade: rgb(32 46 66 / 9%);
+  --osp-lift: rgb(32 46 66 / 10%);
+  --osp-blur: blur(26px) saturate(180%);
+  --osp-pop-shadow: 0 4px 12px rgb(32 46 66 / 10%), 0 18px 42px -18px rgb(32 46 66 / 28%);
+  --osp-card: oklch(1 0 0 / 86%);
+  --osp-inner: oklch(1 0 0 / 35%);
+  --osp-edge: oklch(0.38 0.03 265 / 12%);
+  --osp-contact: rgb(32 46 66 / 4%);
+  --osp-glow: oklch(0.45 0.03 265 / 26%);
+  --osp-glow-in: oklch(0.5 0.03 265 / 3%);
+  --osp-focus-rim: oklch(0.3 0.02 265 / 26%);
+  --osp-focus-halo: oklch(0.45 0.04 265 / 6%);
+  --osp-amber: oklch(0.66 0.16 60);
+  --osp-c1: oklch(0.62 0.16 252);
+  --osp-c2: oklch(0.56 0.19 285);
+  --osp-c3: oklch(0.53 0.22 306);
+  --osp-band-bg: oklch(0.3 0.03 265 / 8%);
+  --osp-band-in: oklch(0.25 0.04 265 / 18%);
+  --osp-band-rim: oklch(1 0 0 / 95%);
+  --osp-mark-off: oklch(0.3 0.03 265 / 30%);
+  --osp-mark-on: oklch(1 0 0 / 85%);
+  --osp-label-off: oklch(0.45 0 0);
+  --osp-plate: oklch(1 0 0);
+}
+
+/* Docked desktop composer. The follow light stays inside the paint boundary. */
+[data-composer-field]:has([data-osp-card])
+  .native-chat-composer-gutter
+  .native-chat-composer-card[data-osp-card] {
+  --osp-mx: 50%;
+  --osp-my: 0%;
+  --osp-g: 0;
+  position: relative;
+  isolation: isolate;
+  border-radius: 18px;
+  container-type: inline-size;
+  border-color: transparent;
+  padding: 3px 8px 5px;
+}
+
+[data-composer-field]:has([data-osp-card])
+  .native-chat-composer-gutter
+  .native-chat-composer-card[data-osp-card]:not(.native-chat-composer-glow) {
+  background-color: var(--osp-card);
+  background-clip: padding-box;
+  backdrop-filter: var(--osp-blur);
+  box-shadow:
+    inset 0 1px 0 var(--osp-rim),
+    inset 0 0 0 1px var(--osp-inner),
+    0 0 0 1px var(--osp-edge),
+    0 1px 2px var(--osp-contact),
+    0 12px 32px -14px var(--osp-shade);
+  transition: box-shadow 0.18s ease;
+}
+
+[data-composer-field]:has([data-osp-card])
+  .native-chat-composer-gutter
+  .native-chat-composer-card[data-osp-card]:not(.native-chat-composer-glow):focus-within {
+  border-color: transparent;
+  box-shadow:
+    inset 0 1px 0 var(--osp-rim),
+    inset 0 0 0 1px var(--osp-inner),
+    0 0 0 1px var(--osp-focus-rim),
+    0 0 0 4px var(--osp-focus-halo),
+    0 1px 2px var(--osp-contact),
+    0 14px 34px -14px var(--osp-shade);
+}
+
+/* Local follow light: a soft spot on the rim plus a barely-there wash inside */
+[data-composer-field]:has([data-osp-card]) .native-chat-composer-card[data-osp-card]::before,
+[data-composer-field]:has([data-osp-card]) .native-chat-composer-card[data-osp-card]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: var(--osp-g);
+  transition: opacity 0.25s ease;
+}
+
+[data-composer-field]:has([data-osp-card]) .native-chat-composer-card[data-osp-card]::before {
+  z-index: 1;
+  padding: 1px;
+  background: radial-gradient(
+    150px circle at var(--osp-mx) var(--osp-my),
+    var(--osp-glow),
+    transparent 72%
+  );
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+
+[data-composer-field]:has([data-osp-card]) .native-chat-composer-card[data-osp-card]::after {
+  z-index: -1;
+  background: radial-gradient(
+    260px circle at var(--osp-mx) var(--osp-my),
+    var(--osp-glow-in),
+    transparent 70%
+  );
+}
+
+[data-composer-field]:has([data-osp-card])
+  .native-chat-composer-card[data-osp-card]:focus-within::before {
+  --osp-glow: var(--osp-focus-rim);
+}
+
+/* Editor row: one line keeps the v6 rhythm, text 12px below the rim and 16px from the edge */
+[data-composer-field]:has([data-osp-card])
+  .native-chat-composer-card[data-osp-card]
+  > .group\/suggestion
+  [contenteditable] {
+  min-height: 42px;
+  padding: 9px 8px 3px;
+}
+
+/* Controls row: the pinned model control sits right after Attach */
+[data-composer-field]:has([data-osp-card])
+  .native-chat-composer-card[data-osp-card]
+  [data-composer-left] {
+  gap: 2px;
+}
+
+/* ── Triggers ── */
+[data-composer-field]:has([data-osp-card]) .osp-picks {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  font-family: var(--osp-font);
+}
+
+[data-composer-field]:has([data-osp-card]) .osp-pick {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  flex: none;
+  height: 28px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--osp-muted-fg);
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color 120ms var(--osp-ease),
+    color 120ms var(--osp-ease);
+}
+
+[data-composer-field]:has([data-osp-card]) .osp-pick svg {
+  display: block;
+  flex: none;
+}
+
+[data-composer-field]:has([data-osp-card]) .osp-pick:hover,
+[data-composer-field]:has([data-osp-card]) .osp-pick[aria-expanded='true'] {
+  color: var(--osp-fg);
+  background-color: var(--osp-hover);
+}
+
+[data-composer-field]:has([data-osp-card]) .osp-pick:focus-visible {
+  outline: 1.5px solid var(--osp-focus-rim);
+  outline-offset: 1px;
+}
+
+[data-composer-field]:has([data-osp-card]) .osp-pick.osp-model {
+  color: var(--osp-fg-soft);
+}
+
+[data-composer-field]:has([data-osp-card]) .osp-pick.osp-model .osp-name {
+  max-width: 156px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+[data-composer-field]:has([data-osp-card]) .osp-pick .osp-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+
+[data-composer-field]:has([data-osp-card]) .osp-pick .osp-ico :is(img, svg) {
+  display: block;
+  width: 15px;
+  height: 15px;
+}
+
+[data-composer-field]:has([data-osp-card]) .osp-badge,
+.osp-pop .osp-badge {
+  font-size: 10px;
+  line-height: 15px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--osp-hover);
+  color: var(--osp-muted-fg);
+  letter-spacing: 0.02em;
+  flex: none;
+}
+
+[data-composer-field]:has([data-osp-card]) .osp-badge[hidden] {
+  display: none;
+}
+
+[data-composer-field]:has([data-osp-card]) .osp-pick .osp-chev {
+  opacity: 0.6;
+  margin-left: -1px;
+}
+
+/* Effort + speed trigger: a fixed four-point glint whose colour and glow carry the level */
+[data-composer-field]:has([data-osp-card]) .osp-pick.osp-effort {
+  --ef: 0.5;
+  --ec: color-mix(
+    in oklch,
+    var(--osp-c3) calc(max(0, var(--ef) - 0.5) * 200%),
+    color-mix(in oklch, var(--osp-c2) calc(min(1, var(--ef) * 2) * 100%), var(--osp-c1))
+  );
+  justify-content: flex-start;
+}
+
+[data-composer-field]:has([data-osp-card]) .osp-effort .osp-star {
+  width: 13px;
+  height: 13px;
+  overflow: visible;
+  filter: drop-shadow(0 0 calc(var(--ef) * 3px) color-mix(in oklch, var(--ec) 75%, transparent));
+}
+
+[data-composer-field]:has([data-osp-card]) .osp-effort .osp-star path {
+  fill: var(--ec);
+}
+
+/* Every level name of the model is stacked in one cell: the box keeps the widest, so later controls never move */
+[data-composer-field]:has([data-osp-card]) .osp-effort .osp-lvlbox {
+  display: inline-grid;
+}
+
+[data-composer-field]:has([data-osp-card]) .osp-effort .osp-lvlbox > * {
+  grid-area: 1 / 1;
+  justify-self: start;
+}
+
+[data-composer-field]:has([data-osp-card]) .osp-effort .osp-lvlbox > [aria-hidden] {
+  visibility: hidden;
+}
+
+[data-composer-field]:has([data-osp-card]) .osp-effort .osp-lvl {
+  color: var(--osp-fg);
+}
+
+[data-composer-field]:has([data-osp-card]) .osp-effort .osp-spart {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+[data-composer-field]:has([data-osp-card]) .osp-effort .osp-spart[hidden] {
+  display: none;
+}
+
+[data-composer-field]:has([data-osp-card]) .osp-effort .osp-sep {
+  color: var(--osp-faint-fg);
+  margin: 0 1px;
+}
+
+[data-composer-field]:has([data-osp-card]) .osp-effort .osp-sico {
+  display: contents;
+}
+
+[data-composer-field]:has([data-osp-card]) .osp-effort.osp-peak .osp-star {
+  animation: osp-peak 0.5s ease-out;
+}
+
+@keyframes osp-peak {
+  40% {
+    filter: drop-shadow(0 0 4px var(--osp-c3)) brightness(1.2);
+  }
+}
+
+/* Speed marks: Standard a hollow grey bolt, Fast an amber bolt, Ultrafast two offset bolts in gold and orange */
+[data-composer-field]:has([data-osp-card]) .osp-spd,
+.osp-pop .osp-spd {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  overflow: visible;
+}
+
+[data-composer-field]:has([data-osp-card]) .osp-spd.osp-std path,
+.osp-pop .osp-spd.osp-std path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  opacity: 0.7;
+}
+
+[data-composer-field]:has([data-osp-card]) .osp-spd.osp-fst path,
+.osp-pop .osp-spd.osp-fst path {
+  fill: var(--osp-amber);
+}
+
+[data-composer-field]:has([data-osp-card]) .osp-spd.osp-ult .b1,
+.osp-pop .osp-spd.osp-ult .b1 {
+  fill: oklch(0.84 0.15 88);
+}
+
+[data-composer-field]:has([data-osp-card]) .osp-spd.osp-ult .b2,
+.osp-pop .osp-spd.osp-ult .b2 {
+  fill: oklch(0.72 0.18 50);
+}
+
+/* Ultrafast: the two bolts light one after the other */
+:is([data-composer-field]:has([data-osp-card]), .osp-pop) .osp-ignite .osp-spd.osp-ult .b1 {
+  animation: osp-ignite 0.32s ease-out both;
+}
+
+:is([data-composer-field]:has([data-osp-card]), .osp-pop) .osp-ignite .osp-spd.osp-ult .b2 {
+  animation: osp-ignite 0.32s ease-out 0.12s both;
+}
+
+@keyframes osp-ignite {
+  from {
+    opacity: 0.2;
+    filter: brightness(1.8);
+  }
+  60% {
+    opacity: 1;
+    filter: brightness(1.5);
+  }
+  to {
+    opacity: 1;
+    filter: none;
+  }
+}
+
+/* Narrow cards shorten labels first; the model name and level stay whole and every control reachable. */
+@container (max-width: 462px) {
+  [data-composer-field]:has([data-osp-card]) .osp-picks .osp-slbl {
+    display: none;
+  }
+}
+@container (max-width: 402px) {
+  [data-composer-field]:has([data-osp-card]) .osp-picks .osp-chev {
+    display: none;
+  }
+
+  [data-composer-field]:has([data-osp-card]) .osp-picks .osp-pick {
+    padding: 0 5px;
+    gap: 4px;
+  }
+}
+@container (max-width: 342px) {
+  [data-composer-field]:has([data-osp-card]) .osp-picks .osp-star,
+  [data-composer-field]:has([data-osp-card]) .osp-picks .osp-sep {
+    display: none;
+  }
+
+  [data-composer-field]:has([data-osp-card]) .osp-picks {
+    gap: 0;
+  }
+
+  [data-composer-field]:has([data-osp-card]) .osp-picks .osp-model .osp-name {
+    max-width: 112px;
+  }
+}
+@container (max-width: 282px) {
+  [data-composer-field]:has([data-osp-card]) .osp-picks .osp-pick {
+    padding: 0 4px;
+  }
+
+  [data-composer-field]:has([data-osp-card]) .osp-picks .osp-model .osp-name {
+    max-width: 76px;
+  }
+
+  [data-composer-field]:has([data-osp-card]) .osp-picks .osp-badge {
+    display: none;
+  }
+}
+.osp-pop[data-slot] {
+  position: relative;
+  font-family: var(--osp-font);
+  border: 0;
+  max-width: var(--radix-popover-content-available-width);
+  pointer-events: auto;
+  border-radius: 14px;
+  background-color: var(--osp-popover);
+  background-clip: padding-box;
+  backdrop-filter: var(--osp-blur);
+  color: var(--osp-fg);
+  box-shadow:
+    inset 0 1px 0 var(--osp-rim),
+    inset 0 -1px 0 var(--osp-popover-under),
+    0 0 0 1px var(--osp-popover-edge),
+    var(--osp-pop-shadow);
+  overflow: hidden;
+  container-type: inline-size;
+  animation: osp-pop-in 140ms var(--osp-ease);
+}
+
+.osp-pop[data-slot][hidden] {
+  display: none;
+}
+
+@keyframes osp-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+}
+
+/* Model popover: search and one scrollable list grouped by channel. */
+.osp-pop.osp-model-pop {
+  display: flex;
+  flex-direction: column;
+}
+
+.osp-pop .osp-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 13px;
+  color: var(--osp-faint-fg);
+  border-bottom: 1px solid var(--osp-border);
+  margin: 0;
+}
+
+.osp-pop .osp-search svg {
+  display: block;
+  flex: none;
+}
+
+.osp-pop .osp-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font-family: inherit;
+  font-size: 12.5px;
+  line-height: 1.2;
+  color: var(--osp-fg);
+  outline: none;
+}
+
+.osp-pop .osp-search input::placeholder {
+  color: var(--osp-faint-fg);
+}
+
+.osp-pop .osp-mbody {
+  display: flex;
+  min-height: 0;
+  padding-top: 7px;
+}
+
+.osp-pop .osp-list > [role='group'] {
+  flex: none;
+}
+
+.osp-pop .osp-group-title {
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--osp-muted-fg);
+}
+
+.osp-pop [role='group'] + [role='group'] {
+  margin-top: 3px;
+  padding-top: 4px;
+  border-top: 1px solid var(--osp-border);
+}
+
+.osp-pop .osp-list {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 7px 7px 5px;
+  scrollbar-width: thin;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* Row states: selected = glass + check; hover = faint flat tint; keyboard target = hairline. */
+.osp-pop .osp-row,
+.osp-pop .osp-menu [role='menuitemradio'] {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 8px;
+  color: var(--osp-fg-soft);
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+}
+
+.osp-pop .osp-row {
+  height: 29px;
+  padding: 0 9px 0 10px;
+  font-size: 12.5px;
+}
+
+.osp-pop .osp-row[data-current='true'],
+.osp-pop .osp-menu [aria-checked='true'] {
+  color: var(--osp-fg);
+  background-color: var(--osp-state);
+  box-shadow:
+    inset 0 1px 0 var(--osp-state-rim),
+    0 0 0 1px var(--osp-state-edge);
+}
+
+.osp-pop .osp-row:hover:not([data-current='true']),
+.osp-pop .osp-menu [role='menuitemradio']:hover:not([aria-checked='true']) {
+  color: var(--osp-fg);
+  background-color: var(--osp-hover-faint);
+}
+
+.osp-pop [data-input='kbd'] .osp-row[data-selected='true'],
+.osp-pop .osp-menu [role='menuitemradio']:focus-visible {
+  color: var(--osp-fg);
+  box-shadow: inset 0 0 0 1px var(--osp-focus-line);
+  outline: none;
+}
+
+.osp-pop [data-input='kbd'] .osp-row[data-selected='true'][data-current='true'],
+.osp-pop .osp-menu [aria-checked='true']:focus-visible {
+  box-shadow:
+    inset 0 1px 0 var(--osp-state-rim),
+    inset 0 0 0 1px var(--osp-focus-line);
+}
+
+.osp-pop .osp-row .osp-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.osp-pop .osp-row .osp-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+.osp-pop .osp-row .osp-ico img,
+.osp-pop .osp-row .osp-ico svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+}
+
+.osp-pop .osp-check {
+  margin-left: auto;
+  width: 13px;
+  height: 13px;
+  color: var(--osp-muted-fg);
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.osp-pop .osp-check svg {
+  visibility: hidden;
+}
+
+.osp-pop [data-current='true'] > .osp-check svg,
+.osp-pop [aria-checked='true'] > .osp-check svg {
+  visibility: visible;
+}
+
+.osp-pop .osp-empty {
+  margin: auto;
+  padding: 20px 0;
+  color: var(--osp-faint-fg);
+  font-size: 12px;
+}
+
+.osp-pop .osp-badge {
+  margin-left: 2px;
+}
+
+/* ── Effort + speed panel ──
+ * One 24px pill light band with a knob of the same diameter; colour, halo and in-band dust rise with the level.
+ * Speed is a glass segmented control below it and only changes the dust tempo. */
+.osp-pop.osp-effort-pop {
+  --osp-n1: 3;
+  width: 268px;
+  padding: 10px 14px 6px;
+  overflow: visible;
+  transform-origin: 50% 100%;
+}
+
+.osp-pop.osp-effort-pop.osp-many {
+  width: 292px;
+}
+
+/* Small caret ties the panel to its trigger */
+.osp-pop.osp-effort-pop::after {
+  content: '';
+  position: absolute;
+  bottom: -4px;
+  left: var(--caret, 50%);
+  width: 9px;
+  height: 9px;
+  margin-left: -4.5px;
+  background: var(--osp-popover);
+  transform: rotate(45deg);
+  border-radius: 0 0 2.5px 0;
+  box-shadow: 1px 1px 0 var(--osp-popover-edge);
+}
+
+.osp-pop .osp-ttl {
+  font-size: 12px;
+  color: var(--osp-muted-fg);
+  padding: 0 2px 9px;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-height: 28px;
+  white-space: nowrap;
+}
+
+.osp-pop .osp-ttl .osp-nm {
+  color: var(--osp-fg);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.osp-pop .osp-ttl .osp-ds {
+  color: var(--osp-muted-fg);
+  font-size: 11.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.osp-pop .osp-slider {
+  --R: 12px;
+  --pc: clamp(0, var(--osp-p), 1);
+  --x: calc(var(--R) + (100% - 2 * var(--R)) * var(--pc));
+  --end: color-mix(
+    in oklch,
+    var(--osp-c3) calc(max(0, var(--pc) - 0.6667) * 300%),
+    color-mix(in oklch, var(--osp-c2) calc(min(1, var(--pc) * 1.5) * 100%), var(--osp-c1))
+  );
+  position: relative;
+  height: 24px;
+  touch-action: none;
+  cursor: pointer;
+  outline: none;
+  transition: --osp-p 0.3s cubic-bezier(0.22, 0.8, 0.25, 1);
+}
+
+.osp-pop .osp-slider::before {
+  content: '';
+  position: absolute;
+  inset: -8px -4px;
+}
+
+.osp-pop .osp-slider.osp-dragging {
+  transition: none;
+}
+
+/* Keyboard focus outlines the band, never a ring around the knob */
+.osp-pop .osp-slider:focus-visible .osp-band {
+  outline: 1.5px solid color-mix(in oklch, var(--end) 60%, transparent);
+  outline-offset: 2px;
+}
+
+.osp-pop .osp-band {
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--osp-band-bg);
+  box-shadow:
+    inset 0 1px 2.5px var(--osp-band-in),
+    inset 0 -1px 0 var(--osp-band-rim),
+    0 0 calc(var(--pc) * 14px) color-mix(in oklch, var(--end) calc(var(--pc) * 40%), transparent);
+}
+
+.osp-pop .osp-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: calc(var(--x) + var(--R));
+  border-radius: 12px;
+  background:
+    linear-gradient(180deg, oklch(1 0 0 / 24%), transparent 48%, oklch(0 0 0 / 14%)),
+    linear-gradient(90deg, var(--osp-c1), var(--end));
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / 22%);
+}
+
+.osp-pop .osp-fill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 20%, oklch(1 0 0 / 38%) 50%, transparent 80%);
+  transform: translateX(-110%);
+}
+
+.osp-pop .osp-slider:not(.osp-dragging) .osp-fill::after {
+  animation: osp-sweep 0.62s cubic-bezier(0.3, 0.6, 0.3, 1);
+}
+
+@keyframes osp-sweep {
+  to {
+    transform: translateX(110%);
+  }
+}
+
+.osp-pop .osp-dust {
+  --osp-trail: 0;
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: calc(var(--x) + var(--R));
+  overflow: hidden;
+  border-radius: 12px;
+  transition: --osp-trail 0.4s ease;
+}
+
+.osp-pop .osp-dust[data-sp='ultrafast'] {
+  --osp-trail: 1;
+}
+
+.osp-pop .osp-dust i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  margin-top: -1px;
+  transform: translateX(var(--sx));
+  animation: osp-drift var(--sd) linear infinite;
+  animation-delay: var(--sdl);
+}
+
+.osp-pop .osp-dust i::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: oklch(0.99 0.02 300);
+  box-shadow: 0 0 4px oklch(0.85 0.12 300 / 90%);
+  opacity: calc(clamp(0, (var(--pc) - var(--t)) * 7, 1) * var(--b));
+}
+
+/* Speed only changes tempo: trails for Ultrafast, an occasional glint for Fast */
+.osp-pop .osp-dust i::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  height: 2px;
+  left: calc(var(--osp-trail) * -14px);
+  width: calc(var(--osp-trail) * 14px);
+  border-radius: 1px;
+  background: linear-gradient(90deg, transparent, oklch(0.95 0.06 300 / 70%));
+  opacity: calc(clamp(0, (var(--pc) - var(--t)) * 7, 1) * var(--b) * 0.8);
+}
+
+.osp-pop .osp-dust[data-sp='fast'] i:nth-child(3n)::before {
+  animation: osp-glint 2.6s ease-in-out infinite;
+  animation-delay: var(--sdl);
+}
+
+@keyframes osp-glint {
+  0%,
+  78%,
+  100% {
+    filter: none;
+  }
+  86% {
+    filter: brightness(2.4) drop-shadow(0 0 3px oklch(1 0 0 / 90%));
+  }
+}
+
+@keyframes osp-drift {
+  from {
+    transform: translateX(-4%);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  to {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+}
+
+.osp-pop .osp-marks i {
+  position: absolute;
+  top: 50%;
+  left: var(--m);
+  width: 3px;
+  height: 3px;
+  margin: -1.5px 0 0 -1.5px;
+  border-radius: 50%;
+  background: var(--osp-mark-off);
+}
+
+.osp-pop .osp-marks i.on {
+  background: var(--osp-mark-on);
+}
+
+.osp-pop .osp-halo {
+  position: absolute;
+  top: 50%;
+  left: var(--x);
+  width: calc(28px + var(--pc) * 44px);
+  height: 34px;
+  translate: -50% -50%;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in oklch, var(--end) calc(18% + var(--pc) * 42%), transparent),
+    transparent
+  );
+  filter: blur(5px);
+}
+
+/* Persistent: the halo breathes slowly */
+.osp-pop .osp-slider.osp-breathe .osp-halo {
+  animation: osp-breathe 3.4s ease-in-out infinite;
+}
+
+@keyframes osp-breathe {
+  50% {
+    opacity: 0.55;
+    scale: 1.12;
+  }
+}
+
+.osp-pop .osp-knob {
+  position: absolute;
+  top: 0;
+  left: var(--x);
+  width: 24px;
+  height: 24px;
+  margin-left: -12px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 28%, #fff 0 40%, oklch(0.955 0.006 85) 100%);
+  box-shadow:
+    0 1px 4px oklch(0 0 0 / 34%),
+    0 0 0 0.5px oklch(0 0 0 / 12%),
+    inset 0 -1px 1.5px oklch(0.5 0.02 80 / 14%);
+  transition: transform 0.18s ease;
+}
+
+.osp-pop .osp-slider.osp-dragging .osp-knob {
+  transform: scale(1.06);
+}
+
+.osp-pop .osp-slider.osp-dragging .osp-knob {
+  animation: osp-notch 0.22s ease-out;
+}
+
+@keyframes osp-notch {
+  45% {
+    transform: scale(0.93);
+  }
+}
+
+.osp-pop .osp-labels {
+  position: relative;
+  height: 24px;
+  margin-top: 7px;
+}
+
+.osp-pop .osp-labels button {
+  position: absolute;
+  top: 0;
+  left: calc(12px + (100% - 24px) * var(--k) / var(--osp-n1));
+  translate: -50% 0;
+  height: 24px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  color: var(--osp-label-off);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.osp-pop .osp-labels button:hover {
+  background: var(--osp-hover);
+  color: var(--osp-fg);
+}
+
+.osp-pop .osp-labels button.cur {
+  color: var(--osp-fg);
+  font-weight: 600;
+}
+
+.osp-pop :is(.osp-labels button, .osp-nm).osp-bloom {
+  animation: osp-bloom 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes osp-bloom {
+  30% {
+    text-shadow:
+      0 0 10px var(--osp-c3),
+      0 0 2px var(--osp-c3);
+  }
+}
+
+/* More than five levels: the header names the current level, the row below is a scale of clickable ticks */
+.osp-pop .osp-ticks {
+  position: relative;
+  height: 18px;
+  margin-top: 6px;
+}
+
+.osp-pop .osp-ticks button {
+  position: absolute;
+  top: 0;
+  left: calc(12px + (100% - 24px) * var(--k) / var(--osp-n1));
+  translate: -50% 0;
+  width: 22px;
+  height: 18px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+}
+
+.osp-pop .osp-ticks button::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 4px;
+  width: 2px;
+  height: 7px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--osp-mark-off);
+  transition:
+    height 0.15s,
+    background-color 0.15s;
+}
+
+.osp-pop .osp-ticks button.lit::before {
+  background: var(--osp-label-off);
+}
+
+.osp-pop .osp-ticks button.cur::before {
+  height: 10px;
+  top: 3px;
+  width: 3px;
+  margin-left: -1.5px;
+  background: var(--osp-fg);
+}
+
+.osp-pop .osp-ticks button:hover {
+  background: var(--osp-hover);
+}
+
+/* Speed: a glass segmented control under the band; the selection plate glides between options */
+.osp-pop .osp-speedseg {
+  --n: 3;
+  --i: 0;
+  position: relative;
+  display: flex;
+  margin: 10px 0 6px;
+  padding: 3px;
+  border-radius: 11px;
+  background: var(--osp-band-bg);
+  box-shadow:
+    inset 0 1px 2px var(--osp-band-in),
+    inset 0 -1px 0 var(--osp-band-rim);
+}
+
+.osp-pop .osp-speedseg[hidden] {
+  display: none;
+}
+
+.osp-pop .osp-plate {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc((100% - 6px) / var(--n));
+  border-radius: 8px;
+  transform: translateX(calc(var(--i) * 100%));
+  background: var(--osp-plate);
+  box-shadow:
+    inset 0 1px 0 var(--osp-state-rim),
+    0 1px 3px var(--osp-lift);
+  transition: transform 0.32s cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+
+.osp-pop .osp-speedseg button {
+  position: relative;
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 28px;
+  min-width: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--osp-label-off);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.2s;
+}
+
+.osp-pop .osp-speedseg button[aria-checked='true'] {
+  color: var(--osp-fg);
+  font-weight: 600;
+}
+
+.osp-pop .osp-speedseg button:focus-visible {
+  outline: 1.5px solid var(--osp-focus-rim);
+  outline-offset: -2px;
+}
+
+.osp-pop .osp-speedseg button:not([aria-checked='true']) .osp-spd path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  opacity: 0.8;
+}
+
+.osp-pop .osp-speedseg button:not([aria-checked='true']) .osp-spd.osp-ult .b2 {
+  opacity: 0.45;
+}
+
+/* ── Accessibility fallbacks ── */
+@media (prefers-reduced-motion: reduce) {
+  .osp-pop *,
+  .osp-pop *::before,
+  .osp-pop *::after,
+  .osp-pop[data-slot],
+  [data-composer-field]:has([data-osp-card]) .osp-picks *,
+  [data-composer-field]:has([data-osp-card]) .native-chat-composer-card[data-osp-card],
+  [data-composer-field]:has([data-osp-card]) .native-chat-composer-card[data-osp-card]::before,
+  [data-composer-field]:has([data-osp-card]) .native-chat-composer-card[data-osp-card]::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+html[data-reduce-effects] .osp-pop[data-slot],
+html[data-reduce-effects]
+  [data-composer-field]:has([data-osp-card])
+  .native-chat-composer-card[data-osp-card] {
+  backdrop-filter: none;
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  .osp-pop[data-slot] {
+    backdrop-filter: none;
+    background-color: var(--card, var(--osp-popover));
+    box-shadow: none;
+    outline: 1px solid var(--osp-muted-fg);
+    outline-offset: -1px;
+  }
+  .osp-pop.osp-effort-pop::after {
+    background: var(--card, var(--osp-popover));
+  }
+  [data-composer-field]:has([data-osp-card])
+    .native-chat-composer-gutter
+    .native-chat-composer-card[data-osp-card]:not(.native-chat-composer-glow) {
+    backdrop-filter: none;
+    background-color: var(--card, var(--osp-card));
+    border-color: var(--osp-muted-fg);
+    box-shadow: none;
+  }
+  [data-composer-field]:has([data-osp-card]) .native-chat-composer-card[data-osp-card]::before,
+  [data-composer-field]:has([data-osp-card]) .native-chat-composer-card[data-osp-card]::after {
+    display: none;
+  }
+  .osp-pop .osp-row[data-current='true'],
+  [data-composer-field]:has([data-osp-card]) .osp-pick[aria-expanded='true'] {
+    box-shadow: none;
+    outline: 1px solid var(--osp-muted-fg);
+    outline-offset: -1px;
+  }
+}
+
+@media (forced-colors: active) {
+  .osp-pop[data-slot] {
+    outline-color: CanvasText;
+  }
+}
+
+[data-composer-field]:has([data-osp-card])
+  .native-chat-composer-card[data-osp-card].rounded-t-none {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+[data-composer-field]:has([data-osp-card]) .native-chat-composer-card[data-osp-card]:focus-within {
+  --osp-g: 0.55;
+}
+[data-composer-field]:has([data-osp-card]) .native-chat-composer-card[data-osp-card]:hover {
+  --osp-g: 1;
+}
+[data-composer-field]:has([data-osp-card]) [data-composer-workspace] > span:first-child {
+  display: flex;
+  flex-shrink: 0;
+  max-width: 35%;
+}
+[data-composer-field]:has([data-osp-card]) [data-composer-workspace] > button:has(.lucide-folder) {
+  display: flex;
+}
+@container (width < 24rem) {
+  [data-composer-field]:has([data-osp-card])
+    [data-composer-workspace]
+    > button:has(.lucide-folder)
+    span:last-child:not(:only-of-type) {
+    display: none;
+  }
+}
+.osp-pop.osp-model-pop {
+  width: 276px;
+  padding: 0;
+  max-height: min(597px, var(--radix-popover-content-available-height));
+}
+.osp-pop.osp-model-pop .osp-row {
+  width: 100%;
+  text-align: left;
+}
+.osp-pop .osp-row:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.osp-pop.osp-effort-pop[data-side='bottom']::after {
+  top: -4px;
+  bottom: auto;
+  transform: rotate(225deg);
+}
+.osp-pop .osp-ttl .osp-ds {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.osp-pop .osp-speedseg {
+  overflow-x: auto;
+}
+.osp-pop .osp-speedseg button {
+  white-space: nowrap;
+}
+
+.osp-pop .osp-list [role='group'] + [role='group'] {
+  margin-top: 3px;
+}
+.osp-pop .osp-check {
+  margin-left: auto;
+}
+.osp-pop .osp-list {
+  padding-top: 7px;
+  max-height: min(556px, calc(var(--radix-popover-content-available-height) - 41px));
+}
+.osp-pop .osp-row:not([data-current='true']):not(:hover) {
+  background: transparent;
+}
+.osp-pop .osp-row svg {
+  pointer-events: none;
+}
+.osp-pop.osp-model-pop [cmdk-root] {
+  height: auto;
+  background: transparent;
+}
+.osp-pop.osp-model-pop [cmdk-input] {
+  height: auto;
+}
+.osp-pop .osp-lvlbox,
+.osp-picks .osp-lvlbox {
+  max-width: 9ch;
+  overflow: hidden;
+}
+.osp-picks .osp-lvl {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.osp-pop .osp-speedseg button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.osp-pop .osp-speedseg button[aria-disabled='true'],
+.osp-pop .osp-slider[aria-disabled='true'] {
+  cursor: default;
+  opacity: 0.65;
+}
+.osp-pop.osp-effort-pop .osp-slider:focus-visible .osp-band {
+  outline-offset: 2px;
+}
+.osp-pop.osp-effort-pop .osp-speedseg button {
+  min-width: 0;
+}

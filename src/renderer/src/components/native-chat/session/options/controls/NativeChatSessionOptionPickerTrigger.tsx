@@ -1,3 +1,4 @@
+import { GlassModelName } from './NativeChatGlassModels'
 import { ChevronDown, SlidersHorizontal } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { PopoverTrigger } from '@/components/ui/popover'
@@ -10,6 +11,7 @@ export function NativeChatSessionOptionPickerTrigger({
   triggerRef,
   ...props
 }: {
+  glass?: boolean
   agentIcon?: string | null
   modelLabel: string
   /** The options' values, shown after the model; empty when there are none to show. */
@@ -37,7 +39,10 @@ export function NativeChatSessionOptionPickerTrigger({
             aria-label={props.accessibleName}
             aria-description={props.ariaDescription || undefined}
             aria-disabled={props.disabled || undefined}
-            className={props.agentIcon ? 'max-w-72' : 'max-w-64'}
+            data-osp-role={props.glass ? 'model' : undefined}
+            className={
+              props.glass ? 'osp-pick osp-model' : props.agentIcon ? 'max-w-72' : 'max-w-64'
+            }
             onClick={(event) => {
               if (props.disabled) {
                 event.preventDefault()
@@ -53,21 +58,32 @@ export function NativeChatSessionOptionPickerTrigger({
               props.onKeyDown(event)
             }}
           >
-            <span data-composer-label className="flex min-w-0 items-center gap-1">
-              {props.agentIcon && isTuiAgent(props.agentIcon) ? (
-                <span
-                  data-agent-icon={props.agentIcon}
-                  aria-hidden
-                  className="inline-flex shrink-0"
-                >
-                  <AgentVariantIcon agent={props.agentIcon} size={12} />
+            {props.glass ? (
+              <>
+                <GlassModelName agent={props.agentIcon} label={props.modelLabel} />
+                <ChevronDown className="osp-chev" size={11} />
+              </>
+            ) : (
+              <>
+                <span data-composer-label className="flex min-w-0 items-center gap-1">
+                  {props.agentIcon && isTuiAgent(props.agentIcon) ? (
+                    <span
+                      data-agent-icon={props.agentIcon}
+                      aria-hidden
+                      className="inline-flex shrink-0"
+                    >
+                      <AgentVariantIcon agent={props.agentIcon} size={12} />
+                    </span>
+                  ) : null}
+                  <span className="truncate text-chat-foreground">{props.modelLabel}</span>
+                  {props.optionsLabel ? (
+                    <span className="shrink-0">{props.optionsLabel}</span>
+                  ) : null}
+                  <ChevronDown className="size-3 shrink-0" />
                 </span>
-              ) : null}
-              <span className="truncate text-chat-foreground">{props.modelLabel}</span>
-              {props.optionsLabel ? <span className="shrink-0">{props.optionsLabel}</span> : null}
-              <ChevronDown className="size-3 shrink-0" />
-            </span>
-            <SlidersHorizontal data-composer-compact-icon className="hidden size-3.5" />
+                <SlidersHorizontal data-composer-compact-icon className="hidden size-3.5" />
+              </>
+            )}{' '}
           </Button>
         </PopoverTrigger>
       </TooltipTrigger>
