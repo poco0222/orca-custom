@@ -99,6 +99,7 @@
   "src/main/orcad/host-lifecycle/orcad-lifecycle.ts",
   "src/main/persistence/profile-state/access/custom-update-admission.ts",
   "src/main/provider-relay/provider-relay-pooled-keep.ts",
+  "src/main/provider-relay/relayed-provider-child.ts",
   "src/main/rate-limits/providers/claude/claude-active-usage-fetch.ts",
   "src/main/rate-limits/providers/claude/claude-oauth-credentials.ts",
   "src/main/rate-limits/providers/claude/claude-oauth-usage-request.ts",

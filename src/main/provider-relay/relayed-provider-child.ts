@@ -247,6 +247,10 @@ export class RelayedProviderChild extends EventEmitter implements ProviderChild 
     }
   }
 
+  get outputAcked(): boolean {
+    return this.state === 'attached' && !this.handingOff && this.output.ackedThrough()
+  }
+
   /** The attach's replay is in the journal and acked, so ending the agent loses none of it (false
    *  before any attach). */
   replayAcked = (): boolean =>

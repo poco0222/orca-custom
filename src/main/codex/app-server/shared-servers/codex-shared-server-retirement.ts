@@ -1,7 +1,10 @@
+import { withTimeoutResult } from '../../../../shared/concurrency/promise-timeout-fallback'
+import { attached } from '../../../provider-relay/provider-relay-attached-agents'
 import type { CodexSharedServer } from './codex-shared-server'
 import type { CodexKeptServers } from './codex-shared-server-kept-servers'
 import { providerRelayQuitting } from '../../../provider-relay/app-provider-relays'
 const IDLE_SERVER_STOP_MS = 60_000
+const UPDATE_ACK_WAIT_MS = 3_000
 export class CodexServerRetirement {
   private readonly idleTimers = new Map<CodexSharedServer, ReturnType<typeof setTimeout>>()
   constructor(
@@ -59,7 +62,22 @@ export class CodexServerRetirement {
         !server.keep.toDaemon &&
         !server.draining
       // Direct servers have no daemon watching late work. Leave their ordinary idle timer intact.
-      if (!server.relay || !eligible() || !this.idleTimers.has(server)) {
+      const timer = this.idleTimers.get(server)
+      const key = server.relayed?.chatKey
+      if (!server.relay || !eligible() || !timer || !key) {
+        return false
+      }
+      // Drain consumed records before fencing. The fence must still protect every later line.
+      const child = attached.get(key)
+      if (
+        !child ||
+        child.relayId !== server.relay.relayId ||
+        !(await withTimeoutResult(child.settle(true, UPDATE_ACK_WAIT_MS), UPDATE_ACK_WAIT_MS)).ok ||
+        !eligible() ||
+        timer !== this.idleTimers.get(server) ||
+        attached.get(key) !== child ||
+        !child.outputAcked
+      ) {
         return false
       }
       this.cancelIdleStop(server)
