@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CustomCssSnapshot } from '../../shared/custom-css'
+import * as cssFile from './custom-css-file'
 import { CustomCssService } from './custom-css-service'
 
 describe('CustomCssService', () => {
@@ -45,9 +46,22 @@ describe('CustomCssService', () => {
 
   it('stops reporting changes once disposed', async () => {
     await service.ensureFile()
-    service.dispose()
-    writeFileSync(service.getPath(), ':root { --muted: #313244; }')
-    await new Promise((resolve) => setTimeout(resolve, 300))
+    const started = Promise.withResolvers<void>()
+    const pending = Promise.withResolvers<CustomCssSnapshot>()
+    const read = cssFile.readCustomCssFile
+    const reader = vi.spyOn(cssFile, 'readCustomCssFile').mockImplementation(() => {
+      started.resolve()
+      return pending.promise
+    })
+    try {
+      writeFileSync(service.getPath(), ':root { --muted: #313244; }')
+      await started.promise
+      service.dispose()
+      pending.resolve(await read(service.getPath()))
+      await pending.promise
+    } finally {
+      reader.mockRestore()
+    }
     expect(onChanged).not.toHaveBeenCalled()
   })
 

@@ -63,6 +63,18 @@ function boot() {
     ) {
       throw new Error('Launch the current Orca Custom installation, not a staged or rollback copy.')
     }
+    if (process.execPath === current && existsSync(join(updates, 'restore-prepare.json'))) {
+      const cleanup = require('node:child_process').spawnSync(
+        '/usr/bin/python3',
+        ['-IB', join(process.resourcesPath, 'orca-custom/install.py'), 'cancel-preparation'],
+        { timeout: 30000 }
+      )
+      if (cleanup.status !== 0) {
+        dialog.showErrorBox('恢复准备未完成', '请等待恢复工具退出后重试，保留所有恢复文件。')
+        app.exit(1)
+        return
+      }
+    }
     if (existsSync(pending)) {
       const record = JSON.parse(readFileSync(pending, 'utf8'))
       if (!/^[0-9a-f-]{36}$/.test(record.id) || realpathSync(pending) !== pending) {
@@ -72,18 +84,30 @@ function boot() {
       if (!id) {
         return app.whenReady().then(() => {
           const started = ['trial', 'committed'].includes(record.phase)
+          const helper = /^Orca Custom Recovery [a-f0-9]{12}\.app$/.test(record.recovery)
+            ? join(updates, record.recovery)
+            : undefined
+          const restoring = ['restoring', 'restored'].includes(record.phase)
           const answer = dialog.showMessageBoxSync({
             type: 'warning',
-            buttons: [started ? '重试当前新版' : '检查并恢复启动', '查看恢复文件', '退出'],
+            buttons: [
+              restoring ? '继续恢复' : started ? '重试当前新版' : '检查并恢复启动',
+              helper ? '定位恢复工具' : '查看恢复文件',
+              '退出'
+            ],
             cancelId: 2,
             defaultId: 2,
             message: 'Orca Custom 更新尚未完成',
-            detail: started
-              ? '新版可能已有新工作。重试保留当前数据。若选择恢复，请完全退出，先另存当前应用、数据和更新记录。将恢复副本中的应用、data、dot-orca 分别还原到 current、~/Library/Application Support/orca、~/.orca，再移走 active.json。'
-              : '将核对切换状态。更新仍在进行时请稍候再打开。'
+            detail: restoring
+              ? '请完全退出后双击 Finder 中的恢复工具，继续恢复应用和两份数据。'
+              : started && helper
+                ? '重试会保留当前数据。若要退回旧版，请定位恢复工具，完全退出后双击它。新版产生的工作会另存。'
+                : started
+                  ? '新版可能已有新工作。重试保留当前数据。若选择恢复，请完全退出，先另存当前应用、数据和更新记录。将恢复副本中的应用、data、dot-orca 分别还原到 current、~/Library/Application Support/orca、~/.orca，再移走 active.json。'
+                  : '将核对切换状态。更新仍在进行时请稍候再打开。'
           })
-          if (answer === 1) {
-            shell.showItemInFolder(join(updates, `pair-${record.id}`))
+          if (answer === 1 || (answer === 0 && restoring)) {
+            shell.showItemInFolder(helper ?? join(updates, `pair-${record.id}`))
             process.exit(0)
           }
           if (answer !== 0) {
@@ -91,8 +115,8 @@ function boot() {
           }
           const recovery = require('node:child_process').spawnSync(
             '/usr/bin/python3',
-            ['-IB', join(process.resourcesPath, 'orca-custom/install.py'), 'recover'],
-            { encoding: 'utf8', timeout: 120000 }
+            ['-IB', join(process.resourcesPath, 'orca-custom/install.py'), 'recover-dialog'],
+            { input: record.id, encoding: 'utf8', timeout: 120000 }
           )
           if (recovery.status !== 0) {
             dialog.showErrorBox(

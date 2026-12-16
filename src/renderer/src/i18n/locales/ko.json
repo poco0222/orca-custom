@@ -1431,12 +1431,7 @@
       "restart": "재시작 후 업데이트",
       "retry": "다시 시도",
       "stage": {
-        "fetch": "소스 가져오기",
-        "merge": "사용자 설정 적용",
-        "dependencies": "의존성 설치",
-        "check": "검사 실행",
-        "build": "빌드",
-        "package": "패키징",
+        "fetch": "업데이트 다운로드 중",
         "verify": "검증"
       },
       "checkFailed": "업데이트를 확인하지 못했습니다.",

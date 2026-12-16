@@ -5,7 +5,7 @@ import type { UpdaterSetupOptions } from './lifecycle/updater-setup'
 import { armInstall, updatesRoot } from './custom-install'
 import type { UpdateStatus } from '../../shared/updater/update-status-types'
 type CustomStatus = NonNullable<UpdateStatus['custom']>
-const stages = ['fetch', 'merge', 'dependencies', 'check', 'build', 'package', 'verify'] as const
+const stages = ['fetch', 'verify'] as const
 type Action = 'clean' | 'ready' | 'check' | 'background' | 'prepare' | 'automatic'
 export const shutdown = new AbortController()
 const processes = new Set<Promise<unknown>>()
@@ -28,17 +28,12 @@ export async function command(
       action,
       updatesRoot(),
       app.getVersion(),
-      version,
-      tools,
-      join(app.getPath('userData'), 'custom-updates')
+      version
     ],
     env: {
       PATH: '/usr/bin:/bin:/usr/sbin:/sbin',
       HOME: updatesRoot(),
       LANG: 'en_US.UTF-8',
-      GIT_CONFIG_NOSYSTEM: '1',
-      GIT_CONFIG_GLOBAL: '/dev/null',
-      GIT_TERMINAL_PROMPT: '0',
       ORCA_BACKGROUND_LAUNCH: '1'
     },
     detached: true,
@@ -99,5 +94,5 @@ export async function startInstall(
   ) {
     throw new Error('Candidate changed')
   }
-  await armInstall(options, version, digest)
+  await armInstall(options, version, digest, () => !shutdown.signal.aborted && isCurrent())
 }

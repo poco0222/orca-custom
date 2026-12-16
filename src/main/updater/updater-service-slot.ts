@@ -3,6 +3,8 @@ import { CUSTOM_BUILD } from '../../shared/custom-build'
 import type { UpdateStatus } from '../../shared/updater/update-status-types'
 import { memoizeSuccessfulLoad } from '../../shared/concurrency/memoize-successful-load'
 
+export type CustomQuitOutcome = 'cancel' | 'closed' | 'failed'
+
 export type RegisteredUpdaterService = {
   getUpdateStatus: () => UpdateStatus
   isQuittingForUpdate: () => boolean
@@ -10,7 +12,7 @@ export type RegisteredUpdaterService = {
   applyTeamPolicyBeforeQuit: () => void
   applyAutomaticUpdatesSetting: () => void
   stop?: () => Promise<void>
-  finishCustomQuit?: (success: boolean) => void
+  finishCustomQuit?: (outcome: CustomQuitOutcome) => Promise<void>
 }
 
 let registered: RegisteredUpdaterService | null = null
@@ -47,6 +49,6 @@ export function applyAutomaticUpdatesSetting(): void {
   registered?.applyAutomaticUpdatesSetting()
 }
 
-export function finishCustomUpdateQuit(success: boolean): void {
-  registered?.finishCustomQuit?.(success)
+export function finishCustomUpdateQuit(outcome: CustomQuitOutcome): Promise<void> {
+  return registered?.finishCustomQuit?.(outcome) ?? Promise.resolve()
 }

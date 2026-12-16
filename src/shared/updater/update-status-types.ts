@@ -144,7 +144,7 @@ export type UpdateStatus = (
     manual?: boolean
     quiet?: boolean
     phase: 'checking' | 'current' | 'available' | 'building' | 'ready' | 'error' | 'installing'
-    stage?: 'fetch' | 'merge' | 'dependencies' | 'check' | 'build' | 'package' | 'verify'
+    stage?: 'fetch' | 'verify'
     digest?: string
     version?: string
     message?: string

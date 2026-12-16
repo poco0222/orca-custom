@@ -1597,12 +1597,7 @@
       "restart": "重启并更新",
       "retry": "重试",
       "stage": {
-        "fetch": "获取源码",
-        "merge": "合入定制",
-        "dependencies": "安装依赖",
-        "check": "运行检查",
-        "build": "构建",
-        "package": "打包",
+        "fetch": "下载更新包",
         "verify": "校验"
       },
       "checkFailed": "无法检查更新。",

@@ -1455,12 +1455,7 @@
       "restart": "Reiniciar y actualizar",
       "retry": "Reintentar",
       "stage": {
-        "fetch": "Obteniendo el código",
-        "merge": "Aplicando personalizaciones",
-        "dependencies": "Instalando dependencias",
-        "check": "Ejecutando comprobaciones",
-        "build": "Compilando",
-        "package": "Empaquetando",
+        "fetch": "Descargando actualización",
         "verify": "Verificando"
       },
       "checkFailed": "No se pudieron buscar actualizaciones.",

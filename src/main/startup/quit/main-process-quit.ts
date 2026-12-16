@@ -38,7 +38,7 @@ let daemonDisconnectDone = false
 
 export function abortMainProcessQuit(): void {
   if (CUSTOM_BUILD) {
-    finishCustomUpdateQuit(false)
+    void finishCustomUpdateQuit('cancel')
   }
   state.isQuitting = false
   quitAttemptCoordinator.abortAttempt()
@@ -149,6 +149,7 @@ function installWillQuitHandler(): void {
       : []
     const updateQuitInProgress = isQuittingForUpdate()
     void (async () => {
+      let clean = false
       try {
         const { beginDesktopCoreShutdown } =
           await import('../../core-desktop/desktop-core-shutdown')
@@ -242,11 +243,16 @@ function installWillQuitHandler(): void {
             convert: !state.isServeMode && !updateQuitInProgress
           })
         }
-        if (CUSTOM_BUILD && updateQuitInProgress && teardownsFulfilled && storesClosed) {
-          finishCustomUpdateQuit(true)
-        }
+        clean = teardownsFulfilled && storesClosed
       } catch (error) {
         console.error('[quit] Desktop core shutdown failed:', error)
+      }
+      try {
+        if (CUSTOM_BUILD && updateQuitInProgress) {
+          await finishCustomUpdateQuit(clean ? 'closed' : 'failed')
+        }
+      } catch (error) {
+        console.error('[quit] Could not record update shutdown:', error)
       } finally {
         daemonDisconnectDone = true
         app.quit()

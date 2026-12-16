@@ -1,21 +1,14 @@
 import type { InstallReadiness, UpdateStatus } from '../../shared/updater/update-status-types'
 import { app } from 'electron'
 import { runProcess, spawnProcess } from '@orca/process-host'
-import {
-  unlinkSync,
-  copyFileSync,
-  constants,
-  readFileSync,
-  writeFileSync,
-  existsSync,
-  lstatSync,
-  realpathSync
-} from 'node:fs'
+import { constants } from 'node:fs'
+import { copyFile, link, lstat, open, readFile, realpath, unlink } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { mainWindow } from '../window/app-window-registry'
 import { hasAutomaticInstallBlockingWork } from './lifecycle/automatic-install-blocking-work'
+import type { CustomQuitOutcome } from './updater-service-slot'
 import type { UpdaterSetupOptions } from './lifecycle/updater-setup'
 
 export const updatesRoot = () =>
@@ -27,25 +20,57 @@ export function isCustomUpdateQuit(): boolean {
   return quitting
 }
 
-function receipt(id: string, name: string): void {
-  writeFileSync(join(updatesRoot(), `${id}.${name}`), String(process.pid), {
-    flag: 'wx',
-    mode: 0o600
-  })
+async function exists(path: string): Promise<boolean> {
+  try {
+    await lstat(path)
+    return true
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+      return false
+    }
+    throw error
+  }
 }
 
-export function finishCustomQuit(success: boolean): void {
-  if (!attempt) {
+async function consumeFailure(path: string): Promise<void> {
+  if (await exists(path)) {
+    const message = JSON.parse(await readFile(path, 'utf8'))
+    await unlink(path)
+    throw new Error(message)
+  }
+}
+
+async function receipt(id: string, name: string): Promise<void> {
+  const path = join(updatesRoot(), `${id}.${name}`)
+  // A failed flush must never leave a valid-looking authorization to switch.
+  const temp = `${path}.${randomUUID()}`
+  const handle = await open(temp, 'wx', 0o600)
+  try {
+    try {
+      await handle.writeFile(String(process.pid))
+      await handle.sync()
+    } finally {
+      await handle.close()
+    }
+    await link(temp, path)
+  } finally {
+    await unlink(temp)
+  }
+}
+
+export async function finishCustomQuit(outcome: CustomQuitOutcome): Promise<void> {
+  const id = attempt
+  if (!id) {
     return
   }
-  const id = attempt
   attempt = undefined
-  if (!success) {
+  if (outcome === 'cancel') {
     quitting = false
+    if (!(await exists(join(updatesRoot(), `${id}.py`)))) {
+      return
+    }
   }
-  if (success || existsSync(join(updatesRoot(), `${id}.py`))) {
-    receipt(id, success ? 'closed' : 'cancel')
-  }
+  await receipt(id, outcome)
 }
 
 function busy(options: UpdaterSetupOptions): boolean {
@@ -55,12 +80,13 @@ function busy(options: UpdaterSetupOptions): boolean {
 export async function armInstall(
   options: UpdaterSetupOptions,
   version: string,
-  digest: string
+  digest: string,
+  isCurrent: () => boolean
 ): Promise<void> {
   const root = updatesRoot()
-  const info = lstatSync(root)
+  const info = await lstat(root)
   if (
-    realpathSync(root) !== root ||
+    (await realpath(root)) !== root ||
     !info.isDirectory() ||
     info.uid !== process.getuid?.() ||
     info.mode & 0o077
@@ -69,11 +95,18 @@ export async function armInstall(
   }
   const id = randomUUID()
   const script = join(root, `${id}.py`)
-  copyFileSync(
+  if (!isCurrent() || busy(options)) {
+    throw new Error('busy')
+  }
+  await copyFile(
     join(process.resourcesPath, 'orca-custom/install.py'),
     script,
     constants.COPYFILE_EXCL
   )
+  if (!isCurrent() || busy(options)) {
+    await unlink(script)
+    throw new Error('busy')
+  }
   const child = spawnProcess({
     program: '/usr/bin/python3',
     args: ['-IB', script, 'install', String(process.pid), version, digest],
@@ -89,23 +122,23 @@ export async function armInstall(
   child.unref()
   attempt = id
   const deadline = Date.now() + 90000
-  while (!existsSync(join(root, `${id}.ready`))) {
-    if (failed || child.exitCode !== null || child.signalCode || Date.now() > deadline) {
-      const failure = join(root, `${id}.error`)
-      if (existsSync(failure)) {
-        const message = JSON.parse(readFileSync(failure, 'utf8'))
-        unlinkSync(failure)
-        throw new Error(message)
-      }
+  const unavailable = () => failed || child.exitCode !== null || child.signalCode !== null
+  const cancelled = () => attempt !== id || !isCurrent() || busy(options)
+  while (!(await exists(join(root, `${id}.ready`)))) {
+    if (cancelled()) {
+      throw new Error('busy')
+    }
+    if (unavailable() || Date.now() > deadline) {
+      await consumeFailure(join(root, `${id}.error`))
       throw new Error('Installer unavailable. Check space and try again.')
     }
     await delay(150)
   }
-  if (busy(options)) {
+  if (cancelled() || unavailable()) {
     throw new Error('busy')
   }
   await options.onBeforeQuit?.()
-  if (attempt !== id || child.exitCode !== null || child.signalCode || busy(options)) {
+  if (cancelled() || unavailable()) {
     throw new Error('busy')
   }
   quitting = true
@@ -171,12 +204,7 @@ async function confirmOnce(): Promise<void> {
       ? process.orcaCustomTrial
       : undefined
   if (!id) {
-    const failure = join(updatesRoot(), 'failure.json')
-    if (existsSync(failure)) {
-      const message = JSON.parse(readFileSync(failure, 'utf8'))
-      unlinkSync(failure)
-      throw new Error(message)
-    }
+    await consumeFailure(join(updatesRoot(), 'failure.json'))
     return
   }
   const [
@@ -201,10 +229,20 @@ async function confirmOnce(): Promise<void> {
       continue
     }
     const file = join(updatesRoot(), `${id}.healthy`)
-    if (!existsSync(file)) {
-      receipt(id, 'healthy')
-    } else if (!lstatSync(file).isFile() || readFileSync(file, 'utf8') !== String(process.pid)) {
-      break
+    try {
+      await receipt(id, 'healthy')
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') {
+        throw error
+      }
+      const info = await lstat(file)
+      if (
+        !info.isFile() ||
+        info.nlink !== 1 ||
+        (await readFile(file, 'utf8')) !== String(process.pid)
+      ) {
+        break
+      }
     }
     const result = await installer(['commit', String(process.pid), id, schemas], null).catch(
       () => null

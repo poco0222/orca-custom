@@ -57,10 +57,34 @@ export function watchFileAcrossReplacement(
   onError: (error: Error) => void,
   options?: { deferInitialBind?: boolean }
 ): RebindingFileWatch {
+  if (options?.deferInitialBind) {
+    return watchFileAsync(path, onChange, onError)
+  }
+  let initial: FileSnapshot | null = null
+  try {
+    initial = fileSnapshot(statSync(path, { bigint: true }))
+  } catch {}
+  return createWatch(path, onChange, onError, initial)
+}
+
+export function watchFileAsync(
+  path: string,
+  onChange: (type: RebindingFileChangeType) => void,
+  onError: (error: Error) => void
+): RebindingFileWatch {
+  return createWatch(path, onChange, onError, undefined)
+}
+
+function createWatch(
+  path: string,
+  onChange: (type: RebindingFileChangeType) => void,
+  onError: (error: Error) => void,
+  initial: FileSnapshot | null | undefined
+): RebindingFileWatch {
   let watcher: FSWatcher | null = null
   let boundIdentity: string | null = null
-  let lastSeen: FileSnapshot | null = null
-  let seeded = !options?.deferInitialBind
+  let lastSeen = initial ?? null
+  let seeded = initial !== undefined
   let closed = false
   let refreshing: Promise<void> | null = null
   let refreshAgain = false
@@ -179,13 +203,10 @@ export function watchFileAcrossReplacement(
     return refreshing
   }
 
-  if (options?.deferInitialBind) {
+  if (!seeded) {
     void refresh()
-  } else {
-    try {
-      lastSeen = fileSnapshot(statSync(path, { bigint: true }))
-      bind(lastSeen.identity)
-    } catch {}
+  } else if (initial) {
+    bind(initial.identity)
   }
 
   return {

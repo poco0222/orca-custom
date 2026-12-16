@@ -98,7 +98,7 @@ function surfaces(custom: CustomUpdate, opts: Opts = {}) {
   })
 }
 
-const building: CustomUpdate = { phase: 'building', version: '1.4.320', stage: 'dependencies' }
+const building: CustomUpdate = { phase: 'building', version: '1.4.320', stage: 'fetch' }
 const ready: CustomUpdate = { phase: 'ready', version: '1.4.320', digest: DIGEST }
 
 export const checking = surfaces({ phase: 'checking' }, { engaged: true })

@@ -1,3 +1,4 @@
+import { CUSTOM_BUILD } from '../../shared/custom-build'
 import type { BrowserWindow } from 'electron'
 import type {
   InstallReadiness,
@@ -21,13 +22,15 @@ import { registerUpdaterService } from './updater-service-slot'
 
 const updater = new UpdaterSetup()
 setDesktopReportUpdateStatus(() => updater.getUpdateStatus())
-registerUpdaterService({
-  getUpdateStatus: () => updater.getUpdateStatus(),
-  isQuittingForUpdate: () => updater.isQuittingForUpdate(),
-  isNativeUpdateInstallUnderWay: () => updater.isNativeUpdateInstallUnderWay(),
-  applyTeamPolicyBeforeQuit: () => updater.applyTeamPolicyBeforeQuit(),
-  applyAutomaticUpdatesSetting: () => updater.applyAutomaticUpdatesSetting()
-})
+if (!CUSTOM_BUILD) {
+  registerUpdaterService({
+    getUpdateStatus: () => updater.getUpdateStatus(),
+    isQuittingForUpdate: () => updater.isQuittingForUpdate(),
+    isNativeUpdateInstallUnderWay: () => updater.isNativeUpdateInstallUnderWay(),
+    applyTeamPolicyBeforeQuit: () => updater.applyTeamPolicyBeforeQuit(),
+    applyAutomaticUpdatesSetting: () => updater.applyAutomaticUpdatesSetting()
+  })
+}
 
 export function resolveUpdateInstallMode(isServeMode: boolean): UpdateInstallMode {
   return updater.resolveUpdateInstallMode(isServeMode)

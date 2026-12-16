@@ -1,6 +1,6 @@
 import type { CustomCssSnapshot } from '../../shared/custom-css'
 import {
-  watchFileAcrossReplacement,
+  watchFileAsync,
   type RebindingFileWatch
 } from '../ipc/filesystem/watcher-process/native-subscriptions/rebinding-file-watch'
 import { ensureCustomCssFile, readCustomCssFile } from './custom-css-file'
@@ -24,14 +24,13 @@ export class CustomCssService {
 
   async getSnapshot(): Promise<CustomCssSnapshot> {
     if (!this.disposed && !this.watch) {
-      this.watch = watchFileAcrossReplacement(
+      this.watch = watchFileAsync(
         this.options.path,
         () => void this.reload(),
         (error) => {
           console.warn('Custom CSS watch interrupted', error)
           this.scheduleRefresh()
-        },
-        { deferInitialBind: true }
+        }
       )
       await this.watch.refresh()
       this.scheduleRefresh()

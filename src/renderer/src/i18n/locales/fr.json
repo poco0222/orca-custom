@@ -2078,12 +2078,7 @@
       "restart": "Redémarrer et mettre à jour",
       "retry": "Réessayer",
       "stage": {
-        "fetch": "Récupération des sources",
-        "merge": "Application des personnalisations",
-        "dependencies": "Installation des dépendances",
-        "check": "Vérifications",
-        "build": "Compilation",
-        "package": "Empaquetage",
+        "fetch": "Téléchargement de la mise à jour",
         "verify": "Validation"
       },
       "checkFailed": "Impossible de rechercher des mises à jour.",

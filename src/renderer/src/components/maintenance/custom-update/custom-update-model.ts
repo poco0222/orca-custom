@@ -10,11 +10,6 @@ export type CustomUpdateStage = NonNullable<CustomUpdate['stage']>
 export type CustomUpdateTarget = { version: string; digest: string }
 export const CUSTOM_UPDATE_STAGES = [
   'fetch',
-  'merge',
-  'dependencies',
-  'check',
-  'build',
-  'package',
   'verify'
 ] as const satisfies readonly CustomUpdateStage[]
 
@@ -36,17 +31,7 @@ export function customUpdateKey(custom: CustomUpdate | undefined): string {
 export function customStageText(stage: CustomUpdateStage | undefined, t: Translate): string {
   switch (stage) {
     case 'fetch':
-      return t('settings.customUpdate.stage.fetch', 'Fetching source')
-    case 'merge':
-      return t('settings.customUpdate.stage.merge', 'Applying customizations')
-    case 'dependencies':
-      return t('settings.customUpdate.stage.dependencies', 'Installing dependencies')
-    case 'check':
-      return t('settings.customUpdate.stage.check', 'Running checks')
-    case 'build':
-      return t('settings.customUpdate.stage.build', 'Building')
-    case 'package':
-      return t('settings.customUpdate.stage.package', 'Packaging')
+      return t('settings.customUpdate.stage.fetch', 'Downloading update')
     case 'verify':
       return t('settings.customUpdate.stage.verify', 'Verifying')
     case undefined:

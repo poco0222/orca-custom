@@ -2651,12 +2651,7 @@
       "restart": "Restart and update",
       "retry": "Try again",
       "stage": {
-        "fetch": "Fetching source",
-        "merge": "Applying customizations",
-        "dependencies": "Installing dependencies",
-        "check": "Running checks",
-        "build": "Building",
-        "package": "Packaging",
+        "fetch": "Downloading update",
         "verify": "Verifying"
       },
       "checkFailed": "Couldn't check for updates.",

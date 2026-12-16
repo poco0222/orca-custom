@@ -1,3 +1,4 @@
+import { CUSTOM_BUILD } from '../../shared/custom-build'
 import type * as UpdaterService from './updater-service'
 import { app } from 'electron'
 import {
@@ -9,21 +10,18 @@ import {
   isCustomUpdateQuit
 } from './custom-install'
 import { command, shutdown, stopCommands, startInstall } from './custom-command'
-import type {
-  UpdateStatus,
-  InstallReadiness,
-  QuitAndInstallAdmission
-} from '../../shared/updater/update-status-types'
+import type * as Updates from '../../shared/updater/update-status-types'
 import { sendToAllFullWindows } from '../window/app-window-routing'
 import { sendStatus, rememberReady } from './custom-update-notices'
 import type { UpdaterSetupOptions } from './lifecycle/updater-setup'
 import { registerUpdaterService } from './updater-service-slot'
 
-type CustomStatus = NonNullable<UpdateStatus['custom']>
+type CustomStatus = NonNullable<Updates.UpdateStatus['custom']>
 const interval = 6 * 60 * 60 * 1000
-let status: UpdateStatus = { state: 'idle' }
+let status: Updates.UpdateStatus = { state: 'idle' }
 let settings: UpdaterSetupOptions | undefined
 let timer: ReturnType<typeof setTimeout> | undefined
+let cancellation = Promise.resolve()
 let installing: CustomStatus | undefined
 let job: { controller: AbortController; manual: boolean; preparing: boolean } | undefined
 let resume = false
@@ -162,7 +160,7 @@ export function cancelCustomUpdate(): void {
   }
 }
 
-function readiness(version?: string): InstallReadiness {
+function readiness(version?: string): Updates.InstallReadiness {
   return installReadiness(
     settings,
     status.custom,
@@ -177,16 +175,16 @@ function abortInstall(message: string): void {
   }
   const previous = installing
   installing = undefined
-  try {
-    finishCustomQuit(false)
-  } finally {
-    sendToAllFullWindows('updater:quitAndInstallAborted')
-    publish({ ...previous, phase: 'error', message, quiet: false }, true)
-    schedule()
-  }
+  cancellation = finishCustomQuit('cancel').catch((error: unknown) => {
+    console.error('[updater] Could not record cancellation', error)
+  })
+  sendToAllFullWindows('updater:quitAndInstallAborted')
+  publish({ ...previous, phase: 'error', message, quiet: false }, true)
+  schedule()
 }
 
-export async function customReadiness(version?: string): Promise<InstallReadiness> {
+export async function customReadiness(version?: string): Promise<Updates.InstallReadiness> {
+  await cancellation
   const preview = readiness(version)
   if (!preview.ok) {
     return preview
@@ -197,7 +195,7 @@ export async function customReadiness(version?: string): Promise<InstallReadines
 export async function installCustomUpdate(
   candidate: unknown,
   assertTrusted: () => void
-): Promise<QuitAndInstallAdmission> {
+): Promise<Updates.QuitAndInstallAdmission> {
   if (!isTarget(candidate) || !settings || status.custom?.digest !== candidate.digest) {
     return { accepted: false, reason: 'version-mismatch' }
   }
@@ -210,12 +208,11 @@ export async function installCustomUpdate(
   if (status.custom?.digest !== digest || !readiness(version).ok) {
     return { accepted: false, reason: 'busy' }
   }
-  const options = settings
   clearTimeout(timer)
   const offer = status.custom
   installing = offer
   publish({ phase: 'installing', version, digest })
-  void startInstall(options, version, digest, () => installing === offer).catch(
+  void startInstall(settings, version, digest, () => installing === offer).catch(
     (error: unknown) => {
       if (installing === offer) {
         abortInstall(error instanceof Error ? error.message : 'Could not start installer')
@@ -294,17 +291,22 @@ export const customUpdater: typeof UpdaterService = {
   dismissNudge: noop,
   dismissAvailableUpdate: noop
 }
-registerUpdaterService({
-  ...customUpdater,
-  stop: () => {
-    clearTimeout(timer)
-    return stopCommands()
-  },
-  finishCustomQuit: (success) => {
-    if (success && isCustomUpdateQuit()) {
-      finishCustomQuit(true)
-    } else {
+if (CUSTOM_BUILD) {
+  registerUpdaterService({
+    ...customUpdater,
+    stop: async () => {
+      if (!isCustomUpdateQuit()) {
+        abortInstall('Update cancelled.')
+      }
+      clearTimeout(timer)
+      await Promise.all([stopCommands(), cancellation])
+    },
+    finishCustomQuit: (outcome) => {
+      if (outcome !== 'cancel' && isCustomUpdateQuit()) {
+        return finishCustomQuit(outcome)
+      }
       abortInstall('Update cancelled. You can retry when ready.')
+      return cancellation
     }
-  }
-})
+  })
+}

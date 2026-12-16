@@ -996,7 +996,11 @@ module.exports = {
               to: 'orca-custom',
               filter: ['update.mjs', 'install.py', 'policy.mjs']
             },
-            { from: '.tmp/orca-custom', to: 'orca-custom', filter: ['snapshot.json'] }
+            {
+              from: '.tmp/orca-custom',
+              to: 'orca-custom',
+              filter: ['snapshot.json', 'release.json']
+            }
           ]
         : []),
       ...createPackagedRuntimeNodeModuleResources('darwin'),

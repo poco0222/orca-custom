@@ -6,7 +6,7 @@ import {
   existsSync,
   readdirSync,
   statfsSync,
-  constants,
+  createWriteStream,
   unlinkSync,
   lstatSync,
   readFileSync,
@@ -15,16 +15,16 @@ import {
   mkdtempSync,
   realpathSync,
   renameSync,
-  rmSync,
-  openSync,
-  closeSync
+  rmSync
 } from 'node:fs'
-import { resolve, dirname, join, basename } from 'node:path'
+import { dirname, join, basename } from 'node:path'
 import { gzipSync, gunzipSync } from 'node:zlib'
+import { createHash, createPublicKey, verify as verifySignature } from 'node:crypto'
+import { userInfo } from 'node:os'
+import { setTimeout as delay } from 'node:timers/promises'
+import { pipeline } from 'node:stream/promises'
 
 const base = '7c936cc5dd3f0223d0841aba906aa9f738243b04'
-const repo = 'https://github.com/stablyai/orca.git'
-const api = 'https://api.github.com/repos/stablyai/orca'
 const appName = 'Orca Custom.app'
 function run(cwd, cmd, args, options = {}) {
   return execFileSync(cmd, args, {
@@ -116,48 +116,6 @@ function newer(a, b) {
     .map((n, i) => Number(n) - Number(version(b).split('.')[i]))
   return (compare.find((n) => n !== 0) ?? 0) > 0
 }
-async function get(path) {
-  const response = await fetch(api + path, {
-    headers: { 'user-agent': 'Orca-Custom' },
-    signal: AbortSignal.timeout(30000),
-    redirect: 'error'
-  })
-  if (response.status === 403 || response.status === 429) {
-    if (path === '/releases/latest') {
-      const response = await fetch('https://github.com/stablyai/orca/releases/latest', {
-        redirect: 'manual',
-        signal: AbortSignal.timeout(30000)
-      })
-      const prefix = 'https://github.com/stablyai/orca/releases/tag/'
-      const link = response.headers.get('location')
-      requireThat(
-        response.status === 302 && link?.startsWith(prefix),
-        'Unexpected stable release redirect'
-      )
-      return { tag_name: link.slice(prefix.length), draft: false, prerelease: false }
-    }
-    const tag = `refs/tags/${path.slice('/commits/'.length)}`
-    const rows = git(process.cwd(), 'ls-remote', '--tags', repo, tag, `${tag}^{}`)
-      .trim()
-      .split('\n')
-    const refs = new Map(rows.map((row) => row.split('\t').toReversed()))
-    return { sha: refs.get(`${tag}^{}`) ?? refs.get(tag) }
-  }
-  requireThat(response.ok, `GitHub HTTP ${response.status}`)
-  return response.json()
-}
-export async function latest(request = get) {
-  const r = await request('/releases/latest')
-  requireThat(
-    r.draft === false && r.prerelease === false && r.tag_name?.startsWith('v'),
-    'Not a stable release'
-  )
-  const target = version(r.tag_name.slice(1))
-  const { sha: commit } = await request(`/commits/${r.tag_name}`)
-  requireThat(/^[0-9a-f]{40}$/.test(commit), 'Invalid tag commit')
-  return { version: target, commit }
-}
-
 export function verify(app, target) {
   requireThat(realpathSync(app) === app && basename(app) === appName, 'Unsafe custom package')
   // Use the running updater's verifier, never execute a staged installer.
@@ -170,186 +128,6 @@ export function verify(app, target) {
   ]).trim()
   requireThat(/^[a-f0-9]{64}$/.test(digest), 'Invalid verified package digest')
   return digest
-}
-
-function ready(root, current) {
-  const path = file(root, 'ready.json')
-  if (!existsSync(path)) {
-    return { phase: 'current' }
-  }
-  const { version: target, commit, digest } = json(path)
-  if (!newer(target, current)) {
-    return { phase: 'current' }
-  }
-  const app = join(file(root, target), appName)
-  if (!lstatSync(app, { throwIfNoEntry: false })) {
-    return { phase: 'current' }
-  }
-  requireThat(realpathSync(app) === app, 'Unsafe candidate path')
-  requireThat(
-    digest === verify(app, target) &&
-      /^[0-9a-f]{40}$/.test(commit) &&
-      read(file(root, `${target}.sha`)) === commit,
-    'Candidate signature changed'
-  )
-  return { phase: 'ready', version: target, commit, digest }
-}
-
-export function publish(root, source, release) {
-  const target = version(release.version)
-  const dest = file(root, target)
-  const digest = verify(source, target)
-  const tmp = mkdtempSync(join(root, '.publish-'))
-  try {
-    const pointer = join(tmp, 'ready.json')
-    writeFileSync(pointer, JSON.stringify({ ...release, digest }), { flag: 'wx' })
-    mkdirSync(dest, { recursive: true, mode: 0o700 })
-    const app = join(dest, appName)
-    requireThat(!lstatSync(app, { throwIfNoEntry: false }), 'Candidate already exists')
-    // Moving a previous candidate out of Finder may leave other user files in this directory.
-    const receipt = file(dest, '.orca-candidate.json')
-    const record = JSON.stringify({ version: target, commit: release.commit, digest })
-    if (existsSync(receipt)) {
-      requireThat(
-        read(receipt) === record ||
-          (json(receipt).commit === release.commit && json(receipt).version === target),
-        'Unknown candidate receipt'
-      )
-      unlinkSync(receipt)
-    }
-    writeFileSync(receipt, record, { flag: 'wx', mode: 0o600 })
-    renameSync(source, app)
-    renameSync(pointer, file(root, 'ready.json'))
-  } finally {
-    rmSync(tmp, { recursive: true, force: true })
-  }
-  return { phase: 'ready', version: target, digest }
-}
-
-function stage(name) {
-  process.stderr.write(`stage:${name}\n`)
-}
-
-export function requireSpace(root, space = statfsSync(root)) {
-  requireThat(
-    space.bavail * space.bsize >= 12 * 1024 ** 3,
-    'Insufficient space to build Orca Custom (12 GiB minimum)'
-  )
-}
-
-function build(root, release, scratch, tools) {
-  requireSpace(root)
-  stage('fetch')
-  requireThat(process.versions.node.split('.')[0] === '24', 'Node 24 required')
-  const dir = join(scratch, 'source')
-  const tag = `v${release.version}`
-  git(scratch, 'clone', '--depth=1', '--single-branch', '--branch', tag, '--', repo, dir)
-  requireThat(
-    git(dir, 'rev-parse', 'HEAD').trim() === release.commit &&
-      git(dir, 'rev-parse', `refs/tags/${tag}^{commit}`).trim() === release.commit &&
-      json(file(dir, 'package.json')).version === release.version,
-    'Release identity mismatch'
-  )
-  stage('merge')
-  const original = readFileSync(join(import.meta.dirname, 'snapshot.json'))
-  const frozen = JSON.parse(original.toString('utf8'))
-  const bytes = gunzipSync(Buffer.from(frozen.data, 'base64'), {
-    maxOutputLength: 100 * 1024 * 1024
-  })
-  requireThat(sha(bytes) === frozen.digest, 'Snapshot integrity failure')
-  const snapshot = JSON.parse(bytes)
-  requireThat(snapshot.base === base, 'Snapshot base mismatch')
-  merge(dir, snapshot.files, scratch)
-  requireThat(
-    buildPolicy(dir) === snapshot.policy,
-    'Build inputs changed. Review the toolchain and dependencies.'
-  )
-  const snapshotPath = file(dir, '.tmp/orca-custom/snapshot.json')
-  mkdirSync(dirname(snapshotPath), { recursive: true })
-  writeFileSync(snapshotPath, original, { flag: 'wx' })
-  const rust = join(tools, 'build-tools/rust/1.100.1')
-  const bin = join(scratch, 'bin')
-  const home = file(root, 'build-home')
-  const cache = file(home, '.cache')
-  const temp = join(scratch, 'tmp')
-  for (const p of [bin, home, cache, temp]) {
-    mkdirSync(p, { recursive: true, mode: 0o700 })
-  }
-  const env = {
-    HOME: home,
-    TMPDIR: temp,
-    // node-gyp emits unquoted include paths in Makefiles under Application Support.
-    npm_package_config_node_gyp_devdir: join(temp, 'node-gyp'),
-    COREPACK_HOME: file(home, 'corepack'),
-    XDG_CACHE_HOME: cache,
-    PATH: [
-      bin,
-      dirname(process.execPath),
-      join(tools, 'runtimes/bun/1.4.4/bin'),
-      join(rust, 'cargo/bin'),
-      '/usr/bin',
-      '/bin',
-      '/usr/sbin',
-      '/sbin'
-    ].join(':'),
-    RUSTUP_HOME: join(rust, 'rustup'),
-    CARGO_HOME: join(home, 'cargo'),
-    ELECTRON_BUILDER_CACHE: join(cache, 'electron-builder'),
-    CLANG_MODULE_CACHE_PATH: join(cache, 'clang'),
-    SWIFTPM_MODULECACHE_OVERRIDE: join(cache, 'swift'),
-    LANG: 'en_US.UTF-8',
-    ORCA_BACKGROUND_LAUNCH: '1',
-    ORCA_CUSTOM_BUILD: '1',
-    CSC_IDENTITY_AUTO_DISCOVERY: 'false',
-    CSC_NAME: '-',
-    HUSKY: '0',
-    GIT_CONFIG_NOSYSTEM: '1',
-    GIT_CONFIG_GLOBAL: '/dev/null',
-    GIT_OPTIONAL_LOCKS: '0'
-  }
-  const log = openSync(
-    file(scratch, 'build.log'),
-    constants.O_CREAT | constants.O_EXCL | constants.O_WRONLY,
-    0o600
-  )
-  try {
-    const step = (cmd, ...args) =>
-      run(dir, cmd, args, { env, stdio: ['ignore', log, log], timeout: 3600000 })
-    stage('dependencies')
-    step('corepack', 'enable', '--install-directory', bin, 'pnpm')
-    step('pnpm', 'install', '--frozen-lockfile')
-    step('pnpm', '-C', 'mobile', 'install', '--frozen-lockfile')
-    stage('check')
-    step('pnpm', 'check:changed', '--base=HEAD')
-    stage('build')
-    step('pnpm', 'build')
-    stage('package')
-    step('pnpm', 'ensure:electron-runtime')
-    step(
-      'pnpm',
-      'exec',
-      'electron-builder',
-      '--config',
-      'config/orca-custom/package.cjs',
-      '--mac',
-      'dir',
-      '--arm64',
-      '--publish',
-      'never'
-    )
-  } finally {
-    closeSync(log)
-  }
-  stage('verify')
-  const app = join(dir, 'dist/mac-arm64', appName)
-  const embedded = join(app, 'Contents/Resources/orca-custom')
-  for (const name of ['snapshot.json', 'update.mjs', 'install.py', 'policy.mjs']) {
-    requireThat(
-      read(join(embedded, name)) === read(join(import.meta.dirname, name)),
-      'Custom payload mismatch'
-    )
-  }
-  return publish(root, app, release)
 }
 
 function cleanScratch(root) {
@@ -377,31 +155,257 @@ function cleanScratch(root) {
 }
 
 // An OS lock on a dedicated file expires on crash. Never reap a PID or remove a stale directory.
-export function withBuildLock(root, task) {
+export async function withBuildLock(root, task, waitMs = 0) {
   const path = file(root, 'build-lock.sqlite')
   const stat = lstatSync(path, { throwIfNoEntry: false })
   requireThat(!stat || (stat.isFile() && stat.nlink === 1), 'Unsafe build lock')
   const { DatabaseSync } = process.getBuiltinModule('node:sqlite')
   const db = new DatabaseSync(path)
   try {
-    db.exec('PRAGMA journal_mode=MEMORY; BEGIN EXCLUSIVE')
-    return task()
+    const owner = lstatSync(path)
+    const deadline = performance.now() + waitMs
+    for (;;) {
+      try {
+        db.exec('PRAGMA journal_mode=MEMORY; BEGIN EXCLUSIVE')
+        break
+      } catch (error) {
+        // Startup cleanup and a manual check can race. Retry only SQLITE_BUSY on acquisition.
+        if (
+          error.code !== 'ERR_SQLITE_ERROR' ||
+          error.errcode !== 5 ||
+          performance.now() >= deadline
+        ) {
+          throw error
+        }
+        await delay(100)
+      }
+    }
+    const held = lstatSync(path)
+    requireThat(
+      held.isFile() && held.nlink === 1 && held.dev === owner.dev && held.ino === owner.ino,
+      'Build lock replaced'
+    )
+    return await task()
   } finally {
     db.close()
   }
 }
 
-export async function update(
-  action,
-  root,
-  current,
-  expected,
-  tools,
-  getRelease = latest,
-  prepare = build,
-  legacy
-) {
-  version(current)
+const releasePath = join(import.meta.dirname, 'release.json')
+const hex = /^[a-f0-9]{64}$/
+const assetName = 'Orca-Custom-arm64.zip'
+export function releaseId(r) {
+  requireThat(
+    r.protocol === 1 &&
+      Number.isSafeInteger(r.serial) &&
+      r.serial > 0 &&
+      typeof r.private === 'boolean' &&
+      typeof r.repository === 'string' &&
+      /^[a-zA-Z0-9-]+\/[a-zA-Z0-9_][a-zA-Z0-9_.-]*$/.test(r.repository) &&
+      r.repository.toLowerCase() !== 'stablyai/orca' &&
+      [r.base, r.commit].every((x) => typeof x === 'string' && /^[a-f0-9]{40}$/.test(x)) &&
+      typeof r.snapshot === 'string' &&
+      hex.test(r.snapshot) &&
+      typeof r.key === 'string' &&
+      publicKey(r.key).asymmetricKeyType === 'ed25519',
+    'Invalid Custom release identity'
+  )
+  return `${version(r.version)}-r${r.serial}`
+}
+function publicKey(key) {
+  return createPublicKey({ key: Buffer.from(key, 'base64'), type: 'spki', format: 'der' })
+}
+export function authenticate(envelope, current) {
+  releaseId(current)
+  const { payload, signature } = envelope
+  requireThat(
+    Object.keys(envelope).length === 2 &&
+      typeof payload === 'string' &&
+      payload.length < 8192 &&
+      typeof signature === 'string' &&
+      signature.length === 88 &&
+      verifySignature(
+        null,
+        Buffer.from(payload),
+        publicKey(current.key),
+        Buffer.from(signature, 'base64')
+      ),
+    'Invalid Custom manifest signature'
+  )
+  const m = JSON.parse(payload)
+  const r = m.release
+  releaseId(r)
+  requireThat(
+    ['key', 'repository', 'private', 'protocol'].every((k) => r[k] === current[k]) &&
+      typeof m.digest === 'string' &&
+      hex.test(m.digest) &&
+      typeof m.sha256 === 'string' &&
+      hex.test(m.sha256) &&
+      Number.isSafeInteger(m.size) &&
+      m.size > 0 &&
+      m.size <= 2 ** 31 &&
+      !newer(current.version, r.version) &&
+      (r.version !== current.version || r.base === current.base) &&
+      (r.serial > current.serial || JSON.stringify(r) === JSON.stringify(current)),
+    'Release downgrade or channel mismatch'
+  )
+  return m
+}
+
+export async function github(repository, path, token, request = fetch) {
+  const headers = {
+    'user-agent': 'Orca-Custom',
+    accept: path.includes('/assets/') ? 'application/octet-stream' : 'application/vnd.github+json'
+  }
+  if (token) {
+    headers.authorization = `Bearer ${token}`
+  }
+  const signal = AbortSignal.timeout(600000)
+  try {
+    let response = await request(`https://api.github.com/repos/${repository}${path}`, {
+      headers,
+      signal,
+      redirect: 'manual'
+    })
+    if (response.status === 302 && path.includes('/assets/')) {
+      const url = new URL(response.headers.get('location'))
+      requireThat(
+        url.origin === 'https://release-assets.githubusercontent.com' &&
+          !url.username &&
+          !url.password,
+        'Invalid redirect'
+      )
+      response = await request(url, { signal, redirect: 'error' })
+    }
+    requireThat(response.status === 200, 'Download refused')
+    return response
+  } catch {
+    throw new Error('GitHub release unavailable. Check access and retry.')
+  }
+}
+async function small(response) {
+  let text = ''
+  for await (const chunk of response.body) {
+    text += Buffer.from(chunk).toString('latin1')
+    requireThat(text.length <= 1024 * 1024, 'Oversized release response')
+  }
+  try {
+    return JSON.parse(Buffer.from(text, 'latin1').toString())
+  } catch {
+    throw new Error('Invalid release response')
+  }
+}
+export async function latest(current, request) {
+  releaseId(current)
+  const info = await small(await request('/releases/latest'))
+  requireThat(info.draft === false && info.prerelease === false, 'Not a stable Custom release')
+  const asset = (name) => {
+    const list = info.assets.filter((a) => a.name === name && a.state === 'uploaded')
+    requireThat(
+      list.length === 1 && Number.isSafeInteger(list[0].id) && list[0].id > 0,
+      'Missing Custom release asset'
+    )
+    return `/releases/assets/${list[0].id}`
+  }
+  const envelope = await small(await request(asset('manifest.json')))
+  const m = authenticate(envelope, current)
+  requireThat(info.tag_name === `orca-custom/v${releaseId(m.release)}`, 'Release tag mismatch')
+  return { envelope, path: asset(assetName) }
+}
+function channel(root, current) {
+  releaseId(current)
+  let token
+  if (current.private) {
+    try {
+      token = run(root, '/usr/bin/security', [
+        'find-generic-password',
+        '-s',
+        'Orca Custom Releases',
+        '-a',
+        current.repository,
+        '-w',
+        join(userInfo().homedir, 'Library/Keychains/login.keychain-db')
+      ]).trim()
+      requireThat(token, 'Empty token')
+    } catch {
+      throw new Error('Configure read-only Custom release access in Keychain.')
+    }
+  }
+  return (path) => github(current.repository, path, token)
+}
+export async function download(response, path, m) {
+  let size = 0
+  const hash = createHash('sha256')
+  await pipeline(
+    response.body,
+    async function* (source) {
+      for await (const chunk of source) {
+        size += chunk.length
+        requireThat(size <= m.size, 'Oversized Custom ZIP')
+        hash.update(chunk)
+        yield chunk
+      }
+    },
+    createWriteStream(path, { flags: 'wx', mode: 0o600 })
+  )
+  requireThat(size === m.size && hash.digest('hex') === m.sha256, 'Custom ZIP checksum mismatch')
+}
+function checkPackage(app, m) {
+  const dir = join(app, 'Contents/Resources/orca-custom')
+  requireThat(
+    verify(app, m.release.version) === m.digest &&
+      JSON.stringify(json(join(dir, 'release.json'))) === JSON.stringify(m.release),
+    'Candidate signature changed'
+  )
+  const snapshot = json(join(dir, 'snapshot.json'))
+  const bytes = gunzipSync(Buffer.from(snapshot.data, 'base64'), {
+    maxOutputLength: 100 * 1024 * 1024
+  })
+  requireThat(
+    sha(bytes) === m.release.snapshot &&
+      snapshot.digest === m.release.snapshot &&
+      JSON.parse(bytes).base === m.release.base,
+    'Snapshot mismatch'
+  )
+}
+function pin(root, envelope, m, create = false) {
+  const path = file(root, `release-${m.release.serial}.sha`)
+  const value = sha(envelope.payload)
+  if (create && !existsSync(path)) {
+    writeFileSync(path, value, { flag: 'wx', mode: 0o600 })
+  }
+  requireThat(read(path) === value, 'Custom release number reused')
+}
+function ready(root, current) {
+  const path = file(root, 'ready.json')
+  if (!existsSync(path)) {
+    return { phase: 'current' }
+  }
+  const saved = json(path)
+  if (!saved.envelope) {
+    return { phase: 'current' }
+  }
+  const m = authenticate(saved.envelope, current)
+  if (m.release.serial === current.serial) {
+    return { phase: 'current' }
+  }
+  const id = releaseId(m.release)
+  requireThat(saved.version === id && saved.digest === m.digest, 'Candidate changed')
+  pin(root, saved.envelope, m)
+  const app = join(file(root, id), appName)
+  if (!lstatSync(app, { throwIfNoEntry: false })) {
+    return { phase: 'current' }
+  }
+  checkPackage(app, m)
+  return { phase: 'ready', version: id, digest: m.digest }
+}
+export function requireSpace(root, space = statfsSync(root)) {
+  requireThat(
+    space.bavail * space.bsize >= 12 * 1024 ** 3,
+    'Insufficient space for Orca Custom (12 GiB minimum)'
+  )
+}
+export async function update(action, root, current, expected, request) {
   requireThat(
     ['ready', 'check', 'background', 'prepare', 'automatic', 'clean'].includes(action),
     'Invalid action'
@@ -415,138 +419,153 @@ export async function update(
       !(owner.mode & 0o077),
     'Unsafe update directory'
   )
-  requireThat(
-    !existsSync(file(root, 'active.json')),
-    'Finish the pending update before preparing another'
-  )
-  if (action === 'clean') {
-    return withBuildLock(root, () => {
+  const runUpdate = async () => {
+    requireThat(
+      !existsSync(file(root, 'active.json')),
+      'Finish the pending update before preparing another'
+    )
+    if (action === 'clean') {
       cleanScratch(root)
       return { phase: 'current' }
-    })
-  }
-  const previous = ready(root, current)
-  if (action === 'ready') {
-    return previous
-  }
-  const release = await getRelease()
-  if (!newer(release.version, current)) {
-    return previous
-  }
-  if (previous.version === release.version) {
-    requireThat(previous.commit === release.commit, 'Release tag moved')
-  }
-  if (previous.version && !newer(release.version, previous.version)) {
-    return previous
-  }
-  const pin = file(root, `${release.version}.sha`)
-  if (legacy && existsSync(legacy)) {
-    requireThat(realpathSync(legacy) === legacy, 'Unsafe legacy update directory')
-    const old = file(legacy, `${release.version}.sha`)
-    if (existsSync(old)) {
-      const info = lstatSync(old)
-      requireThat(
-        info.isFile() &&
-          info.nlink === 1 &&
-          info.uid === process.getuid() &&
-          info.size === 40 &&
-          read(old) === release.commit,
-        'Legacy release tag moved'
-      )
     }
-  }
-  if (!existsSync(pin)) {
-    writeFileSync(pin, release.commit, { flag: 'wx' })
-  }
-  requireThat(read(pin) === release.commit, 'Release tag moved')
-  const failure = file(root, `${release.version}.failed.json`)
-  function remembered() {
-    if (!existsSync(failure)) {
-      return
-    }
-    const record = json(failure)
-    if (record.commit === release.commit) {
-      return {
-        phase: 'error',
-        message: record.message,
-        version: previous.version,
-        digest: previous.digest,
-        quiet: true
+    if (!current) {
+      if (action === 'ready') {
+        return { phase: 'current' }
       }
+      throw new Error('Orca Custom release channel is not configured.')
     }
-  }
-  if (action === 'check' || action === 'background') {
-    return (
-      (action === 'background' && remembered()) || { phase: 'available', version: release.version }
-    )
-  }
-  requireThat(release.version === expected, 'New stable release detected. Check again.')
-  return withBuildLock(root, () => {
-    const existing = ready(root, current)
-    if (existing.version && !newer(release.version, existing.version)) {
-      return existing
-    }
-    const dir = file(root, release.version)
-    const receipt = file(dir, '.orca-candidate.json')
-    const orphan = join(dir, appName)
-    if (existsSync(receipt) && existsSync(orphan)) {
-      const saved = json(receipt)
-      requireThat(
-        saved.version === release.version &&
-          saved.commit === release.commit &&
-          saved.digest === verify(orphan, release.version),
-        'Candidate changed'
-      )
-      const next = file(root, `.next-${process.pid}`)
-      writeFileSync(next, JSON.stringify(saved), { flag: 'wx' })
-      renameSync(next, file(root, 'ready.json'))
+    releaseId(current)
+    if (action === 'ready') {
       return ready(root, current)
     }
-    const blocked = action === 'automatic' && remembered()
-    if (blocked) {
-      return blocked
+    // Local damage must not prevent discovering a newer signed release.
+    let previous
+    try {
+      previous = ready(root, current)
+    } catch {
+      previous = { phase: 'current' }
     }
-    requireThat(!existsSync(file(root, 'active.json')), 'Installation in progress')
+    request ??= channel(root, current)
+    const { envelope, path } = await latest(current, request)
+    const m = authenticate(envelope, current)
+    const id = releaseId(m.release)
+    if (m.release.serial === current.serial) {
+      return previous
+    }
+    pin(root, envelope, m, true)
+    if (previous.version && Number(previous.version.split('-r')[1]) >= m.release.serial) {
+      return previous
+    }
+    const failure = file(root, `${id}.failed.json`)
+    if (
+      ['background', 'automatic'].includes(action) &&
+      existsSync(failure) &&
+      json(failure).digest === m.digest
+    ) {
+      return {
+        phase: 'error',
+        quiet: true,
+        message: 'Preparation failed. Retry manually.',
+        version: previous.version,
+        digest: previous.digest
+      }
+    }
+    if (['check', 'background'].includes(action)) {
+      return { phase: 'available', version: id }
+    }
+    requireThat(expected === id, 'New release detected. Check again.')
     cleanScratch(root)
     const scratch = mkdtempSync(join(root, '.build-'))
     writeFileSync(join(scratch, '.owner'), `orca-custom-build-v1:${process.pid}`, { flag: 'wx' })
     try {
-      const result = prepare(root, release, scratch, tools)
+      const dest = file(root, id)
+      mkdirSync(dest, { recursive: true, mode: 0o700 })
+      const app = join(dest, appName)
+      const receipt = file(dest, '.orca-candidate.json')
+      const record = JSON.stringify({ version: id, digest: m.digest, envelope })
+      const existing = lstatSync(app, { throwIfNoEntry: false })
+      let reusable = false
+      if (existing) {
+        requireThat(
+          existing.isDirectory() && existing.uid === process.getuid() && realpathSync(app) === app,
+          'Unsafe candidate'
+        )
+        try {
+          checkPackage(app, m)
+          reusable = true
+        } catch {
+          requireThat(existsSync(receipt) && read(receipt) === record, 'Unknown damaged candidate')
+        }
+      }
+      if (!reusable) {
+        requireSpace(root)
+        process.stderr.write('stage:fetch\n')
+        const zip = join(scratch, 'release.zip')
+        await download(await request(path), zip, m)
+        process.stderr.write('stage:verify\n')
+        const out = join(scratch, 'unpacked')
+        run(scratch, '/usr/bin/python3', [
+          '-IB',
+          join(import.meta.dirname, 'install.py'),
+          'check-zip',
+          zip
+        ])
+        run(scratch, '/usr/bin/ditto', ['-x', '-k', zip, out])
+        requireThat(readdirSync(out).join() === appName, 'Unexpected ZIP contents')
+        const staged = join(out, appName)
+        checkPackage(staged, m)
+        if (existing) {
+          // Preserve the old directory, including any user files, outside scratch cleanup.
+          const rejected = mkdtempSync(join(root, '.rejected-'))
+          renameSync(app, join(rejected, appName))
+        }
+        renameSync(staged, app)
+      }
+      const stagedReceipt = join(scratch, 'receipt.json')
+      writeFileSync(stagedReceipt, record, { flag: 'wx', mode: 0o600 })
+      renameSync(stagedReceipt, receipt)
+      const pointer = join(scratch, 'ready.json')
+      writeFileSync(pointer, record, { flag: 'wx', mode: 0o600 })
+      renameSync(pointer, file(root, 'ready.json'))
       if (existsSync(failure)) {
         unlinkSync(failure)
       }
-      return result
+      return { phase: 'ready', version: id, digest: m.digest }
     } catch (error) {
-      const pending = join(root, `.failure-${basename(scratch)}`)
+      const pending = join(scratch, 'failure.json')
       writeFileSync(
         pending,
-        JSON.stringify({
-          ...release,
-          format: 'orca-custom-build-v1',
-          message: error.message.split('\n')[0].slice(0, 300)
-        }),
-        { flag: 'wx', mode: 0o600 }
+        JSON.stringify({ format: 'orca-custom-build-v1', version: id, digest: m.digest })
       )
       renameSync(pending, failure)
       throw error
     } finally {
       rmSync(scratch, { recursive: true, force: true })
     }
-  })
+  }
+  return withBuildLock(root, runUpdate, 15000)
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === import.meta.filename) {
+if (import.meta.main) {
   try {
     if (process.argv[2] === 'snapshot') {
       freeze(process.cwd())
     } else {
-      const [action, root, current, expected, tools, legacy] = process.argv.slice(2)
+      const [action, root, current, expected] = process.argv.slice(2)
+      const identity = existsSync(releasePath) ? json(releasePath) : null
+      requireThat(!identity || identity.version === version(current), 'Installed version mismatch')
       console.log(
-        JSON.stringify(await update(action, root, current, expected, tools, latest, build, legacy))
+        JSON.stringify(
+          action === 'handoff'
+            ? ready(root, identity)
+            : await update(action, root, identity, expected)
+        )
       )
     }
   } catch (error) {
-    console.error(error.message.split('\n')[0])
+    console.error(
+      error instanceof SyntaxError ? 'Invalid update metadata' : error.message.split('\n')[0]
+    )
     process.exitCode = 1
   }
 }

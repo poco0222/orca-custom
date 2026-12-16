@@ -39,6 +39,10 @@ def package(app, version, exe, prior=False, r1=False):
     (app/s.CLI).chmod(0o700)
     for name in ['snapshot.json', 'install.py', 'policy.mjs', 'update.mjs']:
         (extra/name).write_text(('r1-' if r1 else 'stable-') + name)
+    if not prior and not r1:
+        serial = int(version.split('.')[-1])
+        s.save(extra/'release.json',dict(version=version,serial=serial,repository='example/custom',private=True,
+                                        protocol=1,base='a'*40,commit='b'*40,snapshot='a'*64,key='fixture'))
     if prior:
         for name in ['install.py', 'policy.mjs']:
             (extra/name).unlink()
@@ -99,7 +103,58 @@ with s.maintenance(Path(sys.argv[2]),Path(sys.argv[3]),json.loads(sys.argv[4])):
     return proof
 
 
+def check_quit_failure(home):
+    parent = home/'DevTools/apps/orca-custom'
+    root = parent/'updates.noindex'
+    root.mkdir(parents=True, mode=0o700)
+    (root/'build-lock.sqlite').touch()
+    app = parent/'current'/s.APP
+    original = app/'Contents/Resources/orca-custom/install.py'
+    original.parent.mkdir(parents=True)
+    original.write_bytes(b'installer')
+    (app/'Contents/Info.plist').write_bytes(plistlib.dumps(dict(CFBundleShortVersionString='1.4.310')))
+    for case in ('cancel','unfinished','wrong-pid','bad-ready','stale','corrupt','both','cancel-failed','active','alive','failed','backup'):
+        token = str(uuid.uuid4())
+        script = root/(token+'.py')
+        shutil.copyfile(original,script)
+        s.save(root/(token+'.ready'),43 if case=='bad-ready' else 42)
+        if case in ('cancel','wrong-pid','backup','both'):
+            s.save(root/(token+'.closed'),43 if case=='wrong-pid' else 42)
+        if case in ('failed','stale','bad-ready','both','cancel-failed','active','alive'):
+            s.save(root/(token+'.failed'),43 if case=='stale' else 42)
+        if case=='corrupt':
+            (root/(token+'.failed')).write_bytes(b'4x')
+        if case in ('cancel','cancel-failed'):
+            s.save(root/(token+'.cancel'),42)
+        if case=='active':
+            s.save(root/'active.json',{})
+        expected = 'closed' if case=='backup' else 'failed' if case in ('failed','active','alive') else None
+        assert s.quit_outcome(root,token,42)==expected
+        with contextlib.ExitStack() as stack:
+            stack.enter_context(patch.object(s.pwd,'getpwuid',return_value=SimpleNamespace(pw_dir=str(home))))
+            stack.enter_context(patch.object(sys,'argv',['install.py','install','42','version','digest']))
+            stack.enter_context(patch.object(s,'__file__',str(script)))
+            error = 'clone failed' if case=='backup' else 'shutdown failed'
+            stack.enter_context(patch.object(s,'install',side_effect=s.Blocked(error)))
+            stack.enter_context(patch.object(s,'alive',return_value=case=='alive'))
+            stack.enter_context(patch.object(s,'bundle'))
+            launch = stack.enter_context(patch.object(s,'start'))
+            launch.return_value.wait.return_value = 0
+            must_block(s.main)
+            restart = case in ('backup','failed')
+            assert launch.call_count == int(restart)
+            if restart:
+                assert launch.call_args.args==(app,) and s.read(root/'failure.json')==error
+                (root/'failure.json').unlink()
+            else:
+                assert not (root/'failure.json').exists()
+            (root/'active.json').unlink(missing_ok=True)
+            assert not list(root.glob(token+'.*'))
+    print('PASS main: failed cleanup and failed backup relaunch old app; cancelled, conflicting, corrupt, active or live cannot relaunch')
+
+
 def run(home):
+    check_quit_failure(home/'quit')
     exe = home/'empty'
     subprocess.run(['/usr/bin/clang','-arch','arm64','-x','c','-','-o',str(exe)],
                    input=b'int main(void) {return 0;}',check=True)
@@ -228,12 +283,12 @@ def run(home):
         db.execute('PRAGMA user_version=2')
         db.execute('BEGIN IMMEDIATE')
         db.execute('insert into events values (2)')
-        s.check_databases(data,supported=[3,2,56])
+        s.check_databases(data,root,supported=[3,2,56])
         assert db.in_transaction
         db.rollback()
     path=data/'orchestration.db'
     path.chmod(0o400)
-    must_block(lambda:s.check_databases(data,supported=[3,2,56]))
+    must_block(lambda:s.check_databases(data,root,supported=[3,2,56]))
     path.chmod(0o600)
     print('PASS concurrent WAL writer undisturbed, read-only schema rejected')
     bootstrap=str(uuid.uuid4())
@@ -324,45 +379,35 @@ def run(home):
             assert not prior.exists() and s.read(root/'last.json')['old']==current
             s.verify_pair(root/('pair-'+token),record)
         print('PASS pinned same-version bootstrap, full old digest, recovery retention until health commit')
-        for name in ['update.mjs','policy.mjs']:
-            shutil.copy2(Path(__file__).parent/name,home/name)
-        (home/'install.py').write_text(f'''
-import sys
-from pathlib import Path
-sys.path.insert(0,{str(Path(__file__).resolve().parent)!r})
-import install as s
-s.verify_signer=lambda *args: None
-s.main()
-''')
-        publish = '''
-              import {pathToFileURL} from 'node:url'
-              const [root,source,version,entry]=process.argv.slice(1)
-              const {publish}=await import(pathToFileURL(entry))
-              console.log(JSON.stringify(publish(root,source,{version,commit:'b'.repeat(40)})))
-            '''
         for i in (311,312):
             version = '1.4.'+str(i)
-            staged = root/version/s.APP
-            source=home/'synthetic'/s.APP
-            expected = package(source,version,exe)
-            result=json.loads(s.command('node','--input-type=module','-e',publish,root,source,version,home/'update.mjs'))
-            assert result['digest']==expected and result['phase']=='ready'
-            assert s.read(root/'ready.json')['digest']==expected
+            target = version+'-r'+str(i)
+            staged = root/target/s.APP
+            expected = package(staged,version,exe)
+            payload = json.dumps(dict(digest=expected))
+            (root/('release-'+str(i)+'.sha')).write_text(s.hashlib.sha256(payload.encode()).hexdigest())
+            saved = dict(version=target,digest=expected,envelope=dict(payload=payload))
+            s.save(root/'ready.json',saved)
+            s.save(staged.parent/'.orca-candidate.json',saved)
             if i==311:
                 stale=root/'1.4.308'/s.APP
                 stale_hash=package(stale,'1.4.308',exe)
                 s.save(stale.parent/'.orca-candidate.json',dict(version='1.4.308',commit='x',digest=stale_hash))
                 (root/'1.4.308.sha').write_text('x')
                 (stale.parent/'mine').write_text('keep')
-            (root/version/'personal').write_text('keep')
-            (root/(version+'.sha')).write_text('b'*40)
-            def attempt(closed=True):
+            (root/target/'personal').write_text('keep')
+            def attempt(closed=True,failed=False):
                 token=str(uuid.uuid4())
                 if closed:
                     s.save(root/(token+'.closed'),os.getpid())
-                s.install(home,root,app,roots,token,os.getpid(),version,expected)
+                if failed:
+                    s.save(root/(token+'.failed'),os.getpid())
+                with patch.object(s,'reverify',return_value=dict(phase='ready',version=target,digest=expected)):
+                    s.install(home,root,app,roots,token,os.getpid(),target,expected)
                 return token
             must_block(lambda:attempt(False))
+            with patch.object(s,'switch',side_effect=AssertionError('failed quit must not switch')):
+                must_block(lambda:attempt(False,True))
             with patch.object(s,'backup',side_effect=s.Blocked('clone failed')):
                 must_block(attempt)
             assert not (root/'active.json').exists()
@@ -390,8 +435,9 @@ s.main()
                     pass
             partial=s.read(root/'active.json')
             assert partial['phase']=='swapping'
-            interrupt_maintenance(data,root,partial)
-            s.recover(root,app,data)
+            assert lock.exists()
+            with patch.object(s,'owner_exited',return_value=True):
+                s.recover(root,app,roots)
             assert not lock.exists()
             assert not (root/'active.json').exists() and s.bundle(staged,version)==expected
             if i==311:
@@ -418,12 +464,12 @@ s.main()
             assert s.bundle(app,version)==expected
             active=s.read(root/'active.json')
             (data/'custom.css').write_text('edited'+version)
-            must_block(lambda:s.undo_unlaunched(root,app,active))
+            must_block(lambda:s.undo_unlaunched(root,app,active,roots))
             trial = root/(token+'.trial')
             s.save(trial,os.getpid())
-            must_block(lambda:s.recover(root,app,data))
+            must_block(lambda:s.recover(root,app,roots))
             trial.unlink()
-            assert s.recover(root,app,data)==token
+            assert s.recover(root,app,roots)==token
             assert (data/'custom.css').read_text()=='edited'+version
             s.save(trial,os.getpid())
             s.save(root/(token+'.healthy'),os.getpid())
@@ -434,11 +480,11 @@ s.main()
                 db.execute('PRAGMA user_version=2')
             s.commit(home,root,app,roots,token,os.getpid(),[3,2,56])
             assert list(root.glob('pair-*'))==[pair]
-            assert (root/version/'personal').read_text()=='keep'
+            assert (root/target/'personal').read_text()=='keep'
             assert not (root/'active.json').exists()
             assert s.read(root/'last.json')['version']==version
             assert not stale.exists() and (stale.parent/'mine').read_text()=='keep'
-            print('PASS',version,'Node handoff, ad hoc codesign, clone, interrupted swap, write guard, future schema hold, retry and one pair')
+            print('PASS',version,'simulated signed receipt, ad hoc codesign, clone, interrupted swap, write guard, future schema hold, retry and one pair')
         (app/'Contents/Resources/app.asar').write_text('tampered')
         try:
             s.bundle(app,version)
