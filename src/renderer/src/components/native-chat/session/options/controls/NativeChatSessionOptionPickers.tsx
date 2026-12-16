@@ -231,9 +231,10 @@ function SessionOptionPopover(
           sideOffset={grouped ? 6 : 4}
           side="top"
           collisionPadding={8}
+          data-osp-panel={grouped ? 'models' : undefined}
           className={
             grouped
-              ? 'osp-pop osp-model-pop'
+              ? 'flex flex-col'
               : harnessSwitch
                 ? 'flex w-[min(26rem,var(--radix-popover-content-available-width))] max-w-(--radix-popover-content-available-width) flex-col'
                 : 'flex w-96 max-w-(--radix-popover-content-available-width) flex-col'
@@ -382,7 +383,7 @@ function NativeChatSessionOptionPickersInner({
   return (
     <div
       data-osp-picks={glass ? '' : undefined}
-      className={glass ? 'osp-picks' : 'flex min-w-0 items-center text-chat-foreground-faint'}
+      className={glass ? undefined : 'flex min-w-0 items-center text-chat-foreground-faint'}
     >
       <SessionOptionPopover
         glass={glass}

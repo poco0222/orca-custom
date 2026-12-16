@@ -312,7 +312,7 @@ export function NativeChatComposerField(props: NativeChatComposerFieldProps): Re
 
   return (
     <div
-      data-composer-field={launch ? undefined : ''}
+      data-composer-field={launch ? undefined : glass ? 'glass' : ''}
       data-custom-composer-single-row={singleRow ? '' : undefined}
       className={cn(!launch && '@container/composer-field shrink-0', docked && 'bg-chat-pane')}
     >

@@ -1,7 +1,7 @@
-import { Dust, Bolt } from './NativeChatGlassIcons'
+import { Dust, Bolt, glassStyle } from './NativeChatGlassIcons'
 import { NativeChatGlassTarget, type TargetOptions } from './NativeChatGlassTarget'
 import type { NativeChatHarnessSwitchControl } from '../structured/use-native-chat-harness-switch'
-import { useState, type CSSProperties } from 'react'
+import { useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Button } from '@/components/ui/button'
@@ -37,7 +37,8 @@ export function NativeChatGlassEffort({
   blocked: boolean
   isWorking: boolean
 }) {
-  const focus = useNativeChatPickerFocusReturn(focusComposer)
+  const { triggerRef, notePick, onInteractOutside, onCloseAutoFocus } =
+    useNativeChatPickerFocusReturn(focusComposer)
   const [drag, setDrag] = useState<{ index: number; p: number; pointer: number } | null>(null)
   const [picked, setPicked] = useState<TargetOptions | null>(null)
   const options = target ? (picked?.options ?? []) : live
@@ -52,8 +53,8 @@ export function NativeChatGlassEffort({
       ? speed.kind.choices
       : speed
         ? [
-            { value: 'default', label: 'Standard' },
-            { value: 'priority', label: 'Fast' }
+            { value: 'default', label: say('standard') },
+            { value: 'priority', label: say('fast') }
           ]
         : []
   const current =
@@ -91,7 +92,7 @@ export function NativeChatGlassEffort({
       ) {
         return
       }
-      focus.notePick()
+      notePick()
       if (target) {
         picked?.set(row, value)
       } else {
@@ -142,19 +143,20 @@ export function NativeChatGlassEffort({
           type="button"
           variant="ghost"
           size="xs"
-          className={`osp-pick osp-effort ${index === n ? 'osp-peak ' : ''}${name === 'ultrafast' ? 'osp-ignite' : ''}`}
+          data-peak={index === n}
+          data-tier={name}
           data-osp-role="effort"
-          ref={focus.triggerRef}
+          ref={triggerRef}
           aria-label={title}
           title={title}
-          style={{ '--ef': Math.max(index, 0) / n } as CSSProperties}
+          style={glassStyle({ '--ef': Math.max(index, 0) / n })}
         >
-          <svg className="osp-star" width="13" height="13" viewBox="0 0 13 13" aria-hidden="true">
+          <svg data-osp-part="star" width="13" height="13" viewBox="0 0 13 13" aria-hidden="true">
             <path d="M6.5 0.6 7.25 5.75 11.9 6.5 7.25 7.25 6.5 12.4 5.75 7.25 1.1 6.5 5.75 5.75Z" />
           </svg>
           {hasLevel && (
-            <span className="osp-lvlbox">
-              <span className="osp-lvl">{level}</span>
+            <span data-osp-part="level-box">
+              <span data-osp-part="level">{level}</span>
               {levels.map((l) => (
                 <span key={l.value} aria-hidden>
                   {label(l)}
@@ -163,13 +165,13 @@ export function NativeChatGlassEffort({
             </span>
           )}
           {hasSpeed && (!hasLevel || name !== 'standard') && (
-            <span className="osp-spart">
-              {hasLevel && <span className="osp-sep">·</span>}
+            <span data-osp-part="speed">
+              {hasLevel && <span data-osp-part="separator">·</span>}
               <Bolt speed={name} />
-              <span className="osp-slbl">{speedLabel}</span>
+              <span data-osp-part="speed-label">{speedLabel}</span>
             </span>
           )}
-          <ChevronDown className="osp-chev" size={11} />
+          <ChevronDown data-osp-part="chevron" size={11} />
         </Button>
       </PopoverTrigger>
       <PopoverContent
@@ -178,18 +180,20 @@ export function NativeChatGlassEffort({
         collisionPadding={8}
         aria-label={title}
         onOpenAutoFocus={(e) => {
-          const slider = (e.currentTarget as HTMLElement).querySelector<HTMLElement>(
-            '[role=slider]'
-          )
+          if (!(e.currentTarget instanceof HTMLElement)) {
+            return
+          }
+          const slider = e.currentTarget.querySelector<HTMLElement>('[role=slider]')
           if (slider) {
             e.preventDefault()
             slider.focus({ preventScroll: true })
           }
         }}
-        className={`osp-pop osp-effort-pop ${many ? 'osp-many' : ''}`}
-        style={{ '--osp-n1': n } as CSSProperties}
-        onInteractOutside={focus.onInteractOutside}
-        onCloseAutoFocus={focus.onCloseAutoFocus}
+        data-osp-panel="effort"
+        data-many={many}
+        style={glassStyle({ '--osp-n1': n })}
+        onInteractOutside={onInteractOutside}
+        onCloseAutoFocus={onCloseAutoFocus}
         onEscapeKeyDown={(event) => {
           if (drag) {
             event.preventDefault()
@@ -199,15 +203,15 @@ export function NativeChatGlassEffort({
       >
         {target && <NativeChatGlassTarget target={target} publish={setPicked} />}
         {target && !levels.length && !tiers.length && (
-          <div className="osp-ttl">{picked ? say('noEffortLevels') : title}</div>
+          <div data-osp-part="heading">{picked ? say('noEffortLevels') : title}</div>
         )}
         {levels.length > 0 && (
           <>
-            <div className="osp-ttl">
-              <span className={many ? (i === n ? 'osp-nm osp-bloom' : 'osp-nm') : ''}>
+            <div data-osp-part="heading">
+              <span data-osp-part={many ? 'level-name' : undefined} data-peak={many && i === n}>
                 {many || index === -1 ? (drag ? label(levels[i]) : level) : say('effort')}
               </span>
-              <span className="osp-ds" title={levels[i]?.description}>
+              <span data-osp-part="description" title={levels[i]?.description}>
                 {levels[i]?.description}
               </span>
             </div>
@@ -220,10 +224,9 @@ export function NativeChatGlassEffort({
               aria-valuenow={i}
               aria-valuetext={drag ? label(levels[i]) : level}
               aria-disabled={!enabled(effort)}
-              className={`osp-slider ${
-                drag ? 'osp-dragging ' : ''
-              }${levels[i]?.value === 'persistent' ? 'osp-breathe' : ''}`}
-              style={{ '--osp-p': drag?.p ?? i / n } as CSSProperties}
+              data-dragging={Boolean(drag)}
+              data-persistent={levels[i]?.value === 'persistent'}
+              style={glassStyle({ '--osp-p': drag?.p ?? i / n })}
               onPointerDown={(e) => {
                 if (e.button !== 0 || !e.isPrimary || !enabled(effort)) {
                   return
@@ -248,16 +251,15 @@ export function NativeChatGlassEffort({
                 if (drag) {
                   return
                 }
-                const next = (
-                  {
-                    ArrowRight: i + 1,
-                    ArrowUp: i + 1,
-                    ArrowLeft: i - 1,
-                    ArrowDown: i - 1,
-                    Home: 0,
-                    End: levels.length - 1
-                  } as Record<string, number>
-                )[e.key]
+                const moves: Partial<Record<string, number>> = {
+                  ArrowRight: i + 1,
+                  ArrowUp: i + 1,
+                  ArrowLeft: i - 1,
+                  ArrowDown: i - 1,
+                  Home: 0,
+                  End: levels.length - 1
+                }
+                const next = moves[e.key]
                 if (next !== undefined) {
                   e.preventDefault()
                   e.stopPropagation()
@@ -265,23 +267,23 @@ export function NativeChatGlassEffort({
                 }
               }}
             >
-              <div className="osp-halo" />
-              <div className="osp-band">
-                <div key={index} className="osp-fill" />
+              <div data-osp-part="halo" />
+              <div data-osp-part="band">
+                <div key={index} data-osp-part="fill" />
                 <Dust speed={name} />
-                <div className="osp-marks">
+                <div data-osp-part="marks">
                   {levels.map((l, k) => (
                     <i
                       key={l.value}
-                      className={k < i ? 'on' : ''}
-                      style={{ '--m': `calc(12px + (100% - 24px) * ${k / n})` } as CSSProperties}
+                      data-lit={k < i}
+                      style={glassStyle({ '--m': `calc(12px + (100% - 24px) * ${k / n})` })}
                     />
                   ))}
                 </div>
               </div>
-              <div key={i} className="osp-knob" />
+              <div key={i} data-osp-part="knob" />
             </div>
-            <div className={many ? 'osp-ticks' : 'osp-labels'}>
+            <div data-stops={many ? 'ticks' : 'labels'}>
               {levels.map((l, k) => (
                 <button
                   key={l.value}
@@ -290,16 +292,10 @@ export function NativeChatGlassEffort({
                   aria-label={label(l)}
                   title={[label(l), l.description].filter(Boolean).join(' · ')}
                   disabled={!enabled(effort)}
-                  className={
-                    k === (drag?.index ?? index)
-                      ? k === n
-                        ? 'cur osp-bloom'
-                        : 'cur'
-                      : k < i
-                        ? 'lit'
-                        : ''
-                  }
-                  style={{ '--k': k } as CSSProperties}
+                  data-current={k === (drag?.index ?? index)}
+                  data-peak={k === n && k === (drag?.index ?? index)}
+                  data-lit={k < i}
+                  style={glassStyle({ '--k': k })}
                   onClick={() => write(effort, l.value)}
                 >
                   {many ? null : label(l)}
@@ -310,12 +306,12 @@ export function NativeChatGlassEffort({
         )}
         {tiers.length > 0 && (
           <div
-            className={`osp-speedseg ${name === 'ultrafast' ? 'osp-ignite' : ''}`}
+            data-tier={name}
             role="radiogroup"
             aria-label={say('speed')}
-            style={{ '--n': tiers.length, '--i': speedIndex } as CSSProperties}
+            style={glassStyle({ '--n': tiers.length, '--i': speedIndex })}
           >
-            {speedIndex !== -1 && <span className="osp-plate" aria-hidden />}
+            {speedIndex !== -1 && <span data-osp-part="plate" aria-hidden />}
             {tiers.map((l, k) => (
               <button
                 key={l.value}

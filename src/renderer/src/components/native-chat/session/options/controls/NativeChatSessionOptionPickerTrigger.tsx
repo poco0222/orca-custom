@@ -40,9 +40,7 @@ export function NativeChatSessionOptionPickerTrigger({
             aria-description={props.ariaDescription || undefined}
             aria-disabled={props.disabled || undefined}
             data-osp-role={props.glass ? 'model' : undefined}
-            className={
-              props.glass ? 'osp-pick osp-model' : props.agentIcon ? 'max-w-72' : 'max-w-64'
-            }
+            className={props.glass ? undefined : props.agentIcon ? 'max-w-72' : 'max-w-64'}
             onClick={(event) => {
               if (props.disabled) {
                 event.preventDefault()
@@ -61,7 +59,7 @@ export function NativeChatSessionOptionPickerTrigger({
             {props.glass ? (
               <>
                 <GlassModelName agent={props.agentIcon} label={props.modelLabel} />
-                <ChevronDown className="osp-chev" size={11} />
+                <ChevronDown data-osp-part="chevron" size={11} />
               </>
             ) : (
               <>

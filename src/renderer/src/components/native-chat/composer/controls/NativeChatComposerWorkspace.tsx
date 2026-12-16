@@ -210,6 +210,7 @@ export function NativeChatComposerWorkspace({
               type="button"
               variant="ghost"
               size="xs"
+              data-composer-checkout=""
               className={
                 identity
                   ? 'hidden h-5.5 min-w-0 max-w-56 shrink justify-start @sm:flex'

@@ -24,17 +24,22 @@ import {
 } from '../../../../../../../shared/native-chat/input/session-options/native-chat-model-search'
 
 export function GlassModelName({ agent, label }: { agent?: string | null; label: string }) {
+  const t = useTranslate()
   const routed = agent === 'antigravity' && /claude|opus|sonnet|haiku/i.test(label)
   const brand = routed ? 'claude' : agent
   return (
     <>
       {brand && isTuiAgent(brand) && (
-        <span className="osp-ico" aria-hidden>
+        <span data-osp-part="brand" aria-hidden>
           <AgentVariantIcon agent={brand} size={14} />
         </span>
       )}
-      <span className="osp-name">{label}</span>
-      {routed && <span className="osp-badge">AG</span>}
+      <span data-osp-part="model-name">{label}</span>
+      {routed && (
+        <span data-osp-part="route">
+          {t('components.native-chat.composer.antigravityBadge', 'AG')}
+        </span>
+      )}
     </>
   )
 }
@@ -83,7 +88,8 @@ export function NativeChatGlassModels({
   const current = `${value?.agent}:${value?.choices.model}`
   return (
     <Command
-      className="min-h-0 bg-transparent"
+      surface="menu"
+      className="h-auto min-h-0"
       label={search}
       loop
       shouldFilter={false}
@@ -94,7 +100,7 @@ export function NativeChatGlassModels({
     >
       <CommandInput
         variant="switcher"
-        wrapperClassName="osp-search"
+
         placeholder={search}
         value={query}
         onValueChange={(next) => {
@@ -117,8 +123,8 @@ export function NativeChatGlassModels({
         }
       />
       {header}
-      <CommandList className="osp-list min-h-0 max-h-none">
-        <CommandEmpty className="osp-empty">
+      <CommandList className="min-h-0 max-h-none">
+        <CommandEmpty>
           {t('components.native-chat.composer.noModelsMatch', 'No models match your search.')}
         </CommandEmpty>
         {groups.map(({ entry, models }) => {
@@ -132,7 +138,7 @@ export function NativeChatGlassModels({
           }
           return (
             <div key={entry.agent} role="group" aria-label={entry.label} data-service={entry.agent}>
-              <div className="osp-group-title" aria-hidden>
+              <div data-osp-part="group-title" aria-hidden>
                 {entry.label}
               </div>
               {shown.map(({ model }) => {
@@ -142,7 +148,6 @@ export function NativeChatGlassModels({
                     key={key}
                     value={key}
                     data-current={key === current}
-                    className="osp-row"
                     disabled={disabled || entry.structuredDefaultsPending || !entry.surfaces.length}
                     title={model.description ?? model.id}
                     onSelect={() => {
@@ -161,7 +166,7 @@ export function NativeChatGlassModels({
                     }}
                   >
                     <GlassModelName agent={entry.agent} label={model.label} />
-                    <span className="osp-check" aria-hidden>
+                    <span data-osp-part="check" aria-hidden>
                       <Check size={13} />
                     </span>
                   </CommandItem>
