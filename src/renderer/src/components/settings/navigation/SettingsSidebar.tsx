@@ -30,6 +30,7 @@ import {
 import type { SettingsProjectTreeNode } from './settings-project-tree'
 import type { SettingsProjectHostSelection } from './settings-project-list'
 import { appStoreActions } from '@/store/actions'
+import { isCustomLocalDesktop } from '@/app-shell/platform/web-client-location'
 
 type NavSection = Pick<
   SettingsNavSection,
@@ -181,7 +182,9 @@ export function SettingsSidebar({
   const leftSidebarStyle = useMemo(() => resolveLeftSidebarStyleVariables(settings), [settings])
   // Hiding the app-sidebar prompt must not remove Settings’ stable checklist entry.
   const showSetupGuide =
-    setupGuideProgress?.ready && setupGuideProgress.doneCount < setupGuideProgress.total
+    !isCustomLocalDesktop() &&
+    setupGuideProgress?.ready &&
+    setupGuideProgress.doneCount < setupGuideProgress.total
   const resolvedActiveCheckout =
     activeCheckout ?? repoSectionById.get(activeSectionId)?.activeCheckout
   useEffect(() => {

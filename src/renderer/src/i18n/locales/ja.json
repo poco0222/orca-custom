@@ -1599,7 +1599,6 @@
       "changed": "準備済みのアップデートが変更されました。もう一度確認してください。",
       "refused": "現在は再起動してアップデートできません。",
       "prepare": "準備",
-      "cancel": "キャンセル",
       "restart": "再起動してアップデート",
       "retry": "再試行",
       "stage": {
@@ -1607,8 +1606,6 @@
         "verify": "検証"
       },
       "checkFailed": "アップデートを確認できませんでした。",
-      "prepareFailed": "アップデートの準備を開始できませんでした。",
-      "cancelFailed": "アップデートをキャンセルできませんでした。",
       "productName": "Orca Custom"
     },
     "automaticUpdates": {

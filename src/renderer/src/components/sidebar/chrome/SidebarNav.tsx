@@ -20,12 +20,13 @@ import { selectAppRailVisible } from '../../app-rail/app-rail-layout'
 import { useCurrentWindowProjectClaim } from '@/lib/workspace/ownership/window-ownership-client'
 import { findProjectWindowRepo } from '@/lib/workspace/creation/project-window-create-target'
 import { appStoreActions } from '@/store/actions'
+import { isCustomLocalDesktop } from '@/app-shell/platform/web-client-location'
 
 export function shouldShowMobileButton(
   settings: Partial<Pick<GlobalSettings, 'showMobileButton'>> | null | undefined
 ): boolean {
   // Default-off: existing profiles without a choice were migrated to an explicit true on load.
-  return settings?.showMobileButton === true
+  return !isCustomLocalDesktop() && settings?.showMobileButton === true
 }
 
 export function shouldShowAutomationsButton(
@@ -174,7 +175,7 @@ const SidebarNav = React.memo(function SidebarNav({
       </button>
       {projectScoped ? null : (
         <>
-          <SetupGuideSidebarEntry />
+          {isCustomLocalDesktop() ? null : <SetupGuideSidebarEntry />}
           <div
             className="flex flex-wrap items-center gap-0.5 border-b border-worktree-sidebar-border/70 pb-1.5"
             data-sidebar-nav-entries=""

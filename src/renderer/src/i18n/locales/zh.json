@@ -1580,8 +1580,8 @@
     },
     "customUpdate": {
       "auto": "后台自动检查并准备新版本，由你决定何时重启。",
-      "checking": "正在检查更新…",
-      "current": "已是最新版本",
+      "checking": "正在检查本地安装包…",
+      "current": "本地没有待安装的包",
       "available": "发现新版本 {{version}}。",
       "availableTitle": "有可用更新",
       "building": "正在准备 {{version}}…",
@@ -1599,7 +1599,6 @@
       "changed": "已准备的更新有变化，请重新检查更新。",
       "refused": "现在无法重启更新。",
       "prepare": "准备更新",
-      "cancel": "取消",
       "restart": "重启并更新",
       "retry": "重试",
       "stage": {
@@ -1607,9 +1606,12 @@
         "verify": "校验"
       },
       "checkFailed": "无法检查更新。",
-      "prepareFailed": "无法开始准备更新。",
-      "cancelFailed": "无法取消更新。",
-      "productName": "Orca Custom"
+      "productName": "Orca Custom",
+      "idle": "安装本机已准备好的更新包，由你决定何时重启。",
+      "check": "检查本地安装包",
+      "keywordLocal": "本地",
+      "keywordPackage": "安装包",
+      "keywordInstall": "安装"
     },
     "automaticUpdates": {
       "title": "更新方式",
@@ -1651,7 +1653,8 @@
     "artifacts": {
       "teamDisabled": "你的团队已关闭产物分享",
       "hostReadFailed": "无法从 {{host}} 加载产物发布设置",
-      "hostUnsupported": "{{host}} 上的产物发布不可用"
+      "hostUnsupported": "{{host}} 上的产物发布不可用",
+      "customDescription": "预览和管理此前发布的链接，并选择是否在侧边栏显示产物"
     },
     "mcpServers": {
       "custom": {
@@ -2385,7 +2388,8 @@
     "moveWorkspaceToNewWindow": "将工作区移至新窗口",
     "moveTabToNewWindow": "将标签页移至新窗口",
     "moveBackToMainWindow": "移回主窗口",
-    "windowTitleFormat": "{{title}} — Orca"
+    "windowTitleFormat": "{{title}} — Orca",
+    "checkLocalPackage": "检查本地安装包..."
   },
   "tray": {
     "openOrca": "打开 Orca",
@@ -3619,7 +3623,8 @@
         "managedBrowserUnavailable": "托管浏览器标签页不可用，因为此网页客户端的配对运行时不支持浏览器串流。",
         "mobileEmulatorUnavailable": "移动模拟器在网页客户端中不可用。",
         "runtimeBrowserUnavailable": "托管浏览器标签页不可用，因为配对运行时不支持浏览器串流。",
-        "sharedHostEmulatorUnavailable": "移动模拟器需要此共享工作区所在电脑上的更新版本 Orca。"
+        "sharedHostEmulatorUnavailable": "移动模拟器需要此共享工作区所在电脑上的更新版本 Orca。",
+        "customEmulatorHidden": "Orca Custom 已关闭移动模拟器。"
       },
       "editor": {
         "fileOperations": {
@@ -21120,7 +21125,8 @@
           "deleteManyDescription_one": "{{count}} 个产物将不再可通过其公开链接访问。",
           "deleteBatchStopped_one": "无法删除“{{name}}”。另有 {{count}} 项未被删除。",
           "deleted_one": "已删除 {{count}} 个产物",
-          "deleted_other": "已删除 {{count}} 个产物"
+          "deleted_other": "已删除 {{count}} 个产物",
+          "customEmptyCopy": "此前发布的链接会显示在这里。"
         },
         "ArtifactPublishButton": {
           "a4a49da6af": "分享为产物",

@@ -3,7 +3,10 @@ import {
   getWebRuntimeEnvironmentsSearchEntry
 } from '@/components/settings/runtime-environments/catalog/runtime-environments-search'
 import { getTerminalPaneSearchEntries } from '@/components/settings/terminal/terminal-search'
-import type { SettingsNavSection } from '@/components/settings/navigation/settings-navigation-types'
+import {
+  applyCustomLocalSettingsSections,
+  type SettingsNavSection
+} from '@/components/settings/navigation/settings-navigation-types'
 import type { Translate } from '@/i18n/use-translate'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import {
@@ -21,6 +24,7 @@ import {
   buildRemoteSettingsSections
 } from './settings-navigation-remote-sections'
 import { buildWorkflowSettingsSections } from './settings-navigation-workflow-sections'
+import { isCustomLocalDesktop } from '@/app-shell/platform/web-client-location'
 
 export function buildSettingsNavigationMetadata(
   {
@@ -53,12 +57,17 @@ export function buildSettingsNavigationMetadata(
     repos,
     bots = [],
     projectGroups,
-    projectGrouping
+    projectGrouping,
+    customLocalDesktop = isCustomLocalDesktop(),
+    defaultHostRemote = false
   }: Partial<Omit<SettingsNavigationBuildOptions, 'optInOnlyExperiments'>> &
     Pick<SettingsNavigationBuildOptions, 'isMac' | 'isWindows' | 'isWebClient' | 'repos'> & {
       showAgentDashboardExperiment?: boolean
       /** Whether the default host Settings describes runs Windows terminals. */
       isWindowsTerminalHost?: boolean
+      customLocalDesktop?: boolean
+      /** The default host is a remote server rather than this computer. */
+      defaultHostRemote?: boolean
     },
   t?: Translate
 ): SettingsNavSection[] {
@@ -109,7 +118,7 @@ export function buildSettingsNavigationMetadata(
     projectGrouping
   }
 
-  return [
+  const sections = [
     ...buildCapabilitySettingsSections(options, t),
     ...buildSetupSettingsSections(options, t),
     ...buildBotsPageSettingsSections(options),
@@ -120,4 +129,7 @@ export function buildSettingsNavigationMetadata(
     ...buildBotSettingsSections(options),
     ...buildProjectSettingsSections(options, reposById, t)
   ]
+  return customLocalDesktop
+    ? applyCustomLocalSettingsSections(sections, { defaultHostRemote })
+    : sections
 }

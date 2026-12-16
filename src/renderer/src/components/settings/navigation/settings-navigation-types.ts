@@ -143,10 +143,40 @@ export type SettingsNavSection = {
   installStatus?: SettingsNavInstallStatus
   /** A bot's page: its nav row shows the bot's avatar in place of the icon. */
   bot?: Pick<Bot, 'id' | 'name' | 'avatar' | 'hostId'>
+  /** Opens only from a direct link: left out of the list, keyboard order, search and the palette. */
+  directOnly?: boolean
 }
 
 export type SettingsNavGroup = {
   id: string
   title: string
   sections: SettingsNavSection[]
+}
+
+// Removed outright in Orca Custom's desktop; deep links to them land on General instead.
+const CUSTOM_LOCAL_REMOVED_PANES: ReadonlySet<string> = new Set([
+  'mobile',
+  'mobile-emulator',
+  'setup-guide',
+  'share-skills'
+])
+
+export function isCustomLocalRemovedSettingsPane(pane: string): boolean {
+  return CUSTOM_LOCAL_REMOVED_PANES.has(pane)
+}
+
+/** Drops removed panes, and keeps Remote Orca Servers and Shared links reachable only by direct link. */
+export function applyCustomLocalSettingsSections(
+  sections: SettingsNavSection[],
+  { defaultHostRemote }: { defaultHostRemote: boolean }
+): SettingsNavSection[] {
+  return sections.flatMap((section) => {
+    if (CUSTOM_LOCAL_REMOVED_PANES.has(section.id)) {
+      return []
+    }
+    // A remote default host keeps Servers listed so the way back to this computer stays visible.
+    const directOnly =
+      section.id === 'shared-links' || (section.id === 'servers' && !defaultHostRemote)
+    return directOnly ? [{ ...section, directOnly }] : [section]
+  })
 }

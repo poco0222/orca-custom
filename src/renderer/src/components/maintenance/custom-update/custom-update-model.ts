@@ -49,9 +49,9 @@ export function customUpdateText(custom: CustomUpdate | undefined, t: Translate 
   const version = custom?.version ?? ''
   switch (custom?.phase) {
     case 'checking':
-      return t('settings.customUpdate.checking', 'Checking for updates…')
+      return t('settings.customUpdate.checking', 'Checking for a local package…')
     case 'current':
-      return t('settings.customUpdate.current', 'Up to date')
+      return t('settings.customUpdate.current', 'No local package waiting to install')
     case 'available':
       return t('settings.customUpdate.available', 'Version {{version}} is available.', { version })
     case 'building': {
@@ -232,30 +232,6 @@ export function checkCustomUpdate(): void {
       )
     )
 }
-export function prepareCustomUpdate(): void {
-  engage()
-  void window.api.updater
-    .download()
-    .catch((error: unknown) =>
-      reportFailure(
-        translate('settings.customUpdate.prepareFailed', "Couldn't start preparing the update."),
-        error
-      )
-    )
-}
-/** The backend cancels preparation only; checking runs to completion. */
-export function cancelCustomUpdate(): void {
-  patch({ engaged: false })
-  void window.api.updater
-    .cancelCustomUpdate?.()
-    .catch((error: unknown) =>
-      reportFailure(
-        translate('settings.customUpdate.cancelFailed', "Couldn't cancel the update."),
-        error
-      )
-    )
-}
-
 /** Restart happens only here, from an explicit click on a digest-bound candidate. */
 export function restartToCustomUpdate(custom: CustomUpdate | undefined, t: Translate): void {
   const target = customUpdateTarget(custom)

@@ -2646,8 +2646,8 @@
     },
     "customUpdate": {
       "auto": "Checks for and prepares new versions in the background. You choose when to restart.",
-      "checking": "Checking for updates…",
-      "current": "Up to date",
+      "checking": "Checking for a local package…",
+      "current": "No local package waiting to install",
       "available": "Version {{version}} is available.",
       "availableTitle": "Update available",
       "building": "Preparing {{version}}…",
@@ -2665,7 +2665,6 @@
       "changed": "The prepared update changed. Check for updates again.",
       "refused": "Orca can't restart to update right now.",
       "prepare": "Prepare",
-      "cancel": "Cancel",
       "restart": "Restart and update",
       "retry": "Try again",
       "stage": {
@@ -2673,9 +2672,12 @@
         "verify": "Verifying"
       },
       "checkFailed": "Couldn't check for updates.",
-      "prepareFailed": "Couldn't start preparing the update.",
-      "cancelFailed": "Couldn't cancel the update.",
-      "productName": "Orca Custom"
+      "productName": "Orca Custom",
+      "idle": "Installs an update package prepared on this Mac. You choose when to restart.",
+      "check": "Check local package",
+      "keywordLocal": "local",
+      "keywordPackage": "package",
+      "keywordInstall": "install"
     },
     "automaticUpdates": {
       "saveFailed": "Could not save automatic updates.",
@@ -2720,7 +2722,8 @@
     "artifacts": {
       "teamDisabled": "Artifact sharing is turned off by your team.",
       "hostReadFailed": "Couldn’t load artifact publishing settings from {{host}}.",
-      "hostUnsupported": "Artifact publishing is unavailable on {{host}}."
+      "hostUnsupported": "Artifact publishing is unavailable on {{host}}.",
+      "customDescription": "Preview and manage links you published earlier, and choose whether Artifacts shows in the sidebar."
     },
     "shareSkills": {
       "hostReadFailed": "Couldn’t load skill publishing settings from {{host}}.",
@@ -3452,7 +3455,8 @@
     "moveWorkspaceToNewWindow": "Move Workspace to New Window",
     "moveTabToNewWindow": "Move Tab to New Window",
     "moveBackToMainWindow": "Move Back to Main Window",
-    "windowTitleFormat": "{{title}} — Orca"
+    "windowTitleFormat": "{{title}} — Orca",
+    "checkLocalPackage": "Check Local Package..."
   },
   "tray": {
     "openOrca": "Open Orca",
@@ -4686,7 +4690,8 @@
         "managedBrowserUnavailable": "Managed browser tabs are unavailable because this web client's paired runtime does not support browser streaming.",
         "mobileEmulatorUnavailable": "Mobile Emulator is unavailable in the web client.",
         "runtimeBrowserUnavailable": "Managed browser tabs are unavailable because the paired runtime does not support browser streaming.",
-        "sharedHostEmulatorUnavailable": "Mobile Emulator needs a newer Orca on this shared workspace's computer."
+        "sharedHostEmulatorUnavailable": "Mobile Emulator needs a newer Orca on this shared workspace's computer.",
+        "customEmulatorHidden": "Mobile Emulator is turned off in Orca Custom."
       },
       "editor": {
         "fileOperations": {
@@ -22236,7 +22241,8 @@
           "deleteBatchStopped_one": "Could not delete “{{name}}”. {{count}} more was not deleted.",
           "deleteBatchStopped_other": "Could not delete “{{name}}”. {{count}} more were not deleted.",
           "deleted_one": "{{count}} artifact deleted",
-          "deleted_other": "{{count}} artifacts deleted"
+          "deleted_other": "{{count}} artifacts deleted",
+          "customEmptyCopy": "Links you published earlier appear here."
         },
         "copySuccess": "Artifact link copied",
         "copyFailed": "Could not copy artifact link",

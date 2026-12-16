@@ -27,6 +27,7 @@ import {
   TabletSmartphone
 } from 'lucide-react'
 import type { SettingsNavigationBuildOptions } from './settings-navigation-build-options'
+import { isCustomLocalDesktop } from '@/app-shell/platform/web-client-location'
 
 export function buildWorkflowSettingsSections(
   { isWebClient, botsEnabled, floatingWorkspaceInSettings }: SettingsNavigationBuildOptions,
@@ -49,10 +50,15 @@ export function buildWorkflowSettingsSections(
     {
       id: 'artifacts',
       title: t('auto.hooks.useSettingsNavigationMetadata.artifactsTitle', 'Artifacts'),
-      description: t(
-        'auto.hooks.useSettingsNavigationMetadata.artifactsDescription',
-        'Share HTML and Markdown files with your team and manage their public links.'
-      ),
+      description: isCustomLocalDesktop()
+        ? t(
+            'settings.artifacts.customDescription',
+            'Preview and manage links you published earlier, and choose whether Artifacts shows in the sidebar.'
+          )
+        : t(
+            'auto.hooks.useSettingsNavigationMetadata.artifactsDescription',
+            'Share HTML and Markdown files with your team and manage their public links.'
+          ),
       icon: Files,
       searchEntries: getArtifactsSettingsSearchEntries(),
       group: 'workflows',

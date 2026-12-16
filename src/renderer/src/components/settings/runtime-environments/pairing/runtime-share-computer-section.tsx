@@ -18,6 +18,7 @@ import { MachineNameField } from '../../../machine-identity/MachineNameField'
 import { RuntimePairingUrlGenerator } from './RuntimePairingUrlGenerator'
 import { useThisComputerName } from '../../../machine-identity/use-published-machine-name'
 import { runtimePairingLinkCache } from './runtime-pairing-link-state'
+import { isCustomLocalDesktop } from '@/app-shell/platform/web-client-location'
 
 /** Desktop only: this computer's row, named as others see it, with Share or Manage on the right. */
 export function RuntimeShareComputerSection({
@@ -25,7 +26,7 @@ export function RuntimeShareComputerSection({
 }: {
   /** Tag only when remote servers are listed; alone, this computer is the default by elimination. */
   isDefault?: boolean
-}): React.JSX.Element {
+}): React.JSX.Element | null {
   const t = useTranslate()
   const [open, setOpen] = useState(false)
   const [editingName, setEditingName] = useState(false)
@@ -95,6 +96,10 @@ export function RuntimeShareComputerSection({
           value0: activeLinkCount
         })
 
+  // Orca Custom shares nothing new; the row stays only while earlier links still need revoking.
+  if (isCustomLocalDesktop() && !activeLinkCount && !open) {
+    return null
+  }
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <div data-settings-section="share-computer" className="scroll-mt-8 space-y-2">
@@ -158,6 +163,7 @@ export function RuntimeShareComputerSection({
         <RuntimePairingUrlGenerator
           framed={false}
           showHeader={false}
+          showGeneratorForm={!isCustomLocalDesktop()}
           runtimeAccessGrants={runtimeAccessGrants ?? null}
           loadRuntimeAccessGrants={loadRuntimeAccessGrants}
           onAccessGrantRevoked={handleAccessGrantRevoked}

@@ -48,6 +48,22 @@ export const getCheckForUpdatesSearchEntry = createLocalizedCatalog((): Settings
   ]
 }))
 
+/** Orca Custom's desktop: the one real update row checks for a package prepared on this Mac. */
+export const getCustomUpdateSearchEntry = createLocalizedCatalog((): SettingsSearchEntry => ({
+  title: translate('settings.customUpdate.check', 'Check local package'),
+  description: translate(
+    'settings.customUpdate.idle',
+    'Installs an update package prepared on this Mac. You choose when to restart.'
+  ),
+  keywords: [
+    ...translateSearchKeyword('auto.components.settings.general.search.f89a94773c', 'update'),
+    ...translateSearchKeyword('auto.components.settings.general.search.9e86ccd05c', 'version'),
+    ...translateSearchKeyword('settings.customUpdate.keywordLocal', 'local'),
+    ...translateSearchKeyword('settings.customUpdate.keywordPackage', 'package'),
+    ...translateSearchKeyword('settings.customUpdate.keywordInstall', 'install')
+  ]
+}))
+
 export const getAutomaticUpdatesSearchEntry = createLocalizedCatalog((): SettingsSearchEntry => ({
   ...getAutomaticUpdatesSettingCopy(),
   keywords: [

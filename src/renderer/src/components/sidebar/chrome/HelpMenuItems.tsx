@@ -27,6 +27,7 @@ import { openHelpLink } from './help-link-open'
 import type { HelpMenuDividers, SetupMilestones } from './help-menu-controller'
 import { appStoreActions } from '@/store/actions'
 import { CUSTOM_BUILD } from '../../../../../shared/custom-build'
+import { isCustomLocalDesktop } from '@/app-shell/platform/web-client-location'
 import {
   checkCustomUpdate,
   readCustomUpdate
@@ -231,7 +232,9 @@ export function HelpMenuItems({
         ) : (
           <RefreshCw className="size-3.5" />
         )}
-        {t('auto.components.sidebar.SidebarSettingsHelpMenu.29c56f30ee', 'Check for Updates')}
+        {isCustomLocalDesktop()
+          ? t('settings.customUpdate.check', 'Check local package')
+          : t('auto.components.sidebar.SidebarSettingsHelpMenu.29c56f30ee', 'Check for Updates')}
       </DropdownMenuItem>
       {innerSeparator}
       <DropdownMenuItem onSelect={onRestartOrca} disabled={isRestartingOrca}>
