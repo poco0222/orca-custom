@@ -38,6 +38,7 @@ export function ensureAutoUpdaterConfigured(): Promise<void> {
 }
 
 type UpdaterSetupHooks = {
+  customDispatchBusy?: () => boolean
   prepareCustomTrial?: UpdaterSetupOptions['prepareCustomTrial']
   onBeforeUpdateQuit?: () => void | Promise<void>
   onBeforeUpdateQuitFailure?: PreQuitCleanupFailureMode
@@ -152,6 +153,7 @@ async function setupAutoUpdaterWithAppProxy(
     service.setupAutoUpdater(mainWindow, {
       getMainWindow: () => mainWindow,
       prepareCustomTrial: options?.prepareCustomTrial,
+      customDispatchBusy: options?.customDispatchBusy,
       teamRestart: {
         scope: () => undefined,
         hasWorkingAgents: options?.hasWorkingAgents ?? (() => false)

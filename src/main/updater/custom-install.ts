@@ -74,7 +74,11 @@ export async function finishCustomQuit(outcome: CustomQuitOutcome): Promise<void
 }
 
 function busy(options: UpdaterSetupOptions): boolean {
-  return !!options.teamRestart?.hasWorkingAgents() || hasAutomaticInstallBlockingWork()
+  return (
+    !!options.teamRestart?.hasWorkingAgents() ||
+    hasAutomaticInstallBlockingWork() ||
+    !!options.customRestartBusy?.()
+  )
 }
 
 export async function armInstall(
@@ -264,12 +268,13 @@ export function installReadiness(
   settings: UpdaterSetupOptions | undefined,
   current: UpdateStatus['custom'],
   version: string | undefined,
-  pending: boolean
+  pending: boolean,
+  beforeRelease = false
 ): InstallReadiness {
   if (!settings || !app.isPackaged || process.platform !== 'darwin' || process.arch !== 'arm64') {
     return { ok: false, reason: 'unsupported-install' }
   }
-  if (pending || busy(settings)) {
+  if (pending || (!beforeRelease && busy(settings))) {
     return { ok: false, reason: 'busy' }
   }
   if (

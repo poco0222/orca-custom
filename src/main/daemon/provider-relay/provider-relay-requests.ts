@@ -89,12 +89,19 @@ export function answerProviderRelayRequest(
     case 'relayAcks':
       return Promise.resolve(ackEach(relays, clientId, payload.acks))
     case 'relayClose':
+      if (payload.idleCodexEnd !== undefined && !payload.finishedOn) {
+        return Promise.resolve({ closed: false })
+      }
       if (payload.finishedOn !== undefined) {
         if (!relays.daemonInstance || payload.finishedOn !== relays.daemonInstance) {
           return Promise.resolve({ closed: false })
         }
         return relays
-          .close(relayId, payload.grace, true)
+          .close(
+            relayId,
+            payload.grace,
+            payload.idleCodexEnd === undefined ? true : { end: payload.idleCodexEnd }
+          )
           .then((closed) => ({ closed, relayId, ...instance }))
       }
       return relays.close(relayId, payload.grace).then((closed) => ({ closed }))

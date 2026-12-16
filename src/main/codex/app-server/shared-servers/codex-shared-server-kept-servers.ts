@@ -125,9 +125,13 @@ export class CodexKeptServers {
     return server
   }
 
-  handBack(server: CodexSharedServer, open: Record<string, string[][]> | null): Promise<boolean> {
+  handBack(
+    server: CodexSharedServer,
+    open: Record<string, string[][]> | null,
+    updating = false
+  ): Promise<boolean> {
     return this.servers.handBack(this.placements.get(server)?.relayId, server, () =>
-      server.keep.handToDaemon(open)
+      server.keep.handToDaemon(open, updating)
     )
   }
 

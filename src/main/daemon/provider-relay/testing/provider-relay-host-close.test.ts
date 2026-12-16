@@ -688,3 +688,75 @@ describe('ProviderRelayHost.close', () => {
     }
   })
 })
+
+it.each(['reply', 'tail', 'unproven', 'reopen'] as const)(
+  'collects only a proven shared idle exit with no later output or owner (%s)',
+  async (scenario) => {
+    const dir = await mkdtemp(join(tmpdir(), 'orca-idle-'))
+    tempDirs.push(dir)
+    const managed = fakeManagedProcess(() => ({
+      root: 'exited',
+      tree: scenario === 'unproven' ? 'unverifiable' : 'exited'
+    }))
+    const host = new ProviderRelayHost({
+      runtimeDir: dir,
+      appVersion: '1',
+      entryPath: null,
+      platform: 'linux',
+      acceptsWork: () => true,
+      onLiveCountChanged: () => {},
+      log: () => {},
+      prepareDirectory: async () => ({
+        directory: dir,
+        spawn: () => managed,
+        reaper: () => ({
+          capture: async () => {},
+          reap: async () => 'exited',
+          treeVerdict: 'exited',
+          forcedReapAttempted: false
+        })
+      })
+    })
+    try {
+      const spawned = await host.spawn(
+        {
+          command: '/usr/bin/codex',
+          args: [],
+          cwd: dir,
+          env: {},
+          ownerExecutable: '/usr/local/bin/orca-provider-exec'
+        },
+        'codex-pool:fixture',
+        undefined,
+        'codex-shared'
+      )
+      if (!('relayId' in spawned)) {
+        throw new Error('fixture spawn failed')
+      }
+      const { relayId } = spawned
+      await host.attach('a', { socket: new PassThrough() }, relayId, 0)
+      managed.child.stdout.emit('data', Buffer.from('{"id":1,"result":{}}\n'))
+      await host.detach('a', relayId, {
+        idleStopMs: 15,
+        open: { turn: [], command: [] },
+        markers: [],
+        forgettable: ['status']
+      })
+      await vi.waitFor(() => expect(host.list().relays[0]?.exit?.idleStopped).toBe(true))
+      if (scenario === 'tail') {
+        managed.child.stdout.emit('data', Buffer.from('{"method":"plan/updated"}\n'))
+      }
+      managed.child.stdout.emit('end')
+      await vi.waitFor(() => expect(host.list().relays[0]?.outputEnded).toBe(true))
+      const info = host.list().relays[0]!
+      expect(info.ackedSeq).toBeLessThan(info.nextSeq - 1)
+      if (scenario === 'reopen') {
+        await host.attach('b', { socket: new PassThrough() }, relayId, 0)
+      }
+      expect(await host.close(relayId, undefined, { end: info.nextSeq })).toBe(scenario === 'reply')
+      expect(host.sessionCounts().liveRelays).toBe(scenario === 'reply' ? 0 : 1)
+    } finally {
+      await host.dispose()
+    }
+  }
+)

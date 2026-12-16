@@ -164,7 +164,7 @@ export type ProviderRelayRequest =
   | {
       id: string
       type: 'relayClose'
-      payload: { relayId: string; grace?: 'brief'; finishedOn?: string }
+      payload: { relayId: string; grace?: 'brief'; finishedOn?: string; idleCodexEnd?: number }
     }
   /** `relayIds`, else `chatKeys`, lists only those relays; an older daemon lists all. */
   | {

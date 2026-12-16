@@ -1,3 +1,4 @@
+import { updateAgents } from '../termination/structured-agent-session-update'
 import * as usageLimit from '../recovery/structured-agent-session-host-background'
 import { createStructuredAgentSessionConversationReads } from './structured-agent-session-conversation-reads'
 import { continuationContextReader as contextReader } from '../recovery/structured-agent-session-continuation-context'
@@ -11,7 +12,7 @@ import { structuredAgentSessionEntryDelegates } from '../acquisition/structured-
 import { claimStructuredAgentSessionAgent as claimAgent } from '../startup/structured-agent-session-agent-start'
 import * as mutationWiring from './structured-agent-session-host-mutation-wiring'
 import * as lifetime from '../termination/structured-agent-session-conversation-lifetime'
-import { createStructuredAgentSessionTabSurface as createTabs } from './structured-agent-session-host-tabs'
+import { createStructuredAgentSessionTabSurface as tabs } from './structured-agent-session-host-tabs'
 import { flushStructuredAgentSessionHost } from '../termination/structured-agent-session-host-teardown'
 import type * as HostTypes from './structured-agent-session-host-types'
 import { StructuredAgentSessionEventRecovery as EventRecovery } from '../termination/structured-agent-session-event-recovery'
@@ -196,9 +197,7 @@ export class StructuredAgentSessionHost {
   supportsCreate = this.reads.supportsCreate
   knownAgentIds = this.reads.knownAgentIds
 
-  readonly tabs = createTabs(this, this.sessions, this.clientDelivery, (ids) =>
-    this.startup.recover(ids)
-  )
+  readonly tabs = tabs(this, this.sessions, this.clientDelivery, (ids) => this.startup.recover(ids))
   listSessionTabs = this.tabs.listSessionTabs
   isSessionTabVisible = this.tabs.isSessionTabVisible
   getPersistedVisibleSessionTabIndex = this.tabs.getPersistedVisibleSessionTabIndex
@@ -355,4 +354,5 @@ export class StructuredAgentSessionHost {
     now: () => this.now()
   })
   collaboratorsForTests = this.collaborators
+  readonly updateAgents = updateAgents(this, this.collaborators)
 }

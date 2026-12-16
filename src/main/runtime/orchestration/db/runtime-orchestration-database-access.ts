@@ -18,7 +18,7 @@ import { isStructuredWorkerHandle } from '../../../../shared/orchestration/worke
 import { ORCA_SESSION_ADDRESS_PREFIX } from '../../../../shared/agent-session/identity/orca-session-address-prefix'
 import { committedHandBackTypes, type MailHandBack } from './messages/helper-mailbox-hand-back'
 import { RunCoordinatorBindRedrive } from '../mailbox/notifications/run-coordinator-bind-redrive'
-import { existsSync } from 'node:fs'
+import { existsSync, statSync } from 'node:fs'
 import { structuredMailboxCustody } from '../mailbox/routing/structured-session-mail-target'
 import { disposeStrandedWorkerMailMonitor } from '../workers/reports/unread-worker-mail-bounce'
 import { closeOrphanedTerminalApprovals } from '../workers/approvals/terminal-approval-orphans'
@@ -90,11 +90,13 @@ export abstract class RuntimeOrchestrationDatabaseAccess extends OrcaRuntimeWith
   }
 
   /** Receipt-only access when the database already exists; starts no maintenance timers. */
-  getExistingOrchestrationDbForReceipts(): OrchestrationDb | null {
-    if (this.orchestrationDbClosedForQuit) {
-      return null
+  getExistingOrchestrationDbForReceipts(strict = false): OrchestrationDb | null {
+    if (strict && (this.orchestrationDbClosedForQuit || isHostShuttingDown())) {
+      throw new Error('Orchestration shutting down')
     }
-    return this.hasExistingOrchestrationDb() ? this.getOrchestrationDbForReceipts() : null
+    return !this.orchestrationDbClosedForQuit && this.hasExistingOrchestrationDb(strict)
+      ? this.getOrchestrationDbForReceipts()
+      : null
   }
 
   getOrchestrationDb(): OrchestrationDb {
@@ -151,8 +153,10 @@ export abstract class RuntimeOrchestrationDatabaseAccess extends OrcaRuntimeWith
     return db
   }
 
-  private hasExistingOrchestrationDb(): boolean {
-    return Boolean(this._orchestrationDb || existsSync(this.orchestrationDbPath()))
+  private hasExistingOrchestrationDb(strict = false): boolean {
+    // Only a missing file means no dispatches. Permission and I/O errors must block restart.
+    const check = strict ? (p: string) => !!statSync(p, { throwIfNoEntry: false }) : existsSync
+    return !!this._orchestrationDb || check(this.orchestrationDbPath())
   }
 
   /** Offers restored mail a few mailboxes at a time; stops on DB close or host shutdown. */

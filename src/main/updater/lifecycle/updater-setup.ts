@@ -41,6 +41,8 @@ import type {
 import { getGenericUpdateFeedOptions } from '../updater-generic-feed-options'
 
 export type UpdaterSetupOptions = {
+  customRestartBusy?: () => boolean
+  customDispatchBusy?: () => boolean
   prepareCustomTrial?: (schema: number) => boolean
   getMainWindow?: () => BrowserWindow | null
   getLastUpdateCheckAt?: () => number | null

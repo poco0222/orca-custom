@@ -8,7 +8,7 @@ import type {
   ProviderRelaySpawnSpec
 } from '../protocol/daemon-provider-relay-protocol'
 import { ProviderRelay } from './provider-relay'
-import { closeAndLogProviderRelay, countProviderRelayStates } from './provider-relay-close-state'
+import * as closing from './provider-relay-close-state'
 import { ProviderRelayDetachedCap } from './provider-relay-detached-cap'
 import { ProviderRelayEndedRetention } from './provider-relay-ended-retention'
 import type { ProviderRelayStream } from './provider-relay-attachment'
@@ -95,7 +95,7 @@ export class ProviderRelayHost {
   }
 
   sessionCounts(): { liveRelays: number; runningRelays: number; outstandingRelays: number } {
-    return countProviderRelayStates(this.relays)
+    return closing.countProviderRelayStates(this.relays)
   }
 
   async spawn(
@@ -256,13 +256,9 @@ export class ProviderRelayHost {
   }
 
   /** Remove only when root+tree exit is proven (or already exited cleanly) and exit delivery drained. */
-  async close(relayId: unknown, grace: unknown, finishedOnly = false): Promise<boolean> {
-    const relay = this.requireRelay(relayId)
-    if (!(await closeAndLogProviderRelay(relay, grace, finishedOnly, this.options.log))) {
-      return false
-    }
-    this.remove(relay)
-    return true
+  async close(id: unknown, grace: unknown, mode: closing.CloseMode = false) {
+    const relay = this.requireRelay(id)
+    return closing.closeAndRemove(relay, grace, mode, this.options.log, () => this.remove(relay))
   }
 
   async detach(clientId: string, relayId: unknown, policy?: unknown): Promise<void> {

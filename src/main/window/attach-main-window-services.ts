@@ -203,6 +203,13 @@ export async function attachMainWindowServices(
   scheduleMainWindowAutoUpdaterSetup(mainWindow, nativeSettings, {
     ...options,
     // Use the existing handle without creating a missing database or starting background services.
+    customDispatchBusy: () =>
+      !!runtime
+        .getExistingOrchestrationDbForReceipts(true)
+        ?.db.prepare(
+          "SELECT 1 FROM dispatch_contexts WHERE status IN ('pending','dispatched') LIMIT 1"
+        )
+        .get(),
     prepareCustomTrial: (schema) =>
       runtime
         .getExistingOrchestrationDbForReceipts()

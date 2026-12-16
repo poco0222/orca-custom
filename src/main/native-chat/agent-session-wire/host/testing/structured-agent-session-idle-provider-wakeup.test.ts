@@ -116,3 +116,51 @@ it('closes the conversation when the agent exits while early release confirms id
     await rig.dispose()
   }
 })
+
+it('only releases a resumable idle chat for update while admission remains valid', async () => {
+  let admitted = true
+  let interrupt = true
+  const rig = await createQueuedMessageTestRig({
+    idleSweep: { idleMs: () => null },
+    wrapAdapter: (scripted) => ({
+      ...scripted,
+      confirmIdle: async (): Promise<AgentSessionIdleConfirmation> => {
+        if (interrupt) {
+          admitted = false
+        }
+        return 'idle'
+      }
+    })
+  })
+  try {
+    await eventually(() => expect(rig.host.reads.agentStarting(SESSION)).toBe(false))
+    const run = await rig.workingSend()
+    expect(await rig.host.updateAgents.releaseForUpdate(() => true)).toBe(false)
+    await rig.settleAccepted(run, 'completed-run')
+    expect(await rig.host.updateAgents.releaseForUpdate(() => admitted)).toBe(false)
+    expect(admitted).toBe(false)
+    expect(rig.host.reads.agentRunning(SESSION)).toBe(true)
+    interrupt = false
+    admitted = true
+    expect(await rig.host.updateAgents.releaseForUpdate(() => admitted)).toBe(true)
+    expect(rig.host.reads.agentRunning(SESSION)).toBe(false)
+  } finally {
+    await rig.dispose()
+  }
+})
+
+it('keeps the provider and queued card when an update would interrupt a send', async () => {
+  const rig = await createQueuedMessageTestRig()
+  try {
+    await rig.workingSend()
+    const result = await rig.send('after the current turn', 'queue-if-active').result
+    if (!result.ok || !('queued' in result.value)) {
+      throw new Error('expected queued message')
+    }
+    expect(await rig.host.updateAgents.releaseForUpdate(() => true)).toBe(false)
+    expect(rig.host.reads.agentRunning(SESSION)).toBe(true)
+    expect(await rig.journal().queuedMessages.get(result.value.queued.messageId)).toBeDefined()
+  } finally {
+    await rig.dispose()
+  }
+})

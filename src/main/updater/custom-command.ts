@@ -2,7 +2,7 @@ import { app } from 'electron'
 import { join, resolve } from 'node:path'
 import { runProcess } from '@orca/process-host'
 import type { UpdaterSetupOptions } from './lifecycle/updater-setup'
-import { armInstall, updatesRoot } from './custom-install'
+import { armInstall, updatesRoot, probeInstall } from './custom-install'
 import type { UpdateStatus } from '../../shared/updater/update-status-types'
 type CustomStatus = NonNullable<UpdateStatus['custom']>
 const stages = ['fetch', 'verify'] as const
@@ -95,4 +95,32 @@ export async function startInstall(
     throw new Error('Candidate changed')
   }
   await armInstall(options, version, digest, () => !shutdown.signal.aborted && isCurrent())
+}
+
+export async function prepareRestart(
+  options: UpdaterSetupOptions,
+  candidate: { version: string; digest: string },
+  valid: () => boolean,
+  assertTrusted: () => void,
+  signal: AbortSignal
+) {
+  const current = () => {
+    try {
+      assertTrusted()
+      return !signal.aborted && valid()
+    } catch {
+      return false
+    }
+  }
+  const ready = await command('ready')
+  if (
+    !current() ||
+    ready.phase !== 'ready' ||
+    ready.version !== candidate.version ||
+    ready.digest !== candidate.digest
+  ) {
+    return false
+  }
+  const { releaseForCustomUpdate } = await import('./custom-idle')
+  return (await releaseForCustomUpdate(options, current)) && (await probeInstall()) && current()
 }

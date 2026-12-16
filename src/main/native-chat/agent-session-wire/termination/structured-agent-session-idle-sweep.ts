@@ -1,6 +1,7 @@
 // Derive owed work each tick, independent of viewers; retire quiet children and cached folds,
 // preserving durable conversations for the next send.
 
+import { isUnsettledQueuedMessage } from '../../agent-session-journal/queued-messages/queued-message-table'
 import { DEFAULT_NATIVE_CHAT_IDLE_STOP_MINUTES } from '../../../../shared/native-chat/settings/native-chat-idle-stop'
 import { isQueuedAgentJournalSubmission } from '../../../../shared/agent-session/requests/agent-session-queued-submission'
 import type { StructuredAgentSessionHostSession } from '../host/structured-agent-session-host-types'
@@ -136,10 +137,16 @@ export class StructuredAgentSessionIdleSweep {
 
   /** Stop now what a sweep past the window would, for a finished run nobody watches; Never keeps
    *  it. `anyway` also stops a viewed or Never chat's idle agent, e.g. after an account switch. */
-  async release(sessionId: string, anyway = false, onlyAccountKey?: string): Promise<void> {
-    const window = (): 0 | null => (anyway ? 0 : this.releaseWindow(sessionId))
+  async release(
+    sessionId: string,
+    anyway = false,
+    onlyAccountKey?: string,
+    current?: () => boolean
+  ): Promise<void> {
+    const window = (): 0 | null =>
+      current && !current() ? null : anyway ? 0 : this.releaseWindow(sessionId)
     if (!this.deps.isDisposed() && window() === 0) {
-      await this.sweepSession(sessionId, 0, window, onlyAccountKey)
+      await this.sweepSession(sessionId, 0, window, onlyAccountKey, current)
     }
   }
 
@@ -156,7 +163,8 @@ export class StructuredAgentSessionIdleSweep {
     sessionId: string,
     agentIdleMs: number | null,
     release?: () => 0 | null,
-    onlyAccountKey?: string
+    onlyAccountKey?: string,
+    current?: () => boolean
   ): Promise<void> {
     const unconfirmed = await this.deps.serialize(sessionId, () =>
       this.tickUnderSerialize(
@@ -164,7 +172,8 @@ export class StructuredAgentSessionIdleSweep {
         release ? release() : agentIdleMs,
         null,
         !!release,
-        onlyAccountKey
+        onlyAccountKey,
+        current
       )
     )
     if (!unconfirmed || this.deps.isDisposed()) {
@@ -182,7 +191,8 @@ export class StructuredAgentSessionIdleSweep {
           release ? release() : this.idleWindow(),
           unconfirmed,
           !!release,
-          onlyAccountKey
+          onlyAccountKey,
+          current
         )
       } else if (this.deps.sessions.get(sessionId)?.child === unconfirmed) {
         this.deps.sessions.touch(sessionId)
@@ -196,7 +206,8 @@ export class StructuredAgentSessionIdleSweep {
     agentIdleMs: number | null,
     confirmed: RunningChild | null,
     releasing = false,
-    onlyAccountKey?: string
+    onlyAccountKey?: string,
+    current?: () => boolean
   ): Promise<RunningChild | null> {
     const session = this.deps.sessions.get(sessionId)
     if (!session || this.deps.isDisposed()) {
@@ -227,7 +238,7 @@ export class StructuredAgentSessionIdleSweep {
       session.child &&
       session.child.phase !== 'starting' &&
       ((!releasing && this.deps.childWorkOpen(sessionId)) ||
-        (await this.owesWork(sessionId, session)))
+        (await this.owesWork(sessionId, session, !!current)))
     ) {
       this.deps.sessions.touch(sessionId)
       return null
@@ -253,10 +264,14 @@ export class StructuredAgentSessionIdleSweep {
       if (session.child !== confirmed) {
         return session.child
       }
+      if (current && (!current() || !unchanged)) {
+        return null
+      }
       await this.deps.stopAgent(
         sessionId,
         unchanged
           ? () =>
+              current?.() !== false &&
               unchanged() &&
               !this.deps.deliveryActive(sessionId) &&
               !structuredAgentSessionChildHasOpenWork(this.workReads(sessionId), null)
@@ -296,14 +311,22 @@ export class StructuredAgentSessionIdleSweep {
   /** Without a child, leftover turns/prompts are history and cannot retain the handle. */
   private async owesWork(
     sessionId: string,
-    session: StructuredAgentSessionHostSession
+    session: StructuredAgentSessionHostSession,
+    updating: boolean
   ): Promise<boolean> {
+    if (await this.queuedOrDelivering(sessionId, session)) {
+      return true
+    }
+    const work = await readHostStructuredAgentSessionWork(this.deps, sessionId, {
+      kind: 'child-work'
+    })
     return (
-      (await this.queuedOrDelivering(sessionId, session)) ||
-      structuredAgentSessionChildHasOpenWork(
-        this.workReads(sessionId),
-        await readHostStructuredAgentSessionWork(this.deps, sessionId, { kind: 'child-work' })
-      )
+      (updating &&
+        (work.working ||
+          (await session.journal.queuedMessages.list()).some(isUnsettledQueuedMessage) ||
+          (await session.journal.reads.input({ kind: 'unsettled-submissions' })).submissions
+            .length > 0)) ||
+      structuredAgentSessionChildHasOpenWork(this.workReads(sessionId), work)
     )
   }
 }

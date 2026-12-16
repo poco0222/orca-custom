@@ -141,6 +141,7 @@ export class ProviderRelay {
     fromSeq: number
   ): Promise<ProviderRelayAttachResult> {
     // Clamped before any wait: output arriving during the attach must stay above the cursor.
+    this.closeState.idleEnd = undefined
     const cursor = Math.min(fromSeq, this.spool.nextSeq - 1)
     this.idleStopPolicy.disarm()
     // Read before the replay: lines released later through this client's own acks reached it.
@@ -231,6 +232,7 @@ export class ProviderRelay {
 
   close(grace?: 'brief') {
     // A close of an agent that already exited (a chat reopened or deleted afterwards) stops nothing.
+    this.closeState.noteIdleStop(this, this.spool)
     this.closeRequested ||= this.live
     this.input.flush()
     return this.closeState.close(this.live, this.options.managed, this.options.tree, grace)

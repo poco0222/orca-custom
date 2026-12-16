@@ -28,6 +28,18 @@ export function countProviderRelayStates(relays: ReadonlyMap<string, ProviderRel
 
 /** Tracks in-flight closes and unproven descendant-tree teardown so a relay stays retryable. */
 export class ProviderRelayCloseState {
+  idleEnd?: number
+  noteIdleStop(relay: ProviderRelay, spool: { truncatedThrough: number; nextSeq: number }) {
+    if (
+      relay.stoppedBy === 'idle' &&
+      !relay.closeRequested &&
+      !relay.attachedClientId &&
+      relay.live &&
+      !spool.truncatedThrough
+    ) {
+      this.idleEnd = spool.nextSeq
+    }
+  }
   private closingCount = 0
   private liveClosingCount = 0
   private treeUnproven = false
@@ -113,9 +125,13 @@ export class ProviderRelayCloseState {
       if (this.treeProven(result)) {
         this.treeUnproven = false
       } else if (wasLive || this.treeUnproven || this.liveClosingCount > 0) {
+        this.idleEnd = undefined
         this.treeUnproven = true
       }
       return result
+    } catch (error) {
+      this.idleEnd = undefined
+      throw error
     } finally {
       this.closingCount -= 1
       if (wasLive) {
@@ -179,5 +195,44 @@ export async function closeAndLogProviderRelay(
     tree: result?.tree ?? null,
     ...(closed ? {} : { treeCloseUnproven: relay.closeState.treeCloseUnproven })
   })
+  return closed
+}
+
+// The idle policy saw every unacked line and found only rebuildable output. A later line or attach voids that proof.
+function canCollectIdleCodex(relay: ProviderRelay, end: unknown): boolean {
+  const info = relay.info()
+  return (
+    info.agent === 'codex-shared' &&
+    info.chatKey.startsWith('codex-pool:') &&
+    relay.stoppedBy === 'idle' &&
+    info.exit?.idleStopped === true &&
+    !info.exit.capStopped &&
+    !info.exit.error &&
+    !info.exit.ownerLost &&
+    !info.attached &&
+    !!info.outputEnded &&
+    !info.pendingCount &&
+    relay.closeState.settled &&
+    relay.closeState.idleEnd === info.nextSeq &&
+    end === info.nextSeq
+  )
+}
+
+export type CloseMode = boolean | { end: unknown }
+export async function closeAndRemove(
+  relay: ProviderRelay,
+  grace: unknown,
+  mode: CloseMode,
+  log: Parameters<typeof closeAndLogProviderRelay>[3],
+  remove: () => void
+) {
+  // No await between validating the observed idle exit and removal: a new attachment takes ownership.
+  const closed =
+    typeof mode === 'object'
+      ? canCollectIdleCodex(relay, mode.end)
+      : await closeAndLogProviderRelay(relay, grace, mode, log)
+  if (closed) {
+    remove()
+  }
   return closed
 }

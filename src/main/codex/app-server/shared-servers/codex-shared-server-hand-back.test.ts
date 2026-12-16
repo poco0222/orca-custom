@@ -198,3 +198,22 @@ it.skipIf(process.platform === 'win32')(
     expect(chat.placement()?.kind).toBe('direct')
   }
 )
+
+it.skipIf(process.platform === 'win32')(
+  'hands back a released pool for update but keeps a reopened lease',
+  async () => {
+    const pool = relayedPool(async () => true)
+    const open = () =>
+      pool.open(launch(), chatHandlers().handlers, { sessionId: SESSION, skillRoots: [] })
+    const first = await open()
+    expect(await pool.retirement.releaseForUpdate(() => true)).toBe(false)
+    await first.close()
+    const handing = pool.retirement.releaseForUpdate(() => true)
+    const next = await open()
+    expect(await handing).toBe(false)
+    expect(pool.updateBusy()).toBe(true)
+    await next.close()
+    expect(await pool.retirement.releaseForUpdate(() => true)).toBe(true)
+    expect(pool.updateBusy()).toBe(false)
+  }
+)

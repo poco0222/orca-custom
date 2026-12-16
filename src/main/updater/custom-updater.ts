@@ -1,3 +1,4 @@
+import { disabledUpdates } from './custom-disabled-updates'
 import { CUSTOM_BUILD } from '../../shared/custom-build'
 import type * as UpdaterService from './updater-service'
 import { app } from 'electron'
@@ -9,7 +10,7 @@ import {
   finishCustomQuit,
   isCustomUpdateQuit
 } from './custom-install'
-import { command, shutdown, stopCommands, startInstall } from './custom-command'
+import { command, shutdown, stopCommands, startInstall, prepareRestart } from './custom-command'
 import type * as Updates from '../../shared/updater/update-status-types'
 import { sendToAllFullWindows } from '../window/app-window-routing'
 import { sendStatus, rememberReady } from './custom-update-notices'
@@ -22,6 +23,7 @@ let status: Updates.UpdateStatus = { state: 'idle' }
 let settings: UpdaterSetupOptions | undefined
 let timer: ReturnType<typeof setTimeout> | undefined
 let cancellation = Promise.resolve()
+let releasing: AbortController | undefined
 let installing: CustomStatus | undefined
 let job: { controller: AbortController; manual: boolean; preparing: boolean } | undefined
 let resume = false
@@ -38,7 +40,7 @@ function publish(custom?: CustomStatus, manual = false): void {
 
 function schedule(delay?: number): void {
   clearTimeout(timer)
-  if (installing || !settings || mode() === 'off' || job || shutdown.signal.aborted) {
+  if (releasing || installing || !settings || mode() === 'off' || job || shutdown.signal.aborted) {
     return
   }
   const last = settings.getLastUpdateCheckAt?.() ?? 0
@@ -68,6 +70,7 @@ function changeMode(): void {
 
 async function check(manual: boolean, prepareVersion?: string): Promise<void> {
   if (
+    releasing ||
     installing ||
     !settings ||
     !app.isPackaged ||
@@ -155,6 +158,7 @@ async function check(manual: boolean, prepareVersion?: string): Promise<void> {
 }
 
 export function cancelCustomUpdate(): void {
+  releasing?.abort()
   if (job?.preparing) {
     job.controller.abort()
   }
@@ -165,7 +169,7 @@ function readiness(version?: string): Updates.InstallReadiness {
     settings,
     status.custom,
     version,
-    !!installing || !!job || shutdown.signal.aborted
+    !!releasing || !!installing || !!job || shutdown.signal.aborted
   )
 }
 
@@ -200,19 +204,36 @@ export async function installCustomUpdate(
     return { accepted: false, reason: 'version-mismatch' }
   }
   const { version, digest } = candidate
-  const preview = await customReadiness(version)
+  await cancellation
   assertTrusted()
+  const options = { ...settings }
+  const offer = status.custom
+  const current = () => !job && !installing && !shutdown.signal.aborted && status.custom === offer
+  const preview = installReadiness(options, offer, version, !!releasing || !current(), true)
   if (!preview.ok) {
     return { accepted: false, reason: preview.reason === 'wsl-move-hold' ? 'busy' : preview.reason }
   }
-  if (status.custom?.digest !== digest || !readiness(version).ok) {
+  if (offer?.digest !== digest) {
+    return { accepted: false, reason: 'version-mismatch' }
+  }
+  releasing = new AbortController()
+  try {
+    if (!(await prepareRestart(options, candidate, current, assertTrusted, releasing.signal))) {
+      return { accepted: false, reason: 'busy' }
+    }
+  } catch {
+    return { accepted: false, reason: 'busy' }
+  } finally {
+    releasing = undefined
+    schedule()
+  }
+  if (!current() || !installReadiness(options, offer, version, false).ok) {
     return { accepted: false, reason: 'busy' }
   }
   clearTimeout(timer)
-  const offer = status.custom
   installing = offer
   publish({ phase: 'installing', version, digest })
-  void startInstall(settings, version, digest, () => installing === offer).catch(
+  void startInstall(options, version, digest, () => installing === offer).catch(
     (error: unknown) => {
       if (installing === offer) {
         abortInstall(error instanceof Error ? error.message : 'Could not start installer')
@@ -221,16 +242,6 @@ export async function installCustomUpdate(
   )
   return { accepted: true }
 }
-
-const disabled = (): never => {
-  throw new Error('Native installation disabled in Orca Custom')
-}
-const noop = (): void => {}
-const unsupported = {
-  installMode: 'unsupported-headless-serve',
-  automatic: false,
-  reason: 'updater-unavailable'
-} as const
 
 export const customUpdater: typeof UpdaterService = {
   setupAutoUpdater: (_, options) => {
@@ -271,25 +282,7 @@ export const customUpdater: typeof UpdaterService = {
   getInstallReadiness: readiness,
   quitAndInstall: () => ({ accepted: false, reason: 'unsupported-install' }),
   isQuittingForUpdate: isCustomUpdateQuit,
-  isNativeUpdateInstallUnderWay: () => false,
-  applyTeamPolicyBeforeQuit: noop,
-  resolveUpdateInstallMode: () => unsupported.installMode,
-  getRemoteServerUpdateSupport: () => unsupported,
-  getRemoteServerUpdaterSnapshot: (runtimeId) => ({
-    runtimeId,
-    appVersion: app.getVersion(),
-    support: unsupported,
-    status: { state: 'idle' }
-  }),
-  checkForRemoteServerUpdate: disabled,
-  downloadRemoteServerUpdate: disabled,
-  installRemoteServerUpdate: disabled,
-  snoozeRequiredUpdate: disabled,
-  getLinuxPackageInstallInstructions: disabled,
-  showLinuxPackage: disabled,
-  listAvailableReleaseBuilds: async () => [],
-  dismissNudge: noop,
-  dismissAvailableUpdate: noop
+  ...disabledUpdates
 }
 if (CUSTOM_BUILD) {
   registerUpdaterService({
