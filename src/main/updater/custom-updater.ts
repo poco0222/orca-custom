@@ -13,155 +13,61 @@ import {
 import { command, shutdown, stopCommands, startInstall, prepareRestart } from './custom-command'
 import type * as Updates from '../../shared/updater/update-status-types'
 import { sendToAllFullWindows } from '../window/app-window-routing'
-import { sendStatus, rememberReady } from './custom-update-notices'
+import { sendStatus } from './custom-update-notices'
 import type { UpdaterSetupOptions } from './lifecycle/updater-setup'
 import { registerUpdaterService } from './updater-service-slot'
 
 type CustomStatus = NonNullable<Updates.UpdateStatus['custom']>
-const interval = 6 * 60 * 60 * 1000
 let status: Updates.UpdateStatus = { state: 'idle' }
 let settings: UpdaterSetupOptions | undefined
-let timer: ReturnType<typeof setTimeout> | undefined
 let cancellation = Promise.resolve()
 let releasing: AbortController | undefined
 let installing: CustomStatus | undefined
-let job: { controller: AbortController; manual: boolean; preparing: boolean } | undefined
-let resume = false
-const mode = () => settings?.getAutomaticUpdateMode?.() ?? 'off'
+let job: { manual: boolean } | undefined
 
-function publish(custom?: CustomStatus, manual = false): void {
+function publish(custom: CustomStatus, manual = false): void {
   if (shutdown.signal.aborted) {
     return
   }
-  // Snapshot reads and transient progress must never replay a notification.
   status = { state: 'idle', custom }
-  sendStatus(status, manual, mode() !== 'off')
+  sendStatus(status, manual)
 }
 
-function schedule(delay?: number): void {
-  clearTimeout(timer)
-  if (releasing || installing || !settings || mode() === 'off' || job || shutdown.signal.aborted) {
-    return
-  }
-  const last = settings.getLastUpdateCheckAt?.() ?? 0
-  timer = setTimeout(
-    () => void check(false),
-    delay ?? Math.max(1000, Math.min(interval, last + interval - Date.now()))
-  )
-  timer.unref()
-}
-
-function changeMode(): void {
-  clearTimeout(timer)
-  if (job && !job.manual && (mode() === 'off' || (job.preparing && mode() !== 'auto'))) {
-    job.controller.abort()
-  }
-  resume =
-    mode() === 'auto' &&
-    (status.custom?.phase === 'available' || job?.controller.signal.aborted === true)
-  if (!job) {
-    if (resume) {
-      void check(false)
-    } else {
-      schedule()
-    }
-  }
-}
-
-async function check(manual: boolean, prepareVersion?: string): Promise<void> {
-  if (
-    releasing ||
-    installing ||
-    !settings ||
-    !app.isPackaged ||
-    shutdown.signal.aborted ||
-    (!manual && mode() === 'off')
-  ) {
+async function checkLocalPackage(manual: boolean): Promise<void> {
+  if (releasing || installing || !settings || !app.isPackaged || shutdown.signal.aborted) {
     return
   }
   if (job) {
-    if (manual && !job.controller.signal.aborted) {
-      job.manual = true
-      publish(status.custom, true)
-    }
+    job.manual ||= manual
     return
   }
-  clearTimeout(timer)
-  resume = false
-  const controller = new AbortController()
-  const active = { controller, manual, preparing: !!prepareVersion }
-  job = active
-  const { signal } = controller
-  let restore = status.custom
+  job = { manual }
   try {
-    let version = prepareVersion
-    if (!version) {
-      publish({ phase: 'checking' }, manual)
-      await confirmTrial(settings)
-      if (signal.aborted || shutdown.signal.aborted) {
-        return
-      }
-      const result = await command(active.manual ? 'check' : 'background', '', signal)
-      if (signal.aborted || shutdown.signal.aborted) {
-        return
-      }
-      if (result.phase !== 'available' || (!active.manual && mode() !== 'auto')) {
-        publish(result, active.manual)
-        return
-      }
-      restore = result
-      version = result.version
+    if (manual) {
+      publish({ phase: 'checking' }, true)
     }
-    if (!version) {
-      throw new Error('Missing release version')
+    await confirmTrial(settings)
+    if (!manual) {
+      await command('clean')
     }
-    active.preparing = true
-    publish({ phase: 'building', version })
-    const result = await command(active.manual ? 'prepare' : 'automatic', version, signal, publish)
-    if (!signal.aborted) {
-      publish(result, active.manual)
+    const result = await command('ready')
+    if (job.manual) {
+      publish(result, true)
+    } else if (result.phase === 'ready') {
+      publish({ ...result, quiet: true })
     }
   } catch (error) {
-    if (signal.aborted || shutdown.signal.aborted) {
-      return
-    }
-    const previous = await command('ready', '', signal).catch(() => undefined)
-    if (!signal.aborted) {
-      publish(
-        {
-          phase: 'error',
-          version: previous?.phase === 'ready' ? previous.version : undefined,
-          digest: previous?.digest,
-          message: error instanceof Error ? error.message : String(error)
-        },
-        active.manual
-      )
-    }
+    publish(
+      { phase: 'error', message: error instanceof Error ? error.message : 'Local update failed' },
+      true
+    )
   } finally {
-    if (signal.aborted && !shutdown.signal.aborted) {
-      await command('clean').catch(() => {})
-    }
     job = undefined
-    if (!shutdown.signal.aborted) {
-      if (signal.aborted) {
-        publish(restore ? { ...restore, quiet: true } : undefined)
-      } else {
-        settings.setLastUpdateCheckAt?.(Date.now())
-      }
-      if (resume) {
-        void check(false)
-      } else {
-        schedule(interval)
-      }
-    }
   }
 }
 
 export function cancelCustomUpdate(): void {
   releasing?.abort()
-  if (job?.preparing) {
-    job.controller.abort()
-  }
 }
 
 function readiness(version?: string): Updates.InstallReadiness {
@@ -184,7 +90,6 @@ function abortInstall(message: string): void {
   })
   sendToAllFullWindows('updater:quitAndInstallAborted')
   publish({ ...previous, phase: 'error', message, quiet: false }, true)
-  schedule()
 }
 
 export async function customReadiness(version?: string): Promise<Updates.InstallReadiness> {
@@ -225,12 +130,10 @@ export async function installCustomUpdate(
     return { accepted: false, reason: 'busy' }
   } finally {
     releasing = undefined
-    schedule()
   }
   if (!current() || !installReadiness(options, offer, version, false).ok) {
     return { accepted: false, reason: 'busy' }
   }
-  clearTimeout(timer)
   installing = offer
   publish({ phase: 'installing', version, digest })
   void startInstall(options, version, digest, () => installing === offer).catch(
@@ -249,36 +152,10 @@ export const customUpdater: typeof UpdaterService = {
       return
     }
     settings = options
-    void confirmTrial(options)
-      .then(async () => {
-        await command('clean')
-        return command('ready')
-      })
-      .then((ready) => {
-        if (!job && !status.custom && ready.phase === 'ready') {
-          rememberReady(ready)
-          publish({ ...ready, quiet: true })
-        }
-      })
-      .catch((error: unknown) => {
-        if (!job && !status.custom) {
-          publish(
-            { phase: 'error', message: error instanceof Error ? error.message : 'Update pending' },
-            true
-          )
-        }
-      })
-      .finally(() => schedule())
+    void checkLocalPackage(false)
   },
   getUpdateStatus: () => status,
-  applyAutomaticUpdatesSetting: changeMode,
-  checkForUpdates: () => void check(false),
-  checkForUpdatesFromMenu: () => void check(true),
-  downloadUpdate: () => {
-    if (status.custom?.phase === 'available') {
-      void check(true, status.custom.version)
-    }
-  },
+  checkForUpdatesFromMenu: () => void checkLocalPackage(true),
   getInstallReadiness: readiness,
   quitAndInstall: () => ({ accepted: false, reason: 'unsupported-install' }),
   isQuittingForUpdate: isCustomUpdateQuit,
@@ -291,7 +168,6 @@ if (CUSTOM_BUILD) {
       if (!isCustomUpdateQuit()) {
         abortInstall('Update cancelled.')
       }
-      clearTimeout(timer)
       await Promise.all([stopCommands(), cancellation])
     },
     finishCustomQuit: (outcome) => {

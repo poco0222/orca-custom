@@ -13,6 +13,9 @@ const unsupported = {
 export const disabledUpdates = {
   isNativeUpdateInstallUnderWay: () => false,
   applyTeamPolicyBeforeQuit: noop,
+  applyAutomaticUpdatesSetting: noop,
+  checkForUpdates: noop,
+  downloadUpdate: noop,
   resolveUpdateInstallMode: () => unsupported.installMode,
   getRemoteServerUpdateSupport: () => unsupported,
   getRemoteServerUpdaterSnapshot: (runtimeId) => ({

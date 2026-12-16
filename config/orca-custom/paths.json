@@ -122,6 +122,7 @@
   "src/main/startup/profile-startup/profile-state-recovery-preflight.ts",
   "src/main/startup/quit/main-process-quit.ts",
   "src/main/startup/quit/quit-teardown-deadline.ts",
+  "src/main/startup/runtime-startup/main-process-runtime-launch.ts",
   "src/main/text-generation/agent-generation-request.ts",
   "src/main/text-generation/execution/commit-message-agent-environment.ts",
   "src/main/text-generation/models/commit-message-model-discovery.ts",

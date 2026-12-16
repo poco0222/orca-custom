@@ -161,11 +161,6 @@ async function setupAutoUpdaterWithAppProxy(
       onBeforeQuit: async () => {
         await options?.onBeforeUpdateQuit?.()
         await nativeSettings.requestCoreWrite({ kind: 'flush-pending' })
-      },
-      getAutomaticUpdateMode: () => resolveAutomaticUpdateMode(nativeSettings.getSettings()),
-      getLastUpdateCheckAt: () => nativeSettings.getUI().lastUpdateCheckAt,
-      setLastUpdateCheckAt: (lastUpdateCheckAt) => {
-        void nativeSettings.requestCoreWrite({ kind: 'ui', updates: { lastUpdateCheckAt } })
       }
     })
     return
