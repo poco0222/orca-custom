@@ -66,6 +66,33 @@ afterEach(async () => {
   vi.restoreAllMocks()
 })
 
+it('distinguishes missing, unreadable and unopened orchestration state before restart', async () => {
+  directory = mkdtempSync(join(tmpdir(), 'orca-restart-db-'))
+  const path = join(directory, 'existing.sqlite')
+  const { runtime } = h.setup(false, null, path)
+  const cold = asColdRuntime(runtime)
+  const original = cold._orchestrationDb
+  cold._orchestrationDb = null
+  const location = vi.spyOn(cold, 'orchestrationDbPath').mockReturnValue(path)
+  try {
+    location.mockReturnValueOnce(join(directory, 'missing.sqlite'))
+    expect(runtime.getExistingOrchestrationDbForReceipts(true)).toBeNull()
+    location.mockReturnValueOnce('invalid\0path')
+    expect(() => runtime.getExistingOrchestrationDbForReceipts(true)).toThrow()
+    location.mockReturnValueOnce('invalid\0path')
+    expect(runtime.getExistingOrchestrationDbForReceipts()).toBeNull()
+    const existing = runtime.getExistingOrchestrationDbForReceipts(true)
+    expect(existing).not.toBeNull()
+    location.mockClear()
+    expect(runtime.getExistingOrchestrationDbForReceipts(true)).toBe(existing)
+    expect(location).not.toHaveBeenCalled()
+  } finally {
+    await cold.orchestrationCheckpoints?.stop()
+    asColdRuntime(runtime)._orchestrationDb?.close()
+    cold._orchestrationDb = original
+  }
+})
+
 it('keeps OrchestrationDbMaintenance stopped across cold agent.send, chat callbacks, and agent.wait while preserving off-main WAL backstop', async () => {
   directory = mkdtempSync(join(tmpdir(), 'orca-receipt-db-'))
   const dbPath = join(directory, 'orchestration.sqlite')

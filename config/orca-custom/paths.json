@@ -107,6 +107,7 @@
   "src/main/rate-limits/providers/claude/claude-reset-grant-client.ts",
   "src/main/rate-limits/providers/grok/grok-fetcher.test.ts",
   "src/main/runtime/agent-session/installation/structured-agent-runtime-metadata.ts",
+  "src/main/runtime/orchestration/db/receipt-only-database-access.test.ts",
   "src/main/runtime/orchestration/db/runtime-orchestration-database-access.ts",
   "src/main/skills/discovery/claude-plugin-skill-sources.ts",
   "src/main/skills/discovery/skill-discovery-sources.ts",
