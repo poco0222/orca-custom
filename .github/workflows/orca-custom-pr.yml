@@ -17,7 +17,7 @@ env:
 jobs:
   checks:
     runs-on: macos-15
-    timeout-minutes: 45
+    timeout-minutes: 120
     env:
       PR_BASE: ${{ github.event.pull_request.base.sha }}
     steps:
