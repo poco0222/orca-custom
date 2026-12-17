@@ -141,6 +141,9 @@ export function buildCmdJSettingsResults(
   t?: Translate
 ): CmdJSettingsResult[] {
   return sections.flatMap((section, order) => {
+    if (section.directOnly) {
+      return []
+    }
     const paneResult: CmdJSettingsResult = {
       id: `settings:${section.id}`,
       kind: 'settings',

@@ -15,6 +15,7 @@ on:
       - 'src/main/pty/rust-pty-host/**'
       - '.github/workflows/rust-native.yml'
   pull_request:
+    branches-ignore: [custom]
     types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
     paths:
       - 'native/**/*.rs'

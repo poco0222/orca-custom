@@ -1,3 +1,4 @@
+import { NativeChatGlassModels } from './NativeChatGlassModels'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { runtimeEnvironmentById } from '@/runtime/hosts/runtime-environment-catalog-index'
@@ -13,11 +14,10 @@ import {
 } from '../../../../agent/AgentLaunchPickerDropdown'
 import { retryAgentPickerCatalog } from '../../../../agent/agent-launch-picker-acquisition'
 import { useAgentPickerDraftScope } from '../../../../agent/agent-launch-picker-drafts'
-import { agentLaunchSetupShownChoices } from '../../../../agent/agent-launch-setup-state'
+import { switchChatTarget } from './NativeChatGlassTarget'
 import { agentPickerOpeningAgent } from '../../../../../../../shared/agent-launch/picker/agent-launch-picker-listing'
 import { isTuiAgent } from '../../../../../../../shared/agent-launch/catalog/tui-agent-config'
 import {
-  codexChatPickDefaults,
   codexLiveSwitchDefaults,
   type AgentPickerEntry
 } from '../../../../../../../shared/agent-launch/picker/agent-launch-picker'
@@ -42,7 +42,6 @@ import {
   buildHarnessSwitcherChatEntries,
   harnessSwitcherValue,
   liveHarnessPick,
-  switchModelLabel,
   switchOptionsFromChoices
 } from './native-chat-harness-switcher-options'
 
@@ -93,6 +92,7 @@ export function resetClientAppVersionForTests(): void {
 }
 
 type NativeChatHarnessSwitcherPopoverProps = {
+  advanced?: () => void
   harnessSwitch: NativeChatHarnessSwitchControl
   model: SessionOptionDescriptor
   options: readonly SessionOptionDescriptor[]
@@ -106,6 +106,7 @@ type NativeChatHarnessSwitcherPopoverProps = {
 
 function HarnessSwitcherBody({
   entries,
+  advanced,
   harnessSwitch,
   model,
   options,
@@ -254,31 +255,7 @@ function HarnessSwitcherBody({
     onNotePick()
     const chat = draft && { ...draft, surface: 'chat' as const }
     if (agent !== activeAgent) {
-      const choices = chat && entry ? agentLaunchSetupShownChoices(entry, chat) : chat?.choices
-      const defaults =
-        chat && entry
-          ? codexChatPickDefaults(
-              entry,
-              choices?.model && !chat.delegated?.includes('model')
-                ? { ...chat, choices: { ...chat.choices, model: choices.model } }
-                : chat,
-              { ignoreEffortDelegation: true }
-            )
-          : {}
-      const shownOptions =
-        chat &&
-        entry?.agent === 'codex' &&
-        choices?.options?.serviceTier !== undefined &&
-        agentPickerEffectiveChoices(entry, chat).options?.serviceTier === undefined
-          ? Object.fromEntries(
-              Object.entries(choices.options).filter(([key]) => key !== 'serviceTier')
-            )
-          : choices?.options
-      const picked = choices
-        ? switchOptionsFromChoices({ ...choices, options: { ...defaults, ...shownOptions } })
-        : undefined
-      const label = entry && choices ? switchModelLabel(entry, choices) : undefined
-      lastSwitch.current = harnessSwitch.switchTo(agent, picked, label)
+      lastSwitch.current = switchChatTarget(harnessSwitch, agent, chat, entry)
       return
     }
     const choices = chat && entry ? agentPickerEffectiveChoices(entry, chat) : chat?.choices
@@ -294,6 +271,33 @@ function HarnessSwitcherBody({
       }
       return saved
     })
+  }
+  if (advanced) {
+    return (
+      <>
+        <NativeChatGlassModels
+          entries={chatEntries}
+          value={value}
+          disabled={harnessSwitch.switching || writing}
+          advanced={advanced}
+          onQuery={setSearchQuery}
+          header={
+            displayedCliUpdate && promptMatch ? (
+              <NativeChatModelCliUpdatePrompt
+                match={promptMatch}
+                cliUpdate={displayedCliUpdate}
+                density="switcher"
+              />
+            ) : null
+          }
+          onPick={(entry, draft) => {
+            pick(entry.agent, draft, entry)
+            close()
+          }}
+        />
+        <HarnessPendingSwitchNotice harnessSwitch={harnessSwitch} onNotePick={onNotePick} />
+      </>
+    )
   }
   return (
     <AgentLaunchPickerDropdown

@@ -1,4 +1,5 @@
 import { app, type BrowserWindow } from 'electron'
+import { CUSTOM_BUILD } from '../../../shared/custom-build'
 import { findBundledWebClientRoot } from '../../../shared/web-client/bundled-web-client-root'
 import {
   getCanonicalUserDataPath,
@@ -47,7 +48,11 @@ function installRuntimeRpc(
   serveOptions: ServeOptions | null
 ): OrcaRuntimeRpcServer {
   // Migrate pairing credentials from late-resolved userData before switching to the canonical path.
-  migrateMobilePairingDataToCanonicalUserDataPath(app.getPath('userData'))
+  const orcadSidecar = isOrcadSidecarLaunch()
+  const enableWebSocket = !CUSTOM_BUILD || serveOptions !== null || orcadSidecar
+  if (enableWebSocket) {
+    migrateMobilePairingDataToCanonicalUserDataPath(app.getPath('userData'))
+  }
   // Use OS-assigned ports for concurrent E2E Electron instances to avoid EADDRINUSE.
   const isE2E = Boolean(process.env.ORCA_E2E_USER_DATA_DIR)
   const requestedE2EWsPort = process.env.ORCA_E2E_RUNTIME_WS_PORT
@@ -58,7 +63,7 @@ function installRuntimeRpc(
   // STA-1511: separate dev port from packaged Orca so pairing/repro URLs do not fall back unpredictably.
   const devWsPort = !app.isPackaged && !isE2E ? 6769 : undefined
   const pinnedBindHost = resolveServePinnedBindHost({
-    orcadSidecar: isOrcadSidecarLaunch(),
+    orcadSidecar,
     serveOptions
   })
   const installRemoteHooks = state.core.installRemoteManagedAgentHooks
@@ -66,7 +71,7 @@ function installRuntimeRpc(
     runtime,
     // Pairing must use pre-setName canonical userData or restarts can lose devices.
     userDataPath: getCanonicalUserDataPath(),
-    enableWebSocket: true,
+    enableWebSocket,
     // STA-2370: desktop stays loopback until pairing; serve explicitly opts into remote access and E2E needs harness-wide bind.
     exposeNetworkByDefault: Boolean(serveOptions) || isE2E,
     onRemoteRuntimeClientReady: installRemoteHooks && {
@@ -94,7 +99,7 @@ function installRuntimeRpc(
           requirePinnedWsPort: true
         }
       : {}),
-    webClientRoot: findBundledWebClientRoot(app.getAppPath())
+    ...(enableWebSocket ? { webClientRoot: findBundledWebClientRoot(app.getAppPath()) } : {})
   })
   state.core.runtimeRpc = runtimeRpc
   runtime.setAgentSenderPeerKey(() => runtimeRpc.getE2EEPublicKey())
@@ -198,12 +203,16 @@ async function launchDesktopMode(
     })
   }
   // Register before proxy await so concurrent token mints wait rather than fail provider_missing; installer requests are already guarded.
-  startMainProcessRelayService(runtimeRpc)
+  if (!CUSTOM_BUILD) {
+    startMainProcessRelayService(runtimeRpc)
+  }
   connectMainProcessConnectorCloud()
   // Create the window before awaiting proxy readiness; the request guard already fences fetches.
   await state.initialProxyApplicationReady
   // Apply persisted proxy before the push gateway's first request.
-  startDesktopPushService(runtimeRpc)
+  if (!CUSTOM_BUILD) {
+    startDesktopPushService(runtimeRpc)
+  }
   // Request macOS notification permission after reveal or the maximized window can hide it.
   win.once('show', () => {
     // Await i18n so the one-time prompt is not stuck in the English fallback.

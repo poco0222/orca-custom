@@ -38,6 +38,7 @@ export function ensureAutoUpdaterConfigured(): Promise<void> {
 }
 
 type UpdaterSetupHooks = {
+  customDispatchBusy?: () => boolean
   prepareCustomTrial?: UpdaterSetupOptions['prepareCustomTrial']
   onBeforeUpdateQuit?: () => void | Promise<void>
   onBeforeUpdateQuitFailure?: PreQuitCleanupFailureMode
@@ -152,6 +153,7 @@ async function setupAutoUpdaterWithAppProxy(
     service.setupAutoUpdater(mainWindow, {
       getMainWindow: () => mainWindow,
       prepareCustomTrial: options?.prepareCustomTrial,
+      customDispatchBusy: options?.customDispatchBusy,
       teamRestart: {
         scope: () => undefined,
         hasWorkingAgents: options?.hasWorkingAgents ?? (() => false)
@@ -159,11 +161,6 @@ async function setupAutoUpdaterWithAppProxy(
       onBeforeQuit: async () => {
         await options?.onBeforeUpdateQuit?.()
         await nativeSettings.requestCoreWrite({ kind: 'flush-pending' })
-      },
-      getAutomaticUpdateMode: () => resolveAutomaticUpdateMode(nativeSettings.getSettings()),
-      getLastUpdateCheckAt: () => nativeSettings.getUI().lastUpdateCheckAt,
-      setLastUpdateCheckAt: (lastUpdateCheckAt) => {
-        void nativeSettings.requestCoreWrite({ kind: 'ui', updates: { lastUpdateCheckAt } })
       }
     })
     return

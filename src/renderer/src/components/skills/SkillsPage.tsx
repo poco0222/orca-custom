@@ -57,6 +57,7 @@ import { shareSelectionActionLabel } from './presentation/skill-display-labels'
 import { SkillDeleteResultBand } from './deletion/SkillDeleteResultBand'
 import { useSkillDeleteFlow } from './deletion/use-skill-delete-flow'
 import { appStoreActions } from '@/store/actions'
+import { isCustomLocalDesktop } from '@/app-shell/platform/web-client-location'
 
 const EMPTY_SKILLS: DiscoveredSkill[] = []
 const NO_FILTERS: SkillsFilterState = {
@@ -207,6 +208,8 @@ export default function SkillsPage(): React.JSX.Element {
 
   const skills = result?.skills ?? EMPTY_SKILLS
   const local = runtimeTarget?.kind === 'local'
+  // Orca Custom installs and manages existing links but publishes no new ones.
+  const canShare = !isCustomLocalDesktop()
   const agentByRootPath = useMemo(() => skillAgentByRootPath(result), [result])
   const agentOptions = useMemo(() => skillAgentOptions(result), [result])
   const sourceLabels = useMemo(() => skillSourceLabelsByEnglish(result?.sources, t), [result, t])
@@ -318,7 +321,7 @@ export default function SkillsPage(): React.JSX.Element {
           scannedSourceCount={scannedSkillSourceCount(sourceEntries)}
           hostLabel={local ? null : hostLabel}
           onClose={closeSkillsPage}
-          onStartShare={() => startSelection('share')}
+          onStartShare={canShare ? () => startSelection('share') : undefined}
           deleteSupported={deleteFlow.supported}
           deleteUnsupportedReason={deleteFlow.unsupportedReason}
           onStartDelete={() => startSelection('delete')}
@@ -393,7 +396,7 @@ export default function SkillsPage(): React.JSX.Element {
                   onSelectResults={(results) =>
                     setSelectedSkillIds((current) => addSelected(current, results))
                   }
-                  onShare={(skill) => setShareSkills([skill])}
+                  onShare={canShare ? (skill) => setShareSkills([skill]) : undefined}
                   onDelete={(skill) => void deleteFlow.requestDelete([skill])}
                 />
               ) : skills.length > 0 ? (

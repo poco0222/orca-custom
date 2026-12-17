@@ -17,17 +17,14 @@ function pool(resetsAt: number | null, usedPercent = 90): RateLimitBucket {
 }
 
 describe('formatPoolWindowLabel', () => {
-  it('adds the countdown once a pool is in warning', () => {
-    expect(formatPoolWindowLabel(pool(NOW + 47 * 60_000), translate, NOW)).toBe('5h (47m)')
-    expect(formatPoolWindowLabel(pool(0), translate, NOW)).toBe('5h (now)')
-  })
-
-  it('keeps a healthy pool to its name', () => {
-    expect(formatPoolWindowLabel(pool(NOW + 47 * 60_000, 10), translate, NOW)).toBe('5h')
+  it('counts down a known reset in place of the window name at any level', () => {
+    expect(formatPoolWindowLabel(pool(NOW + 47 * 60_000), translate, NOW)).toBe('47m')
+    expect(formatPoolWindowLabel(pool(NOW + 47 * 60_000, 10), translate, NOW)).toBe('47m')
+    expect(formatPoolWindowLabel(pool(0), translate, NOW)).toBe('now')
   })
 
   it.each([null, Number.NaN, Infinity, 8.64e15 + 1])(
-    'omits the countdown for reset %s',
+    'keeps the window name for reset %s',
     (resetsAt) => {
       expect(formatPoolWindowLabel(pool(resetsAt), translate, NOW)).toBe('5h')
     }

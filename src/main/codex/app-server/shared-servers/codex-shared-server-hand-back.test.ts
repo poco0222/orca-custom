@@ -10,6 +10,7 @@ import {
   leavingChat,
   relayedPool,
   resetScriptedRelays,
+  scriptedRelays,
   settleTurns,
   type LeavingChat
 } from './codex-shared-server-relayed.test-fixture'
@@ -196,5 +197,60 @@ it.skipIf(process.platform === 'win32')(
     await chat.finishRelease()
     expectExits(chat, [false])
     expect(chat.placement()?.kind).toBe('direct')
+  }
+)
+
+it.skipIf(process.platform === 'win32')(
+  'hands back a released pool for update but keeps a reopened lease',
+  async () => {
+    const pool = relayedPool(async () => true)
+    const open = () =>
+      pool.open(launch(), chatHandlers().handlers, { sessionId: SESSION, skillRoots: [] })
+    const first = await open()
+    expect(await pool.retirement.releaseForUpdate(() => true)).toBe(false)
+    await first.close()
+    const handing = pool.retirement.releaseForUpdate(() => true)
+    const next = await open()
+    expect(await handing).toBe(false)
+    expect(pool.updateBusy()).toBe(true)
+    await next.close()
+    expect(await pool.retirement.releaseForUpdate(() => true)).toBe(true)
+    expect(pool.updateBusy()).toBe(false)
+  }
+)
+
+it.skipIf(process.platform === 'win32')(
+  'requires the last consumed output ack before update and leaves later frames to the daemon',
+  async () => {
+    const pool = relayedPool(async () => true)
+    const lease = await pool.open(launch(), chatHandlers().handlers, {
+      sessionId: SESSION,
+      skillRoots: []
+    })
+    await lease.close()
+    const relay = scriptedRelays()[0]!
+    await relay.child.settle()
+    const ack = vi
+      .spyOn(relay.channel.channel, 'ack')
+      .mockRejectedValueOnce(new Error('ack failed'))
+    const frame = JSON.stringify({
+      method: 'turn/plan/updated',
+      params: { threadId: 'thread-x', turnId: 't', plan: [] }
+    })
+    relay.channel.emit(frame)
+    expect(await pool.retirement.releaseForUpdate(() => true)).toBe(false)
+    expect(relay.child.handedOff).toBe(false)
+    expect(ack).toHaveBeenCalledTimes(1)
+    const target = ack.mock.calls[0]![1]
+    const late = vi.fn(() => relay.channel.emit(frame))
+    relay.replyAfter = (method) => {
+      if (method === 'thread/loaded/list') {
+        late()
+      }
+      return undefined
+    }
+    expect(await pool.retirement.releaseForUpdate(() => true)).toBe(true)
+    expect(late).toHaveBeenCalled()
+    expect(ack.mock.calls.map((call) => call[1])).toEqual([target, target])
   }
 )

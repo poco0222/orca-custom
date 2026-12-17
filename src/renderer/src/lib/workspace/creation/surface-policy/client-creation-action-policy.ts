@@ -18,6 +18,7 @@ import {
 } from '@/store/slices/runtime-status/views/runtime-status-subscriptions'
 import type { GlobalSettings } from '../../../../../../shared/settings/global-settings-types'
 import { translate } from '@/i18n/i18n'
+import { isCustomLocalDesktop } from '@/app-shell/platform/web-client-location'
 
 function getManagedBrowserUnavailableMessage(): string {
   return translate(
@@ -51,6 +52,13 @@ function getMobileEmulatorUnavailableMessage(): string {
   return translate(
     'auto.lib.clientCreationActionPolicy.mobileEmulatorUnavailable',
     'Mobile Emulator is unavailable in the web client.'
+  )
+}
+
+function getCustomEmulatorHiddenMessage(): string {
+  return translate(
+    'auto.lib.clientCreationActionPolicy.customEmulatorHidden',
+    'Mobile Emulator is turned off in Orca Custom.'
   )
 }
 
@@ -96,9 +104,10 @@ export function resolveClientCreationActionPolicy(args: {
             : 'local-client'
       },
       // A shared workspace's host from before collaborators could stream its simulator refuses them.
-      'mobile-emulator':
-        args.sharedWorkspaceHost &&
-        !args.runtimeStatus?.capabilities?.includes(EMULATOR_SHARED_WORKSPACE_STREAM_CAPABILITY)
+      'mobile-emulator': isCustomLocalDesktop()
+        ? { state: 'hidden', reason: getCustomEmulatorHiddenMessage() }
+        : args.sharedWorkspaceHost &&
+            !args.runtimeStatus?.capabilities?.includes(EMULATOR_SHARED_WORKSPACE_STREAM_CAPABILITY)
           ? { state: 'hidden', reason: getSharedHostEmulatorUnavailableMessage() }
           : { state: 'enabled', provider: 'local-client' }
     }

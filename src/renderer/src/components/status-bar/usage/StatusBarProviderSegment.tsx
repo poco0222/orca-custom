@@ -9,14 +9,10 @@ import { AlertTriangle } from 'lucide-react'
 import { antigravityChatBillingSource } from '@/components/provider-accounts/antigravity-chat-billing-words'
 import React from 'react'
 import { useSectionOnScreen } from '../../right-sidebar/source-control/panel/section-viewport-presence'
-import type {
-  ProviderRateLimits,
-  RateLimitWindow
-} from '../../../../../shared/agent-usage/rate-limits/rate-limit-types'
+import type { ProviderRateLimits } from '../../../../../shared/agent-usage/rate-limits/rate-limit-types'
 import {
   type UsagePercentageDisplay,
-  clampUsedPercent,
-  getDisplayedUsagePercentage
+  clampUsedPercent
 } from '../../../../../shared/agent-usage/display/usage-percentage-display'
 import type { StatusBarUsageMode } from '../../../../../shared/status-bar/status-bar-usage-mode'
 import {
@@ -25,7 +21,6 @@ import {
 } from '../../../../../shared/agent-usage/display/usage-provider-windows'
 import { ProviderIcon } from './provider-usage-panel'
 import { USAGE_WARNING_PERCENT } from './usage-health-tone'
-import { UsageBar } from './usage-meter'
 import { UsageErrorAlert, getUsageChipDescription } from './UsageErrorAlert'
 import {
   getProviderUsageStatusLabel,
@@ -33,16 +28,18 @@ import {
   isUsageWaitingForCli
 } from '../../../../../shared/agent-usage/status-copy/usage-error-copy'
 import { getTightestUsageSection, getUsageHeadlineSection } from './usage-headline-sections'
-import { formatBareUsagePercentage } from './usage-percentage-label'
 import { formatUsageChipTitle } from './usage-chip-title'
 import { ApiSpendChip } from './ApiSpendChip'
 import { formatBalanceOnlyLabel, formatCompactExtraUsage } from './format-compact-extra-usage'
 import { useTranslate, useIntlLocale } from '@/i18n/use-translate'
 import {
+  getAntigravityGeminiBuckets,
   getStatusBarCountdownResetTimestamps,
   getStatusBarUsageSections
 } from '../composition/status-bar-usage-sections'
 import { GroupedPoolUsage } from './usage-grouped-pools'
+import { USAGE_VALUE_CLASS } from './usage-reading-classes'
+import { WindowLabel } from './usage-reading-parts'
 import { formatStatusBarSectionLabel } from './usage-pool-label'
 import {
   createPoolGroupLabelIndex,
@@ -52,73 +49,8 @@ import { useResetCountdownClock } from '@/components/status-bar/usage/useResetCo
 import { useNow } from '@/lib/window-activity/use-now'
 
 const CALM_STALE_USAGE_MAX_AGE_MS = 30 * 60_000
-
-function MiniBar({
-  usedPct,
-  display
-}: {
-  usedPct: number
-  display: UsagePercentageDisplay
-}): React.JSX.Element {
-  // Why plain: usage is colored only inside a provider's details card, never in the status bar.
-  return <UsageBar usedPercent={usedPct} display={display} className="h-[6px] w-[48px] shrink-0" />
-}
-
-function WindowLabel({
-  w,
-  label,
-  display,
-  showLabel = true,
-  labelFirst = false,
-  compact = false
-}: {
-  w: RateLimitWindow
-  label: string
-  display: UsagePercentageDisplay
-  showLabel?: boolean
-  labelFirst?: boolean
-  /** Compact bar: a regular-weight bright number with a smaller unit at 70% of its color. */
-  compact?: boolean
-}): React.JSX.Element {
-  const t = useTranslate()
-  const text = formatBareUsagePercentage(w.usedPercent, display, t)
-  if (compact) {
-    const value = String(getDisplayedUsagePercentage(w.usedPercent, display))
-    const at = text.indexOf(value)
-    const unit = (part: string) =>
-      part.trim() ? <span className="text-[0.82em] opacity-70">{part}</span> : part
-    return (
-      <span className="tabular-nums">
-        {showLabel && labelFirst ? (
-          <span className="text-muted-foreground">{`${label} `}</span>
-        ) : (
-          ''
-        )}
-        {at === -1 ? (
-          <span className="text-foreground">{text}</span>
-        ) : (
-          <span className="text-foreground">
-            {unit(text.slice(0, at))}
-            {value}
-            {unit(text.slice(at + value.length))}
-          </span>
-        )}
-        {showLabel && !labelFirst ? (
-          <span className="text-muted-foreground">{` ${label}`}</span>
-        ) : (
-          ''
-        )}
-      </span>
-    )
-  }
-  return (
-    <span className="tabular-nums">
-      {showLabel && labelFirst ? `${label} ` : ''}
-      {text}
-      {showLabel && !labelFirst ? ` ${label}` : ''}
-    </span>
-  )
-}
+// Sections labeled with their reset countdown, or their length when the reset is unknown.
+const RESET_SECTION_KEYS = new Set(['session', 'weekly', 'monthly', 'fallback'])
 
 // Share badge markup and data detection between the roster trigger and provider details.
 export function ProviderLetterBadge({ p }: { p: ProviderRateLimits }): React.JSX.Element {
@@ -277,9 +209,10 @@ export function ProviderSegment({
   const groupedBuckets = sections.map((section) => section.window).filter(isGroupedUsagePool)
 
   const compactBar = barMode === 'compact'
+  // Why not gap-1.5: older custom.css rules keyed on that class would reshape this chip.
   const chipClass = compactBar
     ? 'inline-flex items-center gap-[5px]'
-    : 'inline-flex items-center gap-1.5'
+    : 'inline-flex h-5 items-center gap-[7px] rounded-md bg-foreground/5 px-2'
   const hasData = p ? hasUsageData(p) || Boolean(p.apiSpend) : false
 
   // Why static: unfocused windows never poll, so a pending chip's pulse would redraw the compositor indefinitely.
@@ -359,6 +292,17 @@ export function ProviderSegment({
     )
   }
 
+  // Why: the Detailed bar shows Antigravity's Gemini quota only, at any width, never its third-party pools.
+  const geminiBuckets = getAntigravityGeminiBuckets(p)
+  if (!template && barMode === 'verbose' && geminiBuckets?.length === 0) {
+    return (
+      <span className={`${chipClass} text-muted-foreground`}>
+        <ProviderIcon provider={provider} size={12} />
+        <span>--</span>
+      </span>
+    )
+  }
+
   // Why: calm is honest only while the kept bars are recent; old ones still deserve the warning.
   // A notice (e.g. no subscription) is not a failure, so its kept bars never carry the alert.
   const isStale =
@@ -384,9 +328,6 @@ export function ProviderSegment({
   return (
     <span className={chipClass} title={compactTitle}>
       <ProviderIcon provider={provider} size={12} />
-      {!template && mode === 'verbose' && tightest && !compact ? (
-        <MiniBar usedPct={clampUsedPercent(tightest.window.usedPercent)} display={display} />
-      ) : null}
       {template ? (
         <CustomUsageText template={template} limits={p} display={display} now={activeNow} />
       ) : showGroupedPools ? (
@@ -395,15 +336,16 @@ export function ProviderSegment({
           allBuckets={p.buckets ?? []}
           display={display}
           now={activeNow}
+          hideGroupName={geminiBuckets !== null}
         />
       ) : balanceLabel ? (
-        <span className={compactBar ? 'tabular-nums text-foreground' : 'tabular-nums'}>
+        <span className={`tabular-nums ${compactBar ? 'text-foreground' : USAGE_VALUE_CLASS}`}>
           {balanceLabel}
         </span>
       ) : (
         sections.map((section, index) => (
           <React.Fragment key={section.key}>
-            {index > 0 ? <span className="text-muted-foreground">·</span> : null}
+            {index > 0 && compactBar ? <span className="text-muted-foreground">·</span> : null}
             <WindowLabel
               w={section.window}
               label={
@@ -415,14 +357,22 @@ export function ProviderSegment({
               showLabel={showLabels && section.label !== '' && !(compactBar && section.labelFirst)}
               labelFirst={section.labelFirst}
               compact={compactBar}
+              spaced={index > 0 && !compactBar}
+              countdown={
+                !compactBar && mode !== 'compact' && RESET_SECTION_KEYS.has(section.key)
+                  ? { resetsAt: section.window.resetsAt, now: activeNow }
+                  : undefined
+              }
             />
           </React.Fragment>
         ))
       )}
       {!template && showBalance && p.extraUsage ? (
         <>
-          <span className="text-muted-foreground">·</span>
-          <span className="tabular-nums">{formatCompactExtraUsage(p.extraUsage, t)}</span>
+          {compactBar ? <span className="text-muted-foreground">·</span> : null}
+          <span className={compactBar ? 'tabular-nums' : 'ml-[5px] tabular-nums'}>
+            {formatCompactExtraUsage(p.extraUsage, t)}
+          </span>
         </>
       ) : null}
       {isStale && <AlertTriangle size={11} className="text-muted-foreground/80" />}

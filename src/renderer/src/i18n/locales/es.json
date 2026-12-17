@@ -1455,7 +1455,6 @@
       "changed": "La actualización preparada cambió. Vuelve a buscar actualizaciones.",
       "refused": "Orca no puede reiniciarse para actualizar ahora.",
       "prepare": "Preparar",
-      "cancel": "Cancelar",
       "restart": "Reiniciar y actualizar",
       "retry": "Reintentar",
       "stage": {
@@ -1463,8 +1462,6 @@
         "verify": "Verificando"
       },
       "checkFailed": "No se pudieron buscar actualizaciones.",
-      "prepareFailed": "No se pudo empezar a preparar la actualización.",
-      "cancelFailed": "No se pudo cancelar la actualización.",
       "productName": "Orca Custom"
     },
     "automaticUpdates": {
@@ -22500,6 +22497,7 @@
         "thinking": "Razonamiento",
         "sessionOptions": "Opciones de sesión",
         "chooseInAgentPicker": "Elegir en el selector del agente…",
+        "antigravityBadge": "AG",
         "searchModels": "Buscar modelos…",
         "noModelsMatch": "Ningún modelo coincide con la búsqueda.",
         "noEffortLevels": "No hay niveles de esfuerzo disponibles",

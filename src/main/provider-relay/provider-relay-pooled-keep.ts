@@ -58,9 +58,13 @@ export abstract class PooledRelayKeep<L extends { handedOff: boolean }> {
     }
   }
 
-  async handToDaemon(open: Record<string, string[][]> | null): Promise<boolean> {
+  async handToDaemon(open: Record<string, string[][]> | null, updating = false): Promise<boolean> {
     this.toDaemon = true
-    const handed = await detachProviderRelayToDaemon(this.chatKey(), () => open, this.handBack)
+    const handed = await detachProviderRelayToDaemon(
+      this.chatKey(),
+      () => open,
+      updating ? { ...this.handBack, idleStopMs: 2000 } : this.handBack
+    )
     this.toDaemon = handed
     if (!handed) {
       this.unfence()

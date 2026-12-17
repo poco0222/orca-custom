@@ -39,3 +39,29 @@ it('keeps the shared fixed-window label when a verbose reset timestamp is invali
     fallback === 'wk' ? 'sem.' : fallback
   expect(getStatusBarUsageSections(usage, 'verbose', frenchWeek)[0]?.label).toBe('wk')
 })
+
+it('keeps Detailed Antigravity to its Gemini pools and never falls back to third-party ones', () => {
+  const pool = (id: string, group: string, windowMinutes: number) => ({
+    ...bucket(`${group} ${windowMinutes}`, 40),
+    id,
+    group,
+    windowMinutes
+  })
+  const agy = (buckets: ProviderRateLimits['buckets']): ProviderRateLimits => ({
+    provider: 'antigravity',
+    status: 'ok',
+    session: null,
+    weekly: null,
+    buckets,
+    updatedAt: 1,
+    error: null
+  })
+  const thirdParty = [pool('3p-5h', 'Claude and GPT models', 300)]
+  const ids = (p: ProviderRateLimits) =>
+    getStatusBarUsageSections(p, 'verbose').map((s) => ('id' in s.window ? s.window.id : s.label))
+
+  expect(ids(agy([...thirdParty, pool('gemini-5h', 'Gemini models', 300)]))).toEqual(['gemini-5h'])
+  expect(ids(agy(thirdParty))).toEqual([])
+  // Ungrouped readings from older agy builds keep their own rows.
+  expect(ids(agy([bucket('Flash', 10)]))).toEqual(['Flash'])
+})

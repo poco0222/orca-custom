@@ -6,14 +6,12 @@ import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import {
-  cancelCustomUpdate,
   checkCustomUpdate,
   customStageStep,
   customUpdateKey,
   customUpdateTarget,
   customUpdateText,
   dismissCustomUpdate,
-  prepareCustomUpdate,
   readCustomUpdate,
   restartToCustomUpdate,
   useCustomUpdateUi
@@ -42,7 +40,7 @@ export function CustomUpdatePill(): React.JSX.Element | null {
 
   const label =
     phase === 'checking'
-      ? t('settings.customUpdate.checking', 'Checking for updates…')
+      ? t('settings.customUpdate.checking', 'Checking for a local package…')
       : phase === 'building'
         ? t('sidebarPill.customPreparing', 'Preparing {{version}}', { version })
         : phase === 'installing'
@@ -61,20 +59,16 @@ export function CustomUpdatePill(): React.JSX.Element | null {
         : target
           ? [CircleCheck, 'text-status-success']
           : [Download, 'text-muted-foreground']
-  const action =
-    phase === 'building'
-      ? { label: t('settings.customUpdate.cancel', 'Cancel'), run: cancelCustomUpdate }
-      : phase === 'available'
-        ? { label: t('settings.customUpdate.prepare', 'Prepare'), run: prepareCustomUpdate }
-        : target
-          ? {
-              label: t('settings.customUpdate.restart', 'Restart and update'),
-              run: () => restartToCustomUpdate(custom, t),
-              disabled: ui.restarting
-            }
-          : failed
-            ? { label: t('settings.customUpdate.retry', 'Try again'), run: checkCustomUpdate }
-            : null
+  // The app only checks for and installs a package prepared on this Mac; it never prepares one.
+  const action = target
+    ? {
+        label: t('settings.customUpdate.restart', 'Restart and update'),
+        run: () => restartToCustomUpdate(custom, t),
+        disabled: ui.restarting
+      }
+    : failed
+      ? { label: t('settings.customUpdate.retry', 'Try again'), run: checkCustomUpdate }
+      : null
   const detail = [customUpdateText(custom, t), step].filter(Boolean).join(' ')
   const canDismiss = phase === 'available' || phase === 'ready' || phase === 'error'
 

@@ -1,4 +1,4 @@
-import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
+import { isCustomLocalDesktop, isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { getGeneralConfirmationSearchEntries } from './general-confirmations-search'
 import { getGeneralSubPageTitle } from './general-sub-pages'
 import { GENERAL_SETTING_ANCHORS, generalSetting } from './general-setting-anchors'
@@ -12,6 +12,7 @@ import { getGeneralSupportSearchEntries } from './general-support-search'
 import {
   getAutomaticUpdatesSearchEntry,
   getCheckForUpdatesSearchEntry,
+  getCustomUpdateSearchEntry,
   getRemoteServerUpdatesSearchEntry,
   getUpdateDelaySearchEntry
 } from '../updates/updates-search'
@@ -209,6 +210,10 @@ type GeneralUpdateSearchOptions = {
 export function getGeneralUpdateSearchEntries(
   options: GeneralUpdateSearchOptions = {}
 ): SettingsSearchEntry[] {
+  // Orca Custom's desktop only checks for a local package: no mode, delay or paired servers.
+  if (isCustomLocalDesktop()) {
+    return [getCustomUpdateSearchEntry()]
+  }
   const includeAutomaticUpdates = options.includeAutomaticUpdates ?? !isWebClientLocation()
   const includeUpdateDelay = options.includeUpdateDelay ?? true
   const includeRemoteServerUpdates = options.includeRemoteServerUpdates === true

@@ -24414,6 +24414,7 @@
         "sessionAttachmentsFailed": "Não foi possível abrir o chat do {{agent}}. Use Tentar novamente no chat e anexe os arquivos outra vez.",
         "pasteUnavailable": "Não é possível colar — este chat não está aceitando entradas no momento.",
         "speed": "Velocidade",
+        "antigravityBadge": "AG",
         "searchModels": "Buscar modelos…",
         "noModelsMatch": "Nenhum modelo corresponde à sua busca.",
         "copyImage": "Copiar imagem",

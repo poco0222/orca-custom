@@ -1,6 +1,7 @@
 name: Pi owner runtime verification
 on:
   pull_request:
+    branches-ignore: [custom]
     types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
     paths:
       - 'src/main/pi/**'

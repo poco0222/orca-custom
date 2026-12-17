@@ -2078,7 +2078,6 @@
       "changed": "La mise à jour préparée a changé. Recherchez à nouveau les mises à jour.",
       "refused": "Orca ne peut pas redémarrer pour la mise à jour pour le moment.",
       "prepare": "Préparer",
-      "cancel": "Annuler",
       "restart": "Redémarrer et mettre à jour",
       "retry": "Réessayer",
       "stage": {
@@ -2086,8 +2085,6 @@
         "verify": "Validation"
       },
       "checkFailed": "Impossible de rechercher des mises à jour.",
-      "prepareFailed": "Impossible de lancer la préparation de la mise à jour.",
-      "cancelFailed": "Impossible d’annuler la mise à jour.",
       "productName": "Orca Custom"
     },
     "automaticUpdates": {
@@ -23136,6 +23133,7 @@
         "thinking": "Réflexion",
         "sessionOptions": "Options de session",
         "chooseInAgentPicker": "Choisir dans le sélecteur d'agents…",
+        "antigravityBadge": "AG",
         "searchModels": "Rechercher des modèles…",
         "noModelsMatch": "Aucun modèle ne correspond à votre recherche.",
         "noEffortLevels": "Aucun niveau d’effort disponible",

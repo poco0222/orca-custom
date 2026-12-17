@@ -63,6 +63,7 @@ on:
       - 'mobile/Gemfile'
       - 'mobile/Gemfile.lock'
   pull_request:
+    branches-ignore: [custom]
     types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
     paths:
       - '.github/workflows/ci-cache-warmup-platforms.yml'

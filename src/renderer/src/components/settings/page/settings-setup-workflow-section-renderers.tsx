@@ -19,6 +19,7 @@ import { getSettingsHostServerName, type SettingsRenderContext } from './setting
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { WorkspaceCleanupSettingsPane } from '../workspace-cleanup/WorkspaceCleanupSettingsPane'
 import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client-target'
+import { isCustomLocalDesktop } from '@/app-shell/platform/web-client-location'
 
 export function renderOrcaAccountSettingsSection(
   context: SettingsRenderContext,
@@ -218,10 +219,17 @@ export function renderArtifactsSettingsSection(
       id="artifacts"
       title={t('auto.components.settings.artifacts.title', 'Artifacts')}
       badge="Beta"
-      description={t(
-        'auto.components.settings.artifacts.description',
-        'Share HTML and Markdown files with your team and manage their public links.'
-      )}
+      description={
+        isCustomLocalDesktop()
+          ? t(
+              'settings.artifacts.customDescription',
+              'Preview and manage links you published earlier, and choose whether Artifacts shows in the sidebar.'
+            )
+          : t(
+              'auto.components.settings.artifacts.description',
+              'Share HTML and Markdown files with your team and manage their public links.'
+            )
+      }
       searchEntries={navigation.getSectionSearchEntries('artifacts')}
     >
       {view.isSectionMounted('artifacts') ? (

@@ -5,6 +5,7 @@ on:
     - cron: '15 9 * * *'
   workflow_dispatch:
   pull_request:
+    branches-ignore: [custom]
     types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
     paths:
       # Ready PRs already run every contract on Linux in the full unit suite; this adds macOS and Windows.

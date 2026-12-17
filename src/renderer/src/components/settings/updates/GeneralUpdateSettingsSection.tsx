@@ -24,7 +24,7 @@ import { UpdateStatusRow } from './UpdateStatusRow'
 import { getUpdateStatusRowModel } from './update-status-row-model'
 import { matchesSettingsSearch } from '../search/settings-search'
 import { getGeneralUpdatesTitleSearchEntries } from '../general/general-search'
-import { getCheckForUpdatesSearchEntry } from './updates-search'
+import { getCheckForUpdatesSearchEntry, getCustomUpdateSearchEntry } from './updates-search'
 
 export function GeneralUpdateSettingsSection({
   headerAction
@@ -127,8 +127,15 @@ export function GeneralUpdateSettingsSection({
   if (CUSTOM_BUILD && !isWebClientLocation()) {
     return (
       <SettingsGroup title={t('settings.general.about.title', 'Orca Updates')}>
-        <CustomUpdateSettingsRow appVersion={appVersion} />
-        <AutomaticUpdatesSetting appVersion={appVersion} forceVisible={showAllRows} />
+        {/* Only a local package check and restart are real here; no background mode applies. */}
+        <SearchableSetting
+          title={getCustomUpdateSearchEntry().title}
+          description={getCustomUpdateSearchEntry().description}
+          keywords={getCustomUpdateSearchEntry().keywords}
+          forceVisible={showAllRows}
+        >
+          <CustomUpdateSettingsRow appVersion={appVersion} />
+        </SearchableSetting>
       </SettingsGroup>
     )
   }

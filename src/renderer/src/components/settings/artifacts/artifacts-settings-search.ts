@@ -1,8 +1,9 @@
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
 import { translate } from '@/i18n/i18n'
 import { translateSearchKeyword } from '../search/settings-search-keywords'
+import { isCustomLocalDesktop } from '@/app-shell/platform/web-client-location'
 
-export const getArtifactsSettingsSearchEntries = createLocalizedCatalog(() => [
+const getAllArtifactsSettingsSearchEntries = createLocalizedCatalog(() => [
   {
     title: translate(
       'auto.components.settings.artifacts.allowPublishing',
@@ -38,3 +39,11 @@ export const getArtifactsSettingsSearchEntries = createLocalizedCatalog(() => [
     ]
   }
 ])
+
+// Orca Custom shows the publishing switch only while it is on, so search leaves it out.
+export function getArtifactsSettingsSearchEntries(): ReturnType<
+  typeof getAllArtifactsSettingsSearchEntries
+> {
+  const entries = getAllArtifactsSettingsSearchEntries()
+  return isCustomLocalDesktop() ? entries.slice(1) : entries
+}

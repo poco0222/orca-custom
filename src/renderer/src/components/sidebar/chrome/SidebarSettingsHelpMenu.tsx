@@ -9,6 +9,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import type { SetupMilestones } from './help-menu-controller'
 import { HelpMenu } from './HelpMenu'
 import { appStoreActions } from '@/store/actions'
+import { isCustomLocalDesktop } from '@/app-shell/platform/web-client-location'
 
 export function SettingsTooltipLabel(): React.JSX.Element {
   const t = useTranslate()
@@ -32,7 +33,10 @@ export function SettingsTooltipLabel(): React.JSX.Element {
 /** Milestones to show in Help, or null once core setup is done. Runs setup-guide refresh work while mounted. */
 export function useSetupMilestones(): SetupMilestones | null {
   const setupProgress = useSetupGuideProgress(true, false, false)
-  const show = setupProgress.ready && setupProgress.coreDoneCount < setupProgress.coreTotal
+  const show =
+    !isCustomLocalDesktop() &&
+    setupProgress.ready &&
+    setupProgress.coreDoneCount < setupProgress.coreTotal
   const done = setupProgress.coreDoneCount
   const total = setupProgress.coreTotal
   return React.useMemo(() => (show ? { done, total } : null), [show, done, total])

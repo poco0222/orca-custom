@@ -17,6 +17,7 @@ import {
 } from './artifact-publish-flow'
 import { OrcaSignInButton, OrcaSignInWaitNotice } from '../orca-profiles/OrcaSignInProgress'
 import { appStoreActions } from '@/store/actions'
+import { isCustomLocalDesktop } from '@/app-shell/platform/web-client-location'
 
 type PublishedLinkLookup = {
   key: string
@@ -24,7 +25,14 @@ type PublishedLinkLookup = {
   shareUrl: string | null
 }
 
-export function ArtifactPublishButton({
+type ArtifactPublishButtonProps = Parameters<typeof PublicArtifactPublishButton>[0]
+
+/** Orca Custom publishes no new public links; existing ones stay manageable from Artifacts. */
+export function ArtifactPublishButton(props: ArtifactPublishButtonProps): React.JSX.Element | null {
+  return isCustomLocalDesktop() ? null : <PublicArtifactPublishButton {...props} />
+}
+
+function PublicArtifactPublishButton({
   sourceKey,
   createRequest,
   className,

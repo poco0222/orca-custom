@@ -2,6 +2,7 @@ name: Headless Node server
 
 on:
   pull_request:
+    branches-ignore: [custom]
     types: [opened, reopened, ready_for_review]
     paths:
       - 'src/main/persistence/**'

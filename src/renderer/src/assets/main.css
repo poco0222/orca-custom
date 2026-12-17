@@ -6540,3 +6540,174 @@ body[data-tab-create-menu-open] [data-contextual-tour-overlay='workspace-agent-s
 :root[data-browser-annotate-see-through] [data-annotate-palette-tooltip] {
   display: none;
 }
+
+/* Local studio palette details. The custom sheet supplies the opt-in and colors. */
+@container style(--oc-tone: studio) {
+  [data-native-chat-root]:not([data-native-chat-scheme]) {
+    /* A block would add a newline to the user's selection. */
+    .native-chat-markdown strong[data-oc-lead] {
+      display: inline-block;
+      width: 100%;
+      vertical-align: top;
+      font-size: 1.46em;
+      font-weight: 650;
+      line-height: 1.4;
+      letter-spacing: -0.018em;
+      margin-bottom: 8px;
+      text-wrap: balance;
+    }
+
+    [class~='group/chat-card'] > div:has(> [data-oc-ratio]) {
+      container: oc-diff / inline-size;
+    }
+
+    @container oc-diff (min-width: 265px) {
+      [data-oc-ratio] {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+      }
+      [data-oc-ratio]::after {
+        content: '';
+        width: 42px;
+        height: 5px;
+        border-radius: 4px;
+        background: linear-gradient(
+          to right,
+          var(--git-decoration-added) var(--oc-added),
+          var(--git-decoration-deleted) var(--oc-added)
+        );
+      }
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) and (forced-colors: none) and (prefers-contrast: no-preference) {
+    :root:not([data-reduce-effects]) {
+      [data-native-chat-root]:not([data-native-chat-scheme]) {
+        [data-code-language][data-oc-line]::after {
+          content: 'L' attr(data-oc-line);
+          font-size: var(--text-2xs);
+          white-space: nowrap;
+          color: var(--oc-key);
+          font-weight: 500;
+          border-inline-start: 1px solid var(--oc-line);
+          padding-inline-start: 9px;
+          font-variant-numeric: tabular-nums;
+        }
+        [data-code-language][data-oc-line]:lang(zh)::after {
+          content: '第 ' attr(data-oc-line) ' 行';
+        }
+        [data-native-chat-code-block] pre[data-native-chat-code-content] {
+          position: relative;
+          isolation: isolate;
+          &::before {
+            content: '';
+            position: absolute;
+            pointer-events: none;
+            z-index: -1;
+            inset-inline: 0;
+            top: 0;
+            height: 1lh;
+            transform: translate(var(--oc-line-left, 0), var(--oc-line-top, 0));
+            opacity: 0;
+            box-shadow: inset 2px 0 var(--oc-key);
+            background: linear-gradient(90deg, var(--oc-wash), var(--oc-sheen) 66%, transparent);
+          }
+          &[style*='--oc-line-top']::before {
+            opacity: 1;
+            transition:
+              transform 90ms var(--oc-ease),
+              opacity 120ms;
+          }
+        }
+        @media (prefers-reduced-transparency: no-preference) {
+          [data-custom-composer-card]:not(.native-chat-composer-glow, .rounded-t-none)::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            z-index: 1;
+            padding: 1px;
+            pointer-events: none;
+            border-radius: inherit;
+            background: radial-gradient(
+              220px 80px at var(--oc-pointer, -300px 0),
+              var(--oc-key),
+              transparent 80%
+            );
+            mask:
+              linear-gradient(black 0 0) content-box exclude,
+              linear-gradient(black 0 0);
+          }
+        }
+        [class~='group/chat-card'] button[aria-expanded] svg {
+          transition:
+            color 140ms,
+            translate 160ms var(--oc-ease);
+        }
+        [class~='group/chat-card'] button[aria-expanded='false']:hover svg.lucide-chevron-right {
+          translate: 2px 0;
+          color: var(--oc-key);
+        }
+      }
+
+      :is(
+        [data-native-chat-root]:not([data-native-chat-scheme]),
+        [data-sidebar-content-shell],
+        [data-orca-status-bar]
+      ) {
+        transition:
+          background-color 160ms var(--oc-ease),
+          color 160ms var(--oc-ease);
+      }
+      :is([data-native-chat-code-block], [data-custom-composer-card], [data-orca-status-bar])
+        button:enabled {
+        & > svg {
+          transition:
+            scale 150ms var(--oc-ease),
+            translate 200ms var(--oc-ease);
+        }
+        &:active > svg {
+          scale: 0.953;
+          transition-duration: 60ms;
+        }
+      }
+
+      /* Keep the selection on a separate layer from hit targets, focus rings and drag transforms. */
+      [data-tab-strip-scroller]
+        [data-tab-id][data-active='true']:not([data-unfocused-split-group] *, :focus-visible),
+      [data-app-left-column]:not([data-sidebar-tinted])
+        [data-worktree-card-surface]
+        [data-compact-agent-list]
+        [data-workspace-agent-row][data-focused-agent-pane='true']:not(:focus-visible) {
+        position: relative;
+        isolation: isolate;
+        background: transparent !important;
+        box-shadow: none !important;
+        &::after {
+          content: '';
+          position: absolute;
+          inset: 0;
+          z-index: -1;
+          pointer-events: none;
+          border-radius: inherit;
+          transform-origin: left center;
+          background: var(--oc-glaze), var(--tab-active);
+          box-shadow:
+            inset 0 1px var(--oc-highlight),
+            0 1px 4px -1px var(--oc-shadow);
+        }
+        &[data-workspace-agent-row]::after {
+          background: linear-gradient(
+            175deg,
+            color-mix(in srgb, var(--oc-tint) 94%, white),
+            var(--oc-tint)
+          );
+          box-shadow:
+            inset 0 1px var(--oc-highlight),
+            0 1px 3px var(--oc-shadow),
+            var(--tw-ring-shadow, 0 0 transparent);
+        }
+      }
+    }
+  }
+}

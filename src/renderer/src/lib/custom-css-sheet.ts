@@ -55,3 +55,39 @@ export function applyCustomCssSheet(doc: Document, sheet: CSSStyleSheet | null):
     appliedSheets.delete(doc)
   }
 }
+
+/** Re-check the opt-in after theme changes as well as OS accessibility changes. */
+export function observeStudioPalette(
+  update: (mode: 'off' | 'still' | 'motion') => void
+): () => void {
+  const root = document.documentElement
+  const motion = matchMedia('(prefers-reduced-motion: no-preference)')
+  const colors = matchMedia('(forced-colors: none) and (prefers-contrast: no-preference)')
+  const sync = (): void => {
+    const enabled =
+      colors.matches &&
+      getComputedStyle(document.body).getPropertyValue('--oc-tone').trim() === 'studio'
+    const animate = motion.matches && !root.hasAttribute('data-reduce-effects')
+    update(enabled ? (animate ? 'motion' : 'still') : 'off')
+  }
+  const theme = new MutationObserver(sync)
+  theme.observe(root, {
+    attributeFilter: [
+      'class',
+      'style',
+      'data-plugin-app-theme',
+      'data-reduce-effects',
+      'data-theme-background',
+      'data-window-material'
+    ]
+  })
+  motion.addEventListener('change', sync)
+  colors.addEventListener('change', sync)
+  sync()
+  return () => {
+    theme.disconnect()
+    motion.removeEventListener('change', sync)
+    colors.removeEventListener('change', sync)
+    update('off')
+  }
+}

@@ -18,7 +18,7 @@ import { isStructuredWorkerHandle } from '../../../../shared/orchestration/worke
 import { ORCA_SESSION_ADDRESS_PREFIX } from '../../../../shared/agent-session/identity/orca-session-address-prefix'
 import { committedHandBackTypes, type MailHandBack } from './messages/helper-mailbox-hand-back'
 import { RunCoordinatorBindRedrive } from '../mailbox/notifications/run-coordinator-bind-redrive'
-import { existsSync } from 'node:fs'
+import { statSync } from 'node:fs'
 import { structuredMailboxCustody } from '../mailbox/routing/structured-session-mail-target'
 import { disposeStrandedWorkerMailMonitor } from '../workers/reports/unread-worker-mail-bounce'
 import { closeOrphanedTerminalApprovals } from '../workers/approvals/terminal-approval-orphans'
@@ -90,11 +90,24 @@ export abstract class RuntimeOrchestrationDatabaseAccess extends OrcaRuntimeWith
   }
 
   /** Receipt-only access when the database already exists; starts no maintenance timers. */
-  getExistingOrchestrationDbForReceipts(): OrchestrationDb | null {
-    if (this.orchestrationDbClosedForQuit) {
-      return null
+  getExistingOrchestrationDbForReceipts(strict = false): OrchestrationDb | null {
+    if (strict && (this.orchestrationDbClosedForQuit || isHostShuttingDown())) {
+      throw new Error('Orchestration shutting down')
     }
-    return this.hasExistingOrchestrationDb() ? this.getOrchestrationDbForReceipts() : null
+    if (this.orchestrationDbClosedForQuit || this._orchestrationDb) {
+      return this.orchestrationDbClosedForQuit ? null : this._orchestrationDb
+    }
+    // Only ENOENT proves absence for a restart. Keep ordinary receipt probes best-effort.
+    const path = this.orchestrationDbPath()
+    try {
+      statSync(path)
+    } catch (e) {
+      if (!strict || (typeof e === 'object' && e && 'code' in e && e.code === 'ENOENT')) {
+        return null
+      }
+      throw e
+    }
+    return this.getOrchestrationDbForReceipts()
   }
 
   getOrchestrationDb(): OrchestrationDb {
@@ -138,21 +151,10 @@ export abstract class RuntimeOrchestrationDatabaseAccess extends OrcaRuntimeWith
 
   /** The database, opened only if it already exists; a receipt-only DB stays unpromoted until orchestration data exists. */
   getExistingOrchestrationDb(): OrchestrationDb | null {
-    if (this.orchestrationDbClosedForQuit) {
-      return null
-    }
-    if (!this.hasExistingOrchestrationDb()) {
-      return null
-    }
-    const db = this.openOrchestrationDbHandle()
-    if (!this.orchestrationDbServicesStarted && hasOrchestrationState(db)) {
-      return this.getOrchestrationDb()
-    }
-    return db
-  }
-
-  private hasExistingOrchestrationDb(): boolean {
-    return Boolean(this._orchestrationDb || existsSync(this.orchestrationDbPath()))
+    const db = this.getExistingOrchestrationDbForReceipts()
+    return db && !this.orchestrationDbServicesStarted && hasOrchestrationState(db)
+      ? this.getOrchestrationDb()
+      : db
   }
 
   /** Offers restored mail a few mailboxes at a time; stops on DB close or host shutdown. */

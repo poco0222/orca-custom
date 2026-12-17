@@ -10,6 +10,7 @@ import { appMenuShortcutHint } from './app-menu-shortcut-hint'
 import { labeledAppMenuRole } from './labeled-app-menu-role'
 import { sendAppMenuPasteRequest } from '../window/editing/app-menu-paste-request'
 import { createAppWindowMenu, type AppWindowMenuState } from './app-menu-window'
+import { CUSTOM_BUILD } from '../../shared/custom-build'
 
 export type AppearanceMenuState = {
   showTasksButton: boolean
@@ -95,7 +96,9 @@ function buildAndApplyMenu(options: RegisterAppMenuOptions): void {
   }
 
   const checkForUpdatesItem: Electron.MenuItemConstructorOptions = {
-    label: translateMain('menu.checkForUpdates', 'Check for Updates...'),
+    label: CUSTOM_BUILD
+      ? translateMain('menu.checkLocalPackage', 'Check Local Package...')
+      : translateMain('menu.checkForUpdates', 'Check for Updates...'),
     click: checkForUpdatesClick
   }
 
@@ -225,12 +228,17 @@ function buildAndApplyMenu(options: RegisterAppMenuOptions): void {
         checked: appearance.showAutomationsButton,
         click: () => onToggleAppearance('showAutomationsButton')
       },
-      {
-        label: translateMain('menu.showMobileButton', 'Show Orca Mobile Button'),
-        type: 'checkbox',
-        checked: appearance.showMobileButton,
-        click: () => onToggleAppearance('showMobileButton')
-      },
+      // Orca Custom is single-user desktop only: no phone pairing entry.
+      ...(CUSTOM_BUILD
+        ? []
+        : ([
+            {
+              label: translateMain('menu.showMobileButton', 'Show Orca Mobile Button'),
+              type: 'checkbox',
+              checked: appearance.showMobileButton,
+              click: () => onToggleAppearance('showMobileButton')
+            }
+          ] satisfies Electron.MenuItemConstructorOptions[])),
       {
         label: translateMain('menu.showTitlebarAppName', 'Show Titlebar App Name'),
         type: 'checkbox',
@@ -289,7 +297,7 @@ function buildAndApplyMenu(options: RegisterAppMenuOptions): void {
       crashReportItem,
       { type: 'separator' },
       featureTourItem,
-      setupGuideItem,
+      ...(CUSTOM_BUILD ? [] : [setupGuideItem]),
       ...(isMac
         ? []
         : ([

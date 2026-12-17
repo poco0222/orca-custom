@@ -2,6 +2,7 @@ name: Server-only Linux artifact
 
 on:
   pull_request:
+    branches-ignore: [custom]
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - 'config/scripts/orcad-distribution/server-artifact/**'

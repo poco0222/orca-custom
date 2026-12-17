@@ -2,6 +2,7 @@ import { ArrowRight, Files, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { OrcaSignInButton, OrcaSignInWaitNotice } from '../orca-profiles/OrcaSignInProgress'
+import { isCustomLocalDesktop } from '@/app-shell/platform/web-client-location'
 
 export function ArtifactsPageErrorBanner({
   error,
@@ -106,6 +107,8 @@ export function ArtifactsPageEmptyState({
   onOpenArtifactsSettings: () => void
 }): React.JSX.Element {
   const t = useTranslate()
+  // Orca Custom publishes nothing new, so neither publishing copy nor the settings detour applies.
+  const customLocal = isCustomLocalDesktop()
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-2 px-5 py-5 text-center md:px-8">
       <Files className="size-8 text-muted-foreground" />
@@ -115,7 +118,7 @@ export function ArtifactsPageEmptyState({
               'auto.components.artifacts.ArtifactsPage.moreAvailable',
               'More artifacts are available'
             )
-          : publishingBlocked || publishingBlockedByTeam
+          : !customLocal && (publishingBlocked || publishingBlockedByTeam)
             ? t('auto.components.artifacts.ArtifactsPage.publishingOff', 'Publishing is turned off')
             : t('auto.components.artifacts.ArtifactsPage.empty', 'No shared artifacts')}
       </h2>
@@ -125,19 +128,24 @@ export function ArtifactsPageEmptyState({
               'auto.components.artifacts.ArtifactsPage.moreAvailableCopy',
               'Load the next page to continue.'
             )
-          : publishingBlockedByTeam
-            ? t('settings.artifacts.teamDisabled', 'Artifact sharing is turned off by your team.')
-            : publishingBlocked
-              ? t(
-                  'auto.components.artifacts.ArtifactsPage.publishingOffCopy',
-                  'Nothing on this device can create a public artifact link yet. Allow publishing in Settings → Artifacts, then share from an open HTML or Markdown file or ask your agent.'
-                )
-              : t(
-                  'auto.components.artifacts.ArtifactsPage.emptyCopy',
-                  'Open an HTML or Markdown file and select Share as artifact, or ask your agent to share it.'
-                )}
+          : customLocal
+            ? t(
+                'auto.components.artifacts.ArtifactsPage.customEmptyCopy',
+                'Links you published earlier appear here.'
+              )
+            : publishingBlockedByTeam
+              ? t('settings.artifacts.teamDisabled', 'Artifact sharing is turned off by your team.')
+              : publishingBlocked
+                ? t(
+                    'auto.components.artifacts.ArtifactsPage.publishingOffCopy',
+                    'Nothing on this device can create a public artifact link yet. Allow publishing in Settings → Artifacts, then share from an open HTML or Markdown file or ask your agent.'
+                  )
+                : t(
+                    'auto.components.artifacts.ArtifactsPage.emptyCopy',
+                    'Open an HTML or Markdown file and select Share as artifact, or ask your agent to share it.'
+                  )}
       </p>
-      {!hasMore && publishingBlocked && !publishingBlockedByTeam ? (
+      {!customLocal && !hasMore && publishingBlocked && !publishingBlockedByTeam ? (
         <Button
           type="button"
           variant="outline"

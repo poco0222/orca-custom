@@ -1,0 +1,67 @@
+name: Orca Custom PR
+
+on:
+  pull_request:
+    branches: [custom]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: orca-custom-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  ORCA_BACKGROUND_LAUNCH: '1'
+
+jobs:
+  checks:
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      PR_BASE: ${{ github.event.pull_request.base.sha }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/install-node-dependencies
+        with:
+          native-runtime: node
+          node-version: '24'
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: config/.bun-version
+          no-cache: true
+      - run: node config/orca-custom/check-pr.mjs
+      - uses: ./.github/actions/install-mobile-dependencies
+      - run: pnpm check:changed --base="$PR_BASE" --force
+      - name: Check main.css consumers
+        run: |
+          git diff --quiet "$PR_BASE" HEAD -- src/renderer/src/assets/main.css && exit 0
+          pnpm test plugin-theme-tokens.test.ts theme-accent-foreground.test.ts \
+            WorkerDockGlyph.test.tsx plugin-panel-activity-items.test.ts --maxWorkers=2
+
+  update:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: node config/orca-custom/self-check.mjs
+      - run: /usr/bin/python3 -IB config/orca-custom/install-check.py
+      - run: /usr/bin/python3 -IB config/orca-custom/recovery-check.py
+
+  gate:
+    name: Custom PR Gate
+    timeout-minutes: 3
+    needs: [checks, update]
+    if: always()
+    runs-on: macos-15
+    steps:
+      - run: test "${{ needs.checks.result }}" = success && test "${{ needs.update.result }}" = success

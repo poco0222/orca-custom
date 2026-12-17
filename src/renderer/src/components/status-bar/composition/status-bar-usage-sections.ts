@@ -14,7 +14,7 @@ import { formatCompactResetDuration } from '../usage/rate-limit-window-localized
 import { getUsageHeadlineSection, isScopedUsageWindow } from '../usage/usage-headline-sections'
 import { isGroupedUsagePool } from '../../../../../shared/agent-usage/display/grouped-usage-pool'
 import { clampUsedPercent } from '../../../../../shared/agent-usage/display/usage-percentage-display'
-import { USAGE_WARNING_PERCENT } from '../usage/usage-health-tone'
+import { isAntigravityPrimaryBucket } from '../../../../../shared/agent-usage/rate-limits/antigravity-usage-buckets'
 import { overageCarriesTurns } from '../../../../../shared/agent-usage/rate-limits/rate-limit-spent-windows'
 
 export type StatusBarUsageSection = {
@@ -133,11 +133,23 @@ function canMonthlyBlock(p: ProviderRateLimits): boolean {
   return p.monthly != null && getBlockingWindow(getStackedWindows(p), -Infinity) === p.monthly
 }
 
+/** Antigravity's Gemini pools, empty when it reports only third-party pools; null for other or ungrouped readings. */
+export function getAntigravityGeminiBuckets(p: ProviderRateLimits): RateLimitBucket[] | null {
+  return p.provider === 'antigravity' && p.buckets?.some(isGroupedUsagePool)
+    ? p.buckets.filter(isAntigravityPrimaryBucket)
+    : null
+}
+
 function getRenderedStatusBarBuckets(
   p: ProviderRateLimits
 ): NonNullable<ProviderRateLimits['buckets']> {
   if (!p.buckets?.length) {
     return []
+  }
+  // Antigravity shows only Gemini when it has it; its other pools stay in the details.
+  const gemini = getAntigravityGeminiBuckets(p)
+  if (gemini) {
+    return gemini
   }
   // Antigravity pool names vary by account tier; Gemini's experimental pools stay hidden.
   return p.buckets.filter(
@@ -160,13 +172,7 @@ export function getStatusBarCountdownResetTimestamps(
   if (p.buckets?.length) {
     const buckets = getRenderedStatusBarBuckets(p)
     if (buckets.length > 0) {
-      return buckets
-        .filter(
-          (bucket) =>
-            isGroupedUsagePool(bucket) &&
-            clampUsedPercent(bucket.usedPercent) >= USAGE_WARNING_PERCENT
-        )
-        .map((bucket) => bucket.resetsAt)
+      return buckets.filter(isGroupedUsagePool).map((bucket) => bucket.resetsAt)
     }
     const fallback = p.session ?? p.monthly ?? p.weekly
     return fallback ? [fallback.resetsAt] : []
@@ -193,6 +199,10 @@ export function getStatusBarUsageSections(
     return getHeadlineSections(p, t)
   }
   if (p.buckets?.length) {
+    // Detailed Antigravity never stands a third-party pool in for Gemini.
+    if (getAntigravityGeminiBuckets(p)?.length === 0) {
+      return []
+    }
     const rendered = getRenderedStatusBarBuckets(p)
     const buckets =
       collapseBlocked && !overageCarriesTurns(p.extraUsage)

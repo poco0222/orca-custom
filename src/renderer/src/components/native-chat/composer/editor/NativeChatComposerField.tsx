@@ -3,9 +3,8 @@ import { notifyNativeChatComposerState } from '../focus/native-chat-composer-mou
 import type { NativeChatComposerInput } from './native-chat-composer-input'
 import { useCallback, useId, useLayoutEffect, useMemo, useRef } from 'react'
 import { flushSync } from 'react-dom'
+import { glassComposer, followCardLight } from '../controls/native-chat-glass'
 import { cn } from '@/lib/class-names'
-import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
-import { CUSTOM_BUILD } from '../../../../../../shared/custom-build'
 import { NativeChatComposerMenus } from '../pickers/NativeChatComposerMenus'
 import {
   NativeChatComposerActions,
@@ -211,7 +210,8 @@ export function NativeChatComposerField(props: NativeChatComposerFieldProps): Re
   const launch = launchPrompt !== undefined
   // A queued-message edit sits inside its queue row, so it skips the dock's strip, gutter and column.
   const docked = !launch && !editSession
-  const singleRow = docked && (singleRowLayout ?? (CUSTOM_BUILD && !isWebClientLocation()))
+  const singleRow = docked && singleRowLayout === true
+  const glass = docked && !singleRow && glassComposer()
   const card = useRef<HTMLDivElement>(null)
   const joined = useNativeChatDockJoinedCard('composer')
   const joinedCard = docked ? joined : null
@@ -312,7 +312,7 @@ export function NativeChatComposerField(props: NativeChatComposerFieldProps): Re
 
   return (
     <div
-      data-composer-field={launch ? undefined : ''}
+      data-composer-field={launch ? undefined : glass ? 'glass' : ''}
       data-custom-composer-single-row={singleRow ? '' : undefined}
       className={cn(!launch && '@container/composer-field shrink-0', docked && 'bg-chat-pane')}
     >
@@ -348,6 +348,7 @@ export function NativeChatComposerField(props: NativeChatComposerFieldProps): Re
           {joinedCard}
           <div
             ref={card}
+            {...(glass ? followCardLight : undefined)}
             data-native-chat-dock-pinned={launch ? undefined : ''}
             data-custom-composer-card={singleRow ? '' : undefined}
             className={cn(
@@ -406,6 +407,7 @@ export function NativeChatComposerField(props: NativeChatComposerFieldProps): Re
                 >
                   <NativeChatComposerActions
                     {...sharedActionsProps}
+                    glass={glass}
                     editSession={editSession}
                     launchPrompt={launch}
                   />

@@ -148,6 +148,11 @@ export function useSettingsNavigationModel(
     () => new Map(navSections.map((section) => [section.id, section] as const)),
     [navSections]
   )
+  // Direct-only panes keep their title and content for links but stay out of the list and search.
+  const listedNavSections = useMemo(
+    () => navSections.filter((section) => !section.directOnly),
+    [navSections]
+  )
   const searchCandidates = useMemo(() => {
     // General sub-page rows carry anchors in descriptors, not in their search entries.
     const generalAnchorByTitle = new Map<string, string>([
@@ -158,10 +163,10 @@ export function useSettingsNavigationModel(
         ([page, anchor]) => [getGeneralSubPageTitle(page, translate), anchor] as const
       )
     ])
-    return buildSettingsSearchResults(navSections, (section, entry) =>
+    return buildSettingsSearchResults(listedNavSections, (section, entry) =>
       section.id === 'general' ? generalAnchorByTitle.get(entry.title) : undefined
     )
-  }, [navSections])
+  }, [listedNavSections])
   const sectionSearchEntriesById = useMemo(
     () =>
       new Map(
@@ -179,7 +184,7 @@ export function useSettingsNavigationModel(
   const visibleNavSections = useMemo(() => {
     const rankedSections = rankSettingsSearchItems(
       model.settingsSearchQuery,
-      navSections,
+      listedNavSections,
       (section) => sectionSearchEntriesById.get(section.id) ?? EMPTY_SECTION_SEARCH_ENTRIES
     ).map(({ item }) => item)
     const visible = [...rankedSections]
@@ -198,14 +203,21 @@ export function useSettingsNavigationModel(
     model.hasUnsavedBranchPromptChanges,
     model.hasUnsavedChatPromptChanges,
     navSectionById,
-    navSections,
+    listedNavSections,
     sectionSearchEntriesById,
     model.settingsSearchQuery
   ])
-  const visibleSectionIds = useMemo(
-    () => new Set(visibleNavSections.map((section) => section.id)),
-    [visibleNavSections]
-  )
+  const visibleSectionIds = useMemo(() => {
+    const ids = new Set(visibleNavSections.map((section) => section.id))
+    if (model.settingsSearchQuery.trim() === '') {
+      for (const section of navSections) {
+        if (section.directOnly) {
+          ids.add(section.id)
+        }
+      }
+    }
+    return ids
+  }, [model.settingsSearchQuery, navSections, visibleNavSections])
   const projectByRepoId = useMemo(() => {
     const projection = getProjectHostSetupProjectionFromState({
       repos: model.repos,

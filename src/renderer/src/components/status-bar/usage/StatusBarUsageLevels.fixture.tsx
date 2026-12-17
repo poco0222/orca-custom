@@ -164,3 +164,45 @@ function barFixture(uiLanguage: 'en' | 'zh', width: number) {
 export const barEnglish = barFixture('en', 360)
 export const barChinese = barFixture('zh', 360)
 export const barChineseNarrow = barFixture('zh', 200)
+
+// Why: Detailed chips sit on their own fill inside the 24px bar; Antigravity shows only Gemini.
+const DETAILED_BAR: ProviderRateLimits[] = [
+  provider('antigravity', {
+    buckets: [
+      pool('Gemini models', 3, 300, 4 * HOUR + 33 * 60_000 + 30_000),
+      pool('Gemini models', 75, 10_080, 4 * DAY + 5 * HOUR + 4 * 60_000 + 30_000),
+      pool('Claude and GPT models', 0, 300, 5 * HOUR),
+      pool('Claude and GPT models', 37, 10_080, 6 * DAY)
+    ]
+  }),
+  provider('codex', { weekly: win(44, 10_080, 5 * DAY + 23 * HOUR + 30_000) }),
+  provider('claude', {
+    session: win(14, 300, 4 * HOUR + 43 * 60_000 + 30_000),
+    weekly: win(2, 10_080, 6 * DAY + 16 * HOUR + 30_000)
+  })
+]
+
+function detailedBarFixture(uiLanguage: 'en' | 'zh') {
+  return defineFixture({
+    width: 760,
+    store: { settings: { ...getDefaultSettings('/tmp'), uiLanguage } },
+    render: () => (
+      <div
+        data-orca-status-bar=""
+        className="flex h-6 items-center overflow-clip whitespace-nowrap bg-shell-frame px-3.5 text-xs"
+      >
+        <div className="flex items-center gap-3 text-[11px]">
+          <span className="inline-flex items-center gap-1.5 px-1 py-0.5">
+            <UsageUnitLabel display="remaining" />
+            {DETAILED_BAR.map((p) => (
+              <ProviderSegment key={p.provider} p={p} display="remaining" mode="verbose" />
+            ))}
+          </span>
+        </div>
+      </div>
+    )
+  })
+}
+
+export const detailedBarChinese = detailedBarFixture('zh')
+export const detailedBarEnglish = detailedBarFixture('en')

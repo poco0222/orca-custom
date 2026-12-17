@@ -35,7 +35,8 @@ export function SkillsPageHeader({
   scannedSourceCount: number
   hostLabel: string | null
   onClose: () => void
-  onStartShare: () => void
+  /** Absent where new share links are off (Orca Custom). */
+  onStartShare?: () => void
   /** Disable deletion with a reason until the target and host capability are known. */
   deleteSupported: boolean
   deleteUnsupportedReason: string | null
@@ -78,12 +79,14 @@ export function SkillsPageHeader({
             busy={refreshing}
             onRefresh={onRefresh}
           />
-          <RailPageSecondaryButton
-            icon={<Share2 className="size-3.5" />}
-            label={shareLabel}
-            aria-label={shareLabel}
-            onClick={onStartShare}
-          />
+          {onStartShare ? (
+            <RailPageSecondaryButton
+              icon={<Share2 className="size-3.5" />}
+              label={shareLabel}
+              aria-label={shareLabel}
+              onClick={onStartShare}
+            />
+          ) : null}
           <RailPageMoreMenu>
             <DropdownMenuItem onSelect={onManageInstalls}>
               <History />

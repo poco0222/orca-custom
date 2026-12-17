@@ -6,7 +6,6 @@ import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { Button } from '../../ui/button'
 import { Card } from '../../ui/card'
 import {
-  cancelCustomUpdate,
   checkCustomUpdate,
   customStageStep,
   customStageText,
@@ -16,7 +15,6 @@ import {
   customUpdateText,
   dismissCustomUpdate,
   isCustomUpdateCardVisible,
-  prepareCustomUpdate,
   readCustomUpdate,
   restartToCustomUpdate,
   useCustomUpdateUi
@@ -48,7 +46,7 @@ export function CustomUpdateCard(): React.JSX.Element | null {
 
   const title =
     phase === 'current'
-      ? t('settings.customUpdate.current', 'Up to date')
+      ? t('settings.customUpdate.current', 'No local package waiting to install')
       : phase === 'available'
         ? t('settings.customUpdate.availableTitle', 'Update available')
         : phase === 'building'
@@ -121,16 +119,6 @@ export function CustomUpdateCard(): React.JSX.Element | null {
             </p>
           )}
           {refusal && <p className="text-xs text-status-warning-text">{refusal}</p>}
-          {phase === 'building' && (
-            <Button variant="outline" size="sm" className="w-full" onClick={cancelCustomUpdate}>
-              {t('settings.customUpdate.cancel', 'Cancel')}
-            </Button>
-          )}
-          {phase === 'available' && (
-            <Button size="sm" className="w-full" onClick={prepareCustomUpdate}>
-              {t('settings.customUpdate.prepare', 'Prepare')}
-            </Button>
-          )}
           {target && (
             <div className="flex gap-2">
               <Button variant="outline" size="sm" className="flex-1" onClick={close}>

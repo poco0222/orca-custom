@@ -83,6 +83,7 @@ export function NativeChatComposerMergedFooter({
 }
 
 export type NativeChatComposerActionsProps = {
+  glass?: boolean
   editSession?: { cancel: () => void; saveBlockedReason?: string }
   attachDisabled: boolean
   dictationDisabled: boolean
@@ -168,6 +169,7 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
   focusComposer,
   agent,
   launchPrompt = false,
+  glass = false,
   mergedFooter = false,
   workspaceFooter
 }: NativeChatComposerActionsProps): React.JSX.Element {
@@ -217,8 +219,25 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
     )
   }
 
+  const model: NativeChatComposerControl = {
+    id: 'model',
+    content: (
+      <NativeChatSessionOptionPickers
+        glass={glass}
+        agent={agent}
+        surface={sessionOptionsSurface}
+        snapshot={sessionOptionsSnapshot}
+        isWorking={isWorking}
+        pickerRequest={sessionOptionsPickerRequest}
+        harnessSwitch={harnessSwitch}
+        focusComposer={focusComposer}
+      />
+    )
+  }
+  const modelLeads = glass
   const left: NativeChatComposerControl[] = [
     ...(mergedFooter ? [] : [{ id: 'attach', priority: 6, content: attach }]),
+    ...(modelLeads ? [model] : []),
     ...(roomReplies ? [{ id: 'room-replies', priority: 6, content: roomReplies }] : []),
     {
       id: 'permissions',
@@ -229,7 +248,7 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
           snapshot={sessionOptionsSnapshot}
           {...(agent ? { agent } : {})}
           switchAgent={harnessSwitch?.pendingSwitch?.agent}
-          appearance={mergedFooter ? 'compact' : 'icon'}
+          appearance={mergedFooter || glass ? 'compact' : 'icon'}
         />
       )
     },
@@ -264,19 +283,7 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
       : [])
   ]
   const right: NativeChatComposerControl[] = [
-    {
-      id: 'model',
-      content: (
-        <NativeChatSessionOptionPickers
-          surface={sessionOptionsSurface}
-          snapshot={sessionOptionsSnapshot}
-          isWorking={isWorking}
-          pickerRequest={sessionOptionsPickerRequest}
-          harnessSwitch={harnessSwitch}
-          focusComposer={focusComposer}
-        />
-      )
-    },
+    ...(modelLeads ? [] : [model]),
     ...(contextUsage
       ? [
           {

@@ -5,7 +5,7 @@ import { SettingsSwitchRow } from '../form-controls/SettingsFormControls'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { useOrcaProfileAuthStatusRefresh } from '@/components/orca-profiles/use-orca-profile-auth-status-refresh'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
-import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
+import { isCustomLocalDesktop, isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { useTranslate } from '@/i18n/use-translate'
 import { OrcaSignInButton, OrcaSignInWaitNotice } from '../../orca-profiles/OrcaSignInProgress'
 import { useOrcaTeamFeatureBlocked } from '@/lib/orca-team-policy'
@@ -66,6 +66,8 @@ export function ArtifactsSettingsPane({
   const sharingEnabled = !teamBlocked && sharing?.enabled === true
   const canChangeSharing = !isWebClient && hostScope.available && sharing?.blockedByTeam === false
   const showEnableInstructions = !sharingEnabled && (canChangeSharing || isWebClient)
+  // Orca Custom publishes nothing new: the switch stays only to turn earlier publishing off.
+  const customLocal = isCustomLocalDesktop()
 
   useOrcaProfileAuthStatusRefresh()
 
@@ -152,24 +154,26 @@ export function ArtifactsSettingsPane({
   return (
     <div className="space-y-10">
       <SettingsGroup>
-        <SettingsSwitchRow
-          label={t(
-            'auto.components.settings.artifacts.allowPublishing',
-            'Allow publishing public artifact links'
-          )}
-          description={publishingDescription()}
-          checked={sharingEnabled}
-          disabled={!canChangeSharing}
-          onChange={() => {
-            if (canChangeSharing) {
-              const enabled = !sharingEnabled
-              const patch = { artifactSharingEnabled: enabled }
-              void (environmentId
-                ? update(patch, { enabled, blockedByTeam: false })
-                : updateSettings(patch))
-            }
-          }}
-        />
+        {customLocal && !sharingEnabled ? null : (
+          <SettingsSwitchRow
+            label={t(
+              'auto.components.settings.artifacts.allowPublishing',
+              'Allow publishing public artifact links'
+            )}
+            description={publishingDescription()}
+            checked={sharingEnabled}
+            disabled={!canChangeSharing}
+            onChange={() => {
+              if (canChangeSharing) {
+                const enabled = !sharingEnabled
+                const patch = { artifactSharingEnabled: enabled }
+                void (environmentId
+                  ? update(patch, { enabled, blockedByTeam: false })
+                  : updateSettings(patch))
+              }
+            }}
+          />
+        )}
         <SettingsSwitchRow
           label={t('auto.components.settings.artifacts.09f41ce46c', 'Show artifacts button')}
           description={t(
@@ -182,7 +186,7 @@ export function ArtifactsSettingsPane({
             void updateSettings({ showArtifactsButton: !settings.showArtifactsButton })
           }
         />
-        {!signedIn && !localTeamBlocked ? (
+        {!customLocal && !signedIn && !localTeamBlocked ? (
           <section data-settings-row="" className="flex flex-wrap items-center gap-4 py-3">
             <div className="min-w-0 grow basis-48 space-y-1">
               <h3 className="text-sm font-medium">
@@ -205,9 +209,13 @@ export function ArtifactsSettingsPane({
         ) : null}
       </SettingsGroup>
       <SettingsGroup
-        title={t('auto.components.settings.artifacts.howToTitle', 'How to use Artifacts')}
+        title={
+          customLocal
+            ? undefined
+            : t('auto.components.settings.artifacts.howToTitle', 'How to use Artifacts')
+        }
         description={
-          teamBlocked || (!sharingEnabled && !showEnableInstructions)
+          customLocal || teamBlocked || (!sharingEnabled && !showEnableInstructions)
             ? undefined
             : sharingEnabled
               ? t(
@@ -222,7 +230,7 @@ export function ArtifactsSettingsPane({
         bodyClassName="py-4"
       >
         <div className="space-y-4">
-          {!teamBlocked && (
+          {!customLocal && !teamBlocked && (
             <ol className="space-y-3">
               {howToSteps.map((step, index) => (
                 <li key={step.key} className="flex items-start gap-3">

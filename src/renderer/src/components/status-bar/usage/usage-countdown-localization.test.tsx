@@ -125,7 +125,14 @@ it('rebuilds mounted template values and the fixed settings preview when the act
   expect(view.getByText('Claude 3h 15mn | 7d: 2j 15h')).toBeTruthy()
 })
 
-it('uses the active duration notation in verbose chips, warning pools, expiry and Z.ai rows', async () => {
+// Detailed chips draw "47m" for everyone; the localized countdown is what screen readers hear.
+function readings(container: HTMLElement): (string | null)[] {
+  return Array.from(container.querySelectorAll('.tabular-nums'), (node) =>
+    [node.firstChild?.textContent, node.querySelector('.sr-only')?.textContent].join(' ')
+  ).slice(0, 2)
+}
+
+it('uses the active duration notation in verbose chips, pools, expiry and Z.ai rows', async () => {
   const reset = usageWindow(300, NOW + 47 * MINUTE, 90)
   const pool = { ...reset, group: 'Gemini', name: 'Gemini 5h' }
   const codex: ProviderRateLimits = {
@@ -143,14 +150,15 @@ it('uses the active duration notation in verbose chips, warning pools, expiry an
     </TranslationScopeProvider>
   )
 
-  expect(view.getByText('90% 47m')).toBeTruthy()
-  expect(view.getByText('90% 5h (47m)')).toBeTruthy()
+  expect(readings(view.container)).toEqual(['90% 47m', '90% 47m'])
   expect(view.getByText('Next expires in 47m')).toBeTruthy()
   expect(view.getByText('5 hours — resets in 47m')).toBeTruthy()
 
   await selectLanguage('fr')
-  expect(view.getByText(/^90\s*% 47min$/)).toBeTruthy()
-  expect(view.getByText(/^90\s*% 5h \(47min\)$/)).toBeTruthy()
+  expect(readings(view.container)).toEqual([
+    expect.stringMatching(/^90\s*% 47min$/),
+    expect.stringMatching(/^90\s*% 47min$/)
+  ])
   expect(view.getByText('La prochaine expire dans 47min')).toBeTruthy()
   expect(view.getByText(/se réinitialise dans 47min$/)).toBeTruthy()
 })
