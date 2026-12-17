@@ -54,11 +54,12 @@ jobs:
           node-version: '24'
           package-manager-cache: false
       - run: node config/orca-custom/self-check.mjs
-      - run: python3 -IB config/orca-custom/install-check.py
-      - run: python3 -IB config/orca-custom/recovery-check.py
+      - run: /usr/bin/python3 -IB config/orca-custom/install-check.py
+      - run: /usr/bin/python3 -IB config/orca-custom/recovery-check.py
 
   gate:
     name: Custom PR Gate
+    timeout-minutes: 3
     needs: [checks, update]
     if: always()
     runs-on: ubuntu-latest
