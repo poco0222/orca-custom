@@ -1,3 +1,4 @@
+import { CUSTOM_BUILD } from '../../../../../shared/custom-build'
 import { useEffect, useMemo, useRef, useState, type SetStateAction } from 'react'
 import { withManagedAccountDisplayNames } from '../../../../../shared/agent-accounts/managed-account-display-names'
 import { useObservedAccountUsage } from './use-observed-account-usage'
@@ -302,13 +303,11 @@ export function AccountsPane({
   const model: AccountsPaneSectionModel = { ...baseModel, usageActions }
   // A desktop reads Grok/Cursor/Copilot from its own files; the web client gets its server's meter.
   const readsOwnerLocalAccounts = !isRemoteAccountScope || isWebClientLocation()
-  const managedDataShown = !searchQuery || /opencode|devin|account/i.test(searchQuery)
+  const localDesktop = !isRemoteAccountScope && !isWebClientLocation()
+  const compact = CUSTOM_BUILD && localDesktop
+  const managedDataShown = !compact && (!searchQuery || /opencode|devin|account/i.test(searchQuery))
   const matches = (entries: ReturnType<typeof getAccountsLocationSearchEntries>): boolean =>
     matchesSettingsSearch(searchQuery, entries)
-  const localSection = (
-    entries: ReturnType<typeof getAccountsLocationSearchEntries>,
-    node: React.JSX.Element
-  ): React.JSX.Element | null => (readsOwnerLocalAccounts && matches(entries) ? node : null)
   const location =
     wslSupportedPlatform &&
     !isRemoteAccountScope &&
@@ -338,8 +337,8 @@ export function AccountsPane({
       </SettingsSearchScope>
     ) : null,
     // A paired web client can't change its server's setting yet.
-    !isWebClientLocation()
-      ? localSection(getAccountsGeminiSearchEntries(), renderGeminiAccountsSection(model, t))
+    !compact && localDesktop && matches(getAccountsGeminiSearchEntries())
+      ? renderGeminiAccountsSection(model, t)
       : null,
     matches(getAccountsGrokSearchEntries()) ? (
       readsOwnerLocalAccounts ? (
@@ -362,11 +361,14 @@ export function AccountsPane({
     managedDataShown ? (
       <ManagedDataAccountsSection key="opencode" provider="opencode" target={accountOwner} />
     ) : null,
-    matches(getAccountsOpencodeSearchEntries()) ? renderOpenCodeAccountsSection(model, t) : null,
+    !compact && matches(getAccountsOpencodeSearchEntries())
+      ? renderOpenCodeAccountsSection(model, t)
+      : null,
     managedDataShown ? (
       <ManagedDataAccountsSection key="devin" provider="devin" target={accountOwner} />
     ) : null,
     ...renderAccountsUsageSections({
+      compact,
       searchQuery,
       accountOwnerKey,
       isRemoteAccountScope,

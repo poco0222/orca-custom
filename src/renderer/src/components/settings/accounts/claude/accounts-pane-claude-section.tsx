@@ -1,3 +1,5 @@
+import { getObservedAccountUsage } from '../../../../../../shared/agent-usage/rate-limits/account-usage-observations'
+import { formatTimeAgo } from '../../../status-bar/usage/provider-usage-panel'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import { selectClaudeProviderAccount } from '@/runtime/provider-accounts/observations/runtime-provider-account-selection'
@@ -106,18 +108,83 @@ function ClaudeAccounts({
     claudeAccounts.accounts.some(
       (account) => account.email.toLowerCase() === systemDefaultEmail.toLowerCase()
     )
-  if (claudeAccounts.accounts.some((account) => account.id === 'orca-custom-work')) {
+  const work = claudeAccounts.accounts.find((account) => account.id === 'orca-custom-work')
+  if (work) {
+    const defaultName = 'NY'
+    const slots = [
+      { id: null, title: defaultName, limits: summary.systemUsage },
+      {
+        id: work.id,
+        title: work.displayName || work.email,
+        limits: getObservedAccountUsage(model.claudeAccountUsage, {
+          accountId: work.id,
+          runtime: 'host',
+          wslDistro: null
+        })
+      }
+    ]
+    const selected = slots.find((slot) => slot.id === claudeAccounts.activeAccountId)
+    const visible = slots.filter((slot) => match(slot.title))
     return (
       <AccountProvider
         id="accounts-claude"
         name={name}
-        count={2}
-        current={claudeAccounts.activeAccountId ? 'Work' : 'NY'}
-        limits={null}
-        matches={match('NY', 'Work')}
-        title={name}
+        count={slots.length}
+        current={selected?.title}
+        limits={selected?.limits}
+        matches={visible.length > 0}
+        matchedCount={query ? visible.length : undefined}
+        title={
+          <span className="flex items-center gap-2">
+            <ClaudeIcon size={16} />
+            {name}
+          </span>
+        }
       >
-        <span>{['NY', 'Work'].join(' · ')}</span>
+        <div className="@container">
+          {visible.map(({ id, title, limits }) => {
+            const active = selected?.id === id
+            const action = id ? (`select:${id}` as const) : 'select:system'
+            return (
+              <AccountCard
+                key={title}
+                title={title}
+                label={joinAccountDetails([name, title])}
+                active={active}
+                actions={
+                  active ? (
+                    <span aria-hidden="true" className="size-7 shrink-0 @max-[460px]:hidden" />
+                  ) : undefined
+                }
+                detail={
+                  !active && limits?.updatedAt
+                    ? t('accounts.antigravity.lastReadAgo', 'Last read {{time}}', {
+                        time: formatTimeAgo(limits.updatedAt, t)
+                      })
+                    : null
+                }
+                info={limits && <AccountUsageDetails limits={limits} />}
+                usage={<AccountUsageSummary limits={limits} />}
+                selecting={claudeAction === action}
+                selectDisabled={
+                  !summary.loaded || claudeAction !== 'idle' || accountRuntimeUnavailable
+                }
+                onSelect={
+                  active
+                    ? undefined
+                    : () =>
+                        void runClaudeAccountAction(action, () =>
+                          selectClaudeProviderAccount(accountOwner, {
+                            accountId: id,
+                            runtime: 'host',
+                            wslDistro: null
+                          })
+                        )
+                }
+              />
+            )
+          })}
+        </div>
       </AccountProvider>
     )
   }
