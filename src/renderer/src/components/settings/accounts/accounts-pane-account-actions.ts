@@ -213,6 +213,9 @@ export function createClaudeAccountActionRunner(
       const { runningSessions, ...next } = await operation()
       await syncClaudeAccounts(next)
       recordFeatureInteraction('claude-account-switching')
+      if (next.accounts.some((account) => account.id === 'orca-custom-work')) {
+        return
+      }
       const nextActiveAccountId = getProviderAccountActiveIdForView(next, actionRuntime)
       const switched = previousActiveAccountId !== nextActiveAccountId
       const showUpdatedToast = (): void => {

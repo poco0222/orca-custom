@@ -26,6 +26,7 @@ const getAccountsDeepSeekBalanceChildEntries = createLocalizedCatalog(() => [
 ])
 
 export function renderAccountsUsageSections(options: {
+  compact: boolean
   searchQuery: string
   accountOwnerKey: string
   isRemoteAccountScope: boolean
@@ -46,6 +47,7 @@ export function renderAccountsUsageSections(options: {
   recordFeatureInteraction: (feature: FeatureInteractionId) => void
 }): (React.JSX.Element | null)[] {
   const {
+    compact,
     searchQuery,
     accountOwnerKey,
     isRemoteAccountScope,
@@ -60,7 +62,7 @@ export function renderAccountsUsageSections(options: {
   } = options
 
   return [
-    matchesSettingsSearch(searchQuery, getAccountsMiniMaxSearchEntries()) ? (
+    !compact && matchesSettingsSearch(searchQuery, getAccountsMiniMaxSearchEntries()) ? (
       <SettingsSearchScope
         key={`minimax:${accountOwnerKey}`}
         entries={getAccountsMiniMaxSearchEntries()}
@@ -74,7 +76,7 @@ export function renderAccountsUsageSections(options: {
         />
       </SettingsSearchScope>
     ) : null,
-    matchesSettingsSearch(searchQuery, getAccountsCursorSearchEntries()) ? (
+    !compact && matchesSettingsSearch(searchQuery, getAccountsCursorSearchEntries()) ? (
       readsOwnerGrokCursor ? (
         <SettingsSearchScope key="cursor" entries={getAccountsCursorSearchEntries()}>
           <CursorAccountsSection />
@@ -92,7 +94,7 @@ export function renderAccountsUsageSections(options: {
         />
       ) : null
     ) : null,
-    matchesSettingsSearch(searchQuery, getAccountsCopilotSearchEntries()) ? (
+    !compact && matchesSettingsSearch(searchQuery, getAccountsCopilotSearchEntries()) ? (
       readsOwnerGrokCursor ? (
         <SettingsSearchScope key="copilot" entries={getAccountsCopilotSearchEntries()}>
           <CopilotAccountsSection />
@@ -110,6 +112,7 @@ export function renderAccountsUsageSections(options: {
         />
       ) : null
     ) : null,
+    !compact &&
     matchesSettingsSearch(
       searchQuery,
       getAccountsZcodePlanSearchEntries({

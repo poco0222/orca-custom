@@ -104,9 +104,11 @@ export function AccountDirectory({
     }
     return (
       <>
-        {provider !== 'antigravity' && (
-          <AddAccountMenu provider={provider} model={model} reveal={revealAddition} />
-        )}
+        {provider !== 'antigravity' &&
+          !(
+            provider === 'claude' &&
+            model.claudeAccounts.accounts.some((account) => account.id === 'orca-custom-work')
+          ) && <AddAccountMenu provider={provider} model={model} reveal={revealAddition} />}
         <ProviderSettings provider={provider} model={model} />
       </>
     )
