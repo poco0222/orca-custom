@@ -113,12 +113,12 @@ export const TopLevelViewSchema = lazyZodSchema(() =>
       'space',
       'skills',
       'plugins',
-      // Bot templates was a view before it became a dialog; an older peer can still send it.
+      // Older peers may still send retired views.
       'botTemplates',
       'artifacts',
       'mobile'
     ])
-    .transform((view) => (view === 'botTemplates' ? 'terminal' : view))
+    .transform((view) => (view === 'botTemplates' || view === 'artifacts' ? 'terminal' : view))
 )
 
 export const UiUpdateFields = lazyZodSchema(() =>
@@ -252,12 +252,7 @@ export const UiUpdateFields = lazyZodSchema(() =>
       trustedOrcaHooks: z.record(z.string(), z.unknown()).optional(),
       setupScriptPromptDismissedRepoIds: StringArray.optional(),
       // Declare renderer one-shot dismissals to avoid whole-payload rejections for paired clients.
-      setupGuideSidebarDismissed: z.boolean().optional(),
-      setupGuideBrowserMilestoneMigrated: z.boolean().optional(),
-      setupGuideBrowserMilestoneLegacyComplete: z.boolean().optional(),
       browserImportHintHidden: z.boolean().optional(),
-      mobileEmulatorTabIntroDismissed: z.boolean().optional(),
-      mobileEmulatorAgentSetupDismissed: z.boolean().optional(),
       projectOrderManualDefaultNoticeDismissed: z.boolean().optional(),
       usagePercentageDisplayChangeNoticeDismissed: z.boolean().optional(),
       statusBarCompactChangeNoticeDismissed: z.boolean().optional(),
@@ -285,9 +280,7 @@ export const UiUpdateFields = lazyZodSchema(() =>
       taskResumeState: TaskResumeState.optional(),
       workspaceCleanup: WorkspaceCleanup.optional(),
       featureTipsSeenIds: FeatureTipIds.optional(),
-      featureInteractions: FeatureInteractions.optional(),
-      contextualToursSeenIds: StringArray.optional(),
-      contextualToursAutoEligible: z.boolean().optional()
+      featureInteractions: FeatureInteractions.optional()
     })
     .strict()
 )

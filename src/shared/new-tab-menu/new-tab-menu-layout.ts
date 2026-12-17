@@ -81,8 +81,7 @@ export function arrangeNewTabMenuItems<T extends NewTabMenuArrangeable>(
 }
 
 /**
- * Saves a new arrangement while keeping ids that are unavailable right now (a disabled plugin,
- * the emulator on a non-Mac host), so they come back where the user left them.
+ * Saves a new arrangement while keeping ids that are unavailable right now (such as a disabled plugin), so they come back where the user left them.
  */
 export function buildNewTabMenuLayout(
   visibleIds: readonly string[],

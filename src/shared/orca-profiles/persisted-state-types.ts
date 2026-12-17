@@ -18,7 +18,6 @@ import type { FolderWorkspace } from '../folder-workspaces/folder-workspace-type
 import type { WorkspaceKey } from '../workspace/identity/workspace-scope'
 import type { GlobalSettings } from '../settings/global-settings-types'
 import type { IssueInfo, PRInfo } from '../github/pull-requests/pull-request-types'
-import type { OnboardingState } from '../onboarding/onboarding-state-types'
 import type { PersistedUIState } from './persisted-ui-state-types'
 import type { ProjectGroup } from '../project/groups/project-group-types'
 import type { RemoteLayoutSnapshot } from '../remote-runtime/session-graph/remote-layout-snapshot'
@@ -141,7 +140,8 @@ export type PersistedState = {
   orcadMigrationEvictedReceipts?: OrcadMigrationEvictedReceipt[]
   /** Catalogs staged on an orcad and not yet committed or aborted. */
   orcadMigrationStagedCatalogs?: OrcadMigrationStagedCatalog[]
-  onboarding: OnboardingState
+  /** Preserve legacy progress for older builds without creating it on new profiles. */
+  onboarding?: Record<string, unknown>
   /** Main-owned telemetry de-dupe marker; never exposed through PersistedUIState. */
   featureInteractionTelemetryBuckets?: FeatureInteractionTelemetryBucketState
   /** Main-owned reset mutation journal. Never expose this through renderer settings APIs. */

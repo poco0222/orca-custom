@@ -25,7 +25,6 @@ export function buildInterfaceSettingsSections(
     hostQueuesMessages,
     typedChatPermissions,
     managedBrowserCreationEnabled,
-    mobileEmulatorCreationEnabled,
     showWorkspaceCardLayout,
     showPluginIconTheme,
     worktreeCardStyleInSettings,
@@ -113,7 +112,6 @@ export function buildInterfaceSettingsSections(
       searchKeywords: ['hotkeys', 'keybinds', 'keybindings', 'keymaps'],
       searchEntries: getShortcutsPaneSearchEntries({
         includeManagedBrowser: managedBrowserCreationEnabled,
-        includeMobileEmulator: mobileEmulatorCreationEnabled,
         includeFloatingWorkspace: floatingWorkspaceShortcutsActive,
         includeWorkspaceBoard: workspaceBoardAvailable
       }),

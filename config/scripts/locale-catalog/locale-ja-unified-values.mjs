@@ -81,7 +81,6 @@ export const JA_UNIFIED_VALUES = {
   'Open a workspace before resuming a session.':
     'セッションを再開する前に、ワークスペースを開いてください。',
   Run: '実行',
-  'ios simulator': 'iOS シミュレータ',
   'Kill session {{value0}}': 'セッション {{value0}} を強制終了',
   Disconnected: '切断済み',
   'OpenCode Go Usage': 'OpenCode Go の使用量',

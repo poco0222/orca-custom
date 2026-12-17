@@ -25,7 +25,7 @@ export type LanguageListProps = {
   onRefresh: () => void
   /** Omitted where requests cannot be sent (web client). */
   onRequest?: (draft?: string) => void
-  /** Omitted during onboarding and on the web client. */
+  /** Omitted on the web client. */
   onManagePlugins?: () => void
 }
 

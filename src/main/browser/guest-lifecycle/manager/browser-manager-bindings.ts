@@ -66,7 +66,6 @@ export abstract class BrowserManagerBindings extends BrowserManagerGrab {
       resolveRenderer,
       isLocalRenderer: isTrustedBrowserRenderer,
       shouldForwardDictationShortcut: () => this.shouldForwardDictationShortcut?.() ?? false,
-      isMobileEmulatorEnabled: () => this.settingsResolver?.().mobileEmulatorEnabled !== false,
       getKeybindings: () => this.settingsResolver?.().keybindings,
       getFloatingWorkspaceShortcutsActive: () => this.getFloatingWorkspaceShortcutsActive(),
       resolveWorktreeId: (tabId) => this.worktreeIdByTabId.get(tabId) ?? null,

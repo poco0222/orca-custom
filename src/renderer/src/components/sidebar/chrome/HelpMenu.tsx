@@ -6,11 +6,7 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
-import {
-  useHelpMenuController,
-  type HelpMenuController,
-  type SetupMilestones
-} from './help-menu-controller'
+import { useHelpMenuController, type HelpMenuController } from './help-menu-controller'
 
 /** Help's dropdown around an existing controller; the controller's owner renders `controller.dialog` once. */
 export function HelpMenuView({
@@ -51,15 +47,13 @@ export function HelpMenuView({
 export function HelpMenu({
   trigger,
   side,
-  align,
-  milestones
+  align
 }: {
   trigger: React.ReactElement
   side: 'top' | 'right'
   align: 'start' | 'end'
-  milestones: SetupMilestones | null
 }): React.JSX.Element {
-  const controller = useHelpMenuController(milestones)
+  const controller = useHelpMenuController()
   return (
     <>
       <HelpMenuView controller={controller} trigger={trigger} side={side} align={align} />

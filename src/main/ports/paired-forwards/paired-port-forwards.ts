@@ -10,12 +10,6 @@ import {
 } from '../../ssh/port-forwarding/forward-local-port-choice'
 import { forwardKey, type ForwardMapping } from '../../ssh/port-forwarding/saved-port-forward-list'
 import {
-  dropPairedPortForwardSession,
-  forwardsPortFor,
-  ownPairedPortForward,
-  type SessionForwardRemoval
-} from './paired-port-forward-sessions'
-import {
   forgetSavedPairedPortForwards,
   recordRestoredPortForwardMove,
   savedForwardLocalPorts,
@@ -128,7 +122,6 @@ export function updatePairedPortForward(
         spec.remotePort,
         spec.label
       )
-      dropPairedPortForwardSession(spec.id)
       save(spec.environmentId, hostKey, [current], { entry, source: 'manual' })
       return entry
     } catch (error) {
@@ -143,20 +136,14 @@ export function updatePairedPortForward(
   })
 }
 
-/** `only`: a session's removal, decided in the server's queue after every change queued before it. */
-export async function removePairedPortForward(id: string, only?: SessionForwardRemoval) {
-  const environmentId =
-    only?.environmentId ?? manager.listForwards().find((entry) => entry.id === id)?.connectionId
+export async function removePairedPortForward(id: string) {
+  const environmentId = manager.listForwards().find((entry) => entry.id === id)?.connectionId
   if (!environmentId) {
     return false
   }
   return serializePortForwardChange(forwardChangeKey(environmentId), async () => {
-    if (only && !only.when()) {
-      return false
-    }
     const hostKey = pairedForwardTunnel(environmentId)?.hostKeyFingerprint
     const removed = await manager.removeForwardAndWait(id)
-    dropPairedPortForwardSession(id)
     retireIdleTunnel(environmentId)
     save(environmentId, hostKey, removed ? [removed] : [])
     deps?.onChanged(environmentId)
@@ -169,10 +156,6 @@ export function ensurePairedPortForward(args: {
   environmentId: string
   remotePort: number
   label?: string
-  /** The running session (one Mobile Emulator attach) whose own forward this is: never shared or
-   *  saved, on a port the OS picks (the server's helper port number is one this computer's own
-   *  simulators start on), closed when the session ends. */
-  session?: string
   /** Verify the server's forward tunnel attaches before handing out the local port. */
   verify?: boolean
 }): Promise<{ entry: PortForwardEntry; created: boolean }> {
@@ -183,25 +166,19 @@ export function ensurePairedPortForward(args: {
       // The person's Forward: the one dial that may wake a host Orca stopped idle.
       await tunnel.ensureConnected({ wake: true }).catch(retireIdleTunnelAfter(args.environmentId))
     }
-    // Every paired forward dials the server's own loopback, so its port and owner name the service.
+    // Every paired forward dials the server's own loopback, so its port names the service.
     const existing = manager
       .listForwards(args.environmentId)
-      .find((entry) => forwardsPortFor(entry, args.remotePort, args.session))
+      .find((entry) => entry.remotePort === args.remotePort)
     if (existing) {
       return { entry: existing, created: false }
     }
     const entry = await addPairedForwardOnFirstFreePort(manager, tunnel, {
-      localPort: args.session ? 0 : args.remotePort,
+      localPort: args.remotePort,
       remoteHost: 'localhost',
       remotePort: args.remotePort,
       label: args.label
     }).catch(retireIdleTunnelAfter(args.environmentId))
-    // A session that ended while this bound opens nothing.
-    if (args.session && !ownPairedPortForward(entry.id, args.session, args.environmentId)) {
-      await manager.removeForwardAndWait(entry.id)
-      retireIdleTunnel(args.environmentId)
-      throw new Error('This emulator session has ended.')
-    }
     save(args.environmentId, hostKey, [], { entry, source: 'link' })
     deps?.onChanged(args.environmentId)
     return { entry, created: true }
@@ -284,7 +261,6 @@ async function stopForwards(environmentId: string): Promise<void> {
   disposePairedForwardTunnel(environmentId)
   const forwards = manager.listForwards(environmentId)
   await manager.removeAllForwards(environmentId)
-  forwards.forEach((entry) => dropPairedPortForwardSession(entry.id))
   if (forwards.length > 0) {
     deps?.onChanged(environmentId)
   }

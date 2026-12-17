@@ -1,7 +1,6 @@
 import { memo } from 'react'
 import { shallow } from '@/store/shallow'
 import type { GitFileStatus } from '../../../../../shared/git/status/git-status-types'
-import type { OpenFile } from '../../../store/slices/editor/types/open-file'
 import SortableTab from '../terminal-tabs/SortableTab'
 import TerminalSortableTab from '../terminal-tabs/TerminalSortableTab'
 import EditorFileTab from '../editor-tabs/EditorFileTab'
@@ -44,7 +43,6 @@ import { sideChatPinRefusedByRule } from '@/store/slices/tabs/bot-side-chat-pin-
 import { hostlessChatsAreLocal } from '@/lib/workspace/ownership/recorded-workspace-owner'
 import { BotAvatar } from '../../bots/BotAvatar'
 import { BotGroupTabIcon, useBotGroupTabMembers } from '../../bots/BotGroupTabIcon'
-import { formatSimulatorTabLabel } from '@/lib/simulator/tabs/simulator-tab-label'
 import { botGroupRoomSessions } from '@/lib/bot-group-room-sessions'
 import { renameBotGroupRoom } from '@/lib/bot-group-room-rename'
 import { botGroupRenameErrorMessage } from '../../bots/bot-presentation'
@@ -108,8 +106,7 @@ function TabBarItemRow({
     item.type === 'terminal' ? item.id : null,
     item.type === 'terminal' ? item.data.title : ''
   )
-  const hasLiveLabel =
-    item.type === 'agent-session' || item.type === 'room' || item.type === 'simulator'
+  const hasLiveLabel = item.type === 'agent-session' || item.type === 'room'
   const liveTabLabel = useLiveTabLabel(
     hasLiveLabel ? item.unifiedTabId : null,
     hasLiveLabel ? item.data.label : ''
@@ -148,9 +145,7 @@ function TabBarItemRow({
         ? { ...item, data: { ...item.data, label: chatLabel } }
         : item.type === 'room' && liveTabLabel !== item.data.label
           ? { ...item, data: { ...item.data, label: liveTabLabel } }
-          : item.type === 'simulator' && liveTabLabel !== item.data.label
-            ? { ...item, data: { ...item.data, label: liveTabLabel } }
-            : item
+          : item
   const ruledHome = useAppStoreKey('workspaceSessionReady') && pinRule !== null && isBotChat
   const ruledSideChat = useAppStore(
     (state) =>
@@ -373,21 +368,6 @@ function TabBarItemRow({
     onActivate: () => actions.activateFile(effectiveItem.id),
     onClose: () => actions.closeFile(effectiveItem.id),
     onCloseAll: actions.closeAllFiles
-  }
-  if (effectiveItem.type === 'simulator') {
-    const simulatorLabel = formatSimulatorTabLabel(effectiveItem.data.label, t)
-    const simulatorFile: OpenFile & { tabId: string } = {
-      id: item.id,
-      tabId: item.id,
-      filePath: simulatorLabel,
-      relativePath: simulatorLabel,
-      worktreeId,
-      language: 'simulator',
-      isPreview: false,
-      isDirty: false,
-      mode: 'edit'
-    }
-    return <EditorFileTab {...fileTabProps} file={simulatorFile} onMakePermanent={() => {}} />
   }
   return (
     <EditorFileTab

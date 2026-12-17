@@ -1,6 +1,6 @@
 import { ORCA_CLI_SKILL_NAME } from '@/lib/skills/installation/agent-feature-skill-names'
 import { AgentSkillSetupPanel } from '../../../skills/setup/AgentSkillSetupPanel'
-import { StepBadge } from '../../setup-guide/SetupStepBadge'
+import { StepBadge } from '../../SetupStepBadge'
 import { useTranslate } from '@/i18n/use-translate'
 import type { BundledSkillTarget } from '@/lib/skills/runtime/bundled-skill-target'
 import type { LocalAgentRuntime } from '@/lib/skills/runtime/skill-runtime-command'

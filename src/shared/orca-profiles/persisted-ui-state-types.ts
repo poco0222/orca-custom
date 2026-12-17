@@ -7,7 +7,6 @@ import type { JiraSavedFilterState } from '../jira/jira-saved-filters'
 import type { ReleaseChannel } from '../updater/release-channel'
 import type { WorkspaceCleanupUIState } from '../workspace-cleanup/workspace-cleanup'
 import type { FeatureTipSeenId } from '../feature-education/feature-tips'
-import type { ContextualTourId } from '../feature-education/contextual-tours/contextual-tours'
 import type { FeatureInteractionState } from '../feature-education/interactions/feature-interactions'
 import type { UsagePercentageDisplay } from '../agent-usage/display/usage-percentage-display'
 import type { StatusBarUsageMode } from '../status-bar/status-bar-usage-mode'
@@ -207,11 +206,6 @@ export type PersistedUIState = {
   releaseChannelOverride?: ReleaseChannel | null
   pendingUpdateNudgeId?: string | null
   dismissedUpdateNudgeId?: string | null
-  /** False until onboarding closed 2+ launches and 24h ago; absent means a profile saved before this rule, so settled. */
-  onboardingSettled?: boolean
-  /** Launches started since onboarding closed, counted only while onboardingSettled is false. */
-  launchesSinceOnboardingClosed?: number
-  onboardingLastLaunchId?: string
   /** Whether Orca already tried triggering the macOS notification permission dialog; prevents re-firing every launch. */
   notificationPermissionRequested?: boolean
   /** Once the "your sessions won't be interrupted" reassurance card is seen, never show it again. */
@@ -233,22 +227,12 @@ export type PersistedUIState = {
       manuallyUnreadTurnsByPaneKey?: Record<string, number>
     }
   >
-  /** User-hidden setup-guide sidebar entry; a reversible declutter pref (Help menu stays available), not completion. */
-  setupGuideSidebarDismissed?: boolean
-  /** One-shot marker for the browser setup-guide milestone; profiles missing it are evaluated once in the renderer (completion needs runtime probes). */
-  setupGuideBrowserMilestoneMigrated?: boolean
-  /** Existing users who completed/dismissed the pre-browser checklist stay complete after the browser milestone is added. */
-  setupGuideBrowserMilestoneLegacyComplete?: boolean
   /** User-dismissed browser import toolbar hint; import stays available from Settings > Browser and the overflow menu. */
   browserImportHintHidden?: boolean
   /** Why: Windows-only. Set once on first hide to tray so the "Orca is still running" notice shows only once. */
   trayMinimizeNoticeShown?: boolean
   /** Set by the OSC 52 default-on migration when it overrode a persisted `false`; the renderer shows one notice and clears it. */
   osc52ClipboardDefaultOnNoticePending?: boolean
-  /** User dismissed the first-run Mobile Emulator intro; reversible only by re-enabling the feature in Settings. */
-  mobileEmulatorTabIntroDismissed?: boolean
-  /** User deferred the in-pane Mobile Emulator CLI + skill setup guide. */
-  mobileEmulatorAgentSetupDismissed?: boolean
   /** One-shot rollout notice for manual project ordering default; absent or true keeps the sidebar callout hidden. */
   projectOrderManualDefaultNoticeDismissed?: boolean
   /** One-shot notice that usage meters show percent used, not remaining; absent resolves on load (new profiles dismissed, upgraded see it once). */
@@ -265,7 +249,7 @@ export type PersistedUIState = {
   botFollowUpsChangeNoticeSeen?: boolean
   /** Windows one-shot toast for Codex moving onto ~/.codex; set when shown, so absent means not yet seen. */
   codexSharedSettingsNoticeSeen?: boolean
-  /** False until the first post-onboarding "keep main up to date" prompt was skipped; absent means a profile saved before that rule. */
+  /** False until the first "keep main up to date" prompt was skipped; absent means a profile saved before that rule. */
   localBaseRefSuggestionFirstSkipped?: boolean
   /** One-shot sidebar note announcing the reworked experimental worktree cards; set on first evaluation, so absent means not yet decided. */
   worktreeCardsUpdateNoticeSeen?: boolean
@@ -312,20 +296,6 @@ export type PersistedUIState = {
   _jiraIssueWorktreeCardPropertyDefaulted?: boolean
   /** One-shot backfill flag for 'host', which became a toggleable property after earlier profiles were already stamped. */
   _hostWorktreeCardPropertyDefaulted?: boolean
-  /** Agent total when the star countdown began or was deferred; preserved across app updates. */
-  starNagBaselineAgents?: number | null
-  /** Legacy baseline version retained for older builds; no longer resets the countdown. */
-  starNagAppVersion?: string | null
-  /** Next agents-since-baseline threshold that fires the star-nag; starts at 35, doubles per dismissal without starring. */
-  starNagNextThreshold?: number
-  /** Once the user has starred Orca (any entry point), permanently suppress the nag. */
-  starNagCompleted?: boolean
-  /** Timestamp until which nonterminal dismissals suppress threshold prompts (force-show bypasses for dev/testing). */
-  starNagDeferredUntil?: number | null
-  /** Version that consumed the one-time value-moment ask; any saved version suppresses future attempts. Main-owned. */
-  starNagAgentValueMomentAppVersion?: string | null
-  /** Clean agent completions counted toward the value-moment star ask; capped once it qualifies. */
-  starNagCleanAgentRuns?: number
   trustedOrcaHooks?: PersistedTrustedOrcaHooks
   setupScriptPromptDismissedRepoIds?: string[]
   /** Collapses the sidebar's "Moved to WSL host" list to its header. Desktop-only. */
@@ -352,21 +322,4 @@ export type PersistedUIState = {
   featureTipsSeenIds?: FeatureTipSeenId[]
   /** Feature ids the user has actually used; education surfaces skip teaching already-discovered features. */
   featureInteractions?: FeatureInteractionState
-  /** Contextual tours already surfaced; unknown ids ignored on hydration for downgrade/upgrade forward-compat. */
-  contextualToursSeenIds?: ContextualTourId[]
-  /** Whether this profile may receive automatic contextual tours; missing = renderer hasn't classified the profile yet. */
-  contextualToursAutoEligible?: boolean
 }
-
-export type OnboardingProgress = Readonly<
-  Pick<
-    PersistedUIState,
-    | 'onboardingSettled'
-    | 'launchesSinceOnboardingClosed'
-    | 'onboardingLastLaunchId'
-    | 'starNagCleanAgentRuns'
-    | 'starNagCompleted'
-    | 'starNagAgentValueMomentAppVersion'
-    | 'starNagDeferredUntil'
-  >
->

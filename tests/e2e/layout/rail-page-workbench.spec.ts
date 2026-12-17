@@ -1,5 +1,4 @@
 import { expect, type Page } from '@stablyai/playwright-test'
-import type { ArtifactListItem } from '../../../src/shared/artifacts/artifacts'
 import { waitForSessionReady } from '../desktop/renderer-probes/store'
 import {
   bands,
@@ -31,78 +30,6 @@ async function pickPrFilterValue(page: Page, row: RegExp, value: string): Promis
 for (const layout of layouts) {
   const variant = `${layout.width}px ${layout.theme}`
 
-  test(`Artifacts refresh, search and Escape at ${variant}`, async ({ orcaPage, inventory }) => {
-    await waitForSessionReady(orcaPage)
-    await orcaPage.evaluate(() => window.__store!.getState().connectCurrentOrcaProfile())
-    const { header, toolbar, root } = await enter(orcaPage, 'artifacts', 'Artifacts', layout)
-    const refresh = header.locator('[data-rail-page-refresh]')
-    await expect(refresh).toBeEnabled()
-    await expect(toolbar).toBeHidden()
-    const items = Array.from({ length: 20 }, (_, index): ArtifactListItem => {
-      const title = `Example document ${String(index + 1).padStart(2, '0')}`
-      const slug = `example-document-${index + 1}`
-      return {
-        artifact: {
-          version: 1,
-          slug,
-          title,
-          originalFileName: `${slug}.html`,
-          sourceContentType: 'text/html',
-          renderedContentType: 'text/html',
-          createdAt: '2026-01-02T00:00:00Z',
-          updatedAt: '2026-01-02T00:00:00Z',
-          expiresAt: '2099-01-02T00:00:00Z',
-          byteSize: 128,
-          deletedAt: null
-        },
-        shareUrl: `https://share.onorca.dev/a/${slug}`
-      }
-    })
-    inventory.artifacts = items
-    await refresh.click()
-    await expect(header.locator('[data-rail-page-count]')).toHaveText('20')
-    const rightEdge = async (locator: ReturnType<Page['locator']>): Promise<number> => {
-      const box = await locator.boundingBox()
-      if (!box) {
-        throw new Error('Expected a visible action')
-      }
-      return box.x + box.width
-    }
-    const rowMenu = root.getByRole('button', { name: 'Artifact actions', exact: true }).first()
-    await expect
-      .poll(async () => Math.abs((await rightEdge(refresh)) - (await rightEdge(rowMenu))))
-      .toBeLessThanOrEqual(2)
-    const search = toolbar.getByRole('textbox', { name: 'Search artifacts' })
-    if (layout.width === 560) {
-      const searchButton = toolbar.getByRole('button', { name: 'Search', exact: true })
-      await expect(searchButton).toBeFocused()
-      await expect(searchButton).toHaveCSS('width', '28px')
-      await searchButton.click()
-      const field = toolbar.locator('[data-rail-page-search] [data-expanded=true]')
-      await expect(field).toBeVisible()
-      expect((await field.boundingBox())?.width).toBeGreaterThan(400)
-    }
-    await expect(search).toBeFocused()
-    if (layout.width !== 560) {
-      await expect(toolbar.locator('[data-rail-page-search]')).toHaveCSS('width', '204px')
-    }
-    await expect(toolbar).toHaveCSS('height', '42px')
-    await root.locator('.scrollbar-sleek').hover()
-    await orcaPage.mouse.wheel(0, 1600)
-    await expect(root.getByText('Example document 20', { exact: true })).toBeInViewport()
-    await search.fill('Example document 18')
-    await expect(root.getByText('Example document 18', { exact: true })).toBeVisible()
-    await expect(root.getByText('Example document 01', { exact: true })).toHaveCount(0)
-    await orcaPage.keyboard.press('Escape')
-    await expect(search).toHaveValue('')
-    await expect(search).toBeFocused()
-    await orcaPage.keyboard.press('Escape')
-    await expect(toolbar.locator('input')).not.toBeFocused()
-    await expect(root).toBeVisible()
-    await orcaPage.keyboard.press('Escape')
-    await expect(root).toBeHidden()
-  })
-
   test(`Automations toolbar and Runs navigation at ${variant}`, async ({ orcaPage }) => {
     if (layout.width === 560) {
       await seedAutomations(orcaPage)
@@ -114,7 +41,6 @@ for (const layout of layouts) {
     await expect(toolbar).toHaveCSS('height', '42px')
     const newAutomation = header.getByRole('button', { name: 'New Automation' })
     await expect(newAutomation).toBeVisible()
-    await expect(newAutomation).toHaveAttribute('data-contextual-tour-target', 'automations-create')
     await newAutomation.click()
     await expect(orcaPage.getByRole('dialog', { name: /create automation/i })).toBeVisible()
     await orcaPage.keyboard.press('ControlOrMeta+f')
@@ -143,7 +69,6 @@ for (const layout of layouts) {
       await expect(search).toBeHidden()
     }
     const runs = toolbar.getByRole('button', { name: 'Runs' })
-    await expect(runs).toHaveAttribute('data-contextual-tour-target', 'automations-runs')
     await runs.click()
     await expect(runs).toHaveAttribute('aria-current', 'page')
     await expect(
@@ -154,13 +79,12 @@ for (const layout of layouts) {
     await expect(layout.width === 560 ? searchButton : search).toBeVisible()
   })
 
-  test(`Skills view switching, filters and selection at ${variant}`, async ({
+  test(`Skills search, filters and installation at ${variant}`, async ({
     electronApp,
     orcaPage
   }, info) => {
     await seedSkills(electronApp)
     await waitForSessionReady(orcaPage)
-    await orcaPage.evaluate(() => window.__store!.getState().connectCurrentOrcaProfile())
     const seededCount = await orcaPage.evaluate(async () => {
       const discovery = await window.api.skills.discover({ refresh: true })
       return discovery.skills.filter((skill) => skill.name.startsWith('workbench-example-')).length
@@ -168,7 +92,6 @@ for (const layout of layouts) {
     expect(seededCount).toBe(20)
     const { header, toolbar, root } = await enter(orcaPage, 'skills', 'Skills', layout)
     const home = toolbar.getByRole('radio', { name: /^Home/ })
-    const shared = toolbar.getByRole('radio', { name: /^Shared links/ })
     await expect(toolbar).toHaveCSS('height', '42px')
     await expect(header.getByText('This machine', { exact: true })).toBeHidden()
     await home.click()
@@ -186,7 +109,6 @@ for (const layout of layouts) {
     const searchButton = toolbar.getByRole('button', { name: 'Search', exact: true })
     const closeSearch = toolbar.getByRole('button', { name: 'Close search' })
     if (layout.width === 560) {
-      await expect(shared).toBeInViewport({ ratio: 1 })
       await searchButton.click()
       await expect(home).toBeHidden()
       await expect(closeSearch).toBeVisible()
@@ -204,23 +126,12 @@ for (const layout of layouts) {
       await closeSearch.press('Enter')
       await expect(searchButton).toBeFocused()
     }
-    await home.focus()
-    await orcaPage.keyboard.press('End')
-    await expect(shared).toBeFocused()
-    await expect(shared).toBeInViewport()
-    await orcaPage.keyboard.press('Enter')
-    await expect(
-      layout.width === 560 ? searchButton : toolbar.getByRole('textbox', { name: 'Search links' })
-    ).toBeVisible()
-    await expect(toolbar.getByRole('button', { name: 'Filters' })).toBeHidden()
-    await orcaPage.keyboard.press('Escape')
-    await expect(home).toHaveAttribute('aria-checked', 'true')
     if (layout.width === 560) {
       await searchButton.click()
-      await expect(search).toHaveValue('')
+    }
+    await search.clear()
+    if (layout.width === 560) {
       await closeSearch.click()
-    } else {
-      await expect(search).toHaveValue('')
     }
     await toolbar.getByRole('button', { name: 'Filters' }).click()
     const allAgents = orcaPage.getByRole('menuitemradio', { name: 'All agents' })
@@ -241,22 +152,12 @@ for (const layout of layouts) {
       'aria-checked',
       'true'
     )
-    await header.getByRole('button', { name: 'Share skills' }).click()
-    await expect(header.getByRole('heading', { name: 'Select skills to share' })).toBeVisible()
-    const skill = root.getByRole('option', { name: /workbench-example-01/ })
-    await skill.focus()
-    await orcaPage.keyboard.press('ControlOrMeta+f')
-    await expect(search).toBeFocused()
-    await skill.focus()
-    await orcaPage.keyboard.press('Escape')
-    await expect(header.getByRole('heading', { name: 'Skills' })).toBeVisible()
     await header.getByRole('button', { name: 'Install from link' }).click()
     await expect(orcaPage.getByRole('dialog')).toBeVisible()
     await orcaPage.keyboard.press('Escape')
     await expect(root).toBeVisible()
     await header.getByRole('button', { name: 'More actions' }).click()
     await expect(orcaPage.getByRole('menuitem', { name: 'Manage installs' })).toBeVisible()
-    await expect(orcaPage.getByRole('menuitem', { name: 'Shared links' })).toBeVisible()
     await expect(orcaPage.getByRole('menuitem', { name: 'Delete skills…' })).toBeVisible()
   })
 
@@ -266,13 +167,6 @@ for (const layout of layouts) {
       window.__store!.getState().updateSettings({ defaultTaskSource: 'github' })
     )
     const { header, toolbar, root } = await enter(orcaPage, 'tasks', 'Tasks', layout)
-    await expect(
-      header.locator('[data-contextual-tour-target="tasks-source-filters"]')
-    ).toBeVisible()
-    await expect(header.locator('[data-contextual-tour-target="tasks-actions"]')).toBeVisible()
-    await expect(
-      toolbar.locator('[data-contextual-tour-target="tasks-search-presets"]')
-    ).toBeVisible()
     await expect(header.getByRole('button', { name: 'Close tasks' })).toBeHidden()
     const search = toolbar.getByRole('textbox')
     await orcaPage.keyboard.press('ControlOrMeta+f')
@@ -315,7 +209,7 @@ test('Sidebar destinations keep their Close button and page search with the rail
     state.setSidebarOpen(true)
   })
   const { header, toolbar } = bands(orcaPage)
-  await orcaPage.locator('[data-contextual-tour-target="sidebar-tasks"]').click()
+  await orcaPage.getByRole('button', { name: 'Tasks', exact: true }).click()
   await expect(toolbar.getByRole('textbox')).toBeVisible()
   const worktreeSidebar = orcaPage.getByRole('listbox', { name: 'Worktrees' })
   await worktreeSidebar.focus()
@@ -461,77 +355,6 @@ test('Tasks keeps remote repo selection available in its header', async ({ orcaP
   await expect(header.getByText(/GitHub · .*Example remote host/)).toBeVisible()
   await expect(root.getByRole('status', { name: /Example remote host disconnected/ })).toBeVisible()
   await orcaPage.screenshot({ path: info.outputPath('tasks-example-remote-host.png') })
-})
-
-test('Artifacts keeps the sign-in and Retry states reachable', async ({ orcaPage, inventory }) => {
-  const { root, toolbar } = await enter(orcaPage, 'artifacts', 'Artifacts', {
-    width: 1280,
-    theme: 'light'
-  })
-  await expect(root.getByRole('heading', { name: 'Sign in to share artifacts' })).toBeVisible()
-  await expect(root.getByRole('button', { name: 'Sign in to Orca' })).toBeVisible()
-  await expect(toolbar).toBeHidden()
-
-  inventory.artifactsUnavailable = true
-  await orcaPage.evaluate(() => window.__store!.getState().connectCurrentOrcaProfile())
-  const retry = root.getByRole('button', { name: 'Retry', exact: true })
-  await expect(retry).toBeVisible()
-  inventory.artifactsUnavailable = false
-  await retry.click()
-  await expect(retry).toBeHidden()
-})
-
-test('Artifacts waits for a successful load before showing a total for each account', async ({
-  orcaPage,
-  inventory
-}) => {
-  await waitForSessionReady(orcaPage)
-  await orcaPage.evaluate(async () => {
-    await window.__store!.getState().connectCurrentOrcaProfile()
-    const observer = new MutationObserver((records) => {
-      for (const record of records) {
-        for (const node of [...record.addedNodes, ...record.removedNodes]) {
-          if (
-            node instanceof Element &&
-            (node.matches('[data-rail-page-count]') || node.querySelector('[data-rail-page-count]'))
-          ) {
-            document.body.dataset.artifactTotalChanged = 'true'
-          }
-        }
-      }
-    })
-    observer.observe(document.body, { subtree: true, childList: true })
-  })
-  const first = Promise.withResolvers<void>()
-  inventory.waitForArtifacts = first.promise
-  const { header } = await enter(orcaPage, 'artifacts', 'Artifacts', {
-    width: 1280,
-    theme: 'light'
-  })
-  const count = header.locator('[data-rail-page-count]')
-  await expect.poll(() => inventory.artifactRequests).toBeGreaterThan(0)
-  await expect(count).toHaveCount(0)
-  await expect(orcaPage.locator('body')).not.toHaveAttribute('data-artifact-total-changed')
-  first.resolve()
-  await expect(count).toHaveText('0')
-
-  const second = Promise.withResolvers<void>()
-  const previousRequests = inventory.artifactRequests
-  inventory.waitForArtifacts = second.promise
-  await orcaPage.evaluate(() => {
-    const store = window.__store!
-    const status = store.getState().orcaProfileAuthStatus
-    if (status?.state !== 'connected') {
-      throw new Error('Expected a connected fixture account')
-    }
-    store.setState({
-      orcaProfileAuthStatus: { ...status, activeProfileId: 'example-second-account' }
-    })
-  })
-  await expect.poll(() => inventory.artifactRequests).toBeGreaterThan(previousRequests)
-  await expect(count).toHaveCount(0)
-  second.resolve()
-  await expect(count).toHaveText('0')
 })
 
 test('Tasks switches provider controls within the same header and toolbar', async ({

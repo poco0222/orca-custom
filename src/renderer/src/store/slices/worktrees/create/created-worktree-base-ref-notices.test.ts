@@ -20,14 +20,13 @@ vi.mock(
 )
 vi.mock('@/runtime/rpc/calls/runtime-rpc-call', () => ({ callRuntimeRpc: async () => {} }))
 
-function makeState(overrides: { onboardingSettled: boolean; firstSkipped: boolean }) {
+function makeState(overrides: { persistedUIReady: boolean; firstSkipped: boolean }) {
   const state = {
     updateSettings: async () => {},
     settings: null,
     openSettingsPage: () => {},
     openSettingsTarget: () => {},
-    persistedUIReady: true,
-    onboardingSettled: overrides.onboardingSettled,
+    persistedUIReady: overrides.persistedUIReady,
     localBaseRefSuggestionFirstSkipped: overrides.firstSkipped,
     markLocalBaseRefSuggestionFirstSkipped: () => {
       state.localBaseRefSuggestionFirstSkipped = true
@@ -51,15 +50,15 @@ describe('showCreatedWorktreeBaseRefNotices suggestion gate', () => {
     shown.count = 0
   })
 
-  it('stays quiet before onboarding settles without spending the first skip', () => {
-    const state = makeState({ onboardingSettled: false, firstSkipped: false })
+  it('stays quiet before UI state loads without spending the first skip', () => {
+    const state = makeState({ persistedUIReady: false, firstSkipped: false })
     create(state)
     expect(shown.count).toBe(0)
     expect(state.localBaseRefSuggestionFirstSkipped).toBe(false)
   })
 
   it('skips the first settled occurrence for new profiles, then shows', () => {
-    const state = makeState({ onboardingSettled: true, firstSkipped: false })
+    const state = makeState({ persistedUIReady: true, firstSkipped: false })
     create(state)
     expect(shown.count).toBe(0)
     create(state)
@@ -67,7 +66,7 @@ describe('showCreatedWorktreeBaseRefNotices suggestion gate', () => {
   })
 
   it('shows right away for profiles saved before the rule', () => {
-    create(makeState({ onboardingSettled: true, firstSkipped: true }))
+    create(makeState({ persistedUIReady: true, firstSkipped: true }))
     expect(shown.count).toBe(1)
   })
 })

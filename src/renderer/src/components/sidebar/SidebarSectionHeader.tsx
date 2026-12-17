@@ -28,7 +28,6 @@ type SidebarSectionHeaderProps = {
   summary?: React.ReactNode
   /** A control right after the title; positioned so it stays clickable over the fold button. */
   titleAccessory?: React.ReactNode
-  tourTarget?: string
   reorderable?: boolean
   /** Omit top margin when sitting directly under a popped-out window toolbar. */
   flushTop?: boolean
@@ -42,7 +41,6 @@ export function SidebarSectionHeader({
   fold,
   summary,
   titleAccessory,
-  tourTarget,
   reorderable = false,
   flushTop = false
 }: SidebarSectionHeaderProps): React.JSX.Element {
@@ -76,7 +74,6 @@ export function SidebarSectionHeader({
           fold && 'group/section-header relative h-full flex-1'
         )}
         data-sidebar-section={fold ? sectionId : undefined}
-        data-contextual-tour-target={tourTarget}
       >
         {fold ? (
           <Tooltip>

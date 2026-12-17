@@ -4,7 +4,6 @@ import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { cn } from '@/lib/class-names'
 import { getScreenSubmitModifierLabel } from '@/lib/keyboard/screen-submit-shortcut'
 import { resolveProjectCloneUrlPrefill } from '@/lib/workspace/creation/project-clone-url-prefill'
-import { useContextualTour } from '@/components/contextual-tours/use-contextual-tour'
 import {
   AddRemoteHostDialog,
   type AddRemoteHostMode
@@ -54,7 +53,6 @@ export default function NewWorkspaceComposerCard(
 ): React.JSX.Element {
   const t = useTranslate()
   const {
-    contextualTourSource,
     containerClassName,
     contentClassName,
     composerRef,
@@ -88,7 +86,6 @@ export default function NewWorkspaceComposerCard(
     applyDrop: props.onNativeFileDrop
   })
   const openModal = appStoreActions.openModal
-  const activeModal = useAppStoreKey('activeModal')
   const projects = useAppStoreKey('projects')
   const repos = useAppStoreKey('repos')
   const nameInputFocusFrameRef = React.useRef<number | null>(null)
@@ -249,15 +246,6 @@ export default function NewWorkspaceComposerCard(
     )
     agentTrigger?.focus()
   }, [composerRef])
-
-  useContextualTour(
-    'workspace-creation',
-    projectOptions.length > 0 && Boolean(selectedProjectId),
-    contextualTourSource ??
-      (activeModal === 'new-workspace-composer'
-        ? 'workspace_creation_modal'
-        : 'workspace_creation_visible')
-  )
 
   const isFolderWorkspaceTarget = selectedProject?.kind === 'project-group'
   const workspaceComposerKind = !isFolderWorkspaceTarget && selectedRepoIsGit ? 'git' : 'folder'

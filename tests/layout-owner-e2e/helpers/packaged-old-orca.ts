@@ -10,7 +10,7 @@ import {
 } from '@stablyai/playwright-test'
 import { runProcess } from '@orca/process-host'
 import { forwardElectronProcessLogs } from './orca-app'
-import { getE2ECompletedOnboardingProfile } from './e2e-completed-onboarding-profile'
+import { getE2ETestProfile } from './e2e-test-profile'
 import { getElectronIsolatedKeychainArgs } from './electron-launch-args'
 import { cleanupE2EDaemons, closeElectronAppForE2E } from './electron-process-shutdown'
 import {
@@ -101,7 +101,7 @@ export async function launchPackagedPairedClient(args: {
   const userDataDir = mkdtempSync(path.join(os.tmpdir(), 'orca-e2e-packaged-client-'))
   let app: ElectronApplication | undefined
   try {
-    const profile = getE2ECompletedOnboardingProfile()
+    const profile = getE2ETestProfile()
     // A released build exposes no terminal handle; the DOM renderer leaves drawn rows as text.
     const settings = { ...profile.settings, terminalGpuAcceleration: 'off' }
     writeFileSync(

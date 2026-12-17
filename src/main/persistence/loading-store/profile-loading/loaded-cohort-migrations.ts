@@ -1,9 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import {
-  isTelemetryInstallId,
-  parseOnboardingAgentSurfaceCohort,
-  type OnboardingAgentSurfaceCohort
-} from '../../../../shared/telemetry/telemetry-settings-types'
+import { isTelemetryInstallId } from '../../../../shared/telemetry/telemetry-settings-types'
 import type { PersistedState } from '../../../../shared/orca-profiles/persisted-state-types'
 import {
   NEW_PROFILE_CHAT_UI_LAUNCH_TIP_AUDIENCE,
@@ -241,13 +237,9 @@ export class LoadedCohortMigrationOperations {
     }
   }
 
-  migrateTelemetry(
-    state: PersistedState,
-    fileExistedOnLoad: boolean,
-    assignOnboardingAgentSurfaceCohort?: () => OnboardingAgentSurfaceCohort
-  ): PersistedState {
+  migrateTelemetry(state: PersistedState, fileExistedOnLoad: boolean): PersistedState {
     return this.seedMilestoneInstallCohort(
-      this.migrateTelemetryIdentity(state, fileExistedOnLoad, assignOnboardingAgentSurfaceCohort),
+      this.migrateTelemetryIdentity(state, fileExistedOnLoad),
       fileExistedOnLoad
     )
   }
@@ -279,18 +271,15 @@ export class LoadedCohortMigrationOperations {
 
   private migrateTelemetryIdentity(
     state: PersistedState,
-    fileExistedOnLoad: boolean,
-    assignOnboardingAgentSurfaceCohort?: () => OnboardingAgentSurfaceCohort
+    fileExistedOnLoad: boolean
   ): PersistedState {
     const existing = state.settings?.telemetry
     const installId = existing?.installId
     const validId = isTelemetryInstallId(installId)
-    const inherited = parseOnboardingAgentSurfaceCohort(existing?.onboardingAgentSurfaceCohort)
     // Partial telemetry blocks still require migration unless all invariants hold.
     if (
       typeof existing?.existedBeforeTelemetryRelease === 'boolean' &&
       validId &&
-      existing.onboardingAgentSurfaceCohort === inherited &&
       (existing.optedIn === true || existing.optedIn === false || existing.optedIn === null)
     ) {
       return state
@@ -314,12 +303,7 @@ export class LoadedCohortMigrationOperations {
               : resolvedExistedBefore
                 ? null
                 : true,
-          installId: validId ? installId : randomUUID(),
-          onboardingAgentSurfaceCohort: validId
-            ? inherited
-            : fileExistedOnLoad
-              ? undefined
-              : assignOnboardingAgentSurfaceCohort?.()
+          installId: validId ? installId : randomUUID()
         }
       }
     }

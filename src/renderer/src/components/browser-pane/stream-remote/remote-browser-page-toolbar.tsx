@@ -12,7 +12,6 @@ import type { BrowserPageSiteDisplaySource } from '../assemble-chrome/toolbar/br
 import { BrowserPageStateChips } from '../assemble-chrome/address-bar/browser-address-chips'
 import { toDisplayUrl } from '../describe-page/browser-page-url-display'
 import { useServerPageOpenExternal } from '../describe-page/use-server-page-open-external'
-import { isBlankBrowserUrl } from '@/lib/browser/palette/browser-palette-search'
 import { useServerBrowserPageProfileId } from '../assemble-chrome/profile-routing/use-server-browser-page-profile-id'
 import BrowserAddressBar from '../assemble-chrome/address-bar/BrowserAddressBar'
 import type { BrowserAddressBarEditSessionBinding } from '../assemble-chrome/address-bar/use-browser-address-bar-edit-session'
@@ -213,8 +212,6 @@ export function RemoteBrowserPageToolbar({
           viewportPresetId={viewportPresetId}
           onApplyViewportPreset={applyViewportPreset}
           siteDisplaySource={siteDisplaySource}
-          isActive={isActive}
-          isBlankTab={isBlankBrowserUrl(pageUrl)}
           pageActions={{
             onFind,
             onHardReload: stopHardReloadSupported ? () => runReloadTrigger('hard-reload') : null,

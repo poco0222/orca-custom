@@ -29,8 +29,6 @@ const DEFAULT_SAMPLE_MS = 30_000
 const DEFAULT_INTERVAL_MS = 1_000
 const DEFAULT_WORKTREE_COUNT = 1
 const DEFAULT_ZUSTAND_PUBLICATION_INTERVAL_MS = 100
-const ONBOARDING_FINAL_STEP = 3
-const ONBOARDING_FLOW_VERSION = 2
 
 function forceKillProcessTree(pid) {
   try {
@@ -193,7 +191,7 @@ function buildAppIfNeeded(root, skipBuild) {
   return mainPath
 }
 
-function makeCompletedOnboardingProfile() {
+function makeBenchmarkProfile() {
   return {
     settings: {
       telemetry: {
@@ -202,21 +200,7 @@ function makeCompletedOnboardingProfile() {
         existedBeforeTelemetryRelease: false
       }
     },
-    onboarding: {
-      flowVersion: ONBOARDING_FLOW_VERSION,
-      closedAt: 1,
-      outcome: 'completed',
-      lastCompletedStep: ONBOARDING_FINAL_STEP
-    },
     ui: {
-      contextualToursSeenIds: [
-        'workspace-board',
-        'browser',
-        'tasks',
-        'automations',
-        'workspace-creation'
-      ],
-      contextualToursAutoEligible: false,
       projectOrderManualDefaultNoticeDismissed: true
     }
   }
@@ -316,7 +300,7 @@ async function main() {
   const { repoDir, cleanupDirs } = createIdleRepo(options.worktrees)
   writeFileSync(
     path.join(userDataDir, 'orca-data.json'),
-    `${JSON.stringify(makeCompletedOnboardingProfile(), null, 2)}\n`
+    `${JSON.stringify(makeBenchmarkProfile(), null, 2)}\n`
   )
   const {
     ELECTRON_RUN_AS_NODE,

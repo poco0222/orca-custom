@@ -33,20 +33,10 @@ export function SidebarWorktreeListEmptyState({
     [projectScope, repos]
   )
   if (projectWindowScope?.kind === 'pending' || projectWindowScope?.kind === 'tab') {
-    return (
-      <div
-        data-worktree-sidebar-container
-        data-contextual-tour-target="workspace-list"
-        className="relative min-h-0 flex-1"
-      />
-    )
+    return <div data-worktree-sidebar-container className="relative min-h-0 flex-1" />
   }
   return (
-    <div
-      data-worktree-sidebar-container
-      data-contextual-tour-target="workspace-list"
-      className="relative min-h-0 flex-1"
-    >
+    <div data-worktree-sidebar-container className="relative min-h-0 flex-1">
       {/* The viewport that owns the workspace shortcuts isn't mounted without rows; Bots rows still cycle. */}
       <WorktreeListShortcutKeyboard />
       <div className="worktree-sidebar-scrollbar flex h-full flex-col overflow-y-auto overflow-x-hidden pl-1 pt-px">

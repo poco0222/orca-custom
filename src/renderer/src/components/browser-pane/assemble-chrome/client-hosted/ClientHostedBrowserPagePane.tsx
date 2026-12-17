@@ -16,7 +16,6 @@ import {
 import { attachBrowserClientPageToViewport } from '../../host-guest/client-pages/browser-client-page-renderer-installation'
 import { useBrowserClientHostedPopupNotices } from '../../navigate/browser-client-hosted-popup-notices'
 import { useBrowserClientHostedPermissionNotices } from '../../navigate/browser-client-hosted-permission-notices'
-import { useClientHostedBrowserIntroTour } from './use-client-hosted-browser-intro-tour'
 import { ClientHostedBrowserPageStandIn } from './client-hosted-browser-page-stand-in'
 import { useClientHostedPageAttachment } from './use-client-hosted-page-attachment'
 import { watchBrowserClientPageGuestLoss } from '../../host-guest/recovery/browser-client-page-guest-loss'
@@ -119,7 +118,6 @@ export function ClientHostedBrowserPagePane(props: Props) {
 
   useBrowserClientHostedPopupNotices(browserTab.id)
   useBrowserClientHostedPermissionNotices(browserTab.id)
-  useClientHostedBrowserIntroTour(runtimeEnvironmentId, isActive && !attachmentError && !!placement)
   const openFind = useBrowserPageFindShortcuts({ ...shortcutOwner, setFindOpen })
   useBrowserPageWebviewShortcuts({
     ...shortcutOwner,

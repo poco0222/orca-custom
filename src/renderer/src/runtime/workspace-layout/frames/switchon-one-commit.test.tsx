@@ -362,7 +362,7 @@ describe('switch-on one commit per layout action', () => {
       layoutApplyTestTransport.answerWith('pending')
 
       const created = store.getState().createTab(WT, undefined, undefined, { activate: false })
-      // Mimic OnboardingInlineCommandTerminal cleanup running before main's create frame lands.
+      // Mimic InlineCommandTerminal cleanup running before main's create frame lands.
       store.getState().closeTab(created.id, { recordInteraction: false, reason: 'cleanup' })
 
       layoutApplyTestTransport.answerWith('apply')

@@ -3,7 +3,7 @@ import { Copy } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { OnboardingInlineCommandTerminal } from '@/components/onboarding/OnboardingInlineCommandTerminal'
+import { InlineCommandTerminal } from '@/components/setup-terminal/InlineCommandTerminal'
 import {
   buildSkillCommandForRuntime,
   buildSkillSetupTerminalCommand
@@ -72,7 +72,7 @@ export function CliSkillSetupTerminal(): React.JSX.Element {
           </TooltipContent>
         </Tooltip>
       </div>
-      <OnboardingInlineCommandTerminal
+      <InlineCommandTerminal
         command={skillCommand}
         prepareCommandForShell={prepareCommandForShell}
         title={t('auto.components.feature.tips.CliSkillSetupTerminal.84e9576dac', 'Skill setup')}

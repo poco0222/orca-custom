@@ -11,7 +11,6 @@ const BASE_LOCALE_KEY_OVERRIDES = {
   'auto.components.TaskPage.bb63046423': { ja: '{{value0}} に割り当て済み' },
   // Bare "Cursor" terminal/theme settings = on-screen カーソル, not the Cursor product.
   'auto.components.settings.TerminalWindowSection.c9e1fdf42f': { ja: 'カーソル' },
-  'auto.components.onboarding.ThemeStep.ab2a583a97': { ja: 'カーソル' },
   // File-row "Duplicate" is the action, and it sits beside "Copy" (复制) in the same menu; keyed
   // because the skills-dialog chip shares the English string but reads as a noun. The French
   // noun "Doublon" has the same problem.
@@ -37,7 +36,6 @@ const BASE_LOCALE_KEY_OVERRIDES = {
     zh: '打开工作树面板',
     ja: 'ワークツリーパレットを開く'
   },
-  'menu.exploreOrca': { ko: 'Orca 둘러보기', zh: '探索 Orca', ja: 'Orca を探索' },
   'worktreeJumpPalette.matchLabel.issue': { ko: '이슈', zh: '议题', ja: 'Issue' },
   'worktreeJumpPalette.matchLabel.comment': { ko: '댓글', zh: '评论', ja: 'コメント' },
   'auto.hooks.useSettingsNavigationMetadata.13241992bd': {
@@ -80,11 +78,6 @@ const BASE_LOCALE_KEY_OVERRIDES = {
     zh: '快捷键',
     ja: 'ショートカット'
   },
-  'auto.hooks.useSettingsNavigationMetadata.ded9e9032f': {
-    ko: '온보딩 체크리스트',
-    zh: '入门清单',
-    ja: 'オンボーディングチェックリスト'
-  },
   'auto.hooks.useSettingsNavigationMetadata.3618579df6': {
     ko: '개인정보 및 텔레메트리',
     zh: '隐私与遥测',
@@ -114,11 +107,6 @@ const BASE_LOCALE_KEY_OVERRIDES = {
     ko: '앱으로 돌아가기',
     zh: '返回应用',
     ja: 'アプリに戻る'
-  },
-  'auto.components.settings.SettingsSidebar.82db1b7de4': {
-    ko: '온보딩 체크리스트, {{value0}}/{{value1}} 완료. 설정 가이드 보기.',
-    zh: '入门清单，已完成 {{value0}}/{{value1}}。显示设置指南',
-    ja: 'オンボーディングチェックリスト、{{value0}}/{{value1}} 完了。セットアップガイドを表示。'
   },
   'auto.components.settings.ShortcutFilterRail.02dc7d4251': {
     ko: '단축키 검색',
@@ -175,7 +163,7 @@ const BASE_LOCALE_KEY_OVERRIDES = {
     zh: '打开 Linear 任务',
     ja: 'Linear タスクを開く'
   },
-  // Onboarding pill beside Orca Mobile: "New" marks a new feature, not a create action.
+  // Badge beside Orca Mobile: "New" marks a new feature, not a create action.
   'auto.components.sidebar.SidebarNav.c86d83b5c3': {
     ko: '신규',
     zh: '新功能',
@@ -401,11 +389,6 @@ const BASE_LOCALE_KEY_OVERRIDES = {
     ko: '감지된 에이전트 없음',
     zh: '未检测到智能体',
     ja: 'Agent が検出されません'
-  },
-  'auto.components.onboarding.OnboardingFlow.04ae28d8ca': {
-    ko: '몇 시간 내내 보고 싶은 테마를 선택하세요.',
-    zh: '选择你想盯着看几个小时的主题',
-    ja: '何時間も眺めていたくなるテーマを選んでください。'
   },
   'auto.components.GitLabItemDialog.e089f62594': {
     ko: 'MR !{{value0}}을(를) 병합했습니다.',

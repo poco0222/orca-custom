@@ -70,7 +70,6 @@ const OTHER_KINDS: Record<Exclude<TabContentType, keyof typeof EDITOR_KIND_CASES
   terminal: true,
   browser: true,
   'agent-session': true,
-  simulator: true,
   room: true
 }
 

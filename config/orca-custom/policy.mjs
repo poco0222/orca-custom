@@ -9,9 +9,10 @@ function requireThat(ok, message) {
     throw new Error(message)
   }
 }
-function file(root, name) {
+function file(root, name, deleting = false) {
   requireThat(
-    /^[a-zA-Z0-9_./-]+$/.test(name) &&
+    (/^[a-zA-Z0-9_./-]+$/.test(name) ||
+      (deleting && name === 'config/patches/serve-sim@0.1.47.patch')) &&
       !name
         .split('/')
         .some((part) => ['', '.', '..', '.git', 'node_modules'].includes(part.toLowerCase())),

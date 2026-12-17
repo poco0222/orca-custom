@@ -14,7 +14,6 @@ export type SettingsNavigationBuildOptions = {
   hostQueuesMessages: boolean
   typedChatPermissions?: boolean
   managedBrowserCreationEnabled: boolean
-  mobileEmulatorCreationEnabled: boolean
   showWorkspaceCardLayout: boolean
   showPluginIconTheme?: boolean
   worktreeCardStyleInSettings: boolean

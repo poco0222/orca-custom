@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Isolate first-run onboarding from persisted dev profiles.
+// Isolate fresh launches from persisted dev profiles.
 import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -78,7 +78,7 @@ const child = spawnProcess({
   env: {
     ...process.env,
     ORCA_DEV_USER_DATA_PATH: profileDir,
-    // Why: seeded profiles already finished onboarding; only empty ones should show first-run education.
+    // Why: Only empty profiles should show first-run feature tips.
     ...(options.seedFrom ? {} : { ORCA_DEV_SHOW_FIRST_RUN_EDUCATION: '1' })
   },
   stdio: 'inherit'

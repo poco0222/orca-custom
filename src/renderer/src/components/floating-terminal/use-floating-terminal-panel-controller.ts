@@ -6,8 +6,6 @@ import { resolveFloatingWorkspaceSurfaceModel } from './workspace/floating-works
 import { useAppStore } from '@/store/index'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../shared/workspace/identity/floating-workspace-id'
-import { isFloatingWorkspaceInSettings } from '../../../../shared/settings/floating-workspace-cohort'
-import { useContextualTour } from '@/components/contextual-tours/use-contextual-tour'
 import { createFloatingTerminalPanelDragActions } from './geometry/floating-terminal-panel-drag-actions'
 import type { FloatingTerminalPanelProps } from './state/floating-terminal-panel-types'
 import { floatingTerminalCreateActions } from './workspace/use-floating-terminal-create-actions'
@@ -26,8 +24,7 @@ import { useFloatingTerminalShortcutDetails } from './shortcuts/use-floating-ter
 
 export function useFloatingTerminalPanelController({
   open,
-  onOpenChange,
-  tourInteractionSnapshot
+  onOpenChange
 }: FloatingTerminalPanelProps) {
   const storeState = useFloatingTerminalPanelStoreState()
   const shortcutDetails = useFloatingTerminalShortcutDetails()
@@ -44,16 +41,6 @@ export function useFloatingTerminalPanelController({
   const activeTerminalId = activeTabContentType === 'terminal' ? activeTabEntityId : null
   const activeTabType = activeTabContentType ? toVisibleTabType(activeTabContentType) : null
   const hasVisibleFloatingTabs = surface.kind === 'workspace'
-
-  // New profiles never see Floating Workspace in Settings, so an implicit open must not tour it.
-  const tourEligible = useAppStoreKey('settings', (settings) =>
-    isFloatingWorkspaceInSettings(settings)
-  )
-  useContextualTour('floating-workspace', open && tourEligible, 'floating_workspace_visible', {
-    recordFeatureInteraction: tourInteractionSnapshot?.recordFeatureInteractionForTour ?? false,
-    featureInteractionPersisted: tourInteractionSnapshot?.persisted,
-    wasFeaturePreviouslyInteracted: tourInteractionSnapshot?.wasPreviouslyInteracted
-  })
 
   // Subscribe by array reference so unrelated store writes never scan floating tabs, and skip scanning while open.
   const floatingUnifiedTabs = useAppStoreKey('unifiedTabsByWorktree', (unifiedTabsByWorktree) =>

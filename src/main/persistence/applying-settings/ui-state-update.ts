@@ -42,7 +42,6 @@ import {
   normalizeSortBy
 } from './ui-selection-normalization'
 import {
-  mergeContextualTourSeenIds,
   mergeFeatureTipSeenIds,
   mergeFeatureInteractions,
   stripMainOwnedTelemetryMarkerFromUI
@@ -248,13 +247,6 @@ export function updatePersistedUI(
           )
         : previousUI.featureTipsSeenIds,
     // Union seen tours across stale renderer and paired-client snapshots.
-    contextualToursSeenIds:
-      sanitizedUpdates.contextualToursSeenIds !== undefined
-        ? mergeContextualTourSeenIds(
-            operations.state.ui?.contextualToursSeenIds,
-            sanitizedUpdates.contextualToursSeenIds
-          )
-        : previousUI.contextualToursSeenIds,
     // Merge runtime interactions so stale renderer saves cannot erase them.
     featureInteractions:
       sanitizedUpdates.featureInteractions !== undefined

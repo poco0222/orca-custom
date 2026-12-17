@@ -6,7 +6,6 @@ import {
   type LinkRoutingPreferenceDialogContextValue
 } from './link-routing-preference-dialog-context'
 import type { LinkRoutingPreferenceDialogRequest } from './LinkRoutingPreferenceDialogSurface'
-import { appStoreActions } from '@/store/actions'
 
 const LazyLinkRoutingPreferenceDialogSurface = lazyWithRetry(
   () =>
@@ -28,13 +27,6 @@ export function LinkRoutingPreferenceDialogProvider({
   const [queue, setQueue] = useState<LinkRoutingPreferenceDialogRequest[]>([])
   const activeRequest = queue[0] ?? null
   const hasOpened = useLatchedOpen(activeRequest !== null)
-  const setContextualToursBlockingSurfaceVisible =
-    appStoreActions.setContextualToursBlockingSurfaceVisible
-
-  useEffect(() => {
-    setContextualToursBlockingSurfaceVisible(activeRequest !== null)
-    return () => setContextualToursBlockingSurfaceVisible(false)
-  }, [activeRequest, setContextualToursBlockingSurfaceVisible])
 
   const requestPreference = useCallback<LinkRoutingPreferenceDialogContextValue>((options = {}) => {
     return new Promise((resolve) => {

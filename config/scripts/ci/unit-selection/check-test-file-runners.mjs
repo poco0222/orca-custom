@@ -2,7 +2,7 @@
 // Static gate: a checked-in test file that no runner collects passes vacuously, so every one must be collected.
 
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { lstatSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 import { pathToFileURL } from 'node:url'
@@ -244,19 +244,25 @@ export function findUncollectedTestFiles(sources, runners) {
   return candidates.filter((file) => !collected.has(file))
 }
 
-function trackedCodeSources(root) {
-  // Why git: worktrees and build output nest under the checkout, and only committed files matter.
-  const stdout = execFileSync('git', ['ls-files', '-z'], {
-    cwd: root,
-    encoding: 'utf8',
-    maxBuffer: 256 * 1024 * 1024
-  })
-  return new Map(
-    stdout
+function codeSources(root) {
+  const list = (...args) =>
+    execFileSync('git', ['ls-files', '-z', ...args], {
+      cwd: root,
+      encoding: 'utf8',
+      maxBuffer: 256 * 1024 * 1024
+    })
       .split('\0')
       .filter((file) => CODE_FILE.test(file) && !file.split('/').includes('node_modules'))
-      .map((file) => [file, readFileSync(path.join(root, file), 'utf8')])
-  )
+  let files = list()
+  if (!process.env.CI) {
+    // Limit local additions to the root and existing source trees, leaving nested checkouts to Git.
+    const trees = new Set(
+      files.filter((file) => file.includes('/')).map((file) => file.split('/')[0])
+    )
+    files = files.filter((file) => lstatSync(path.join(root, file), { throwIfNoEntry: false }))
+    files.push(...list('--others', '--exclude-standard', '--', ':(glob)*', ...trees))
+  }
+  return new Map(files.map((file) => [file, readFileSync(path.join(root, file), 'utf8')]))
 }
 
 function main(root) {
@@ -267,7 +273,7 @@ function main(root) {
       return null
     }
   })
-  const sources = trackedCodeSources(root)
+  const sources = codeSources(root)
   const uncollected = findUncollectedTestFiles(sources, TEST_RUNNERS)
   for (const problem of drift) {
     console.error(`Runner list is out of date: ${problem}`)

@@ -120,9 +120,6 @@ function WorkspaceKanbanStatusLane({
       data-workspace-status={status.id}
       // Filtered drag/drop needs full membership beyond rendered cards; omit the extra DOM payload when unfiltered.
       data-workspace-lane-full-ids={laneFullIdsAttribute}
-      data-contextual-tour-target={
-        status.id === 'completed' ? 'workspace-board-done-lane' : undefined
-      }
       className={cn(
         'group/lane',
         'relative flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-md border border-t-2 border-worktree-sidebar-border transition-colors',

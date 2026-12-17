@@ -140,6 +140,77 @@ describe('parseWorkspaceSessionSalvaging', () => {
     }
   })
 
+  it('restores mixed tabs and collapses an obsolete simulator split without losing terminal state', () => {
+    const tab = (id: string, contentType: string, groupId = 'main') => ({
+      id,
+      entityId: id,
+      groupId,
+      worktreeId: WT,
+      contentType,
+      label: id,
+      customLabel: null,
+      color: null,
+      sortOrder: 0,
+      createdAt: 1
+    })
+    const result = parseWorkspaceSessionSalvaging(
+      baseSession({
+        tabsByWorktree: { [WT]: [terminalTab('term')] },
+        unifiedTabs: {
+          [WT]: [
+            tab('term', 'terminal'),
+            tab('old', 'simulator'),
+            tab('file', 'editor'),
+            tab('other', 'simulator', 'side')
+          ]
+        },
+        tabGroups: {
+          [WT]: [
+            {
+              id: 'main',
+              worktreeId: WT,
+              activeTabId: 'old',
+              tabOrder: ['term', 'old', 'file'],
+              recentTabIds: ['file', 'term', 'old']
+            },
+            { id: 'side', worktreeId: WT, activeTabId: 'other', tabOrder: ['other'] }
+          ]
+        },
+        activeGroupIdByWorktree: { [WT]: 'side' },
+        activeTabTypeByWorktree: { [WT]: 'simulator' },
+        tabGroupLayouts: {
+          [WT]: {
+            type: 'split',
+            direction: 'horizontal',
+            first: { type: 'leaf', groupId: 'main' },
+            second: { type: 'leaf', groupId: 'side' }
+          }
+        }
+      })
+    )
+    expect(result).toMatchObject({
+      ok: true,
+      droppedCount: 0,
+      value: {
+        tabsByWorktree: { [WT]: [{ id: 'term' }] },
+        unifiedTabs: { [WT]: [{ id: 'term' }, { id: 'file' }] },
+        tabGroups: {
+          [WT]: [
+            {
+              id: 'main',
+              activeTabId: 'term',
+              tabOrder: ['term', 'file'],
+              recentTabIds: ['file', 'term']
+            }
+          ]
+        },
+        activeGroupIdByWorktree: { [WT]: 'main' },
+        activeTabTypeByWorktree: { [WT]: 'terminal' },
+        tabGroupLayouts: { [WT]: { type: 'leaf', groupId: 'main' } }
+      }
+    })
+  })
+
   it('drops an invalid unified tab entry without touching sibling worktrees', () => {
     const goodUnified = {
       id: 'tab-1',

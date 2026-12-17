@@ -176,8 +176,6 @@ const HostOwnedSettingsSchema = z.object({
   // Retired with Orca's Antigravity server; still accepted so older clients' updates don't fail.
   antigravityGoogleSignIn: z.enum(['auto', 'agy', 'orca']),
   antigravityServerAutoUpdateEnabled: z.boolean(),
-  artifactSharingEnabled: z.boolean(),
-  agentSkillSharingEnabled: z.boolean(),
   nestedWorkerMaxDepth: z.number().int().min(1),
   orchestrationWorkerAutoReleaseEnabled: z.boolean(),
   // The host that runs a worker answers its permission prompts, so the value must live there.
@@ -216,8 +214,6 @@ const HOST_OWNED_SETTING_FALLBACKS: HostOwnedSettings = {
   terminalUseSeparateLightTheme: true,
   antigravityGoogleSignIn: 'auto',
   antigravityServerAutoUpdateEnabled: true,
-  artifactSharingEnabled: false,
-  agentSkillSharingEnabled: false,
   nestedWorkerMaxDepth: NESTED_WORKER_MAX_DEPTH_DEFAULT,
   orchestrationWorkerAutoReleaseEnabled: true,
   orchestrationCoordinatorApprovalsEnabled: false,
@@ -226,25 +222,19 @@ const HOST_OWNED_SETTING_FALLBACKS: HostOwnedSettings = {
 
 export const HOST_OWNED_SETTING_KEYS = HostOwnedSettingsSchema.keyof().options
 
-/** A host without the service behind one of these leaves it out of its reply. */
-export type WithholdableHostOwnedSettingKey = 'artifactSharingEnabled' | 'agentSkillSharingEnabled'
-
 type HostWriteKey = HostOwnedSettingKey | HostOwnedIntegration | 'experimentalAccountSwitching'
 
 /** What a host reports: every key it has, each one it also accepts listed in `hostSettingWrites`. */
-export type ReportedHostOwnedSettings = Omit<HostOwnedSettings, WithholdableHostOwnedSettingKey> &
-  Partial<Pick<HostOwnedSettings, WithholdableHostOwnedSettingKey>> & {
-    // COMPAT: older desktop clients read/clear this key to opt out of automaticAccountSwitching on an upgraded host.
-    experimentalAccountSwitching?: boolean
-    hostSettingWrites: HostWriteKey[]
-  }
+export type ReportedHostOwnedSettings = HostOwnedSettings & {
+  // COMPAT: older desktop clients read/clear this key to opt out of automaticAccountSwitching on an upgraded host.
+  experimentalAccountSwitching?: boolean
+  hostSettingWrites: HostWriteKey[]
+}
 
 /** These limit what agents and the CLI may do, so only a person at a paired Orca desktop app may change them. */
 export const PAIRED_DESKTOP_ONLY_HOST_SETTING_KEYS: readonly HostOwnedSettingKey[] = [
   // Sharing shell history can expose commands from other workspaces.
   'terminalScopeHistoryByWorktree',
-  'artifactSharingEnabled',
-  'agentSkillSharingEnabled',
   'nestedWorkerMaxDepth',
   'orchestrationWorkerAutoReleaseEnabled',
   // Lets an agent allow a worker's permission prompt, so no agent, CLI, phone or browser may turn it on.
@@ -323,22 +313,18 @@ export function resolveHostOwnedSetting<K extends HostOwnedSettingKey>(
   return readHostOwnedSetting(settings, key) ?? HOST_OWNED_SETTING_FALLBACKS[key]
 }
 
-/** Every key the host has, so a client can show its value; `withheld` names the ones it has no service for. */
 export function projectHostOwnedSettings(
-  settings: Readonly<Record<string, unknown>>,
-  withheld: readonly WithholdableHostOwnedSettingKey[] = []
+  settings: Readonly<Record<string, unknown>>
 ): ReportedHostOwnedSettings {
-  const withheldKeys: ReadonlySet<string> = new Set(withheld)
-  const reported = HOST_OWNED_SETTING_KEYS.filter((key) => !withheldKeys.has(key))
   const automaticAccountSwitching = resolveHostOwnedSetting(settings, 'automaticAccountSwitching')
   return {
-    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: every key but the withheld ones is resolved to its schema type.
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: every host-owned key is resolved to its schema type.
     ...(Object.fromEntries(
-      reported.map((key) => [key, resolveHostOwnedSetting(settings, key)])
-    ) as Omit<HostOwnedSettings, WithholdableHostOwnedSettingKey>),
+      HOST_OWNED_SETTING_KEYS.map((key) => [key, resolveHostOwnedSetting(settings, key)])
+    ) as HostOwnedSettings),
     experimentalAccountSwitching: automaticAccountSwitching,
     hostSettingWrites: [
-      ...reported,
+      ...HOST_OWNED_SETTING_KEYS,
       ...HOST_OWNED_INTEGRATIONS,
       ...(automaticAccountSwitching ? (['experimentalAccountSwitching'] as const) : [])
     ]

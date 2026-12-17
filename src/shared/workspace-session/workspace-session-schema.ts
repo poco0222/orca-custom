@@ -20,6 +20,8 @@ import { workspaceSessionCloseIntentFieldSchemas } from './workspace-session-clo
 import { persistedClientHostedBrowserPageSchema } from './client-hosted-browser-page-record'
 import { persistedOpenFileSchema } from './workspace-session-editor-schema'
 import { sleepingAgentSessionsByPaneKeySchema } from './workspace-session-sleeping-agents'
+import { pruneRemovedTabReferences } from './workspace-session-tab-filter'
+import { toVisibleTabType } from '../workspace-layout/tab-groups/tab-types'
 import { workspaceVisibleTabTypeSchema } from './workspace-session-tab-type-schema'
 import {
   salvagedField,
@@ -44,7 +46,7 @@ const workspaceKeySchema = lazyZodSchema(() =>
 
 const worktreeIdSchema = lazyZodSchema(() => z.string())
 
-export const workspaceSessionStateSchema: z.ZodType<WorkspaceSessionState> = lazyZodSchema(() =>
+const storedSessionSchema = lazyZodSchema(() =>
   z.object({
     activeRepoId: salvagedField('activeRepoId', z.string().nullable(), () => null),
     activeWorkspaceKey: salvagedOptional('activeWorkspaceKey', workspaceKeySchema.nullable()),
@@ -104,7 +106,10 @@ export const workspaceSessionStateSchema: z.ZodType<WorkspaceSessionState> = laz
     ...workspaceSessionCloseIntentFieldSchemas,
     activeTabTypeByWorktree: salvagedOptional(
       'activeTabTypeByWorktree',
-      salvagingRecord(worktreeIdSchema, workspaceVisibleTabTypeSchema)
+      salvagingRecord(
+        worktreeIdSchema,
+        z.union([workspaceVisibleTabTypeSchema, z.literal('simulator')])
+      )
     ),
     browserUrlHistory: salvagedOptional('browserUrlHistory', browserHistoryEntriesSchema),
     workspaceDocHistory: salvagedOptional('workspaceDocHistory', workspaceDocHistoryEntriesSchema),
@@ -114,7 +119,12 @@ export const workspaceSessionStateSchema: z.ZodType<WorkspaceSessionState> = laz
     ),
     unifiedTabs: salvagedOptional(
       'unifiedTabs',
-      salvagingRecord(worktreeIdSchema, salvagingArray(tabSchema))
+      salvagingRecord(
+        worktreeIdSchema,
+        salvagingArray(
+          z.union([tabSchema, z.object({ contentType: z.literal('simulator'), id: z.string() })])
+        )
+      )
     ),
     tabGroups: salvagedOptional(
       'tabGroups',
@@ -183,6 +193,48 @@ export const workspaceSessionStateSchema: z.ZodType<WorkspaceSessionState> = laz
       salvagingRecord(z.string().min(1), closedTerminalPaneSchema)
     )
   })
+)
+
+// Retired tabs are valid old data. Remove their layout references without reporting corruption.
+function restoreSupportedTabs(
+  session: z.output<typeof storedSessionSchema>
+): WorkspaceSessionState {
+  const { unifiedTabs, activeTabTypeByWorktree, ...fields } = session
+  const rest: WorkspaceSessionState = fields
+  const removed = new Map<string, Set<string>>()
+  if (unifiedTabs) {
+    rest.unifiedTabs = {}
+    for (const [key, tabs] of Object.entries(unifiedTabs)) {
+      const kept = tabs.filter((tab) => tab.contentType !== 'simulator')
+      rest.unifiedTabs[key] = kept
+      if (kept.length !== tabs.length) {
+        const keptIds = new Set(kept.map((tab) => tab.id))
+        removed.set(key, new Set(tabs.filter((tab) => !keptIds.has(tab.id)).map((tab) => tab.id)))
+      }
+    }
+  }
+  const result = removed.size ? pruneRemovedTabReferences(rest, removed) : rest
+  if (activeTabTypeByWorktree) {
+    result.activeTabTypeByWorktree = {}
+    for (const [key, type] of Object.entries(activeTabTypeByWorktree)) {
+      if (type !== 'simulator') {
+        result.activeTabTypeByWorktree[key] = type
+        continue
+      }
+      const groups = result.tabGroups?.[key]
+      const group =
+        groups?.find((g) => g.id === result.activeGroupIdByWorktree?.[key]) ?? groups?.[0]
+      const active = result.unifiedTabs?.[key]?.find((tab) => tab.id === group?.activeTabId)
+      if (active) {
+        result.activeTabTypeByWorktree[key] = toVisibleTabType(active.contentType)
+      }
+    }
+  }
+  return result
+}
+
+export const workspaceSessionStateSchema: z.ZodType<WorkspaceSessionState> = lazyZodSchema(() =>
+  storedSessionSchema.transform(restoreSupportedTabs)
 )
 
 export type ParsedWorkspaceSession =

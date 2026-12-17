@@ -11,13 +11,8 @@ import type { CliInstallStatus } from '../../../../shared/cli/cli-install-types'
 import type { FeatureInteractionState } from '../../../../shared/feature-education/interactions/feature-interactions'
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
 import type { ChatUiLaunchTipVariant } from '../../../../shared/feature-education/chat-ui-launch-tip-audience'
-import type { OnboardingState } from '../../../../shared/onboarding/onboarding-state-types'
-import { shouldShowOnboarding } from '../onboarding/should-show-onboarding'
 
-export type FeatureTipsAppOpenDecision =
-  | { kind: 'open'; tipId: FeatureTipId }
-  | { kind: 'skip' }
-  | { kind: 'suppress-for-onboarding' }
+export type FeatureTipsAppOpenDecision = { kind: 'open'; tipId: FeatureTipId } | { kind: 'skip' }
 
 export function isCliFeatureTipCompleted(status: CliInstallStatus): boolean {
   // Why: unsupported launch modes cannot complete setup, but an installed
@@ -88,36 +83,22 @@ export function getFeatureTipsAppOpenDecision(args: {
   featureInteractions: FeatureInteractionState
   /** Null until main answers. */
   chatUiLaunchTipVariant: ChatUiLaunchTipVariant | null
-  onboarding: OnboardingState | null
-  /** Main marks onboarding settled at launch; launch tips wait for it. */
-  onboardingSettled: boolean
-  contextualTourActive: boolean
   persistedUIReady: boolean
   promptedThisSession: boolean
   settings: FeatureTipSettings | null | undefined
-  suppressedByOnboardingThisSession: boolean
   webClient: boolean
   botsEnabled?: boolean
 }): FeatureTipsAppOpenDecision {
-  if (args.onboarding !== null && shouldShowOnboarding(args.onboarding)) {
-    return { kind: 'suppress-for-onboarding' }
-  }
-
   if (
     args.promptedThisSession ||
-    args.suppressedByOnboardingThisSession ||
-    !args.onboardingSettled ||
-    args.contextualTourActive ||
     !args.persistedUIReady ||
     !args.settings ||
-    args.onboarding === null ||
     args.activeModal !== 'none' ||
     args.cliInstalled === null ||
     args.chatUiLaunchTipVariant === null ||
     (args.hasBot === null &&
       !args.featureTipsSeenIds.includes('bots-teammate') &&
-      botsTipAudience(args.settings, args.webClient, args.botsEnabled)) ||
-    shouldShowOnboarding(args.onboarding)
+      botsTipAudience(args.settings, args.webClient, args.botsEnabled))
   ) {
     return { kind: 'skip' }
   }

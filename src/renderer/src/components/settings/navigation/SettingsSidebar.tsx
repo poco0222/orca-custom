@@ -6,7 +6,6 @@ import type { SettingsNavSection, SettingsNavInstallStatus } from './settings-na
 import type { ProjectHostSetup } from '../../../../../shared/project/project-types'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import { cn } from '@/lib/class-names'
-import type { SettingsSetupGuideProgress } from '../setup-guide/settings-setup-guide-progress'
 
 import { useTranslate } from '@/i18n/use-translate'
 import { resolveLeftSidebarStyleVariables } from '@/app-shell/appearance/left-sidebar-appearance'
@@ -30,7 +29,6 @@ import {
 import type { SettingsProjectTreeNode } from './settings-project-tree'
 import type { SettingsProjectHostSelection } from './settings-project-list'
 import { appStoreActions } from '@/store/actions'
-import { isCustomLocalDesktop } from '@/app-shell/platform/web-client-location'
 
 type NavSection = Pick<
   SettingsNavSection,
@@ -54,7 +52,6 @@ type SettingsSidebarProps = {
   searchCandidates: readonly SettingsSearchResult[]
   searchInputRef?: RefObject<HTMLInputElement | null>
   searchAutoFocus?: boolean
-  setupGuideProgress?: SettingsSetupGuideProgress
   inSheet?: boolean
   onSkipToContent?: () => void
   onBack: () => void
@@ -85,7 +82,6 @@ export function SettingsSidebar({
   searchCandidates,
   searchInputRef,
   searchAutoFocus = false,
-  setupGuideProgress,
   inSheet,
   onSkipToContent,
   onBack,
@@ -180,11 +176,6 @@ export function SettingsSidebar({
     setSelectedResultKey(results[nextIndex].key)
   }
   const leftSidebarStyle = useMemo(() => resolveLeftSidebarStyleVariables(settings), [settings])
-  // Hiding the app-sidebar prompt must not remove Settings’ stable checklist entry.
-  const showSetupGuide =
-    !isCustomLocalDesktop() &&
-    setupGuideProgress?.ready &&
-    setupGuideProgress.doneCount < setupGuideProgress.total
   const resolvedActiveCheckout =
     activeCheckout ?? repoSectionById.get(activeSectionId)?.activeCheckout
   useEffect(() => {
@@ -201,7 +192,6 @@ export function SettingsSidebar({
     resolvedActiveCheckout,
     revealRequestTick,
     isSearching,
-    showSetupGuide,
     repoSections.length,
     projectTree.length
   ])
@@ -308,51 +298,46 @@ export function SettingsSidebar({
                   {group.title}
                 </p>
                 <div>
-                  {group.sections
-                    .filter((section) => section.id !== 'setup-guide')
-                    .map((section) => {
-                      const Icon = section.icon
-                      const isActive = activeSectionId === section.id
+                  {group.sections.map((section) => {
+                    const Icon = section.icon
+                    const isActive = activeSectionId === section.id
 
-                      return (
-                        <button
-                          key={section.id}
-                          aria-current={isActive ? 'page' : undefined}
-                          data-current={isActive ? 'true' : undefined}
-                          onPointerEnter={() => onPreloadSection?.(section.id)}
-                          onFocus={() => onPreloadSection?.(section.id)}
-                          onClick={() => onSelectSection(section.id)}
-                          className={navItemClassName(isActive)}
-                        >
-                          {section.bot ? (
-                            <BotAvatar
-                              bot={section.bot}
-                              className="size-4 rounded-[4px] text-3xs"
-                            />
-                          ) : (
-                            <Icon
-                              className={cn(
-                                'size-4 shrink-0',
-                                !isActive && 'text-worktree-sidebar-foreground/65'
-                              )}
-                            />
-                          )}
-                          <span className="min-w-0 wrap-anywhere">{section.title}</span>
-                          {section.id === 'workspace-cleanup' ? (
-                            <WorkspaceCleanupNavProgress />
-                          ) : null}
-                          {isVisibleInstallStatus(section.installStatus) ? (
-                            <span className={installStatusClassName}>
-                              {installStatusLabel(section.installStatus)}
-                            </span>
-                          ) : section.badge ? (
-                            <span className="ml-auto shrink-0 rounded-md bg-worktree-sidebar-foreground/5 px-1.5 text-3xs font-medium leading-4 text-worktree-sidebar-foreground/70">
-                              {section.badge}
-                            </span>
-                          ) : null}
-                        </button>
-                      )
-                    })}
+                    return (
+                      <button
+                        key={section.id}
+                        aria-current={isActive ? 'page' : undefined}
+                        data-current={isActive ? 'true' : undefined}
+                        onPointerEnter={() => onPreloadSection?.(section.id)}
+                        onFocus={() => onPreloadSection?.(section.id)}
+                        onClick={() => onSelectSection(section.id)}
+                        className={navItemClassName(isActive)}
+                      >
+                        {section.bot ? (
+                          <BotAvatar bot={section.bot} className="size-4 rounded-[4px] text-3xs" />
+                        ) : (
+                          <Icon
+                            className={cn(
+                              'size-4 shrink-0',
+                              !isActive && 'text-worktree-sidebar-foreground/65'
+                            )}
+                          />
+                        )}
+                        <span className="min-w-0 wrap-anywhere">{section.title}</span>
+                        {section.id === 'workspace-cleanup' ? (
+                          <WorkspaceCleanupNavProgress />
+                        ) : null}
+                        {isVisibleInstallStatus(section.installStatus) ? (
+                          <span className={installStatusClassName}>
+                            {installStatusLabel(section.installStatus)}
+                          </span>
+                        ) : section.badge ? (
+                          <span className="ml-auto shrink-0 rounded-md bg-worktree-sidebar-foreground/5 px-1.5 text-3xs font-medium leading-4 text-worktree-sidebar-foreground/70">
+                            {section.badge}
+                          </span>
+                        ) : null}
+                      </button>
+                    )
+                  })}
                 </div>
               </div>
             ))}
@@ -391,7 +376,6 @@ export function SettingsSidebar({
         <SettingsSidebarFooter
           count={repoSections.length}
           activeSectionId={activeSectionId}
-          progress={showSetupGuide ? setupGuideProgress : null}
           onSelect={onSelectSection}
           onPreload={onPreloadSection}
           navItemClassName={navItemClassName}

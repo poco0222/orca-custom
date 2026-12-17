@@ -11,7 +11,6 @@ import {
 import type { GitFileStatus } from '../../../../../shared/git/status/git-status-types'
 import { getEditorDisplayLabel } from '@/components/editor/panel/header/editor-labels'
 import { getBrowserTabLabel } from '../browser-tabs/browser-tab-label'
-import { formatSimulatorTabLabel } from '@/lib/simulator/tabs/simulator-tab-label'
 import type { Translate } from '@/i18n/use-translate'
 
 export function tabItemLabel(
@@ -37,9 +36,6 @@ export function tabItemLabel(
   }
   if (item.type === 'room') {
     return item.data.customLabel ?? item.data.label
-  }
-  if (item.type === 'simulator') {
-    return formatSimulatorTabLabel(item.data.label, t)
   }
   return getEditorDisplayLabel(item.data, undefined, t)
 }

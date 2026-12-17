@@ -7,8 +7,6 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { ORCHESTRATION_PERSON_APPROVALS_CLIENT_CAPABILITY } from '../../../../shared/orchestration/orchestration-runtime-capabilities'
 import { PAIRED_DESKTOP_ONLY_HOST_SETTING_KEYS } from '../../../../shared/settings/host-owned-settings'
-import { ArtifactCloudService } from '../../../artifacts/artifact-cloud-service'
-import { SkillCloudService } from '../../../skills/cloud/skill-cloud-package-service'
 import { Store } from '../../../persistence/loading-store/store'
 import {
   closeTestStores,
@@ -44,8 +42,6 @@ const person = [ORCHESTRATION_PERSON_APPROVALS_CLIENT_CAPABILITY]
 // A value each desktop-only key accepts that differs from its default.
 const written = {
   terminalScopeHistoryByWorktree: false,
-  artifactSharingEnabled: true,
-  agentSkillSharingEnabled: true,
   nestedWorkerMaxDepth: 9,
   orchestrationWorkerAutoReleaseEnabled: false,
   orchestrationCoordinatorApprovalsEnabled: true
@@ -78,8 +74,6 @@ it('refuses a relayed browser’s desktop-only settings on the host, and lets th
   const [browserChild, appChild] = host.upsertDelegatedMobileDevices(windows, entries)
   const store = createSqliteTestStore(Store, { dataFile: join(directory, 'state.json') })
   const runtime = new OrcaRuntimeService(store)
-  runtime.setArtifactService(new ArtifactCloudService(directory, () => true))
-  runtime.setSkillCloudService(new SkillCloudService(directory))
   const dispatcher = new RpcDispatcher({ runtime, methods: CLIENT_UI_METHODS })
   const update = (child: typeof browserChild, params: unknown) =>
     dispatcher.dispatch(

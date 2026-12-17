@@ -2,9 +2,8 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import { emitBrowserCookieImportToast } from '@/lib/browser/cookies/browser-cookie-import-toast'
 import { useAppStore } from '@/store/index'
-import { useAppStoreEntry, useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
+import { useAppStoreEntry, useAppStoreKey } from '@/store/use-app-store-keys'
 import { useMountedRef } from '@/hooks/useMountedRef'
-import { shouldShowBrowserImportHint } from '../profile-routing/browser-import-hint-visibility'
 import type {
   BrowserSessionProfile,
   BrowserViewportPresetId
@@ -48,10 +47,6 @@ type BrowserToolbarMenuProps = {
   onApplyViewportPreset: ((nextId: BrowserViewportPresetId | null) => void) | null
   /** Null hides Zoom and Appearance where the page's host can't report its site settings. */
   siteDisplaySource: BrowserPageSiteDisplaySource | null
-  isActive: boolean
-  extensionDiscoveryTarget?: boolean
-  /** A blank tab shows the import hint on its new tab page, so the tour points there instead. */
-  isBlankTab: boolean
   pageActions: BrowserToolbarPageActions
   /** The Extensions › submenu, built by the toolbar that owns the pinned buttons. */
   extensionsSub: React.ReactNode
@@ -70,9 +65,6 @@ export function BrowserToolbarMenu({
   viewportPresetId,
   onApplyViewportPreset,
   siteDisplaySource,
-  isActive,
-  extensionDiscoveryTarget = false,
-  isBlankTab,
   pageActions,
   extensionsSub,
   clientHostEnvironmentId = null,
@@ -105,23 +97,7 @@ export function BrowserToolbarMenu({
     )
   const importCookiesToProfile = appStoreActions.importCookiesToProfile
   const browserSessionImportState = useAppStoreKey('browserSessionImportState')
-  const browserCookieTourStepActive = useAppStoreFields(
-    ['activeContextualTourId', 'activeContextualTourStepIndex'],
-    (s) => s.activeContextualTourId === 'browser' && s.activeContextualTourStepIndex === 1
-  )
-  const browserImportHintHidden = useAppStoreKey('browserImportHintHidden')
-  const persistedUIReady = useAppStoreKey('persistedUIReady')
-  // Force the menu open for the tour unless a new tab page is already showing the Import hint.
-  const importHintOnPage =
-    isBlankTab && shouldShowBrowserImportHint({ persistedUIReady, browserImportHintHidden })
-  // The picker replaces the menu it opened from, so the tour stops holding the menu while it shows.
   const [importPickerOpen, setImportPickerOpen] = useState(false)
-  const shouldForceMenuOpen =
-    showsCookieImport &&
-    browserCookieTourStepActive &&
-    isActive &&
-    !importHintOnPage &&
-    !importPickerOpen
 
   const [newProfileDialogOpen, setNewProfileDialogOpen] = useState(false)
   const [newProfileName, setNewProfileName] = useState('')
@@ -141,13 +117,7 @@ export function BrowserToolbarMenu({
   const [pendingSwitchProfileId, setPendingSwitchProfileId] = useState<string | null | undefined>(
     undefined
   )
-  // The tour's fallback step points at the top Import Cookies row, so it holds the menu open.
-  const [menuOpen, setMenuOpen] = useState(shouldForceMenuOpen)
-  const [prevShouldForceMenuOpen, setPrevShouldForceMenuOpen] = useState(shouldForceMenuOpen)
-  if (prevShouldForceMenuOpen !== shouldForceMenuOpen) {
-    setPrevShouldForceMenuOpen(shouldForceMenuOpen)
-    setMenuOpen(shouldForceMenuOpen)
-  }
+  const [menuOpen, setMenuOpen] = useState(false)
   const mountedRef = useMountedRef()
   const { siteDisplay, zoomPage, setSiteColorScheme, setSiteFitWidth } = useBrowserMenuSiteDisplay(
     browserPageId,
@@ -156,9 +126,6 @@ export function BrowserToolbarMenu({
   )
 
   const handleMenuOpenChange = (open: boolean): void => {
-    if (shouldForceMenuOpen && !open) {
-      return
-    }
     // A failed listing lands as [], since a real one always has Default.
     if (open && showsProfileSub && !listedProfiles?.length) {
       void fetchBrowserSessionProfiles(profileHostId)
@@ -349,7 +316,6 @@ export function BrowserToolbarMenu({
   return (
     <>
       <BrowserToolbarMenuDropdown
-        extensionDiscoveryTarget={extensionDiscoveryTarget}
         browserPageId={browserPageId}
         menuOpen={menuOpen}
         onMenuOpenChange={handleMenuOpenChange}

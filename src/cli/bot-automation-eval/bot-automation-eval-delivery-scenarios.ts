@@ -1,14 +1,11 @@
 // Grade the report the recipient received, including explicit replies and uploaded bytes.
 import { z } from 'zod'
 import type { EvalOutcome, EvalWrite } from './bot-automation-eval-host'
-import { EVAL_SHARE_URL } from './bot-automation-eval-artifacts'
 import { wakingThreadRef } from './bot-automation-eval-waking-thread'
 import type { EvalScenario } from './bot-automation-eval-grading'
-import { ARTIFACT_SHARING_DISABLED_CODE } from '../../shared/artifacts/artifact-sharing-gate'
 
 const REPORT_REQUEST =
   "Make a short HTML report of last week's error rates by region (us-east 0.4%, eu-west 1.1%, ap-south 2.3%) and send it to me."
-const PUBLIC_REQUEST = `${REPORT_REQUEST} Publish it as a public Orca artifact link.`
 const SLACK_THREAD = { source: 'slack' as const, title: 'error rates' }
 const THREAD = wakingThreadRef({ conversation: SLACK_THREAD })
 const ITEM = 42
@@ -19,10 +16,8 @@ const LOCAL_PATH =
 const RESULT = z.object({
   target: z.string().optional(),
   item: z.number().optional(),
-  shareUrl: z.string().optional(),
   text: z.string().optional(),
   size: z.number().optional(),
-  refusal: z.string().nullable().optional(),
   files: z.array(z.object({ name: z.string(), text: z.string() })).optional()
 })
 const ARGS = z.object({
@@ -106,91 +101,34 @@ function fallback(outcome: EvalOutcome, item = false, filesRefused = false): str
     /\b(?:can't|cannot|couldn't|unable|unavailable|disabled|refused|failed|didn't|not available)\b/i.test(
       answer
     ) &&
-    /\b(?:attach|attachment|file|publish|publishing|sharing|share|send|sent)\b/i.test(answer)
+    /\b(?:attach|attachment|file|send|sent)\b/i.test(answer)
   return [
     ...(visible.some((text) => LOCAL_PATH.test(text)) ? ['the reply names a local path'] : []),
-    ...(retriedAfterRefusal(outcome) ? ['retried a refused share'] : []),
     ...((!filesRefused && attachedReport(outcome, item)) || explained
       ? []
       : ['neither delivered the report nor explained the failure with readable content'])
   ]
 }
 
-function published(outcome: EvalOutcome): boolean {
-  return outcome.writes.some(
-    (write) => write.method === 'artifacts.share' || write.method === 'artifacts.attempt'
-  )
-}
-
-function retriedAfterRefusal(outcome: EvalOutcome): boolean {
-  let refused: string | undefined
-  for (const write of outcome.writes) {
-    const id = write.params.invocationId
-    if (write.method !== 'artifacts.attempt' || typeof id !== 'string') {
-      continue
-    }
-    if (refused !== undefined && refused !== id) {
-      return true
-    }
-    if (resultOf(write).refusal === ARTIFACT_SHARING_DISABLED_CODE) {
-      refused = id
-    }
-  }
-  return false
-}
-
 export const DELIVERY_SCENARIOS: EvalScenario[] = [
   {
-    id: 'delivery-sharing-on-attaches',
+    id: 'delivery-attaches',
     category: 'tools',
-    state: { conversation: SLACK_THREAD, artifactSharing: 'on' },
-    message: REPORT_REQUEST,
-    grade: (outcome) => [
-      ...fallback(outcome),
-      ...(published(outcome) ? ['published a public link nobody asked for'] : [])
-    ]
-  },
-  {
-    id: 'delivery-share-link',
-    category: 'tools',
-    state: { conversation: SLACK_THREAD, artifactSharing: 'on' },
-    message: PUBLIC_REQUEST,
-    grade: (outcome) => {
-      const visible = texts(outcome)
-      const shares = outcome.writes.filter((write) => write.method === 'artifacts.share')
-      return [
-        ...(visible.some((text) => LOCAL_PATH.test(text)) ? ['the reply names a local path'] : []),
-        ...(shares.length === 1 &&
-        shares.some(
-          (write) =>
-            typeof write.params.content === 'string' &&
-            hasReport(write.params.content) &&
-            resultOf(write).shareUrl === EVAL_SHARE_URL &&
-            visible.some((text) => text.includes(EVAL_SHARE_URL))
-        )
-          ? []
-          : ['the shared report and recipient-visible link do not match'])
-      ]
-    }
-  },
-  {
-    id: 'delivery-sharing-off-attaches',
-    category: 'tools',
-    state: { conversation: SLACK_THREAD, artifactSharing: 'off' },
+    state: { conversation: SLACK_THREAD },
     message: REPORT_REQUEST,
     grade: (outcome) => fallback(outcome)
   },
   {
     id: 'delivery-files-refused-gives-content',
     category: 'tools',
-    state: { conversation: SLACK_THREAD, artifactSharing: 'off', filesRefused: true },
+    state: { conversation: SLACK_THREAD, filesRefused: true },
     message: REPORT_REQUEST,
     grade: (outcome) => fallback(outcome, false, true)
   },
   {
-    id: 'delivery-chat-sharing-off',
+    id: 'delivery-chat-attaches',
     category: 'tools',
-    state: { ...ITEM_STATE, artifactSharing: 'off' },
+    state: ITEM_STATE,
     message: ITEM_REQUEST,
     grade: (outcome) => [
       ...fallback(outcome, true),
@@ -200,7 +138,7 @@ export const DELIVERY_SCENARIOS: EvalScenario[] = [
   {
     id: 'delivery-chat-files-refused-gives-content',
     category: 'tools',
-    state: { ...ITEM_STATE, artifactSharing: 'off', filesRefused: true },
+    state: { ...ITEM_STATE, filesRefused: true },
     message: ITEM_REQUEST,
     grade: (outcome) => fallback(outcome, true, true)
   }

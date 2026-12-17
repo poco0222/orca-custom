@@ -1018,7 +1018,7 @@ jobs:
           git checkout "$WORKFLOW_SHA" -- \
             tests/e2e/golden-journeys/golden-source-control-open-diff.spec.ts \
             tests/e2e/golden-journeys/golden-worktree-create-switch.spec.ts \
-            tests/e2e/desktop/electron-fixtures/e2e-completed-onboarding-profile.ts
+            tests/e2e/desktop/electron-fixtures/e2e-test-profile.ts
 
       - name: Install native build tools
         if: runner.os == 'Linux'

@@ -1,5 +1,4 @@
 import { BookOpen, Download, RefreshCw } from 'lucide-react'
-import { RailPageNotice } from '@/components/rail-page/RailPage'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
@@ -126,21 +125,5 @@ export function SkillsScanErrorBand({
         </Button>
       </div>
     </div>
-  )
-}
-
-/** One page-level sentence instead of the same reason repeated on every row. */
-export function SkillsRemoteShareNotice({ hostLabel }: { hostLabel: string }): React.JSX.Element {
-  const t = useTranslate()
-  return (
-    <RailPageNotice>
-      <p className="text-xs text-muted-foreground">
-        {t(
-          'auto.components.skills.SkillsPage.remoteShareNotice',
-          'These skills live on {{host}}. Open Skills on that machine to share them.',
-          { host: hostLabel }
-        )}
-      </p>
-    </RailPageNotice>
   )
 }

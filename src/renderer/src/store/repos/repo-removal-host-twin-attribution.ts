@@ -22,7 +22,7 @@ export type RemovedHostTwinState = {
   terminalTabIds: Set<string>
   fileIds: Set<string>
   browserTabIds: Set<string>
-  /** Unified tab ids of the removed host's chats, simulators and other non-file surfaces. */
+  /** Unified tab ids of the removed host's chats and other non-file surfaces. */
   otherTabIds: Set<string>
   /** Their conversation ids, which key the chats' drafts. */
   conversationIds: Set<string>

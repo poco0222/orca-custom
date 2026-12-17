@@ -1,8 +1,4 @@
 import * as z from 'zod'
-import {
-  FEATURE_WALL_EXIT_ACTIONS,
-  FEATURE_WALL_TOUR_DEPTH_STEPS
-} from '../../feature-education/explore/feature-wall-tour-depth'
 import { SETUP_SCRIPT_IMPORT_PROVIDERS } from '../../workspace-setup/setup-script-import-providers'
 import { WORKSPACE_SOURCE_VALUES } from '../../workspace/creation/workspace-source'
 import type { GlobalSettings } from '../../settings/global-settings-types'
@@ -95,8 +91,6 @@ export const addRepoDefaultCheckoutHandoffSourceSchema = lazyZodSchema(() =>
     'ssh_remote_path',
     'clone_url',
     'create_project',
-    'onboarding_open_folder',
-    'onboarding_clone_url',
     'project_added_compat'
   ])
 )
@@ -140,7 +134,6 @@ export const launchSourceSchema = lazyZodSchema(() =>
     'new_workspace_composer',
     'workspace_jump_palette',
     'shortcut',
-    'onboarding',
     'diff_notes_send',
     'notes_send',
     'conflict_resolution',
@@ -159,38 +152,6 @@ export type LaunchSource = z.infer<typeof launchSourceSchema>
 
 export const requestKindSchema = lazyZodSchema(() => z.enum(['new', 'resume', 'followup']))
 export type RequestKind = z.infer<typeof requestKindSchema>
-
-export const featureWallTileIdSchema = lazyZodSchema(() =>
-  z.enum([
-    'tile-01',
-    'tile-02',
-    'tile-03',
-    'tile-04',
-    'tile-05',
-    'tile-06',
-    'tile-07',
-    'tile-08',
-    'tile-09',
-    'tile-10',
-    'tile-11',
-    'tile-12'
-  ])
-)
-
-export const featureWallOpenSourceSchema = lazyZodSchema(() =>
-  z.enum(['help_menu', 'popup', 'onboarding', 'unknown'])
-)
-export type FeatureWallOpenSourceTelemetry = z.infer<typeof featureWallOpenSourceSchema>
-
-export const featureWallWorkflowIdSchema = lazyZodSchema(() =>
-  z.enum(['tasks', 'workspaces', 'agents-orchestration', 'workbench', 'review'])
-)
-
-export const featureWallTourDepthStepSchema = lazyZodSchema(() =>
-  z.enum(FEATURE_WALL_TOUR_DEPTH_STEPS)
-)
-
-export const featureWallExitActionSchema = lazyZodSchema(() => z.enum(FEATURE_WALL_EXIT_ACTIONS))
 
 // Env/CI consent overrides emit no opt event; fresh installs have no first-launch surface and opt out through settings.
 export const optInViaSchema = lazyZodSchema(() => z.enum(['first_launch_banner', 'settings']))

@@ -109,7 +109,6 @@ export function AutomationsPageListPanel({
                 onFocus={preloadAutomationsEditorDialog}
                 onClick={() => editorActions.openCreateDialog()}
                 disabled={!destination.canCreateAutomation}
-                data-contextual-tour-target="automations-create"
               />
             </>
           )

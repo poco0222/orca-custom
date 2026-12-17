@@ -601,7 +601,6 @@
       "remove": "Remove…",
       "empty": "No extensions are on for this profile",
       "visitWebStore": "Visit Chrome Web Store",
-      "openWebStoreFailed": "Couldn't open the Chrome Web Store.",
       "manage": "Manage extensions"
     },
     "history": {
@@ -1893,11 +1892,9 @@
         }
       },
       "confirmations": {
-        "artifactHelp": "Anyone with its public link loses access.",
         "pinned": "Closing a pinned tab",
         "workspace": "Deleting a workspace",
         "runningHelp": "Ask before stopping an agent or command that’s still running.",
-        "artifact": "Deleting an artifact",
         "automationHelp": "Its run history is deleted too.",
         "automation": "Deleting an automation",
         "title": "Confirmations",
@@ -1920,7 +1917,6 @@
           "claude": "Claude",
           "auto_save": "auto save",
           "source": "source",
-          "share": "share",
           "star": "star",
           "gsd": "GSD",
           "update": "update",
@@ -1930,10 +1926,8 @@
           "ask_before": "ask before",
           "confirmations": "confirmations",
           "command_line": "command line",
-          "artifact": "artifact",
           "version": "version",
           "spaces": "spaces",
-          "link": "link",
           "tabs": "tabs",
           "tab_characters": "tab characters",
           "trim": "trim",
@@ -2486,12 +2480,9 @@
       "710343e374": "Formatter command"
     },
     "sharedLinks": {
-      "bots": "Bots",
-      "skills": "Skills",
       "title": "Shared links",
       "description": "Links you've published.",
       "keywordBots": "bots",
-      "keywordSkills": "skills",
       "keywordShare": "share"
     },
     "breadcrumb": {
@@ -2718,16 +2709,6 @@
     },
     "keepAwake": {
       "teamDisabled": "Keep computer awake is turned off by your team."
-    },
-    "artifacts": {
-      "teamDisabled": "Artifact sharing is turned off by your team.",
-      "hostReadFailed": "Couldn’t load artifact publishing settings from {{host}}.",
-      "hostUnsupported": "Artifact publishing is unavailable on {{host}}.",
-      "customDescription": "Preview and manage links you published earlier, and choose whether Artifacts shows in the sidebar."
-    },
-    "shareSkills": {
-      "hostReadFailed": "Couldn’t load skill publishing settings from {{host}}.",
-      "hostUnsupported": "Skill publishing is unavailable on {{host}}."
     },
     "navigation": {
       "preferences": "Preferences",
@@ -2974,9 +2955,6 @@
       "sharedAgent": "{{agent}} (shared)"
     },
     "about": {
-      "star": {
-        "starred": "Starred"
-      },
       "servers": {
         "readyCount": "{{value0}} ready",
         "updateAll": "Update all",
@@ -3409,8 +3387,6 @@
   "menu": {
     "checkForUpdates": "Check for Updates...",
     "settings": "Settings",
-    "exploreOrca": "Explore Orca",
-    "gettingStarted": "Getting Started with Orca",
     "reportCrash": "Report Crash...",
     "file": "File",
     "exit": "Exit",
@@ -3532,8 +3508,6 @@
   },
   "auto": {
     "App": {
-      "221a95ba38": "Retry onboarding or close it and continue in the app.",
-      "f02d37278a": "Onboarding hit an error.",
       "acd66311dc": "Use the Help menu after retrying if you still need diagnostics.",
       "722d03aa62": "The crash report dialog hit an error.",
       "8a023cea1f": "Retry the status bar to remount its controls.",
@@ -3961,13 +3935,6 @@
         "public": "Public address",
         "custom": "Custom hostname"
       },
-      "ensure": {
-        "simulator": {
-          "tab": {
-            "372d21d428": "Mobile Emulator"
-          }
-        }
-      },
       "fix": {
         "checks": {
           "agent": {
@@ -4047,13 +4014,6 @@
               "f8b8ca2711": "Zed",
               "d62b12e98a": "Cursor",
               "173553f73a": "VS Code"
-            }
-          }
-        },
-        "mobile": {
-          "emulator": {
-            "tab": {
-              "bf4f2a8a72": "Could not start the emulator. Check iOS or Android emulator setup and try another device."
             }
           }
         }
@@ -4669,17 +4629,6 @@
         "linkedIssue": "Linked issue",
         "listeningPort": "Listening port"
       },
-      "simulator": {
-        "runtime": {
-          "emulatorRuntimeAttach": {
-            "serverAndroid": "Android emulators on {{host}} aren't supported yet. Pick an iOS simulator.",
-            "updateServer": "Couldn't show {{host}}'s simulator here. Update Orca on {{host}} and try again."
-          },
-          "emulatorRuntimeTarget": {
-            "ambiguousOwner": "Couldn't tell which computer runs this workspace. Reopen it and try again."
-          }
-        }
-      },
       "agentSkillCliPrerequisite": {
         "registrationToastDescription": "Approve the system prompt so skill setup can use the Orca CLI command.",
         "registrationToastTitle": "Orca needs to register its CLI on PATH."
@@ -4688,10 +4637,7 @@
         "floatingBrowserUnavailable": "Managed browser tabs are unavailable in the web client floating workspace.",
         "localBrowserUnavailable": "Managed browser tabs in the web client must be created by a capable paired runtime.",
         "managedBrowserUnavailable": "Managed browser tabs are unavailable because this web client's paired runtime does not support browser streaming.",
-        "mobileEmulatorUnavailable": "Mobile Emulator is unavailable in the web client.",
-        "runtimeBrowserUnavailable": "Managed browser tabs are unavailable because the paired runtime does not support browser streaming.",
-        "sharedHostEmulatorUnavailable": "Mobile Emulator needs a newer Orca on this shared workspace's computer.",
-        "customEmulatorHidden": "Mobile Emulator is turned off in Orca Custom."
+        "runtimeBrowserUnavailable": "Managed browser tabs are unavailable because the paired runtime does not support browser streaming."
       },
       "editor": {
         "fileOperations": {
@@ -4790,8 +4736,6 @@
         "93d88d20bf": "Appearance",
         "2d0659f6f0": "Global terminal, browser, and markdown tabs.",
         "65b19f5bde": "Floating Workspace",
-        "3d65d3f1b9": "Configure mobile emulator support for Orca and coding agents.",
-        "1e761cff2b": "Mobile Emulator",
         "e815fd01bd": "Home page, link routing, and session cookies.",
         "8c197f74a1": "Browser",
         "42ae40842f": "Saved terminal commands, scoped globally or per project.",
@@ -4805,12 +4749,6 @@
         "2b043783ef": "Integrations",
         "2cd4ea75da": "Workspace defaults, app setup, and maintenance.",
         "13241992bd": "General",
-        "724c440e72": "getting started",
-        "0505d0df29": "get started with Orca",
-        "ea0b1bc7b8": "setup guide",
-        "17005c73d4": "Open the onboarding checklist for setup and milestone steps.",
-        "ded9e9032f": "Onboarding checklist",
-        "5f32ac08f3": "Finish the onboarding checklist for core Orca workflows.",
         "8ac3de82f5": "Local speech-to-text dictation with on-device models.",
         "6a50cdcd7c": "Voice",
         "0059bd17f3": "Enable agents to control any app on your computer.",
@@ -4836,12 +4774,8 @@
         "pluginsTitle": "Plugins",
         "pluginsDescription": "Install and manage Orca plugins (Alpha).",
         "tasksDescription": "Connect providers, install the Linear skill, and choose what appears in Tasks.",
-        "artifactsTitle": "Artifacts",
-        "artifactsDescription": "Share HTML and Markdown files with your team and manage their public links.",
         "automationsTitle": "Automations",
-        "automationsDescription": "Schedule agent work and choose whether Automations appears in the sidebar.",
-        "shareSkillsTitle": "Share Skills",
-        "shareSkillsDescription": "Share your skills with an unlisted link. Anyone who has it can install them."
+        "automationsDescription": "Schedule agent work and choose whether Automations appears in the sidebar."
       },
       "useAppMenuPaste": {
         "pasteTooLarge": "Paste is too large."
@@ -5205,7 +5139,6 @@
         "f9eaa9e12d": "Add project",
         "6ca6ff404e": "ORCA",
         "520304a067": "Orca logo",
-        "c1cf168479": "Hide",
         "00cee697c1": "Run \"gh auth login\" in a terminal to connect your GitHub account.",
         "9f96d018b7": "GitHub CLI is not authenticated",
         "73e1ad4282": "Orca uses the GitHub CLI (gh) to show pull requests, issues, and checks.",
@@ -5214,9 +5147,6 @@
         "e5b7296d9d": "Git is not installed",
         "cd21242762": "Add a project to get started.",
         "9c00bd4adf": "Select a workspace from the sidebar to begin.",
-        "0d0ace8861": "Star on GitHub",
-        "ec43b38ba7": "Starred on GitHub",
-        "157bb5ecbb": "Open GitHub",
         "preflightDismiss": "Dismiss",
         "moveUpWorkspace": "Move up workspace",
         "moveDownWorkspace": "Move down workspace",
@@ -5625,16 +5555,6 @@
         "activityMonitorCount_other": "Monitoring {{count}} background tasks",
         "activityMonitorCount_one": "Monitoring {{count}} background task",
         "activitySubagentCount_one": "{{count}} subagent running"
-      },
-      "StarNagCard": {
-        "30c36231c1": "Orca is open source. If it helped today, a GitHub star helps other developers find it.",
-        "b5e685e4d9": "Dismiss",
-        "5f6df21046": "Enjoying Orca?",
-        "2d67b6c849": "Star on GitHub",
-        "af3c9bbb37": "Starring…",
-        "d32015fec7": "Opening...",
-        "157bb5ecbb": "Open GitHub",
-        "8c967b4d15": "Later"
       },
       "TaskPage": {
         "issueFilterState": "State",
@@ -6066,7 +5986,6 @@
         "b781ae05e3": "Type to search worktrees, settings, tabs, and actions.",
         "f60f8730be": "No other worktrees to switch to",
         "2c38630a01": "Workspace no longer exists",
-        "7726ce9970": "Mobile emulator tab no longer exists",
         "d7d496a451": "Browser page no longer exists",
         "50a1d11d5b": "Open Tabs",
         "088d66d980": "Actions & Settings",
@@ -7165,8 +7084,6 @@
             "b1a132357f": "New tab",
             "4f327c8b3d": "Open Markdown...",
             "3d5d6c960d": "New Markdown",
-            "fd2b42aaa3": "New Mobile Emulator",
-            "b426bb2615": "Go to Mobile Emulator",
             "4833fb2cbe": "New Browser Tab",
             "d364f3c8d4": "New Terminal",
             "7c1313d237": "New Terminal:",
@@ -7186,7 +7103,6 @@
             "2c38630a01": "Workspace no longer exists",
             "4f0d9a71c2": "Tab no longer exists",
             "d7d496a451": "Browser page no longer exists",
-            "7726ce9970": "Mobile emulator tab no longer exists",
             "chooseAction": "Choose an action.",
             "searchProvider": "Search {{value0}}",
             "openPage": "Open page",
@@ -7243,14 +7159,7 @@
                   "6d8b6b4117": "new file",
                   "b330f72434": "mark",
                   "37ff3ddca1": "open markdown",
-                  "164c394bab": "open file",
-                  "bbaf4f85a4": "mobile emulator",
-                  "3784b83bd4": "emulator",
-                  "a63847a742": "simulator",
-                  "1baeb07c17": "ios simulator",
-                  "8a580f88cf": "iphone",
-                  "7ecdc5ef08": "ipad",
-                  "14965cc123": "mobile"
+                  "164c394bab": "open file"
                 }
               }
             }
@@ -8332,12 +8241,9 @@
           "closeSkills": "Close skills",
           "closeTooltip": "Close · Esc",
           "moreActions": "More actions",
-          "sharedLinks": "Shared links",
           "emptyCopy": "The scanned skill folders are empty. Install a shared bundle, or refresh after adding a skill.",
           "retry": "Retry",
-          "remoteShareNotice": "These skills live on {{host}}. Open Skills on that machine to share them.",
           "viewSwitch": "Show",
-          "searchLinks": "Search links",
           "deleteSkills": "Delete skills…"
         },
         "SkillFreshnessNudge": {
@@ -8393,28 +8299,7 @@
           "updateServer": "Update Orca on the server",
           "connectHost": "Connect the SSH host"
         },
-        "SkillShareDialog": {
-          "reconnect": "Reconnect your Orca account before sharing.",
-          "unconfigured": "Connect an Orca Cloud account before sharing.",
-          "prepareFailed": "Could not prepare this skill for sharing.",
-          "publishCancelled": "Upload cancelled. The prepared copy is still available to retry.",
-          "publishFailed": "Could not publish this skill. The prepared copy is still available to retry.",
-          "nameTaken": "The skill name “{{name}}” is already in use. Rename your skill to share it.",
-          "copied": "Share link copied",
-          "preparing": "Preparing preview…",
-          "ready": "Skill link ready",
-          "title": "Share skill",
-          "0f07fa2a79": "Publish skill",
-          "7aa4ba0dba": "Publish new version",
-          "3a51d0f34f": "Cancel upload",
-          "e9d652ae3d": "Cancelling…",
-          "30985d4fc0": "Cancel",
-          "3af85f6add": "Done",
-          "publishBundle": "Publish bundle",
-          "cancelRequestFailed": "Orca could not send the cancellation request. The upload may still finish."
-        },
         "SkillCard": {
-          "d25a1b8ae6": "Share skill",
           "01c5a16e01": "Select {{value0}}"
         },
         "SkillInstallDialog": {
@@ -8471,20 +8356,6 @@
           "search": "Search workspaces...",
           "empty": "No workspaces found."
         },
-        "SkillShareReviewContent": {
-          "6d6233a3a4": "Copy link",
-          "0142581727": "Uploading…",
-          "bf02d6ed9e": "What changed in this version?",
-          "f0c0411549": "Release notes",
-          "c15d90c10b": "A connected Orca Cloud account is required.",
-          "b3b1d4b911": "SHA-256",
-          "2dca0b720b": "Publish new skill version",
-          "bundleReady": "Skill bundle link ready",
-          "publishBundleVersion": "Publish new skill bundle version",
-          "shareBundle": "Share skill bundle",
-          "publishingLink": "Publishing link…",
-          "verifyingPackage": "Verifying package…"
-        },
         "SkillBundleInstallFlow": {
           "01c5a13e01": "Close",
           "01c5a13e02": "Cancel installation",
@@ -8508,13 +8379,6 @@
           "01c5a11e12": "Orca will keep these local copies by default. Select only the copies you want to discard and replace.",
           "01c5a11e13": "Replace {{value0}} ({{value1}})"
         },
-        "SkillShareSelectionControls": {
-          "01c5a15e02": "Share skills",
-          "01c5a15e06": "Open this skill on its owning machine to share it.",
-          "01c5a15e07": "Install this skill before sharing it.",
-          "01c5a15e08": "Only home and workspace skills can be shared.",
-          "01c5a15e09": "A skill with this name is already selected from another source."
-        },
         "skill-install-progress-state": {
           "currentSkill": "Installing {{value0}} of {{value1}}: {{value2}}…"
         },
@@ -8522,7 +8386,6 @@
           "updatedUnknown": "No date",
           "pathCopied": "Path copied",
           "copyPath": "Copy path",
-          "notShareable": "Not shareable",
           "detailPath": "Path",
           "skillActions": "Actions for {{value0}}",
           "viewDetails": "View details",
@@ -8560,12 +8423,8 @@
           "source_other": "{{count}} sources",
           "file_one": "{{count}} file",
           "file_other": "{{count}} files",
-          "link_one": "{{count}} link",
-          "link_other": "{{count}} links",
           "result_one": "{{count}} result",
           "result_other": "{{count}} results",
-          "share_one": "Share {{count}} skill",
-          "share_other": "Share {{count}} skills",
           "install_one": "Install {{count}} skill",
           "install_other": "Install {{count}} skills",
           "retry_one": "Retry {{count}} skill",
@@ -8578,25 +8437,7 @@
           "remote": "Connected runtime"
         },
         "share": {
-          "fileExecutable": "executable",
-          "fileScript": "script",
-          "reviewFiles": "Review files that can run",
-          "reviewSkills": "Review included skills",
-          "releaseNotesVersion": "Release notes",
-          "releaseNotesOptional": "Add release notes (optional)",
-          "releaseNotesFirst": "Describe this release",
-          "manageLinks": "Manage link",
-          "noExecutableContent": "No scripts or executables",
-          "newVersionDescriptionPlain": "Adds a new version to the existing link.",
-          "accessSummaryPlain": "Unlisted link — anyone with it can install this.",
-          "script_one": "{{count}} script",
-          "script_other": "{{count}} scripts",
-          "executable_one": "{{count}} executable",
-          "executable_other": "{{count}} executables"
-        },
-        "description": {
-          "showLess": "Show less",
-          "showMore": "Show more"
+          "fileExecutable": "executable"
         },
         "install": {
           "authorizing": "Authorizing package access…",
@@ -8654,7 +8495,6 @@
         "SkillsSelectionHeader": {
           "exit": "Exit selection",
           "exitTooltip": "Exit selection · Esc",
-          "title": "Select skills to share",
           "selectAll": "Select all {{count}} eligible",
           "clear": "Clear",
           "deleteTitle": "Select skills to delete"
@@ -8663,18 +8503,6 @@
           "agents": "Agents",
           "updated": "Updated",
           "copy": "Copy"
-        },
-        "SkillSharedLinkRow": {
-          "contentsUnavailable": "Could not load what this link contains.",
-          "loading": "Loading contents…",
-          "deleteFailed": "Orca could not delete this from the Cloud.",
-          "deleted": "Deleted from the Cloud",
-          "moreActions": "More actions for {{name}}",
-          "deletePackage": "Delete from the Cloud"
-        },
-        "SkillSharedLinksView": {
-          "loading": "Loading shared links…",
-          "noMatches": "No links match this search."
         },
         "managedInstall": {
           "versionLabel": "Version",
@@ -8695,8 +8523,7 @@
           "stateMissing": "Files are missing",
           "skillEdited": "Edited",
           "skillMissing": "Missing",
-          "versionCurrent": "{{date}} (installed)",
-          "installElsewhere": "Install elsewhere…"
+          "versionCurrent": "{{date}} (installed)"
         },
         "skillWarningPreview": {
           "bundleDescription": "A preview bundle covering every warning level.",
@@ -9148,10 +8975,6 @@
           "openTerminalWarning_one": "{{count}} open terminal in this project will be closed.",
           "openTerminalWarning_other": "{{count}} open terminals in this project will be closed."
         },
-        "SetupGuideSidebarEntry": {
-          "b0a7bfc34c": "Hide from sidebar",
-          "88d402b71d": "Onboarding checklist"
-        },
         "SetupScriptCodeBlock": {
           "showLess": "Show less",
           "showMore_one": "Show {{count}} more line",
@@ -9262,7 +9085,6 @@
           "0ccba862b8": "Open GitHub tasks",
           "fee535205b": "Tasks",
           "d599269755": "Hide from sidebar",
-          "artifacts": "Artifacts",
           "skills": "Skills"
         },
         "SidebarRepositoryFilterSection": {
@@ -9291,8 +9113,6 @@
           "2991a0106c": "Help",
           "4e8f5710d3": "Couldn't restart Orca.",
           "5161eef55d": "Restarting Orca…",
-          "f8a2c91d4e": "Milestones",
-          "b7e4d2a19c": "Onboarding",
           "c4f8e1b72a": "X"
         },
         "SidebarToolbar": {
@@ -10412,18 +10232,6 @@
           "workspace": "workspace folder"
         }
       },
-      "setup": {
-        "guide": {
-          "SetupGuideModal": {
-            "3598a3ca0c": "Finish the core workflows that make Orca useful for parallel agent work.",
-            "48a9e5ef2d": "Getting started",
-            "f3b5ffb2a6": "Hide checklist"
-          },
-          "SetupGuideProgressRing": {
-            "dac3a4724a": "{{value0}} of {{value1}} setup steps complete"
-          }
-        }
-      },
       "settings": {
         "keep": {
           "local": {
@@ -11100,10 +10908,6 @@
           "confirm_running_work_close": "Confirm before closing active chats or terminals",
           "5cb5475664": "Confirm before closing pinned tabs"
         },
-        "GeneralSupportSection": {
-          "6922c1fa2b": "Star Orca on GitHub",
-          "964acc6bb4": "Star"
-        },
         "GeneralUpdateSettingsSection": {
           "02dc082e70": "Could not start the update download.",
           "ceb579abaf": "Check for app updates and install a newer Orca version.",
@@ -11118,7 +10922,6 @@
           "externalWorktrees": "External worktrees",
           "externalWorktreesDescription": "Choose which worktrees created outside Orca appear by default on this host.",
           "ad65d146f6": "Open in apps",
-          "2ffd7c4fc8": "Ask before deleting artifacts",
           "c2d4beaf3a": "Ask before deleting workspaces",
           "9d0ef6a2a6": "Workspace directory",
           "3ae2a59ce9": "Ask before deleting automations"
@@ -11302,41 +11105,6 @@
           "detectedServers_other": "{{detected}} detected · {{count}} servers",
           "283bebb198": "MCP configs"
         },
-        "MobileEmulatorAgentControlRow": {
-          "8af7a8bc38": "Commands target the active emulator for the current worktree. Coordinates are normalized from 0..1.",
-          "c7f3fe0a6e": "Common emulator commands",
-          "d94ca6a623": "Enables agents to use Orca CLI commands, including mobile emulator control.",
-          "67e19ee03c": "Orca CLI skill",
-          "ff4b7e65d6": "Let coding agents control the active mobile emulator with Orca CLI commands.",
-          "10243e70ff": "Agent mobile emulator control"
-        },
-        "MobileEmulatorExamples": {
-          "edf13dd03b": "Copy",
-          "c12b253997": "Copy example prompt",
-          "d151e25078": "\"",
-          "b525ff2b12": "\"",
-          "4daa95f25a": "Paste any of these into Claude Code, Codex, or another agent in a project where the Orca CLI skill is installed.",
-          "0820b3f84f": "Try it — example prompts",
-          "1f608e7d60": "Failed to copy prompt.",
-          "2b077b5544": "Copied prompt."
-        },
-        "MobileEmulatorSettingsPane": {
-          "19d39113b6": "Let coding agents control the active mobile emulator with Orca CLI commands.",
-          "8aec2f99a0": "Refresh emulator availability",
-          "ae1612c58c": "Availability",
-          "f9af91ea26": "Shows the New Mobile Emulator action and allows agents to attach to the active emulator.",
-          "bc39d0f115": "Configure mobile emulator support for Orca and coding agents.",
-          "a4f1c82d90": "Disabled",
-          "b5e2d93e01": "Checking...",
-          "c6f3ea4f12": "Ready",
-          "d704fb5023": "Needs setup",
-          "06b06429c6": "Checking Android SDK and iOS Simulator support.",
-          "6d1483d4a0": "1 emulator device detected.",
-          "0a452d4d3b": "{{value0}} emulator devices detected.",
-          "d2d8632e0d": "Mobile emulator",
-          "b1e5af97e9": "Enable mobile emulator",
-          "fd698d2d47": "Agent mobile emulator control"
-        },
         "MobileNetworkInterfaceSection": {
           "b2c384cfd6": "No interfaces found"
         },
@@ -11469,10 +11237,6 @@
           "coordinatorApprovalsKeywordPermission": "permission",
           "7bc082f4de": "Copy install command",
           "8a94078d05": "Agent orchestration"
-        },
-        "OrchestrationSetupCard": {
-          "e7d2a5146c": "Enables agents to hand off context and coordinate work through Orca.",
-          "2777ff0fdc": "Orchestration skill"
         },
         "OrchestrationSkillAgentCoverage": {
           "6dec5ce2d2": "Agent coverage",
@@ -11904,7 +11668,6 @@
           "6d1a27e193": "Theme, zoom, app and terminal appearance, sidebars, and status bar.",
           "2b4474780a": "Appearance",
           "3d9adfe6a5": "Global terminal, browser, and markdown tabs.",
-          "01f9d36292": "Configure mobile emulator support for Orca and coding agents.",
           "ad9788036f": "Home page, link routing, and session cookies.",
           "c46215ea03": "Browser",
           "6742c7932c": "Saved terminal commands, scoped globally or per project.",
@@ -11914,8 +11677,6 @@
           "b07041697f": "Connect GitHub, GitLab, Linear, and source-hosting services.",
           "c9ca101a3b": "Integrations",
           "7807c11c4d": "General",
-          "6855b0f77d": "Finish the core workflows that make Orca useful for parallel agent work.",
-          "6d119427ef": "Onboarding checklist",
           "5063bb47a5": "Voice",
           "7118953f14": "Enable agents to control any app on your computer.",
           "475980f53d": "Coordinate multiple coding agents through Orca.",
@@ -11941,7 +11702,6 @@
           "noSettingsFoundForQuery": "No settings found for \"{{value0}}\"",
           "045db77e21": "SSH hosts",
           "c0900fa64a": "Task sources",
-          "129ae9859c": "Mobile emulator",
           "022effa46f": "Remote Orca servers",
           "d09b9d8f00": "Git & source control",
           "3eac6fb97f": "Dev tools",
@@ -11972,10 +11732,7 @@
           "5c9669ff9c": "Projects",
           "dbceaa8840": "Search settings",
           "60f8a673a7": "Back to app",
-          "6503182299": "Onboarding checklist",
-          "82db1b7de4": "Onboarding checklist, {{value0}} of {{value1}} done. Show setup guide.",
-          "df38d612b7": "No projects added yet.",
-          "progressComplete": "{{value0}}/{{value1}} complete"
+          "df38d612b7": "No projects added yet."
         },
         "ShortcutFilterRail": {
           "28b63545bf": "Status",
@@ -13565,46 +13322,6 @@
           }
         },
         "mobile": {
-          "emulator": {
-            "search": {
-              "2348045036": "Choose which emulator device Orca opens by default.",
-              "2bb2e09225": "mobile skill",
-              "bbe4267416": "emulator type",
-              "64494f03c3": "emulator attach",
-              "6f728f1456": "emulator tap",
-              "f8b871d655": "agent cli",
-              "2e0b45b2ba": "Use Orca CLI commands to list, attach, tap, and type into a mobile emulator.",
-              "8ef0f08d36": "runtime",
-              "27397fe8e9": "xcode command line tools",
-              "7650063d17": "simctl",
-              "3211e7acf9": "xcrun",
-              "42bfab45d8": "availability",
-              "ea1f51b980": "Check whether Xcode, simctl, serve-sim, and emulator devices are ready.",
-              "04c5f5d901": "device",
-              "25d7bfbcd4": "udid",
-              "ec3c4043fd": "default ipad",
-              "1dc8c52ffa": "default iphone",
-              "ab4814f3c5": "default simulator",
-              "b8ddd13195": "agent emulator",
-              "1ad6fb6230": "default device",
-              "ac0a985873": "emulator skill",
-              "9353854ff3": "orca emulator",
-              "d4b7833894": "orca cli",
-              "84e5706975": "serve-sim",
-              "7c5a8a2bee": "xcode",
-              "bec7231663": "ipad",
-              "49727355a3": "iphone",
-              "6b6407dc1f": "emulator",
-              "2d67f708ce": "simulator",
-              "c5eca29310": "ios simulator",
-              "25159de808": "mobile emulator",
-              "9595354cff": "Configure mobile emulator support for Orca and coding agents.",
-              "de556a0911": "Emulator availability",
-              "b8c9f903eb": "Default emulator device",
-              "0d6e7dba38": "Agent CLI control",
-              "f8468700d1": "Mobile emulator"
-            }
-          },
           "pane": {
             "search": {
               "dbccde3a60": "close",
@@ -14697,19 +14414,6 @@
           "distroRequired": "Choose a WSL distro before projects can inherit WSL.",
           "wslDescription": "Detect and launch agents in {{value0}} via WSL for projects that do not override their runtime."
         },
-        "MobileEmulatorSdkStatus": {
-          "027cbf668a": "Android SDK",
-          "f6d080d128": "Using configured path",
-          "7fe4bd5907": "Detected at",
-          "2784f0b22d": "Not found. Install Android Studio, then create a Virtual Device.",
-          "b94ff260e6": "Download Android Studio",
-          "18925b082d": "Locate SDK folder",
-          "8c52684db8": "Clear",
-          "76eb88b88e": "iOS Simulator (Xcode)",
-          "c6f3ea4f12": "Ready",
-          "e4f14b50d7": "Install Xcode and add an iOS Simulator runtime.",
-          "63fe73a1ea": "Could not update Android SDK folder."
-        },
         "AppearanceAdvancedDisclosure": {
           "advanced": "Advanced"
         },
@@ -15387,42 +15091,6 @@
           "title": "macOS permission grants aren’t reaching terminals",
           "63b8513f1e": "Open manage sessions"
         },
-        "artifacts": {
-          "signIn": "Sign in to Orca",
-          "title": "Artifacts",
-          "description": "Share HTML and Markdown files with your team and manage their public links.",
-          "howToTitle": "How to use Artifacts",
-          "howToDescription": "Publish HTML or Markdown files as public links, then share them with your team.",
-          "shareStepTitle": "Choose a file to share",
-          "shareStepDescription": "Open an HTML or Markdown file and select Share as artifact, or ask an agent to share it.",
-          "linkStepTitle": "Copy the public link",
-          "linkStepDescription": "After publishing, copy the link and send it to your team.",
-          "manageStepTitle": "Manage it in Orca",
-          "manageStepDescription": "Open Artifacts from the sidebar to preview or remove links.",
-          "showButtonDescription": "Show the Artifacts shortcut in the sidebar.",
-          "openArtifactsDescriptionV2": "Preview, copy, and manage links shared through your account.",
-          "signInTitle": "Sign in to share artifacts",
-          "signInDescription": "Use your Orca account to upload artifacts and manage their public links.",
-          "signInAgain": "Sign in again",
-          "enableStepTitle": "Enable artifact sharing",
-          "enableStepWebDescription": "Open Settings → Artifacts in the Orca desktop app on the host device and enable publishing.",
-          "enableStepDescription": "Turn on “Allow publishing public artifact links” above.",
-          "allowPublishing": "Allow publishing public artifact links",
-          "allowPublishingWebDescription": "Desktop only. Open Settings → Artifacts on the host device to change this setting.",
-          "allowPublishingDescription": "Publish HTML and Markdown files as links anyone with the URL can open. Existing links remain until you delete them from Artifacts.",
-          "howToDescriptionDisabled": "Enable artifact sharing above to publish HTML or Markdown files as public links.",
-          "allowPublishingSearchDescription": "Allow Orca to publish HTML and Markdown files as public links.",
-          "keywordArtifacts": "artifacts",
-          "keywordShare": "share",
-          "keywordPublish": "publish",
-          "keywordPublic": "public",
-          "keywordPermission": "permission",
-          "keywordHtml": "HTML",
-          "keywordMarkdown": "Markdown",
-          "keywordUpload": "upload",
-          "09f41ce46c": "Show artifacts button",
-          "7b2b114099": "Open artifacts"
-        },
         "orcaAccount": {
           "connected": "Connected",
           "reconnectRequired": "Your session expired. Sign in again to use cloud features.",
@@ -15499,53 +15167,6 @@
           "notEnforced": "Saved, but not enforced by this runtime (mixed-version host).",
           "refreshAccounts": "Refresh GitHub accounts",
           "b3249d1abc": "GitHub account"
-        },
-        "shareSkills": {
-          "description": "Share your skills with an unlisted link. Anyone who has it can install them.",
-          "allowAgentPublishing": "Allow agents and the Orca CLI to publish skill links",
-          "allowAgentPublishingDescription": "Let commands publish explicitly named installed skills. Skill folders can contain scripts, configuration, or secrets, so this is off by default.",
-          "allowAgentPublishingWebDescription": "Desktop only. Open Settings → Share Skills on the host device to change this setting.",
-          "selectTitle": "Select one or more skills",
-          "selectDescription": "Open Skills, choose Share skills, and select the skills to bundle behind one link.",
-          "reviewTitle": "Review and publish",
-          "reviewDescription": "Review included files, scripts, and executables before uploading the immutable bundle.",
-          "copyTitle": "Copy the unlisted link",
-          "copyDescription": "Anyone with the link can inspect and install all or selected skills without signing in.",
-          "manageTitle": "Manage or revoke links",
-          "manageDescription": "Revoking blocks future access. Skills already installed on another machine remain there.",
-          "linkTitle": "Unlisted skill links",
-          "linkDescription": "Shared bundles are not searchable or listed in Orca. The link is the credential, so send it only to people you trust.",
-          "signInTitle": "Sign in to share skills",
-          "signInWebDescription": "Publishing and link management are available in the Orca desktop app.",
-          "signInDescription": "Use your Orca account to publish bundles and manage their links. Recipients do not need an account.",
-          "signInAgain": "Sign in again",
-          "signIn": "Sign in to Orca",
-          "howToTitle": "How to share skills",
-          "howToDescription": "Publish one skill or a bundle such as a collection of 30 skills behind one link.",
-          "openSkillsDescription": "Publish a bundle, install from a link, or manage installed and shared skills.",
-          "searchDescription": "Share your skills with an unlisted link. Anyone who has it can install them.",
-          "linksReconnect": "Sign in again to manage shared links.",
-          "linksUnavailable": "Shared links are unavailable right now.",
-          "linkCopied": "Share link copied",
-          "linkRevoked": "Link revoked",
-          "revokeFailed": "Orca could not revoke this link.",
-          "activeLinks": "Active shared links",
-          "activeLinksDescription": "Only people with a link can open it. Unshare a link to block future inspection and installs.",
-          "noActiveLinks": "No active links. Publish a skill bundle from Skills to create one.",
-          "copyLink": "Copy link",
-          "confirmUnshare": "Confirm unshare",
-          "unshare": "Unshare",
-          "showButton": "Show Skills button",
-          "showButtonDescription": "Show the Skills shortcut in the sidebar.",
-          "keywordSkills": "skills",
-          "keywordShare": "share",
-          "keywordBundle": "bundle",
-          "keywordLink": "link",
-          "keywordUnlisted": "unlisted",
-          "keywordRevoke": "revoke",
-          "ca754fefa1": "Share skills",
-          "57e360b791": "Manage in skills",
-          "c07ba8ab0b": "Open skills"
         },
         "bitbucket": {
           "credentials": {
@@ -18550,52 +18171,7 @@
         }
       },
       "onboarding": {
-        "AgentStep": {
-          "e6a369bd04": "Popular agents",
-          "d7b3ef168b": "Detected on your system",
-          "9c163bb0e0": "Install instructions",
-          "1eee1c7bd8": "No agents detected on your PATH. Pick one to install later, or continue with a blank terminal.",
-          "hideAgents": "Hide agents",
-          "yoloModeLabel": "Yolo mode",
-          "yoloPermissionsDescription": "Agents run commands and edit files without asking, and some also bypass their sandbox. Use only in projects you trust.",
-          "showMoreAgents_one": "Show {{count}} more agent →",
-          "showMoreAgents_other": "Show {{count}} more agents →",
-          "agentNotOnPath": "<agent>{{agent}}</agent> isn't on your PATH yet. Orca will set it as your default and you can install it any time.",
-          "showMoreAgents": "Show {{value0}} more agents →"
-        },
-        "IntegrationsStep": {
-          "277f30eb34": "Linear, GitLab, Bitbucket, Azure DevOps, Gitea, and Jira live in Settings > Integrations.",
-          "3a3e360289": "More task sources",
-          "80e3ce0bc9": "Re-check",
-          "04ef416712": "Add Linear access",
-          "dd9c186a8b": "Add workspace access",
-          "c91a5782f1": "Connected",
-          "27743304b1": "Linear",
-          "af69f42372": "Press Enter to run GitHub CLI auth. Re-check GitHub after the browser or device flow finishes.",
-          "f9d2e12d17": "GitHub sign in command",
-          "6d469169f2": "GitHub setup",
-          "bd5d976fb2": "Install gh",
-          "50db38cf4b": "Pull requests, issues, and check status.",
-          "c1547656f0": "Checking…",
-          "8405043962": "Sign in needed",
-          "5c115cb713": "CLI not installed",
-          "217beb0658": "GitHub",
-          "4983ae7433": "Add Linear access with a Personal API key. Full-access keys can show every team the key owner can access.",
-          "d6e5dba05a": "Sign in",
-          "0b4a7d23ab": "Signing in",
-          "linearWorkspacesLinkedSingular": "{{count}} workspace linked. Add another workspace or replace a restricted key any time.",
-          "linearWorkspacesLinkedPlural": "{{count}} workspaces linked. Add another workspace or replace a restricted key any time."
-        },
         "NotificationStep": {
-          "3bede04483": "Send test notification",
-          "dc897423e1": "Choose notification sound",
-          "0fe570690c": "Pick the alert Orca plays after a desktop notification is delivered.",
-          "0af746e41f": "Choose a sound",
-          "e52aacf380": "Loading notification settings…",
-          "3cd5374e22": "Notification settings are still loading",
-          "b6a994e36e": "Notification sound could not be played",
-          "c0692baa52": "Choose custom file",
-          "ac80d97e02": "Change custom file",
           "56b836215c": "Checking notification permission…",
           "fd84d3e9b8": "Notifications are enabled",
           "4f7bce5644": "macOS will alert you when agents finish or terminals need attention.",
@@ -18603,86 +18179,8 @@
           "4f6a1da718": "Open System Settings",
           "90b5d2e363": "macOS is not delivering Orca notifications"
         },
-        "OnboardingFlow": {
-          "1b5e182e9f": "Welcome to Orca",
-          "adaa0aa627": "Go to onboarding step {{value0}}: {{value1}}",
-          "a249f81538": "Orca",
-          "277ba45540": "Orca onboarding",
-          "97c42cda00": "Install the GitHub CLI to:",
-          "ae3b00ca82": "Set up GitHub tasks",
-          "ff92d15436": "Orca will notify you when agents are done or need help.",
-          "b054332836": "Set up notifications",
-          "f396db9f20": "Make it feel like home",
-          "198b148b3c": "Pick your default agent",
-          "windowsTerminalTitle": "Set Windows terminal defaults",
-          "windowsTerminalSubtitle": "Choose the DEFAULT Shell for new panes and how right-click behaves in the terminal.",
-          "stepOfTotal": "{{current}} of {{total}}"
-        },
-        "OnboardingFooter": {
-          "ba58547306": "Back",
-          "111d3f8d92": "Set up later"
-        },
         "OnboardingInlineCommandTerminal": {
           "4123609efd": "Starting terminal..."
-        },
-        "OnboardingSkipConfirmationDialog": {
-          "9f47f345a4": "It won't take long!",
-          "e4726b2d50": "Skip onboarding?"
-        },
-        "ThemeStep": {
-          "a4b254779d": "macOS Option key",
-          "6c51398942": "Mouse",
-          "b3a99a2d29": "Window",
-          "86c0f1caa2": "Padding",
-          "06a24f4f2d": "Colors",
-          "c021e9dddd": "Theme palette",
-          "ab2a583a97": "Cursor",
-          "cc1858e19e": "Font",
-          "248c812283": "Import",
-          "7ee9234e54": "Ghostty config detected.",
-          "78b6386140": "Imported from Ghostty.",
-          "2c3aa538f8": "Looking for a Ghostty config…",
-          "ad192706e6": "Light",
-          "fa7b673ea9": "Dark",
-          "827ea7b4a2": "System",
-          "699ddf83c2": "Failed to import Ghostty settings",
-          "16a9f0446a": "No Ghostty settings found to import",
-          "ad19e5c916": "Importing…",
-          "906c4373fe": "settings",
-          "8ca01945f2": "Dividers"
-        },
-        "use": {
-          "onboarding": {
-            "flow": {
-              "52acfbef51": "Could not save progress"
-            }
-          }
-        },
-        "WindowsTerminalStep": {
-          "powerShell": "PowerShell",
-          "powerShellPwsh": "Uses PowerShell 7+ when available, with Windows PowerShell as fallback.",
-          "powerShellInbox": "Uses the Windows PowerShell available on every supported Windows install.",
-          "commandPrompt": "Command Prompt",
-          "commandPromptDescription": "Opens new terminal panes with classic cmd.exe behavior.",
-          "gitBash": "Git Bash",
-          "gitBashDescription": "Uses Git for Windows bash.exe for Unix-style shell workflows.",
-          "gitBashUnavailable": "Selected, but Git Bash was not detected on this machine.",
-          "wsl": "WSL",
-          "wslDescription": "Starts new terminal panes inside your Windows Subsystem for Linux default.",
-          "wslUnavailable": "Selected, but WSL was not detected on this machine.",
-          "rightClickPaste": "Paste on right-click",
-          "rightClickPasteDescription": "Right-click pastes the clipboard. Ctrl+right-click opens the context menu.",
-          "rightClickMenu": "Open context menu",
-          "rightClickMenuDescription": "Right-click opens the terminal menu. Paste from the menu or keyboard.",
-          "loading": "Loading terminal settings...",
-          "defaultShell": "Default Shell",
-          "defaultShellDescription": "Choose the shell Orca opens for new Windows terminal panes.",
-          "wslDistribution": "WSL Distribution",
-          "wslDistributionDescription": "Use the Windows default distribution or choose a specific installed distro.",
-          "loadingDistros": "Loading distributions",
-          "windowsDefault": "Windows default",
-          "rightClickBehavior": "Right-click behavior",
-          "rightClickBehaviorDescription": "Pick the terminal mouse behavior that matches your Windows muscle memory."
         },
         "mac": {
           "notification": {
@@ -18693,11 +18191,6 @@
               }
             }
           }
-        },
-        "FeatureSetupInlineTerminal": {
-          "789b59936e": "Press Enter to run the command and confirm npx if asked. You can also set this up later in Settings.",
-          "47fc6cc6dc": "Skill setup command",
-          "c767ab7061": "Skill setup"
         }
       },
       "new": {
@@ -19094,271 +18587,6 @@
       },
       "feature": {
         "wall": {
-          "AgentCapabilitiesSetupAction": {
-            "b8dc9dd8a2": "Installed",
-            "1b51644c2d": "Let agents control the desktop, moving the cursor, clicking, and typing in any app.",
-            "362a07517d": "Computer Use",
-            "5e8fe5a72d": "Give agents direct access to Orca's browser so they can test pages, capture screenshots, and act on what they see.",
-            "e638da007a": "Agent Browser Use",
-            "c61c91e642": "Let agents coordinate through Orca to keep large, multi-step tasks moving to completion.",
-            "ac07f8887f": "Agent Orchestration",
-            "e9eb197e12": "Opened Computer Use permissions",
-            "c605f51f2b": "Capability setup ready",
-            "1aa657d8f4": "Some capability setup needs attention",
-            "installSkills": "Install skills",
-            "settingUp": "Setting up capabilities...",
-            "disableRow": "Disable {{title}}",
-            "enableRow": "Enable {{title}}",
-            "grantMacosAccess": "Grant macOS access"
-          },
-          "AiCommitPrSettingsCard": {
-            "8d4152701a": "e.g. ollama run llama3.1 {{value0}}",
-            "9ee54037a4": "Custom command",
-            "560d4feb00": "Custom",
-            "29d119fe95": "Agent",
-            "f9382b48a1": "Enable AI author",
-            "1c0cb4fabb": "AI author",
-            "bd14e9c42a": "Not configured",
-            "1f9468c5c9": "{{value0}} unsupported",
-            "unsupportedAgent": "{{agent}} is not supported. Choose Claude, Codex, or Custom."
-          },
-          "BrowserAnimatedVisual": {
-            "46df009982": "Start your free trial",
-            "25f15c2219": "Pro",
-            "59ae327405": "Starter",
-            "9e0f530390": "Pricing",
-            "0ce7c24b4d": "Working…",
-            "f2034c4930": ">",
-            "6e4616d039": "Claude",
-            "0f8481e1a7": "Send to Claude",
-            "3d2352f94b": "Describe the change…",
-            "d8856b604a": "div.pricing-grid > div.card.starter:nth-of-type(1) > a.cta",
-            "7da6eed7bf": "localhost:3000",
-            "0a2bd01c02": "New Browser Tab",
-            "04096318ab": "Terminal 1",
-            "eb88125c6f": "✓ Verified — Try free still works.",
-            "051c97d15a": ".pp-card[data-card=\"starter\"] .pp-cta",
-            "4fa59ca545": "✓ Updated",
-            "73bbb46073": "/pricing",
-            "f39be6ca14": "/signup",
-            "capturingPage": "(capturing page)",
-            "getPro": "Get Pro",
-            "tryFree": "Try free",
-            "verifyPrompt": "Let me click Try free to verify it still works."
-          },
-          "BrowserUseSkillSetupCard": {
-            "cbc45022d4": "Enables agents to navigate and verify pages in Orca's browser.",
-            "d5bb1cd4ba": "Browser Use skill"
-          },
-          "EditorAnimatedVisual": {
-            "7a763daf2f": "italic",
-            "8521536429": "bold ·",
-            "8341391520": "for blocks ·",
-            "3fe42a1da0": "Type",
-            "8268b2376b": "Code Block",
-            "37fa4948ce": "Bullet List",
-            "f25687c588": "Quote",
-            "abbdeea15d": "Basic blocks",
-            "a26a68d30c": "Heading 2",
-            "722170663a": "Heading 1",
-            "1fb29ad710": "Headings",
-            "4426aab46f": "Update the docs index once the new tile lands.",
-            "95f0c3a46f": "Smoke-test the install flow on a fresh machine.",
-            "22ae7b4d9d": "A quick note for the team — pulling together what's left before we ship.",
-            "5a55c00a81": "Launch plan",
-            "218503f9f3": "autosaved",
-            "cda56c5915": "notes / launch-plan.md"
-          },
-          "FeatureWallBody": {
-            "25ec5356d6": "Setup"
-          },
-          "FeatureWallModal": {
-            "33dca8bbbe": "A short, workflow-by-workflow tour of Orca.",
-            "3567e147c8": "Get to know Orca"
-          },
-          "FeatureWallPreview": {
-            "a666384798": "Also in this workflow"
-          },
-          "FeatureWallRail": {
-            "69ea857689": "Completed",
-            "7593d15f94": "Workflows"
-          },
-          "FeatureWallSetupChecklist": {
-            "1a6a7d6c80": "Setup",
-            "713cc529a5": "Milestones",
-            "13294d3405": "Done"
-          },
-          "FeatureWallSetupWorkflowActions": {
-            "486c2f4d8d": "Add a git project first, then configure the setup script for that repository.",
-            "00078a6134": "View in settings",
-            "14327073cc": "Save",
-            "88469e926b": "Setup script",
-            "5c5b65044e": "pnpm install",
-            "a7463915b6": "Failed to save setup script",
-            "6299297dac": "Setup script saved",
-            "f0bbf7da77": "Try it out",
-            "522cce9e33": "Add project",
-            "addProjectFirst": "First add a project you'd like to work on."
-          },
-          "FeatureWallTourPanel": {
-            "af7d622f6f": "Optional"
-          },
-          "KeepAwakeCard": {
-            "209713d3c7": "Optional"
-          },
-          "ReviewNotesAnimatedVisual": {
-            "5dbd27c4c2": "Codex",
-            "09094f25e2": "Claude Code",
-            "294aaff104": "Send notes to",
-            "ea4e45b71b": "Add note",
-            "271ea0cbf3": "Cancel",
-            "a7a89d8f94": "Line",
-            "5cb213f967": "AI notes",
-            "1eee3a397e": "src/server/migrate.ts (diff)"
-          },
-          "ReviewPRViewAnimatedVisual": {
-            "7c2808ecff": "truncation before merge.",
-            "c2062da7ec": "stderr",
-            "6f4c2d7cb7": "Add a coverage case for",
-            "71828fba75": "Can we include the failing command in the diagnostic payload?",
-            "fb1a856b6d": "open",
-            "7a8b896e11": "Comments",
-            "ca36f7b27c": "Passed",
-            "25f6838e43": "lint",
-            "2ef0b97954": "typecheck",
-            "8ed213397c": "Running",
-            "d340c052fb": "verify",
-            "9a097cae12": "1 pending",
-            "2f37142229": "Squash and merge",
-            "0aab7ab84a": "Add local diagnostics error tracking",
-            "dfe313e0c9": "OPEN",
-            "6e3f5223c5": "Explorer",
-            "ab2901bce6": "Checks",
-            "d7f80060ca": "Source Control",
-            "8e715588e4": "Search",
-            "a6c8b9e32f": "Checks passed",
-            "f4d5e1a7b2": "3 checks"
-          },
-          "ReviewShipAnimatedVisual": {
-            "4d99496b8c": "Create PR",
-            "62544e0852": "Cancel",
-            "bcd5cae3c4": "Pull request description",
-            "3774b80eae": "Description",
-            "07da9245cc": "Pull request title",
-            "54a093c52d": "Title",
-            "3b9b96d6a6": "main",
-            "ce7d5d3a18": "Base branch",
-            "e4473d438f": "Generate with AI",
-            "c30cd930ff": "Create Pull Request",
-            "ea0100dd15": "View all",
-            "e725000cd7": "Changes",
-            "a079083a6c": "Commit",
-            "7347fa5839": "Message",
-            "d1a7f15876": "Generate commit message with AI",
-            "cd8a3a39d7": "3 commits ahead"
-          },
-          "TasksAnimatedVisual": {
-            "b68c92fbdc": "Start workspace",
-            "4331c4d0f8": "Open",
-            "b13375617e": "Worktree picker truncates names",
-            "fe47c9c9e8": "Workspace ready",
-            "61ffda7601": "Creating workspace",
-            "readingIssue": "Reading issue #{{number}}…"
-          },
-          "WorkbenchAnimatedVisual": {
-            "633a91e358": "Thinking…",
-            "932c4b3a97": ">",
-            "ca2cfbf188": "Split Terminal Down",
-            "e370fa8c2b": "Split Terminal Right",
-            "b85eab49dd": "src/auth/session.ts",
-            "99f5224f1e": "Edit",
-            "0d93c298a7": "throw src/auth",
-            "17cfdc3344": "Grep",
-            "9923847785": "Read",
-            "c0eb94125e": "review auth edge cases",
-            "431ca9842a": "Claude Code session started",
-            "000106adfe": "claude",
-            "7d9f1d5f7d": "(0.8s)",
-            "944199e54a": "› cart total updates",
-            "623881d72e": "checkout.spec.ts",
-            "5c5cbd783f": "(1.2s)",
-            "3261c6853b": "› can sign in",
-            "defe550fe2": "login.spec.ts",
-            "0b20782e0f": "Running 12 tests using 4 workers",
-            "4371cc9931": "pnpm playwright test",
-            "16877e038d": "splits down",
-            "a2b114dad0": "splits right ·",
-            "0bc9ad0cd1": "Same pane:",
-            "fc84f17fe7": "Codex session started"
-          },
-          "agent": {
-            "capability": {
-              "setup": {
-                "status": {
-                  "8eccfcb314": "Installed",
-                  "5c9293e51a": "checking app access",
-                  "aa8e143a2f": "Could not check install",
-                  "9b33e7fb13": "Checking install",
-                  "6d2b0a84e1": "Unavailable in this build",
-                  "notInstalled": "Not installed",
-                  "needsMacAccess": "Needs macOS access",
-                  "requiresOrcaDesktop": "Requires Orca Desktop"
-                }
-              }
-            }
-          },
-          "feature": {
-            "wall": {
-              "setup": {
-                "checklist": {
-                  "localized": {
-                    "copy": {
-                      "workOnTwoTasks": "Work on two tasks at once",
-                      "62bac8f43c": "Work in 2 different worktrees at once. Each one is isolated (even in the same project). Perfect for working on 2 features at once.",
-                      "908898c3ee": "Use Orca's browser",
-                      "43781563c3": "Browse your web app without leaving Orca. Grab any element and send its exact source and styles to an agent with one click.",
-                      "29aa2c2077": "Turn on notifications",
-                      "71bd9a8c95": "Know the moment an agent finishes, needs attention, or gets blocked.",
-                      "46db810da8": "Choose your default agent",
-                      "b8e5bae17f": "Start new work faster with your preferred agent already selected.",
-                      "ad342dd4c6": "Connect integrations",
-                      "06fe30fdb0": "Start an agent from a task in one click and keep PR status in view.",
-                      "eddc532e58": "Automate workspace setup",
-                      "56049b74c2": "Run install and setup commands automatically so every new worktree is ready for agents.",
-                      "2cf795433b": "Start work in multiple repos",
-                      "42525ba8a4": "Bring your key repos into Orca so you can start agent work without hunting for folders.",
-                      "agentSkillsName": "Give agents Orca skills",
-                      "agentSkillsDescription": "Install the skills agents use to drive Orca's browser, control your computer, and coordinate multi-step work."
-                    }
-                  }
-                }
-              },
-              "usage": {
-                "tracking": {
-                  "b94ec70eda": "Tracking not set up",
-                  "cc39a87288": "Connected · System default",
-                  "00087eecb2": "Connected · {{value0}}"
-                }
-              }
-            }
-          },
-          "review": {
-            "animated": {
-              "visual": {
-                "shared": {
-                  "e7894927a2": "Codex",
-                  "9deecb021c": "Claude"
-                }
-              }
-            },
-            "notes": {
-              "diff": {
-                "rows": {
-                  "f621c734f8": "Note · line"
-                }
-              }
-            }
-          },
           "agents": {
             "orchestration": {
               "OrchestrationPage": {
@@ -19377,17 +18605,6 @@
                 "msgAddingTests": "Adding tests for the redirect path.",
                 "msgSessionMiddleware": "Looking at the session middleware now…",
                 "msgTypecheckPasses": "Typecheck passes. Pulling on the login route next."
-              },
-              "UsageAccountsCard": {
-                "6986b36708": "Surface rate limits and swap accounts inline.",
-                "d90d2e1f6d": "Track session and weekly usage.",
-                "8919321417": "Codex sign-in failed.",
-                "c7b90c140b": "Codex account added.",
-                "9ddeb558f9": "Claude account added.",
-                "29d0653961": "Sign in",
-                "945865332e": "Signing in",
-                "accountStatusUnknown": "Account status unknown",
-                "4e71d72912": "Claude sign-in failed."
               },
               "UsagePage": {
                 "64265cb295": "29% used 5h",
@@ -19415,68 +18632,6 @@
               "codexInitial": "Writing the users table migration…",
               "coordInitial": "Splitting auth rewrite into 2 PRs…"
             }
-          },
-          "FeatureWallBrowserAction": {
-            "5022c43a88": "Browser could not open",
-            "c9eb68b474": "No workspace group is available for this worktree yet.",
-            "c9728107c5": "Try it out",
-            "25dd101f15": "Browser setup needs attention",
-            "e02b11e6b0": "Browser setup ready",
-            "78e65f19d9": "Browser setup failed",
-            "b7345c18db": "An unexpected error occurred.",
-            "5f97caf76b": "Installing…"
-          },
-          "ConnectIntegrationsList": {
-            "33b650af52": "Connect where your team tracks work. Orca starts workspaces with the issue title, link, and context already attached.",
-            "list_end": ", and ",
-            "list_pair": " and ",
-            "list_mid": ", ",
-            "code_host_tasks_caption": "Your code host's issues also work as tasks.",
-            "review_step_title": "See PR status while agents work",
-            "review_step_description": "Connect a review provider so Orca can show PR or MR status, checks, and reviews.",
-            "task_step_title": "Start agents on your tasks without leaving Orca",
-            "reviewConnectedSummary": "<provider>{{provider}}</provider> connected for review status",
-            "tasksConnectedSummary": "<sources/> connected for tasks",
-            "codeHostTasksSummary": "<provider>{{provider}}</provider> issues available as tasks · add Linear or Jira if your team plans work there"
-          },
-          "connect": {
-            "integration": {
-              "step": {
-                "0f47ff17c6": "Change",
-                "5538eb6743": "Done",
-                "open_step": "Open",
-                "close_step": "Close"
-              }
-            }
-          },
-          "FullDiskAccessSetupPrompt": {
-            "bbb3f1e404": "Checking",
-            "48d87edcd2": "Granted",
-            "6db9a69f4e": "Recommended",
-            "fa809e8ada": "Opened macOS Privacy & Security",
-            "bfa3402305": "Could not request permission",
-            "c566bca278": "Full Disk Access",
-            "0d6efe9cf4": "Recommended on macOS when projects or worktrees live in protected folders.",
-            "dac08ec03e": "Opening...",
-            "6e3d62b816": "Open Full Disk Access"
-          },
-          "FeatureWallTourSurface": {
-            "reopenHint": "Reopen any time from Help > Explore Orca.",
-            "done": "Done",
-            "continue": "Continue"
-          },
-          "reviewStoryboard": {
-            "checksTooltipWithShortcut": "Checks ({{shortcut}})",
-            "commitMsg": "Run schema + backfill steps in order during migration",
-            "fixingBothIssues": "Fixing both issues...",
-            "lineNumber": "line {{lineNo}}",
-            "loadedNotes": "Loaded {{count}} review notes from Orca",
-            "note0Body": "Backfill must run before commit if schema assumes new columns.",
-            "note0Summary": "Sequence schema → backfill before commit",
-            "note1Body": "Silently skipping rows — log the count or surface it in the result.",
-            "note1Summary": "Log skipped rows in result",
-            "prBody": "Awaits schema before backfill so commits stay in order. Skips rows with no tier on reruns.",
-            "prTitle": "Run schema + backfill in order during migration"
           }
         },
         "tips": {
@@ -19549,90 +18704,6 @@
             "34a189ae0f": "The rest of the app is still running. Retry this surface or switch away and come back.",
             "ab855c11f4": "This part of Orca hit an error."
           }
-        }
-      },
-      "emulator": {
-        "pane": {
-          "EmulatorPane": {
-            "59b08fa031": "No emulator connected"
-          },
-          "emulator": {
-            "device": {
-              "frame": {
-                "9406c15775": "Emulator screen",
-                "8f25ffaf8a": "Emulator screen, keyboard captured. Press Escape to release."
-              }
-            },
-            "pane": {
-              "toolbar": {
-                "06e10d7356": "Shut down emulator",
-                "e7a0d1897e": "Home",
-                "6bd8dff42a": "Rotate",
-                "81b3571a07": "Connect",
-                "868c0f2938": "Working…",
-                "statusConnected": "Connected",
-                "statusNotConnected": "Not connected"
-              }
-            },
-            "screen": {
-              "stream": {
-                "content": {
-                  "8b1a0d8694": "Emulator preview",
-                  "36841af608": "Stream disconnected",
-                  "5f818f12ab": "Connecting emulator…",
-                  "5ee64cd44e": "Emulator screen"
-                }
-              }
-            }
-          },
-          "use": {
-            "emulator": {
-              "frame": {
-                "stream": {
-                  "f1c0179002": "Stream is not producing frames."
-                }
-              }
-            },
-            "mobile": {
-              "emulator": {
-                "agent": {
-                  "setup": {
-                    "state": {
-                      "35dea1ae12": "Agent control is ready.",
-                      "skillNotInstalled": "The Orca CLI skill is not installed yet.",
-                      "c94ff11e91": "Could not re-check setup status."
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "MobileEmulatorAgentSetupGuide": {
-            "2fda9ff015": "Set up agent control",
-            "0ac0fef514": "Agent control is ready.",
-            "2bdfff8763": "Agent control (optional).",
-            "d10ae98046": "Done",
-            "3756cbeca7": "Not now",
-            "6d950431d2": "Hide",
-            "ebceac65a4": "Set up",
-            "installSkillPrompt": "Install the Orca CLI skill when you want agents to drive this simulator.",
-            "3f003507f4": "Open setup"
-          },
-          "MobileEmulatorAgentSetupGuideSteps": {
-            "21f5687c07": "Orca CLI skill",
-            "64fb057667": "Teaches agents the orca emulator commands for this worktree."
-          },
-          "MobileEmulatorTabIntroCallout": {
-            "1924982130": "Dismiss",
-            "5789936d9a": "Preview iOS simulators while agents drive the screen.",
-            "8014b4b80b": "Keep",
-            "6e051a40b7": "Hide"
-          },
-          "useEmulatorScreenKeyboard": {
-            "pasteTooLarge": "Paste is too large for emulator keyboard input.",
-            "pasteTargetUnavailable": "Emulator keyboard paste failed because the device is not ready."
-          },
-          "manualLaunchFailed": "Could not start the emulator."
         }
       },
       "editor": {
@@ -20659,150 +19730,6 @@
             "uiErrorNotesPlaceholder": "Optional: what were you doing before this UI error?",
             "renderError": "React render error",
             "renderErrorIn": "React render error in {{surface}}"
-          }
-        }
-      },
-      "contextual": {
-        "tours": {
-          "ContextualTourControl": {
-            "731c5573df": "Auto-name from first message"
-          },
-          "ContextualTourOverlaySurface": {
-            "4a9568f773": "Back",
-            "4f86e2a10b": "Skip tour",
-            "d974f32a83": "Dismiss tour",
-            "complete": "Finish"
-          },
-          "ContextualTourProgressDots": {
-            "dcd6e6b03e": "Step {{value0}} of {{value1}}",
-            "stepOfTotal": "{{current}} of {{total}}"
-          },
-          "contextual": {
-            "tour": {
-              "overlay": {
-                "measurement": {
-                  "38b3155418": "Next",
-                  "automations": {
-                    "intro": {
-                      "title": "What is an automation?",
-                      "body": "Automations run agent work on a schedule. Add an automation by clicking this button."
-                    },
-                    "results": {
-                      "title": "Find the results",
-                      "body": "Runs show when automations ran, what happened, and where to inspect their output."
-                    }
-                  },
-                  "client": {
-                    "hosted": {
-                      "browser": {
-                        "intro": {
-                          "title": "This page renders on your desktop",
-                          "body": "Remote browser tabs now render on this device. Network traffic still goes through the remote host."
-                        }
-                      }
-                    }
-                  }
-                }
-              },
-              "step": {
-                "copy": {
-                  "workspace": {
-                    "board": {
-                      "plan": {
-                        "title": "Plan work on the board",
-                        "body": "Use the board when you want to see workspaces by status instead of by project."
-                      },
-                      "lanes": {
-                        "title": "Move work through lanes",
-                        "body": "Drag workspaces between lanes as their status changes."
-                      }
-                    },
-                    "creation": {
-                      "project": {
-                        "title": "Pick a project",
-                        "body": "Each task gets its own worktree and branch."
-                      },
-                      "name": {
-                        "title": "Name your workspace",
-                        "body": "Link an issue or PR, or leave blank to auto-name."
-                      },
-                      "agent": {
-                        "title": "Choose an agent",
-                        "body": "Opens when this worktree is created."
-                      }
-                    }
-                  },
-                  "agent": {
-                    "sessions": {
-                      "split": {
-                        "title": "Split a terminal pane",
-                        "body": "Open a second terminal pane with {terminal.splitRight}, or right-click the pane for split options.",
-                        "action": "Split terminal"
-                      },
-                      "parallel": {
-                        "title": "Start another task in parallel",
-                        "body": "Each worktree gets its own branch, so parallel work stays separate."
-                      }
-                    }
-                  },
-                  "browser": {
-                    "annotate": {
-                      "title": "Mark design feedback in place",
-                      "body": "Annotate elements and send those notes to an agent."
-                    },
-                    "logins": {
-                      "title": "Stay logged in",
-                      "body": "Bring your existing logins into Orca to stay signed in immediately."
-                    },
-                    "extensions": {
-                      "intro": {
-                        "title": "Bring your Chrome extensions",
-                        "everydayTitle": "Your everyday browser tools, in Orca",
-                        "body": "Install from the Chrome Web Store and pin them next to the address bar.",
-                        "action": "Open Web Store",
-                        "secondaryAction": "Got it"
-                      }
-                    }
-                  },
-                  "tasks": {
-                    "source": {
-                      "title": "Choose the work source",
-                      "body": "Switch between connected providers and project filters without changing pages."
-                    },
-                    "filter": {
-                      "title": "Filter to the work you need",
-                      "body": "Use presets and search to narrow issues, reviews, merge requests, or tasks."
-                    },
-                    "start": {
-                      "title": "Start from work items",
-                      "body": "Use Start or Open on a task, issue, review, or merge request to bring its context into a workspace."
-                    }
-                  },
-                  "floating": {
-                    "workspace": {
-                      "repos": {
-                        "title": "Run an agent across every repo",
-                        "body": "Agents here run in any folder you choose. Point one at the directory above your services to work across all your repos at once."
-                      },
-                      "scratchpad": {
-                        "title": "Or use it as a scratchpad",
-                        "body": "Open agents, terminals, notes, and browser tabs without cluttering your current workspace."
-                      }
-                    }
-                  },
-                  "client": {
-                    "hosted": {
-                      "browser": {
-                        "intro": {
-                          "action": "Got it",
-                          "secondaryAction": "Browser settings"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
           }
         }
       },
@@ -22208,147 +21135,6 @@
         "streamRestartFailed": "Failed to restart remote browser stream.",
         "streamCapabilityUnsupported": "The selected runtime does not support remote browser streaming."
       },
-      "artifacts": {
-        "ArtifactsPage": {
-          "signInAgain": "Sign in to Orca again to load artifacts.",
-          "loadFailed": "Could not load artifacts.",
-          "deleteDescription": "“{{name}}” will no longer be available at its public link.",
-          "delete": "Delete",
-          "deleteFailed": "Could not delete the artifact.",
-          "title": "Artifacts",
-          "refresh": "Refresh",
-          "shareSignInHeading": "Sign in to share artifacts",
-          "shareSignInCopy": "Use your Orca account to upload artifacts and manage their public links.",
-          "signIn": "Sign in to Orca",
-          "empty": "No shared artifacts",
-          "emptyCopy": "Open an HTML or Markdown file and select Share as artifact, or ask your agent to share it.",
-          "deleteArtifact": "Delete artifact",
-          "moreAvailable": "More artifacts are available",
-          "moreAvailableCopy": "Load the next page to continue.",
-          "loadMoreFailed": "Could not load more artifacts.",
-          "publishingOff": "Publishing is turned off",
-          "publishingOffCopy": "Nothing on this device can create a public artifact link yet. Allow publishing in Settings → Artifacts, then share from an open HTML or Markdown file or ask your agent.",
-          "openArtifactsSettings": "Artifact settings",
-          "retry": "Retry",
-          "reconnectHeading": "Sign in to Orca again",
-          "reconnectCopy": "Sign in again to view and manage the artifacts shared through your account.",
-          "signInAgainAction": "Sign in again",
-          "unconfiguredCopy": "Orca account sign-in is not configured on this machine yet.",
-          "openAccountSettings": "Open account settings",
-          "deleteManyDescription_one": "{{count}} artifact will no longer be available at its public link.",
-          "deleteManyDescription_other": "{{count}} artifacts will no longer be available at their public links.",
-          "deleteNamedFailed": "Could not delete “{{name}}”.",
-          "deleteBatchStopped_one": "Could not delete “{{name}}”. {{count}} more was not deleted.",
-          "deleteBatchStopped_other": "Could not delete “{{name}}”. {{count}} more were not deleted.",
-          "deleted_one": "{{count}} artifact deleted",
-          "deleted_other": "{{count}} artifacts deleted",
-          "customEmptyCopy": "Links you published earlier appear here."
-        },
-        "copySuccess": "Artifact link copied",
-        "copyFailed": "Could not copy artifact link",
-        "copyLink": "Copy link",
-        "openInBrowser": "Open in browser",
-        "preview": "Artifact preview",
-        "previewUnavailable": "Preview unavailable",
-        "previewUnavailableDescription": "Open this artifact in your browser to view it.",
-        "actions": "Artifact actions",
-        "ArtifactActions": {
-          "more": "More artifact actions"
-        },
-        "ArtifactCollection": {
-          "loadMore": "Load more",
-          "noMatchingArtifacts": "No matching artifacts"
-        },
-        "ArtifactDetailHeader": {
-          "publicLink": "Anyone with this link can view it",
-          "close": "Close"
-        },
-        "updatedAt": "Updated {{when}}",
-        "updatedRecently": "recently",
-        "expiryUnknown": "Expiry unknown",
-        "expired": "Link expired",
-        "expires": "Link expires {{when}}",
-        "ArtifactPublishButton": {
-          "a4a49da6af": "Share as artifact",
-          "confirmTitle": "Share as artifact",
-          "confirmDescription": "This publishes the current file at a link anyone with the URL can view.",
-          "accountTitle": "Orca account",
-          "accountDescription": "Sign in to create and manage this link.",
-          "signInAgain": "Sign in again",
-          "signIn": "Sign in",
-          "publishingOffTitle": "Artifact sharing is off",
-          "publishingOffDescription": "Learn about public links and enable sharing in Settings.",
-          "openSettings": "Open Artifacts settings",
-          "sharing": "Sharing…",
-          "sharePublicLink": "Generate link",
-          "shareAnyway": "Share anyway",
-          "publishedDescription": "Anyone with this link can view the shared file.",
-          "checkingLink": "Checking for an existing link…",
-          "checkFailed": "Could not check for an existing link.",
-          "tryAgain": "Try again"
-        },
-        "artifact-publish-flow": {
-          "9a078a0c65": "Artifact sharing is unavailable",
-          "bba20daa6d": "Sign in to Orca and try again.",
-          "54b1805328": "Could not share artifact",
-          "430019efd0": "Artifact shared",
-          "2fc727c831": "Artifact updated",
-          "fbb5018602": "This file is empty.",
-          "6112db5a1c": "This artifact is too large to share.",
-          "e2ed5acd8c": "Orca couldn't read this file. Open it from a workspace and try again.",
-          "visualUnreadable": "Couldn't read this visual to share it.",
-          "6d475e9b25": "Only local HTML and Markdown files can be shared as artifacts.",
-          "29a406be09": "Artifacts must contain text."
-        },
-        "ArtifactPublishedLinkPanel": {
-          "copyLink": "Copy link",
-          "openLink": "Open link",
-          "updating": "Updating…",
-          "update": "Update shared content"
-        },
-        "ArtifactDetailDrawer": {
-          "description": "Preview and manage this shared artifact."
-        },
-        "ArtifactListSearchField": {
-          "label": "Search artifacts",
-          "placeholder": "Search...",
-          "clear": "Clear search"
-        },
-        "ArtifactListTableHeader": {
-          "name": "Name",
-          "type": "Type",
-          "size": "Size",
-          "updated": "Updated",
-          "expires": "Expires",
-          "actions": "Actions",
-          "selectAll": "Select all"
-        },
-        "ArtifactsPageSkeleton": {
-          "loading": "Loading artifacts"
-        },
-        "expiredCompact": "Expired",
-        "typeMarkdown": "Markdown",
-        "typeHtml": "HTML",
-        "ArtifactListFilterMenu": {
-          "clearFilters": "Clear filters",
-          "any": "Any time",
-          "today": "Today",
-          "pastWeek": "Past 7 days",
-          "pastMonth": "Past 30 days",
-          "anyExpiry": "Any",
-          "withinWeek": "Within 7 days",
-          "expired": "Expired"
-        },
-        "ArtifactListRow": {
-          "select": "Select {{name}}"
-        },
-        "ArtifactListSelectionBar": {
-          "delete": "Delete",
-          "clear": "Clear",
-          "selected_one": "{{count}} selected",
-          "selected_other": "{{count}} selected"
-        }
-      },
       "native": {
         "chat": {
           "NativeChatLaunchRetry": {
@@ -22917,125 +21703,6 @@
     }
   },
   "components": {
-    "onboarding": {
-      "flow": {
-        "stepTooltip": {
-          "agent": "Default Agent",
-          "theme": "Appearance",
-          "windowsTerminal": "Windows Terminal",
-          "notifications": "Notifications",
-          "integrations": "Integrations",
-          "agentSurface": "Chat or Terminal"
-        },
-        "actions": {
-          "addFirstProject": "Add your first project",
-          "continue": "Continue",
-          "openingAddProject": "Opening Add Project..."
-        },
-        "agentSurface": {
-          "title": "How do you want to work with agents?",
-          "pickWhereAgentsOpen": "Pick where new agents open."
-        },
-        "agentChat": {
-          "subtitleShort": "New agents start with this one. Change it any time in Settings."
-        },
-        "agentTerminal": {
-          "subtitle": "Orca works with every CLI agent. Choose the one you'll reach for most."
-        }
-      },
-      "skipConfirmation": {
-        "skip": "Skip",
-        "keepGoing": "No, keep going"
-      },
-      "theme": {
-        "hints": {
-          "system": "Match OS",
-          "dark": "Easy on the eyes",
-          "light": "Bright & crisp"
-        },
-        "looks": {
-          "activeNow": "now",
-          "browseThemePlugins": "Browse theme plugins",
-          "colorMode": "Color mode",
-          "darkLook": "Dark look",
-          "darkLooks": "Dark looks",
-          "lightLook": "Light look",
-          "lightLooks": "Light looks",
-          "next": "More looks",
-          "orcaDark": "Orca Dark",
-          "orcaLight": "Orca Light",
-          "previous": "Previous looks",
-          "showsWhenDark": "Shows when your system is dark",
-          "showsWhenLight": "Shows when your system is light",
-          "slotLabel": "Look to edit",
-          "sourceBuiltIn": "Built in",
-          "sourceCommunity": "Terminal palette"
-        },
-        "changeAnyTime": "Change any time in Settings."
-      },
-      "integrations": {
-        "capabilities": {
-          "startWorkspaceFromIssue": "Start a workspace from any GitHub issue or pull request, prefilled with its title and context",
-          "browseIssues": "Browse GitHub issues and pull requests in the Tasks view without leaving Orca",
-          "reviewStatus": "See issue state, review status, and CI checks on every worktree",
-          "managePullRequests": "Read, comment on, and merge pull requests without leaving Orca"
-        }
-      },
-      "yoloPermissions": {
-        "overrideDescription": "These agents can still run commands and edit files without asking. Their individual settings override Yolo mode.",
-        "fullAccessOverride": "{{agent}} still has full access",
-        "useAgentOwnSettings": "Use {{agent}}’s own settings",
-        "useOwnSettings": "Use own settings",
-        "saveError": "Could not change permissions. Try again.",
-        "overridePrecedence": "Individual agent permissions can override this switch.",
-        "ownSettingsDescription": "Off uses each agent’s own settings. Individual agent permissions can override this switch."
-      },
-      "agentStep": {
-        "worksInChat": "Works in Chat UI",
-        "terminalAgents": "Available as terminal agents",
-        "agentsOpenIn": "Agents open in",
-        "terminalUi": "Terminal UI",
-        "noAgentsForChat": "<em>No agents found on your PATH.</em> Chat UI works with {{agents}}. Install one, or continue and add an agent later.",
-        "noChatAgentsDetected": "<em>None of your agents work in Chat UI.</em> They would all open in a terminal, so Terminal fits better.",
-        "opensInTerminalFit": "<em>{{agent}} opens in a terminal</em>, so Terminal fits better.",
-        "useTerminalInstead": "Use Terminal instead",
-        "terminalTipHow": "Show how to start an agent in a terminal",
-        "terminalTip": "Switch back any time in <em>Settings → Chat UI</em>. You can also start any agent in a terminal from the <em>+</em> menu.",
-        "terminalTipWeb": "Switch back any time in <em>Settings → Onboarding checklist</em>. You can also start any agent in a terminal from the <em>+</em> menu.",
-        "terminalTipCaption": "Click <em>+</em> in the tab bar, then pick an agent marked <em>(CLI)</em>. If a chat agent's CLI is installed, hover its row and click the terminal icon to use the CLI.",
-        "chatTip": "Want chat too? Turn it on any time in <em>Settings → Chat UI</em>.",
-        "turnOnChat": "Turn on now",
-        "opensInTerminal": "Opens in a terminal",
-        "notInstalled": "Not installed"
-      },
-      "agentSurface": {
-        "chat": {
-          "shortLabel": "Chat",
-          "shortDescription": "Rendered messages and diffs",
-          "label": "Chat UI",
-          "description": "Agents reply in a chat, with rendered messages and diffs.",
-          "recommended": "Recommended",
-          "terminalFallback": "Agents without chat support fall back to a terminal.",
-          "noneDetected": "None of your detected agents work in Chat UI."
-        },
-        "terminal": {
-          "shortDescription": "Each agent’s own CLI",
-          "label": "Terminal",
-          "description": "Each agent's own CLI, exactly as it ships. Works with every CLI agent."
-        },
-        "switchNote": "Not a permanent choice. Switch any time in <em>Settings → Chat UI</em>.",
-        "preview": {
-          "userMessage": "Add retry to fetchUser",
-          "agentMessage": "Failed requests now retry up to 3 times.",
-          "composerPlaceholder": "Ask a follow-up…"
-        }
-      },
-      "launchDemo": {
-        "userMessage": "Fix the flaky upload test",
-        "agentMessage": "Found it. The retry timer wasn't mocked.",
-        "cliReady": "{{agent}} CLI ready."
-      }
-    },
     "jiraIssueAssigneeField": {
       "label": "Assignee",
       "automatic": "Automatic",
@@ -24148,7 +22815,6 @@
       "visualImageNotAnImage": "Not an image file",
       "visualImageTooLarge": "Image too large",
       "visualImageUnavailable": "Image unavailable",
-      "visualShareImagesLeftOut": "Some images can’t go in the shared copy and will show as placeholders: {{names}}",
       "visualLoading": "Loading visualization",
       "visualOpenInNewTab": "Open in new tab",
       "promptSuggestion": {
@@ -26597,53 +25263,6 @@
         "failed": "Could not format {{file}}. Saving without formatting: {{reason}}"
       }
     },
-    "contextualTours": {
-      "agentSessions": {
-        "newTab": {
-          "title": "New agents start here",
-          "body": "Click + to start an agent, a terminal, or a browser tab."
-        },
-        "splitChat": {
-          "body": "Press {terminal.splitRight}, or click the split button at the top of the chat. Each side gets its own tabs.",
-          "bodyWithoutShortcut": "Click the split button at the top of the chat. Each side gets its own tabs."
-        },
-        "split": {
-          "bodyWithoutShortcut": "Right-click the pane for split options."
-        },
-        "splitChatPane": {
-          "title": "Open a pane beside the chat",
-          "action": "Split pane"
-        },
-        "parallel": {
-          "folderBody": "Open another workspace to keep parallel tasks separate."
-        }
-      },
-      "badgeNew": "New",
-      "projectsCollapseAll": {
-        "intro": {
-          "title": "Collapse all projects at once",
-          "body": "Press {sidebar.projects.toggleCollapse}, click this button, or {{modifier}}-click any project header.",
-          "bodyWithoutShortcut": "Click this button, or {{modifier}}-click any project header.",
-          "action": "Got it"
-        }
-      },
-      "clientHostedBrowser": {
-        "intro": {
-          "teammateBody": "Remote browser tabs now render on this device. Localhost pages go through the shared host; other sites load from your network."
-        }
-      },
-      "workspaceCreation": {
-        "project": {
-          "folderBody": "Choose the project for this workspace."
-        },
-        "name": {
-          "folderBody": "Leave blank to auto-name."
-        },
-        "agent": {
-          "folderBody": "Opens when this workspace is created."
-        }
-      }
-    },
     "tabGroup": {
       "splitPaneLanding": {
         "agents": "Agents",
@@ -26652,7 +25271,6 @@
         "closePane": "Close pane",
         "files": "Files",
         "markdown": "Markdown",
-        "mobileEmulator": "Mobile emulator",
         "new": "New",
         "newAgent": "New Agent",
         "newNamedAgent": "New {{agent}} agent",
@@ -29313,12 +27931,8 @@
       "back": "Languages",
       "requestPrompt": "Which language would you like Orca to support?",
       "requestError": "Could not record your request. Try again.",
-      "retry": "Retry",
       "requestAction": "Request language",
-      "title": "Display language",
-      "settingsError": "Could not load your settings.",
-      "loadingSettings": "Loading settings…",
-      "loading": "Loading language…"
+      "title": "Display language"
     }
   },
   "resourceManager": {
@@ -29548,7 +28162,6 @@
       "tabNewTerminal": "New terminal tab",
       "tabNewAgent": "New agent tab (default agent)",
       "tabNewBrowser": "New browser tab",
-      "tabNewSimulator": "New mobile emulator tab",
       "tabNewMarkdown": "New markdown tab",
       "tabOpenMarkdown": "Open markdown tab",
       "tabClose": "Close active tab",
@@ -30403,179 +29016,10 @@
       "unreachable": "Could not reach Bitbucket. Check your connection or the API base URL, then try again."
     }
   },
-  "featureWall": {
-    "workflows": {
-      "workspaces": {
-        "title": "Workspaces",
-        "lede": "Orca splits each task into an isolated workspace so agents can run in parallel."
-      },
-      "tasks": {
-        "title": "Tasks",
-        "lede": "Start work directly from GitHub or Linear."
-      },
-      "agents": {
-        "title": "Agents",
-        "lede": "Run several agents at once, track their progress, and let automation drive Orca when it helps."
-      },
-      "workbench": {
-        "title": "Workbench",
-        "lede": "Bring your terminal setup into Orca, then split panes to keep servers, tests, logs, and agents running side by side."
-      },
-      "review": {
-        "title": "Code Review",
-        "lede": "Review what changed, leave focused feedback, and send it back to the agent."
-      }
-    },
-    "steps": {
-      "statuses": {
-        "name": "Visibility",
-        "subtitle": "Agent Visibility",
-        "description": "Know which agents are working, waiting, live, or blocked."
-      },
-      "orchestration": {
-        "name": "Orchestration",
-        "description": "Enable agents to manage and coordinate Orca workspaces to execute larger tasks."
-      },
-      "usage": {
-        "name": "Usage",
-        "description": "Watch your usage and rate limits across every connected account, so you know when to switch."
-      },
-      "terminal": {
-        "name": "Terminal",
-        "description": "Keep your agents, tests, and dev logs visible at once."
-      },
-      "editor": {
-        "name": "Editor",
-        "description": "Use our Notion-style markdown editor to write notes without leaving Orca."
-      },
-      "browser": {
-        "name": "Browser",
-        "description": "Run your app in Orca's browser, send selected UI elements to agents, and let your agents interact with your webpage."
-      },
-      "notes": {
-        "name": "Notes",
-        "subtitle": "Notes & diffs",
-        "description": "Send focused review notes to an agent."
-      },
-      "prView": {
-        "name": "PR checks",
-        "subtitle": "PR checks & comments",
-        "description": "See PR status in the Checks tab."
-      },
-      "ship": {
-        "name": "Ship with AI",
-        "description": "Let AI prepare commit and PR drafts for you."
-      }
-    },
-    "tiles": {
-      "tile01": {
-        "title": "Parallel workspace orchestration"
-      },
-      "tile02": {
-        "title": "Ghostty-class terminal"
-      },
-      "tile03": {
-        "title": "GitHub & Linear, native"
-      },
-      "tile04": {
-        "title": "Supported CLI agents"
-      },
-      "tile05": {
-        "title": "Embedded browser + Design Mode"
-      },
-      "tile06": {
-        "title": "Remote workspaces"
-      },
-      "tile07": {
-        "title": "Monaco editor, drag-to-agent"
-      },
-      "tile08": {
-        "title": "Inline review, back to the agent"
-      },
-      "tile09": {
-        "title": "Orca CLI"
-      },
-      "tile10": {
-        "title": "Keyboard-native"
-      },
-      "tile11": {
-        "title": "Usage & rate-limit aware"
-      },
-      "tile12": {
-        "title": "PDFs, images, CSV, Markdown"
-      }
-    }
-  },
   "setupScriptPrompt": {
     "candidateLabels": {
       "codexEnvironment": "Codex environment",
       "packageManager": "package manager"
-    }
-  },
-  "emulator": {
-    "opening": {
-      "when": "When opening",
-      "description": "Applies to new emulator tabs on this computer. Existing workspace sessions stay connected.",
-      "lastUsed": "Last used",
-      "ask": "Ask every time",
-      "specific": "Specific device",
-      "fixed": "Default device",
-      "fixedDescription": "Choose an existing device. A missing or unavailable device prompts for another selection instead of starting a different platform.",
-      "choose": "Choose device",
-      "notFound": "Not found",
-      "missing": "The saved device is no longer on this computer. Choose another device.",
-      "unavailable": "The saved device runtime is unavailable. Choose another device or install its runtime.",
-      "askPrompt": "Choose a device to open.",
-      "firstUse": "Choose your first device. Orca will remember successful selections on this computer.",
-      "missingOnServer": "The saved device is no longer on {{host}}. Choose another device.",
-      "firstUseOnServer": "Choose your first device. Orca will remember successful selections on {{host}}."
-    },
-    "errors": {
-      "disabled": "Mobile Emulator is disabled in Settings.",
-      "notAvailable": "Mobile Emulator is not available.",
-      "noSession": "No emulator session is active",
-      "noDeviceSpecified": "No emulator device specified. Choose a default device in Settings > Mobile Emulator or pass a device.",
-      "workspaceChanged": "The workspace changed while the emulator was starting. Reattach the emulator.",
-      "noIosSimulators": "No iOS simulators found. Add one in Xcode Settings > Platforms.",
-      "simctlUnavailable": "xcrun simctl is unavailable.",
-      "simulatorToolsUnavailable": "Xcode Simulator tools are unavailable. Install full Xcode, open it once, then select it with `sudo xcode-select --switch /Applications/Xcode.app/Contents/Developer`.",
-      "requiresMacosXcode": "iOS Simulator requires macOS with Xcode Command Line Tools.",
-      "simulatorNotFound": "Simulator {{udid}} not found. Create one via Xcode > Window > Devices and Simulators.",
-      "serveSimUnavailable": "serve-sim is unavailable.",
-      "serveSimNoEndpoints": "serve-sim did not return stream endpoints.",
-      "serveSimEndpointUnreachable": "serve-sim started but its stream endpoint is not reachable.",
-      "deviceHubInputBlocked": "Xcode's Device Hub has taken over input for this simulator, so taps and typing won't reach it. Quit Device Hub, then attach the simulator again.",
-      "androidSdkMissing": "Android SDK not found. Install Android Studio and set ANDROID_HOME.",
-      "adbUnavailable": "adb is unavailable.",
-      "noAndroidDevices": "No Android devices or AVDs found. Create one in Android Studio.",
-      "androidDeviceNotRunning": "Android device \"{{device}}\" is not running. Boot it first.",
-      "unknownDeviceOrAvd": "\"{{device}}\" is not a running device or a known AVD.",
-      "avdBootTimeout": "AVD \"{{avdName}}\" did not finish booting in time.",
-      "avdExitedBeforeBoot": "AVD \"{{avdName}}\" stopped before it finished booting: {{detail}}",
-      "scrcpyDownloadFailed": "Could not download scrcpy server: {{detail}}",
-      "scrcpyServerInvalid": "Downloaded scrcpy server was invalid or truncated."
-    },
-    "pane": {
-      "listDevicesFailed": "Could not list emulator devices.",
-      "noDevices": "No emulator devices found. Add an iOS Simulator in Xcode, or an Android Virtual Device in Android Studio.",
-      "startFailed": "Could not start the emulator. Make sure Xcode (iOS) or Android Studio (Android) is set up, then try another device.",
-      "shutdownFailed": "Could not shut down the emulator. Try again, or stop it from your emulator manager."
-    },
-    "settings": {
-      "availabilityCheckFailed": "Could not check emulator availability."
-    },
-    "picker": {
-      "choose": "Choose emulator",
-      "search": "Search devices…",
-      "empty": "No matching devices",
-      "used": "Used devices",
-      "other": "Other devices on this computer",
-      "unavailable": "Unavailable runtimes",
-      "runtimeUnavailable": "Runtime unavailable",
-      "running": "Running",
-      "starting": "Starting",
-      "stopped": "Stopped",
-      "otherOnServer": "Other devices on {{host}}"
     }
   },
   "ephemeralVm": {
@@ -34901,14 +33345,6 @@
       "outsideGit": "Create outside Git"
     }
   },
-  "emulatorPane": {
-    "tabIntro": {
-      "hiddenFromMenu": "Mobile Emulator removed from the + menu",
-      "hiddenFromMenuHint": "Bring it back from the gear at the end of the icon row.",
-      "undoHide": "Undo",
-      "saveFailed": "Could not update the + menu."
-    }
-  },
   "languages": {
     "search": "Search languages",
     "searchPlaceholder": "Search languages",
@@ -34927,7 +33363,6 @@
     "current": "Current",
     "incomplete": "Incomplete",
     "description": "Built-in languages and community translations. Untranslated text stays in English.",
-    "continue": "Continue",
     "done": "Done",
     "requestRecorded": "Language request recorded.",
     "nowUsing": "Now using {{language}}",

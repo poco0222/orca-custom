@@ -169,17 +169,6 @@ function buildWorkspaceLayoutApplySchema() {
     workspace
   })
 
-  /** A simulator tab under the id the window drew it with, which is also its entity. */
-  const OpenSimulatorTabCommand = z.object({
-    type: z.literal('openSimulatorTab'),
-    ...onTab,
-    groupId: z.string().min(1).optional(),
-    afterTabId: z.string().min(1).optional(),
-    index: z.number().int().nonnegative().optional(),
-    createdAt: z.number().int().nonnegative().optional(),
-    split: NewGroupSplit
-  })
-
   /** Move restored editor tabs to the window-resolved owning workspace, preserving proposed IDs (F42). */
   const MoveTabToWorkspaceCommand = z.object({
     type: z.literal('moveTabToWorkspace'),
@@ -254,7 +243,6 @@ function buildWorkspaceLayoutApplySchema() {
       OpenAgentSessionTabCommand,
       PromotePreviewTabCommand,
       ClearEditorFileUntitledCommand,
-      OpenSimulatorTabCommand,
       OpenRoomTabCommand,
       MoveTabToWorkspaceCommand,
       RenameEditorFilesCommand,
@@ -270,6 +258,6 @@ function buildWorkspaceLayoutApplySchema() {
   })
 }
 
-/** Layout-owner command: main mints IDs except window-proposed terminal/browser/editor/chat/simulator tabs,
+/** Layout-owner command: main mints IDs except window-proposed terminal/browser/editor/chat tabs,
  * browser pages and groups created by NewGroupSplit. */
 export const LayoutApplyParams = lazyZodSchema(buildWorkspaceLayoutApplySchema)

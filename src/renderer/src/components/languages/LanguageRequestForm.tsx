@@ -4,8 +4,6 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useTranslate } from '@/i18n/use-translate'
-import { track } from '@/diagnostics/telemetry/telemetry'
-import { onboardingLanguageMetadata } from '../onboarding/onboarding-language-telemetry'
 
 /** The picker's footer row; flat like the other dialogs' footers. Shared with the request form. */
 export const LANGUAGE_PICKER_FOOTER_CLASS =
@@ -15,12 +13,10 @@ export const LANGUAGE_PICKER_FOOTER_CLASS =
 export function LanguageRequestForm({
   onBack,
   onDone,
-  onboarding,
   initialDraft = ''
 }: {
   onBack: () => void
   onDone: () => void
-  onboarding: boolean
   initialDraft?: string
 }): React.JSX.Element {
   const t = useTranslate()
@@ -48,9 +44,6 @@ export function LanguageRequestForm({
         githubEmail: null
       })
       setStatus(result.ok ? 'success' : 'error')
-      if (result.ok && onboarding) {
-        track('onboarding_language_requested', onboardingLanguageMetadata())
-      }
     } catch {
       setStatus('error')
     }

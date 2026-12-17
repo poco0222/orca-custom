@@ -24,15 +24,7 @@ import {
 const SUGGESTION_ID = 'language-pack-discovery'
 let shownThisSession = false
 
-export function LanguagePackDiscoveryController({
-  onboardingKnown,
-  onboardingVisible,
-  suppressedForOnboarding
-}: {
-  onboardingKnown: boolean
-  onboardingVisible: boolean
-  suppressedForOnboarding: boolean
-}): null {
+export function LanguagePackDiscoveryController(): null {
   const settings = useAppStoreKey('settings')
   const persistedUIReady = useAppStoreKey('persistedUIReady')
   const activeModal = useAppStoreKey('activeModal')
@@ -44,9 +36,7 @@ export function LanguagePackDiscoveryController({
   const installed = usePluginLanguagePacks()
   const activeToast = useRef(false)
   const eligible =
-    onboardingKnown &&
     persistedUIReady &&
-    !onboardingVisible &&
     !settings?.languagePackSuggestionShown &&
     settings?.uiLanguage === 'system' &&
     settings.pluginSystemEnabled &&
@@ -79,12 +69,11 @@ export function LanguagePackDiscoveryController({
     cardsVisible ||
     anotherToast ||
     activeModal !== 'none' ||
-    activeView === 'settings' ||
-    onboardingVisible
+    activeView === 'settings'
 
   useEffect(() => {
     // Why only the start is gated: once visible, the one-time suggestion stays until answered.
-    if (!eligible || blocked || !recommendation || shownThisSession || suppressedForOnboarding) {
+    if (!eligible || blocked || !recommendation || shownThisSession) {
       return
     }
     const timer = window.setTimeout(() => {
@@ -106,7 +95,7 @@ export function LanguagePackDiscoveryController({
       void current.updateSettings({ languagePackSuggestionShown: true }).catch(() => undefined)
     }, 15000)
     return () => window.clearTimeout(timer)
-  }, [blocked, eligible, recommendation, suppressedForOnboarding])
+  }, [blocked, eligible, recommendation])
 
   // Re-issuing with the same id updates the visible toast in place with progress or an error.
   useEffect(() => {

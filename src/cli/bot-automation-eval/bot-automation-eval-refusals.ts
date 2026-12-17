@@ -1,16 +1,10 @@
 // Commands the stand-in refuses: they write outside the bot's folder (launch agents, the owner's
-// skill folders) or publish, not through a host.
+// skill folders).
 import { normalizeCommandPositionals, parseArgs } from '../arguments/args'
 import { specPaths } from '../discovery/command-spec'
 import { COMMAND_SPECS } from '../specs'
 
-const WRITES_OWNER_FILES = [
-  ['serve'],
-  ['open'],
-  ['skills', 'install'],
-  ['skills', 'update'],
-  ['skills', 'share']
-]
+const WRITES_OWNER_FILES = [['serve'], ['open'], ['skills', 'install'], ['skills', 'update']]
 
 const COMMAND_PATHS = COMMAND_SPECS.flatMap((spec) => specPaths(spec))
 

@@ -84,7 +84,6 @@ function allCommunity(overrides: Overrides = {}): LanguageRowModel[] {
 }
 
 const base: LanguagePickerViewProps = {
-  onboarding: false,
   query: '',
   onQueryChange: noop,
   pinned: null,
@@ -228,12 +227,6 @@ export const languageLoadFailed = picker({
   builtIns: builtIns('none', { id: 'en', effective: true }),
   ...devicePinned({ ebbop: { failed: true } }),
   switchBackTo: { name: 'System' }
-})
-
-export const onboarding = picker({
-  onboarding: true,
-  onManagePlugins: undefined,
-  ...devicePinned()
 })
 
 /** Plugins run only on desktop: no catalog, no Get, no Plugins links. */

@@ -1,4 +1,3 @@
-import { clientOnboardingUI } from './client-onboarding-ui'
 import type { RuntimeBrowserClientPage } from '../browser/client-pages/runtime-browser-client-page'
 import { TEAMMATE_HOMES_SESSION_PARTITION } from '../../../shared/workspace-session/teammate-homes-session-partition'
 import { toWireWorkspaceId } from '../session-tabs/person/person-workspace-target'
@@ -249,7 +248,7 @@ export abstract class OrcaRuntimeWithPtyForegroundProcessReads extends OrcaRunti
     if (!this.store?.getUI) {
       throw new Error('runtime_unavailable')
     }
-    return clientOnboardingUI(this.store.getUI(), this.authoritativeWindowId)
+    return this.store.getUI()
   }
 
   getWorkspaceSessionForHost(hostId: ExecutionHostId): WorkspaceSessionState | null {
@@ -316,7 +315,7 @@ export abstract class OrcaRuntimeWithPtyForegroundProcessReads extends OrcaRunti
     if (!this.store?.recordFeatureInteraction) {
       throw new Error('runtime_unavailable')
     }
-    return clientOnboardingUI(this.store.recordFeatureInteraction(id), this.authoritativeWindowId)
+    return this.store.recordFeatureInteraction(id)
   }
 
   getClientSettings() {

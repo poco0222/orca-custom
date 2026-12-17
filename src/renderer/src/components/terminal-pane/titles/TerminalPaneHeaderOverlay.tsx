@@ -316,9 +316,6 @@ export default function TerminalPaneHeaderOverlay({
                         type="button"
                         variant="pane-title"
                         size="icon-xs"
-                        data-contextual-tour-target={
-                          isActivePane ? 'terminal-pane-split-target' : undefined
-                        }
                         aria-label={splitRightLabel}
                         onClick={(event) => {
                           event.stopPropagation()

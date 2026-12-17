@@ -13,7 +13,7 @@ import {
   NetworkPortForwardAttachParams,
   loopbackPortForwardDialHost
 } from '../../../../../shared/workspace/ports/port-forward-loopback-host'
-import { defineStreamingMethod, type RpcContext } from '../../core'
+import { defineStreamingMethod } from '../../core'
 import { holdForwardConnection } from './paired-forward-connections'
 
 type ConnectTarget = BrowserNetworkTunnelSessionOptions['connect']
@@ -34,9 +34,7 @@ export function connectPairedPortForwardTarget(
 }
 
 // A paired desktop forwards this host's localhost ports to its own loopback, one stream per connection.
-// `connectFor` picks the dial for each call: a workspace teammate's reaches fewer ports.
 export function createNetworkPortForwardMethods(
-  connectFor: (context: RpcContext) => ConnectTarget = () => connectPairedPortForwardTarget,
   memoryBudgets: BrowserNetworkTunnelOutboundMemoryBudgetRegistry = outboundMemoryBudgets
 ) {
   return [
@@ -101,13 +99,12 @@ export function createNetworkPortForwardMethods(
             }
           }
         }
-        const connect = connectFor(context)
         const windowV2 = clientCapabilities.includes(BROWSER_NETWORK_TUNNEL_WINDOW_V2_CAPABILITY)
         try {
           session = new BrowserNetworkTunnelSession({
             tunnelGeneration,
             connect: (target) => {
-              const socket = connect(target)
+              const socket = connectPairedPortForwardTarget(target)
               holdForwardConnection(pairedDeviceId, target.port, socket)
               return socket
             },

@@ -198,10 +198,6 @@ if (custom) {
     main: './custom-boot.cjs'
   })
 }
-const featureWallResources = {
-  from: 'resources/onboarding/feature-wall',
-  to: 'onboarding/feature-wall'
-}
 // Freshness checks need immutable build identity, not skill bytes or runtime network access.
 const skillFreshnessResources = {
   from: 'resources/skills',
@@ -372,7 +368,7 @@ module.exports = {
     buildResources: 'resources/build'
   },
   files: [
-    ...(custom ? [{ from: 'config/orca-custom', to: '.', filter: ['custom-boot.cjs'] }] : []),
+    '!dist{,/**/*}',
     ...(custom ? ['!.codegraph{,/**/*}', '!.git{,/**/*}'] : []),
     '!**/.vscode/*',
     // Repo inputs already bundled/copied through extraResources would bloat app.asar.
@@ -430,8 +426,6 @@ module.exports = {
     '!{.eslintcache,eslint.config.mjs,.prettierignore,.prettierrc.yaml,CHANGELOG.md,README.md}',
     '!{.env,.env.*,.npmrc,pnpm-lock.yaml}',
     '!tsconfig.json',
-    // Feature media is read from process.resourcesPath via extraResources; exclude duplicate sources.
-    '!resources/onboarding/feature-wall/**',
     '!resources/skills/**',
     '!resources/native-chat-visuals/**',
     // extraResources already ships plugin bytes; exclude source duplicates.
@@ -448,7 +442,9 @@ module.exports = {
     '!resources/{gremlin,opencode,claude}.webp',
     '!resources/ghostty.svg',
     '!resources/openclaude-logo.png',
-    '!resources/icon-source{,/**/*}'
+    '!resources/icon-source{,/**/*}',
+    // electron-builder adds its default exclusions only when the app root is the first matcher.
+    ...(custom ? [{ from: 'config/orca-custom', to: '.', filter: ['custom-boot.cjs'] }] : [])
   ],
   // Node-mode CLI/daemon/foreign SQLite reader/serve entries cannot read asar; unpack their shared/main dependencies too.
   // Keep out/package.json’s CommonJS boundary and remote CLI WebSocket/E2EE deps. Electron-only workers may stay packed.
@@ -725,6 +721,19 @@ module.exports = {
       finalizePackagedProviderExec(resourcesDir, 'linux')
       verifyLinuxGlibcFloor(context.appOutDir, { targetArch })
     }
+    if (custom) {
+      const { files } = require('@electron/asar').getRawHeader(
+        join(resourcesDir, 'app.asar')
+      ).header
+      for (const name of ['dist', '.git', '.codegraph', '.build', '.tmp']) {
+        if (Object.hasOwn(files, name)) {
+          throw new Error(`Unexpected app.asar root entry: ${name}`)
+        }
+      }
+      if (!files['custom-boot.cjs']?.size) {
+        throw new Error('Missing custom-boot.cjs in app.asar')
+      }
+    }
     verifyPackagedMainRuntimeDeps(resourcesDir)
     verifyPackagedMainChunks(resourcesDir)
     // Smoke only host-runnable slices: daemon JS loads target-arch node-pty. Arch enum ia32=0, x64=1, armv7l=2, arm64=3, universal=4.
@@ -928,8 +937,7 @@ module.exports = {
       {
         from: 'native/computer-use-windows/runtime.ps1',
         to: 'computer-use-windows/runtime.ps1'
-      },
-      featureWallResources
+      }
     ]
   },
   nsis: {
@@ -1021,8 +1029,7 @@ module.exports = {
       {
         from: 'native/menu-bar-macos/.build/release/Orca Menu Bar.app',
         to: 'Orca Menu Bar.app'
-      },
-      featureWallResources
+      }
     ],
     // macOS 26 UNUserNotificationCenter aborts helpers launched from Resources; execute from Contents/MacOS (#7929).
     extraFiles: [
@@ -1112,8 +1119,7 @@ module.exports = {
       {
         from: 'native/linux-launcher-badge/launcher-badge.py',
         to: 'linux-launcher-badge/launcher-badge.py'
-      },
-      featureWallResources
+      }
     ],
     // Keep local artifacts aligned with the release pipeline.
     target: ['AppImage', 'deb', 'rpm'],

@@ -28,7 +28,7 @@ import {
   normalizeLoadedWorkspaceDirSetting,
   stripRetiredGlobalSettings
 } from '../../applying-settings/terminal-settings-migrations'
-import { readLegacySidekickFlag } from '../../applying-settings/onboarding-normalization'
+import { readLegacySidekickFlag } from '../../applying-settings/settings-normalization'
 import { normalizeDefaultTuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent-selection'
 import { normalizeDefaultWorktreeHostId } from '../../../../shared/execution-host/default-worktree-host'
 import { normalizeMachineName } from '../../../../shared/remote-runtime/host-metadata/machine-name'
@@ -123,8 +123,6 @@ export function normalizeLoadedGlobalSettings(
     worktreeVisibilityDefaults: migratedExternalVisibility.defaults,
     workspaceCleanupPolicy: normalizeWorkspaceCleanupRules(parsed.settings?.workspaceCleanupPolicy),
     prBotAuthorOverrides: normalizePRBotAuthorOverrides(parsed.settings?.prBotAuthorOverrides),
-    // Only fresh profiles take the on default; a stored profile saved before the key existed was off.
-    artifactSharingEnabled: parsed.settings?.artifactSharingEnabled === true,
     // Carry the retired sidekick flag into pet settings.
     experimentalPet: parsed.settings?.experimentalPet ?? readLegacySidekickFlag(parsed) ?? false,
     // Migrate old platform defaults once; retain later opt-outs.

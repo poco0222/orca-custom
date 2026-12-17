@@ -2,9 +2,7 @@ import { readPaneKeyTimestampRecord } from '../../../../../shared/agent-session/
 import type { PersistedUIState } from '../../../../../shared/orca-profiles/persisted-ui-state-types'
 import type { TaskResumeState } from '../../../../../shared/ui-chrome/ui-chrome-types'
 import type { FeatureInteractionState } from '../../../../../shared/feature-education/interactions/feature-interactions'
-import type { ContextualTourId } from '../../../../../shared/feature-education/contextual-tours/contextual-tours'
 import { normalizeFeatureInteractions } from '../../../../../shared/feature-education/interactions/feature-interactions'
-import { normalizeContextualTourIds } from '../../../../../shared/feature-education/contextual-tours/contextual-tours'
 import type { UISlice } from './ui-slice-contract'
 import { isTaskViewPresetId } from '../../../../../shared/work-items/task-preset-query'
 
@@ -112,17 +110,6 @@ export function mergeFeatureInteractionState(
       : incomingRecord
   }
   return merged
-}
-
-export function mergeContextualTourSeenIds(
-  current: readonly ContextualTourId[],
-  incoming: PersistedUIState['contextualToursSeenIds']
-): ContextualTourId[] {
-  const merged = new Set<ContextualTourId>(normalizeContextualTourIds(current))
-  for (const id of normalizeContextualTourIds(incoming)) {
-    merged.add(id)
-  }
-  return [...merged]
 }
 
 /** One-shot notices: only an explicit true counts as seen or dismissed. */

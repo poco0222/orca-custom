@@ -167,15 +167,10 @@ export function buildDefaultSettings(args: {
     linuxTilingWindowMode: false,
     showTasksButton: true,
     showAutomationsButton: true,
-    artifactsEnabled: true,
-    // New profiles only; stored profiles without the key load as false (normalizeLoadedGlobalSettings).
-    artifactSharingEnabled: true,
-    agentSkillSharingEnabled: false,
     nestedWorkerMaxDepth: NESTED_WORKER_MAX_DEPTH_DEFAULT,
     nestedWorkerMaxDepthDefaultedToFour: true,
     orchestrationWorkerAutoReleaseEnabled: true,
     orchestrationCoordinatorApprovalsEnabled: false,
-    showArtifactsButton: false,
     showSkillsButton: false,
     showPluginsButton: false,
     // New profiles only; saved profiles without a choice keep it shown (keepMobileButtonForExistingProfiles).
@@ -236,7 +231,6 @@ export function buildDefaultSettings(args: {
     alwaysForceDeletePreservedBranches: false,
     skipCloseTerminalWithRunningProcessConfirm: false,
     skipDeleteAutomationConfirm: false,
-    skipDeleteArtifactConfirm: false,
     skipForcePushConfirm: false,
     skipDeleteChatConfirm: false,
     skipCodexRateLimitResetConfirm: false,
@@ -278,10 +272,7 @@ export function buildDefaultSettings(args: {
     terminalMacOptionAsAltMigrated: false,
     terminalJISYenToBackslash: false,
     experimentalMobile: false,
-    mobileEmulatorEnabled: true,
     botsEnabled: true,
-    mobileEmulatorDefaultDeviceUdid: null,
-    androidSdkPath: null,
     // Why: indefinite hold — the "Restore" banner is the explicit return action, no wall-clock guess. See docs/mobile-fit-hold.md.
     mobileAutoRestoreFitMs: null,
     // Why: Anywhere (Relay + local) is the default; local-only is written only on explicit same-network choice.

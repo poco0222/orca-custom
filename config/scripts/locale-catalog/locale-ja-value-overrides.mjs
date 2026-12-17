@@ -56,7 +56,6 @@ const JA_AUDIT_OVERRIDES = {
   issue: 'Issue',
   issues: 'Issue',
   Issues: 'Issue',
-  'Common emulator commands': 'よく使うエミュレータコマンド',
   'Pull request': 'PR',
   'pull request': 'PR',
   'Pull request merged': 'PR がマージされました',

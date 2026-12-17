@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import {
+  chmodSync,
   realpathSync,
   mkdtempSync,
   writeFileSync,
@@ -47,6 +48,25 @@ try {
       /Unsafe|symlink/
     )
   }
+  const media = Buffer.from([0, 255, 1])
+  const deletion = {
+    name: 'demo.webp',
+    deletedBlob: hash('sha1', Buffer.concat([Buffer.from('blob 3\0'), media])),
+    mode: '100644'
+  }
+  const demo = join(tree, deletion.name)
+  writeFileSync(demo, 'changed')
+  assert.throws(() => merge(tree, [deletion], root), /deletion conflict/)
+  assert.equal(readFileSync(demo, 'utf8'), 'changed')
+  writeFileSync(demo, media)
+  chmodSync(demo, 0o755)
+  assert.throws(() => merge(tree, [deletion], root), /deletion conflict/)
+  chmodSync(demo, 0o644)
+  for (const unsafe of ['../demo.webp', 'link/demo.webp', 'config/patches/other@1.patch']) {
+    assert.throws(() => merge(tree, [{ ...deletion, name: unsafe }], root), /Unsafe|symlink/)
+  }
+  merge(tree, [deletion], root)
+  assert.throws(() => readFileSync(demo), { code: 'ENOENT' })
   for (const invalid of ['../1.2.3', '1.2.3-rc', '01.2.3', '1.2.3\n']) {
     assert.throws(() => version(invalid))
   }

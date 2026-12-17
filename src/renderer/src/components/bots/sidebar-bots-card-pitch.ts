@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { useAppStore } from '@/store/index'
 import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
 import { appStoreActions } from '@/store/actions'
-import { selectProactiveSurfaceBusy } from '@/store/onboarding/onboarding-settled-gate'
+import { selectProactiveSurfaceBusy } from '@/store/proactive-surface-gate'
 import { selectRailPageHidesWorkspaceList } from '@/components/app-rail/app-rail-layout'
 
 // Keeps the full card for the launch that pitched it, after its seen mark lands.
@@ -18,10 +18,7 @@ export function useSidebarBotsCardPitch(): boolean {
     ['settings', 'activeView'],
     selectRailPageHidesWorkspaceList
   )
-  const proactiveSurfaceBusy = useAppStoreFields(
-    ['activeContextualTourId', 'activeModal', 'contextualToursOnboardingVisible'],
-    selectProactiveSurfaceBusy
-  )
+  const proactiveSurfaceBusy = useAppStoreFields(['activeModal'], selectProactiveSurfaceBusy)
   const tipSeen = useAppStoreKey('featureTipsSeenIds', (ids) => ids.includes('bots-teammate'))
   const pitch =
     persistedUIReady &&

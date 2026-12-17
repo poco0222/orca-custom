@@ -1,4 +1,4 @@
-import { recordBrowserExtensionInstalled } from '../../telemetry/browser-extensions-banner'
+import { recordBrowserExtensionInstalled } from '../../telemetry/browser-extension-events'
 import { startBrowserExtensionsForSettings } from './profile-sessions/browser-extension-idle-profiles'
 import { isAbsolute } from 'node:path'
 import type {

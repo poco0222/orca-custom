@@ -1,9 +1,8 @@
-import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import React, { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import {
   Blocks,
   BookOpen,
   CalendarClock,
-  Files,
   Layers,
   List,
   PanelLeftDashed,
@@ -13,7 +12,6 @@ import { useAppStore } from '@/store/index'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useTranslate } from '@/i18n/use-translate'
 import { useHelpMenuController } from '@/components/sidebar/chrome/help-menu-controller'
-import { useSetupGuideProgressSnapshot } from '@/components/setup-guide/setup-guide-progress-snapshot'
 import { nextAppRailFocusIndex } from './app-rail-roving-focus'
 import { WORKSPACE_LIST_REGION_ID, selectAppRailAutoHide } from './app-rail-layout'
 import { AppRailFrame } from './AppRailFrame'
@@ -75,18 +73,7 @@ export function AppRail({
   const shownDestinationsKey = useAppStore(selectShownRailDestinationsKey)
   const currentDestination = useAppStore(selectCurrentRailDestination)
   const listRegionPresent = useWorkspaceListRegionPresent()
-  const setupProgress = useSetupGuideProgressSnapshot()
-  // The account menu's Milestones row and ring read the app-wide setup reading; the rail runs no setup checks itself.
-  const milestones = useMemo(
-    () =>
-      !isCustomLocalDesktop() && setupProgress?.ready && setupProgress.done < setupProgress.total
-        ? { done: setupProgress.done, total: setupProgress.total }
-        : null,
-    [setupProgress]
-  )
-  // Milestones sits at the top of the account menu, so Help's own list leaves it out; the menu has its own groups, so
-  // Help's rows come grouped. The rail owns the controller so its feedback dialog outlives the account menu closing.
-  const help = useHelpMenuController(null, 'grouped')
+  const help = useHelpMenuController('grouped')
 
   const toolbarRef = useRef<HTMLDivElement | null>(null)
   const [toolbar, setToolbar] = useState<HTMLDivElement | null>(null)
@@ -240,8 +227,6 @@ export function AppRail({
         return t('auto.components.sidebar.SidebarNav.fee535205b', 'Tasks')
       case 'automations':
         return t('auto.components.sidebar.SidebarNav.f323383e9a', 'Automations')
-      case 'artifacts':
-        return t('auto.components.sidebar.SidebarNav.artifacts', 'Artifacts')
       case 'skills':
         return t('auto.components.sidebar.SidebarNav.skills', 'Skills')
       case 'plugins':
@@ -262,8 +247,6 @@ export function AppRail({
         return <List {...props} />
       case 'automations':
         return <CalendarClock {...props} />
-      case 'artifacts':
-        return <Files {...props} />
       case 'skills':
         return <BookOpen {...props} />
       case 'plugins':
@@ -425,7 +408,6 @@ export function AppRail({
           ) : null}
           <AppRailAccountMenu
             help={help}
-            milestones={milestones}
             settingsActive={settingsActive}
             onOpenSettings={openSettings}
             tabStop={tabStopItem === 'account'}

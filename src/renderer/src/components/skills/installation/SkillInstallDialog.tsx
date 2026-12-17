@@ -11,10 +11,7 @@ import type {
 } from '../../../../../shared/skills/installation/skill-install-contract'
 import { parseSkillShareId } from '../../../../../shared/skills/sharing/skill-share-link'
 import { skillInstallWorkspaceChoices } from './skill-install-workspace-choices'
-import {
-  isSkillBundleVersion,
-  type ResolvedSkillShare
-} from '../sharing/skill-share-version-summary'
+import { isSkillBundleVersion, type ResolvedSkillShare } from './skill-share-version-summary'
 import { SkillBundleInstallFlow } from './SkillBundleInstallFlow'
 import { SkillInstallTargetFields } from './SkillInstallTargetFields'
 import { defaultSelectedSkillProviders } from './skill-install-provider-groups'

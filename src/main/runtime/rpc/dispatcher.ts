@@ -11,7 +11,6 @@ import {
 } from './core'
 import { guardedRpcCallContext, rpcCallContext } from './rpc-call-context'
 import { successResponse } from './responses/rpc-response'
-import { emulatorProbe, emulatorProbeError } from '../../emulator/emulator-probe'
 import type { OrcaRuntimeService } from '../orca-runtime'
 import type { OrchestrationEntryCaller } from '../orchestration/addressing/orchestration-caller-identity'
 import { OrchestrationDispatchRouting } from './orchestration/orchestration-dispatch-routing'
@@ -84,11 +83,6 @@ export class RpcDispatcher {
       return admission.rejected
     }
 
-    // Only request/response dispatch probes emulator calls; streaming-unary retains its existing behavior.
-    const probeEmulator = request.method.startsWith('emulator.')
-    if (probeEmulator) {
-      emulatorProbe(`rpc ${request.method}`, request.params)
-    }
     try {
       const featureWait = rpcMethodFeatureWait(
         resolveOrcadFeatureRequirement(admission.method.requires, admission.params),
@@ -101,9 +95,6 @@ export class RpcDispatcher {
       return successResponse(request.id, meta, await this.invokeUnary(admission, options))
     } catch (error) {
       options?.onHandlerError?.(error)
-      if (probeEmulator) {
-        emulatorProbeError(`rpc ${request.method}`, error, { params: request.params })
-      }
       return mapDispatcherError(request, meta, error)
     }
   }

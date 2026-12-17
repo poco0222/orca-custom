@@ -8,13 +8,8 @@ const LIPO_ARCH_BY_ELECTRON_ARCH = {
 }
 
 // Host-macOS (PLATFORM_MACOS) fat binaries inside single-arch macOS builds.
-// Intentionally excludes serve-sim's PLATFORM_IOSSIMULATOR binaries (libSimCameraInjector.dylib,
-// serve-sim-duo-hid, serve-sim-ax-settings) so Rosetta x86_64 iOS Simulators on Apple Silicon keep working.
 const MACOS_HOST_FAT_RESOURCE_BINARIES = [
-  join('Orca Computer Use.app', 'Contents', 'MacOS', 'orca-computer-use-macos'),
-  join('node_modules', 'serve-sim', 'dist', 'native', 'serve-sim-native.node'),
-  join('node_modules', 'serve-sim', 'dist', 'simduo', 'serve-sim-duo-render'),
-  join('node_modules', 'serve-sim', 'dist', 'simcam', 'serve-sim-camera-helper')
+  join('Orca Computer Use.app', 'Contents', 'MacOS', 'orca-computer-use-macos')
 ]
 
 /**

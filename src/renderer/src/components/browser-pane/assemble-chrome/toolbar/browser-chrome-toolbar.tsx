@@ -53,9 +53,7 @@ export function BrowserChromeToolbar({
   elementTools,
   markup,
   notes,
-  shareControl,
-  overflowMenu,
-  showTourAnchors = false
+  overflowMenu
 }: {
   controls: BrowserNavigationControls
   addressSlot: React.ReactNode
@@ -75,11 +73,7 @@ export function BrowserChromeToolbar({
   elementTools: BrowserChromeElementTools | null
   markup: BrowserChromeMarkupTool
   notes?: BrowserChromeNoteActions | null
-  /** Share beside a document chip, which can't hold a nested button the way the address field does. */
-  shareControl?: React.ReactNode
   overflowMenu: (props: BrowserChromeOverflowMenuProps) => React.ReactNode
-  /** Only the browsing pane anchors the contextual tour; a second anchor would steal its steps. */
-  showTourAnchors?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
   const rowRef = useRef<HTMLDivElement>(null)
@@ -144,17 +138,10 @@ export function BrowserChromeToolbar({
       hideBack={backFolded}
       hideForward={forwardFolded}
       hideReload={reloadFolded}
-      showTourAnchors={showTourAnchors}
     >
-      {shareControl}
       {!annotateFolded ? (
         elementTools ? (
-          <BrowserAnnotateToolButton
-            tools={elementTools}
-            markup={markup}
-            notes={notes}
-            showTourAnchors={showTourAnchors}
-          />
+          <BrowserAnnotateToolButton tools={elementTools} markup={markup} notes={notes} />
         ) : (
           <MarkupDrawButton
             onClick={markup.onToggle}
@@ -164,13 +151,7 @@ export function BrowserChromeToolbar({
           />
         )
       ) : null}
-      <span
-        className="flex shrink-0 items-center"
-        // Keep the browsing tour's annotate step anchored to ⋯ when the annotate button itself is folded.
-        {...(showTourAnchors && annotateFolded && elementTools
-          ? { 'data-contextual-tour-target': 'browser-annotation-control' }
-          : {})}
-      >
+      <span className="flex shrink-0 items-center">
         {extensionActions?.(folded.has('extensions'), overflowTriggerRef)}
         {overflowMenu({
           triggerRef: overflowTriggerRef,

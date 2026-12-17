@@ -178,35 +178,6 @@ describe('empty selector flags', () => {
     ['set offline', 'state', ['set', 'offline'], []],
     ['webhooks calls', 'call', ['webhooks', 'calls'], [['hook', 'hk_1']]],
     ['webhooks calls', 'call', ['webhooks', 'calls'], [['hook', 'hk_1']], '   '],
-    [
-      'emulator tap',
-      'device',
-      ['emulator', 'tap'],
-      [
-        ['x', '0.5'],
-        ['y', '0.5']
-      ]
-    ],
-    [
-      'emulator tap',
-      'emulator',
-      ['emulator', 'tap'],
-      [
-        ['x', '0.5'],
-        ['y', '0.5']
-      ]
-    ],
-    ['emulator kill', 'device', ['emulator', 'kill'], []],
-    ['emulator list', 'worktree', ['emulator', 'list'], []],
-    ['emulator attach', 'device', ['emulator', 'attach'], []],
-    ['emulator launch', 'activity', ['emulator', 'launch'], [['package', 'com.example.app']]],
-    [
-      'emulator launch',
-      'activity',
-      ['emulator', 'launch'],
-      [['package', 'com.example.app']],
-      '   '
-    ],
     ['jira issue', 'site', ['jira', 'issue'], [['key', 'PROJ-1']]],
     ['jira list', 'site', ['jira', 'list'], []],
     [
@@ -446,15 +417,6 @@ describe('empty selector flags', () => {
       [['title', 't']],
       `dispatch:ctx_1${REPEATED_FLAG_SEPARATOR}`
     ],
-    // A blank repeated --skill used to share only the skills that survived the drop.
-    ['skills share', 'skill', ['skills', 'share'], [['bundle-name', 'team-skills']]],
-    [
-      'skills share (blank among skills)',
-      'skill',
-      ['skills', 'share'],
-      [['bundle-name', 'team-skills']],
-      `orca-cli${REPEATED_FLAG_SEPARATOR}`
-    ],
     // A blank repeated --item used to create the list with only the tasks that survived the drop.
     [
       'slack list (blank among items)',
@@ -510,10 +472,6 @@ describe('empty selector flags', () => {
     // Slack verbs and bot reply refuse outside a bot session before they read any flag.
     if (path[0] === 'slack' || (path[0] === 'bot' && path[1] === 'reply')) {
       vi.stubEnv(ORCA_AGENT_SESSION_ID_ENV, 'session-1')
-    }
-    // `orca skills share` refuses a forwarded invocation before it reads any flag.
-    if (path[0] === 'skills') {
-      vi.stubEnv('ORCA_CLI_CWD', undefined)
     }
     const { client, call } = clientWithSpy()
     const flags = new Map<string, string | boolean>([...base, [flag, value]])

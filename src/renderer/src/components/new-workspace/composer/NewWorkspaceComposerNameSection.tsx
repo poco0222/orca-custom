@@ -102,7 +102,7 @@ export function NewWorkspaceComposerNameSection({
       smartNameSelectionKind: smartNameSelection?.kind ?? null
     })
   return (
-    <div className="min-w-0 space-y-1" data-contextual-tour-target="workspace-creation-name">
+    <div className="min-w-0 space-y-1">
       <div className="flex items-center justify-between gap-2">
         <label
           htmlFor={inputId}

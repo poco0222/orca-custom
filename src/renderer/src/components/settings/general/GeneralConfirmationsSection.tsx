@@ -52,12 +52,6 @@ export function GeneralConfirmationsSection({
       onChange: () => updateSettings({ skipDeleteChatConfirm: !settings.skipDeleteChatConfirm })
     },
     {
-      ...entries.artifact,
-      checked: !settings.skipDeleteArtifactConfirm,
-      onChange: () =>
-        updateSettings({ skipDeleteArtifactConfirm: !settings.skipDeleteArtifactConfirm })
-    },
-    {
       ...entries.forcePush,
       checked: !settings.skipForcePushConfirm,
       onChange: () => updateSettings({ skipForcePushConfirm: !settings.skipForcePushConfirm })

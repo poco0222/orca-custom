@@ -214,21 +214,23 @@ async function launchDesktopMode(
     startDesktopPushService(runtimeRpc)
   }
   // Request macOS notification permission after reveal or the maximized window can hide it.
-  win.once('show', () => {
+  const registerNotifications = (): void => {
     // Await i18n so the one-time prompt is not stuck in the English fallback.
     void state.mainProcessI18nReady.then(() => {
       // Initialization failure can leave no Store; do not throw inside Electron listeners.
       const store = state.store
-      // Wizard finishers already set notificationPermissionRequested; skippers register once onboarding settles.
-      if (
-        store &&
-        store.getOnboarding().closedAt !== null &&
-        store.getOnboardingProgress().onboardingSettled !== false
-      ) {
+      if (store) {
         triggerStartupNotificationRegistration(store)
       }
     })
-  })
+  }
+  if (!win.isDestroyed()) {
+    if (win.isVisible()) {
+      registerNotifications()
+    } else {
+      win.once('show', registerNotifications)
+    }
+  }
 }
 
 export async function initializeMainProcessRuntimeLaunch(

@@ -214,7 +214,7 @@ export function renderTabBarSurface(
       <DropdownMenu
         open={newTabMenuOpen}
         onOpenChange={setNewTabMenuOpen}
-        // Why: modal would disable body pointer events, making the Mobile Emulator "Hide" re-enable toast unclickable.
+        // Why: modal would disable body pointer events, making toasts raised from the menu unclickable.
         modal={false}
       >
         <DropdownMenuTrigger asChild>

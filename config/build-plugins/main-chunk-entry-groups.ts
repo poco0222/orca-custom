@@ -110,7 +110,7 @@ export const MAIN_LAZY_DOMAIN_RULES: readonly { chunk: string; pattern: RegExp }
   {
     chunk: `${PACKED_LAZY_CHUNK_PREFIX}browser`,
     pattern:
-      /\/src\/(?:main|shared)\/(?:browser|computer|emulator)\/(?!extensions\/declarative-net-request\/)/
+      /\/src\/(?:main|shared)\/(?:browser|computer)\/(?!extensions\/declarative-net-request\/)/
   },
   {
     chunk: `${PACKED_LAZY_CHUNK_PREFIX}browser-dnr`,

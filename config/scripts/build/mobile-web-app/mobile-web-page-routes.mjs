@@ -8,7 +8,7 @@ const DIRECT_PAIRINGS_GRANT = 'native.pairings.installations'
 
 const DECLARED_PAGE_ROUTES = [
   // Home needs navigate/storage for session hops and app pins; shared protocol-wall Update action needs externalLink. Wide ownsHostArea permits sidebar.
-  // New bot's import copies the message for the old bot; Shared links' Copy link writes and From a link's Paste reads.
+  // New bot's import copies the message for the old bot; From a link's Paste reads.
   {
     pathname: '/h/[hostId]',
     grants: ['navigate', 'storage', 'externalLink', 'haptics'],

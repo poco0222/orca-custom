@@ -3,7 +3,6 @@ import { z } from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 
 import type { eventSchemas } from './telemetry-event-registry'
-import type { cohortSchema } from './schemas/telemetry-onboarding-foundation-schemas'
 
 export type EventMap = { [N in keyof typeof eventSchemas]: z.infer<(typeof eventSchemas)[N]> }
 export type EventName = keyof EventMap
@@ -13,8 +12,6 @@ export type EventProps<N extends EventName> = EventMap[N]
 // Derived from the compile-time-verified roster so importing this module does not materialize all event schemas.
 const COHORT_EXTENDED_EVENTS = [
   'app_opened',
-  'app_starred_orca',
-  'star_nag_outcome',
   'feature_interaction_usage_bucket_reached',
   'repo_added',
   'add_repo_setup_step_action',
@@ -61,48 +58,6 @@ export function isCohortExtendedEvent(name: EventName): boolean {
   return COHORT_EXTENDED_SET.has(name)
 }
 
-// Inject cohort only into schemas declaring it; other strict schemas reject it.
-export type OnboardingCohort = NonNullable<z.infer<typeof cohortSchema>>
-
-// Catch removed cohort fields at compile time; optional fields would hide the drift at runtime.
-const ONBOARDING_COHORT_EVENTS = [
-  'onboarding_started',
-  'onboarding_step_viewed',
-  'onboarding_step_completed',
-  'onboarding_step_skipped',
-  'onboarding_tour_outcome',
-  'onboarding_step4_path_clicked',
-  'onboarding_step4_path_failed',
-  'onboarding_task_sources_snapshot',
-  'onboarding_windows_terminal_snapshot',
-  'onboarding_completed',
-  'onboarding_dismissed',
-  'onboarding_agent_picked',
-  'onboarding_ghostty_discovered',
-  'onboarding_ghostty_import_clicked',
-  'onboarding_ghostty_import_failed',
-  'onboarding_feature_setup_toggled',
-  'onboarding_feature_setup_run',
-  'onboarding_feature_setup_terminal_opened',
-  'onboarding_feature_setup_terminal_interacted'
-] as const
-const ONBOARDING_COHORT_SET: ReadonlySet<EventName> = new Set(ONBOARDING_COHORT_EVENTS)
-type _OnboardingCohortRoster = (typeof ONBOARDING_COHORT_EVENTS)[number]
-type _DerivedOnboardingCohortEvents = {
-  [N in EventName]: 'cohort' extends _KnownPayloadKeys<EventMap[N]> ? N : never
-}[EventName]
-type _OnboardingCohortRosterSync = _OnboardingCohortRoster extends _DerivedOnboardingCohortEvents
-  ? _DerivedOnboardingCohortEvents extends _OnboardingCohortRoster
-    ? true
-    : never
-  : never
-const _onboardingCohortRosterSyncCheck: _OnboardingCohortRosterSync = true
-void _onboardingCohortRosterSyncCheck
-
-export function isOnboardingEvent(name: EventName): boolean {
-  return ONBOARDING_COHORT_SET.has(name)
-}
-
 // Only official CI builds transmit; contributor/dev builds console-mirror, so no env discriminator is needed.
 export const commonPropsSchema = lazyZodSchema(() =>
   z
@@ -115,8 +70,6 @@ export const commonPropsSchema = lazyZodSchema(() =>
       install_id: z.string().min(1).max(TELEMETRY_INSTALL_ID_MAX_LENGTH),
       session_id: z.string().min(1).max(64),
       orca_channel: z.enum(['stable', 'rc']),
-      onboarding_language_v1: z.enum(['control', 'treatment']).optional(),
-      onboarding_agent_surface_v1: z.enum(['control', 'treatment']).optional(),
       chat_ui_launch_tip_v1: z
         .enum([
           'control',

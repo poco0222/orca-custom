@@ -90,7 +90,7 @@ export function removeWslFixture(fixture) {
   runWsl(fixture.distro, `rm -rf '${quoted}'`, { timeoutMs: 30_000 })
 }
 
-export function createCompletedOnboardingProfile(userDataDir) {
+export function createBenchmarkProfile(userDataDir) {
   mkdirSync(userDataDir, { recursive: true })
   const profile = {
     settings: {
@@ -101,21 +101,7 @@ export function createCompletedOnboardingProfile(userDataDir) {
         existedBeforeTelemetryRelease: false
       }
     },
-    onboarding: {
-      flowVersion: 4,
-      closedAt: 1,
-      outcome: 'completed',
-      lastCompletedStep: 5
-    },
     ui: {
-      contextualToursAutoEligible: false,
-      contextualToursSeenIds: [
-        'workspace-board',
-        'browser',
-        'tasks',
-        'automations',
-        'workspace-creation'
-      ],
       featureTipsSeenIds: [],
       featureInteractions: {},
       projectOrderManualDefaultNoticeDismissed: true

@@ -12,7 +12,7 @@ export function triggerStartupNotificationRegistration(store: Store): void {
   }
   // Ask once per install even if the permission dialog is dismissed.
   const ui = store.getUI()
-  if (ui.notificationPermissionRequested) {
+  if (ui.notificationPermissionRequested === true || !store.getSettings().notifications.enabled) {
     return
   }
   store.updateUI({ notificationPermissionRequested: true })

@@ -1,12 +1,6 @@
 import { randomUUID } from 'node:crypto'
-import { join } from 'node:path'
-import { app } from 'electron'
 import { z } from 'zod'
 import { SKILL_INSTALL_UPDATE_REQUIRED_MESSAGE } from '../../../shared/skills/capabilities/skill-install-capability'
-import type {
-  SkillDiscoveryResult,
-  SkillDiscoveryTargetSchema
-} from '../../../shared/skills/discovery/skills'
 import type { SkillCloudDownloadGrant } from '../../../shared/skills/sharing/skill-cloud-contract'
 import type { SkillBundleInstallProgress } from '../../../shared/skills/installation/skill-bundle-install-contract'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
@@ -17,7 +11,6 @@ import {
 import { SkillRemoteInstallCancellation } from '../../skills/runtime-transfer/skill-remote-install-cancellation'
 import { classifySkillCloudInstallTarget } from '../../skills/cloud/skill-cloud-install-target'
 import { assertSkillCloudGrantVersion } from '../../skills/cloud/skill-cloud-grant-version'
-import { SkillSharePreparationService } from '../../skills/sharing/skill-share-preparation'
 import {
   supportsSkillRuntimeBundleInstall,
   supportsSkillRuntimeCancellation,
@@ -34,59 +27,7 @@ import {
   skillCloudPackageVersionInstallSchema,
   skillCloudShareInstallSchema
 } from './skill-cloud-install-ipc-schemas'
-import {
-  skillSharePrepareIpcSchema,
-  skillSharePublishIpcSchema
-} from './skill-share-publishing-ipc-schemas'
 import { getRuntimeEnvironmentRegistryRoot } from '../runtime-environments/catalog/runtime-environment-registry-root'
-
-/** Discovery for Share; `skillDirectories` limits which stopped WSL roots it may read. */
-export type SkillShareDiscover = (
-  target?: z.infer<typeof SkillDiscoveryTargetSchema>,
-  skillDirectories?: readonly string[]
-) => Promise<SkillDiscoveryResult>
-
-function registerSharingHandlers(runtime: OrcaRuntimeService, discover: SkillShareDiscover): void {
-  const preparations = new SkillSharePreparationService(
-    join(app.getPath('userData'), 'skill-share-preparations'),
-    {
-      findOwnedPackageId: (name, request) => runtime.findOwnedSkillPackageId(name, request),
-      publishVersion: (request) => runtime.publishSkillPackageVersion(request),
-      createShare: (packageId, request) => runtime.createSkillPackageShare(packageId, request)
-    },
-    { installStateDirectory: join(app.getPath('userData'), 'skill-installs') }
-  )
-  handleMainWindowSkillIpc('skills:prepareShare', async (_event, value: unknown) => {
-    const input = skillSharePrepareIpcSchema.parse(value)
-    const result = await discover(input.target, input.skillDirectories)
-    const requested = new Set(input.skillIds)
-    const skills = result.skills.filter((candidate) => requested.has(candidate.id))
-    if (skills.length !== requested.size) {
-      throw new Error('skill-share-source-not-found')
-    }
-    return preparations.prepare({
-      sources: skills.map((skill) => ({ id: skill.name, sourceDirectory: skill.directoryPath })),
-      bundleName: input.bundleName,
-      description:
-        skills.length === 1 ? (skills[0].description ?? '') : `${skills.length} shared skills`,
-      packageId: input.packageId
-    })
-  })
-  handleMainWindowSkillIpc('skills:publishShare', async (event, value: unknown) => {
-    const input = skillSharePublishIpcSchema.parse(value)
-    return preparations.publish(input, (progress) => {
-      if (!event.sender.isDestroyed()) {
-        event.sender.send('skills:shareProgress', progress)
-      }
-    })
-  })
-  handleMainWindowSkillIpc('skills:cancelShare', (_event, id: unknown) => {
-    preparations.cancel(z.string().uuid().parse(id))
-  })
-  handleMainWindowSkillIpc('skills:releaseShare', async (_event, id: unknown) => {
-    await preparations.release(z.string().uuid().parse(id))
-  })
-}
 
 function registerCloudInstallHandlers(runtime: OrcaRuntimeService): void {
   const remoteInstallCancellation = new SkillRemoteInstallCancellation()
@@ -284,20 +225,9 @@ function registerCloudInstallHandlers(runtime: OrcaRuntimeService): void {
   handleMainWindowSkillIpc('skills:getPackage', (_event, packageId: unknown) =>
     runtime.getSkillPackage(z.string().min(1).max(128).parse(packageId), {})
   )
-  handleMainWindowSkillIpc('skills:listOwnedShares', () => runtime.listOwnedSkillShares({}))
-  handleMainWindowSkillIpc('skills:revokeShare', (_event, shareId: unknown) =>
-    runtime.revokeSkillShare(z.string().min(1).max(128).parse(shareId), {})
-  )
-  handleMainWindowSkillIpc('skills:deletePackage', (_event, packageId: unknown) =>
-    runtime.deleteSkillPackage(z.string().min(1).max(128).parse(packageId), {})
-  )
 }
 
-export function registerSkillCloudIpcHandlers(
-  runtime: OrcaRuntimeService,
-  discover: SkillShareDiscover
-): void {
-  registerSharingHandlers(runtime, discover)
+export function registerSkillCloudIpcHandlers(runtime: OrcaRuntimeService): void {
   registerCloudInstallHandlers(runtime)
   registerSkillInstallManagementIpcHandlers(runtime)
 }

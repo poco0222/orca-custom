@@ -14,7 +14,6 @@ const RIGHT_SIDEBAR_SUPPRESSED_VIEWS = new Set<ActiveView>([
   'automations',
   'space',
   'skills',
-  'artifacts',
   'mobile',
   'plugins'
 ])

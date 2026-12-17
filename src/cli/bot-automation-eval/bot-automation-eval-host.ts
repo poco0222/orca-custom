@@ -100,9 +100,6 @@ export type EvalHostState = {
   botRequests?: { toBotId: string; purpose: string; message: StandInMessage }[]
   /** Slack channels the bot's app is not in, so a post there is refused. */
   notInChannels?: string[]
-  /** Whether Orca publishing is on (`artifacts share` gives a link) or off (refused); absent, the
-   *  host answers neither. */
-  artifactSharing?: 'on' | 'off'
   /** The answer surface refuses files, so no attachment posts. */
   filesRefused?: true
   /** The bot's open items, by number, that `bot item comment` reaches. */

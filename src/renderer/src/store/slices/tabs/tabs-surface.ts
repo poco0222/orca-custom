@@ -65,7 +65,7 @@ export function deriveActiveSurfaceForWorktree(
   const restoredTabType = restoreLegacyType
     ? (state.activeTabTypeByWorktree[worktreeId] ?? 'terminal')
     : null
-  // Browser/group focus may retain a remembered file; stale chat/simulator fallback must clear it.
+  // Browser/group focus may retain a remembered file; stale chat fallback must clear it.
   const keepRememberedFileUnderBrowser = restoredTabType === null || restoredTabType === 'browser'
 
   let activeFileId: string | null

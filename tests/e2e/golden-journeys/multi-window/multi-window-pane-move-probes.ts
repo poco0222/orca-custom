@@ -91,40 +91,6 @@ export async function activateBrowserTabInWorkspace(
     .toBe(true)
 }
 
-export async function activateSimulatorTabInWorkspace(
-  page: Page,
-  worktreeId: string,
-  simulatorTabId: string
-): Promise<void> {
-  await expect
-    .poll(
-      () =>
-        page.evaluate(
-          ({ wt, tabId }) => {
-            const store = window.__store?.getState()
-            if (!store) {
-              return false
-            }
-            store.setActiveView('terminal')
-            store.setActiveWorktree(wt, undefined, { skipActivationSpawn: true })
-            const unified = (store.unifiedTabsByWorktree[wt] ?? []).find(
-              (tab) => tab.contentType === 'simulator' && tab.id === tabId
-            )
-            if (!unified) {
-              return false
-            }
-            store.activateTab(unified.id)
-            store.focusGroup(wt, unified.groupId)
-            store.setActiveTabType('simulator', wt)
-            return true
-          },
-          { wt: worktreeId, tabId: simulatorTabId }
-        ),
-      { timeout: 20_000, message: `Simulator tab "${simulatorTabId}" missing from "${worktreeId}"` }
-    )
-    .toBe(true)
-}
-
 export async function activateTerminalTabInWorkspace(
   page: Page,
   worktreeId: string,

@@ -1,4 +1,4 @@
-import { recordBrowserExtensionInstalled } from '../../../telemetry/browser-extensions-banner'
+import { recordBrowserExtensionInstalled } from '../../../telemetry/browser-extension-events'
 import { startBrowserExtensionsForSettings } from '../profile-sessions/browser-extension-idle-profiles'
 import { randomUUID } from 'node:crypto'
 import { rename, rm, writeFile } from 'node:fs/promises'

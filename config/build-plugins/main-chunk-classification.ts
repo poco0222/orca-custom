@@ -49,7 +49,6 @@ export const DESKTOP_DEFERRED_STARTUP_ROOT_SUFFIXES = [
   '/src/main/cli/appimage/appimage-copy-pre-extraction.ts',
   '/src/main/runtime/push/desktop-push-service.ts',
   '/src/main/notifications/execution-host-push-coverage.ts',
-  '/src/main/star-nag/service.ts',
   '/src/main/plugins/installation/plugin-git-temp-sweep.ts',
   '/src/main/workspaces/cleanup/workspace-cleanup-runner-startup.ts',
   '/src/main/workspaces/removal/worktree-trash.ts',

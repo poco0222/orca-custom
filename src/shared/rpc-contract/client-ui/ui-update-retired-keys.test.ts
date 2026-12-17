@@ -1,7 +1,29 @@
 import { describe, expect, it } from 'vitest'
 import { UiUpdate } from './client-ui-params'
 
-describe('ui.set from a client of the reverted Group by Host build', () => {
+describe('ui.set from older clients', () => {
+  it('drops retired guide and emulator fields without losing valid changes', () => {
+    expect(
+      UiUpdate.parse({
+        setupGuideSidebarDismissed: true,
+        setupGuideBrowserMilestoneMigrated: true,
+        setupGuideBrowserMilestoneLegacyComplete: false,
+        mobileEmulatorTabIntroDismissed: true,
+        mobileEmulatorAgentSetupDismissed: false,
+        contextualToursSeenIds: ['browser'],
+        contextualToursAutoEligible: true,
+        sidebarOpen: false,
+        groupBy: 'host'
+      })
+    ).toEqual({ sidebarOpen: false })
+  })
+
+  it('still rejects unknown keys and malformed batches', () => {
+    expect(UiUpdate.safeParse({ contextualToursSeenIds: [], unknownKey: true }).success).toBe(false)
+    expect(UiUpdate.safeParse(Object.assign([], { groupByHost: true })).success).toBe(false)
+    expect(UiUpdate.safeParse(null).success).toBe(false)
+  })
+
   it('keeps the rest of the update and never restores Host grouping', () => {
     expect(UiUpdate.parse({ groupByHost: false, groupBy: 'workspace-status' })).toEqual({
       groupBy: 'workspace-status'

@@ -93,7 +93,6 @@ export default function WorkspaceKanbanSheet({
           height: 'auto',
           width: workspaceBoardSheetWidth(drawerLeftCss)
         }}
-        data-contextual-tour-target="workspace-board-surface"
         data-workspace-board-sheet=""
         data-workspace-board-drag-preview={dragPreview ? 'true' : undefined}
         onOpenAutoFocus={(event) => event.preventDefault()}

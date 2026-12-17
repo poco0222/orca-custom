@@ -2,7 +2,6 @@ import { isMainWindow } from '@/lib/workspace/ownership/window-ownership-client'
 import { routeAppViewToMainWindow } from '@/lib/workspace/ownership/route-app-view-to-main-window'
 import type { UISlice, UISliceGet, UISliceSet } from './ui-slice-contract'
 import { findPrevLiveNonTaskStackHistoryIndex } from './workspace-navigation-history'
-import { hasFeatureInteraction } from '../../../../../shared/feature-education/interactions/feature-interactions'
 import {
   normalizeVisibleTaskProviders,
   restoreAvailableDefaultTaskProvider,
@@ -33,10 +32,8 @@ export function createUiTaskActions(set: UISliceSet, get: UISliceGet): Partial<U
     previousViewBeforeSpace: 'terminal',
     previousViewBeforeSkills: 'terminal',
     pendingSkillShareId: null,
-    pendingSkillsSharedView: false,
     previousViewBeforeMobile: 'terminal',
     previousViewBeforePlugins: 'terminal',
-    previousViewBeforeArtifacts: 'terminal',
     setActiveView: (view) => set({ activeView: view }),
     taskPageData: {},
     taskResumeState: undefined,
@@ -49,16 +46,6 @@ export function createUiTaskActions(set: UISliceSet, get: UISliceGet): Partial<U
         return
       }
       if (options.recordTasksInteraction !== false) {
-        const wasTasksPreviouslyInteracted = hasFeatureInteraction(
-          get().featureInteractions,
-          'tasks'
-        )
-        set((state) => ({
-          contextualTourNavigationInteractionSnapshot: {
-            ...state.contextualTourNavigationInteractionSnapshot,
-            tasks: wasTasksPreviouslyInteracted
-          }
-        }))
         get().recordFeatureInteraction?.('tasks')
       }
       if (data.openGitHubWorkItem) {

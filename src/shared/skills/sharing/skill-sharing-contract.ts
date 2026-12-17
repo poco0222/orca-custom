@@ -1,8 +1,4 @@
-import type {
-  SkillCloudOperation,
-  SkillCloudPublishResult,
-  SkillCloudVersion
-} from './skill-cloud-contract'
+import type { SkillCloudOperation, SkillCloudVersion } from './skill-cloud-contract'
 import type {
   SkillInstallDestination,
   SkillInstallPreview,
@@ -17,54 +13,10 @@ import type {
   SkillBundleSelectedSkill
 } from '../installation/skill-bundle-install-contract'
 
-// Why: a plain message survives Electron IPC, which drops error classes and fields.
-export const SKILL_SHARE_NAME_TAKEN_ERROR = 'skill-share-name-taken'
-
-export type SkillSharePreview = {
-  preparationId: string
-  packageId: string
-  versionId: string
-  name: string
-  description: string
-  packageDigest: string
-  skillCount?: number
-  skills?: {
-    id: string
-    name: string
-    description: string
-    digest: string
-    fileCount: number
-    totalBytes: number
-    scriptPaths: string[]
-    executablePaths: string[]
-  }[]
-  archiveSha256: string
-  fileCount: number
-  totalBytes: number
-  compressedBytes: number
-  scriptPaths: string[]
-  executablePaths: string[]
-  expiresAt: string
-}
-
-export type SkillSharePublishInput = {
-  preparationId: string
-  releaseNotes: string
-}
-
-export type SkillSharePublishOperation = SkillCloudOperation<SkillCloudPublishResult>
-
 export type SkillShareResolvedOperation = SkillCloudOperation<{
   id: string
   version: SkillCloudVersion
 }>
-
-export type SkillShareProgress = {
-  preparationId: string
-  phase: 'uploading' | 'finalizing' | 'publishing'
-  bytesSent: number
-  totalBytes: number
-}
 
 export type SkillInstallProgress = {
   operationId: string

@@ -5,16 +5,9 @@ import type {
 } from '../../../../../shared/keybindings/types'
 import type { TerminalAgentTabShortcut } from '@/components/terminal/keyboard-shortcuts/terminal-agent-tab-shortcut'
 
-export type FloatingWorkspaceTourInteractionSnapshot = {
-  wasPreviouslyInteracted?: boolean
-  persisted?: Promise<void>
-  recordFeatureInteractionForTour: boolean
-}
-
 export type FloatingTerminalPanelProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
-  tourInteractionSnapshot?: FloatingWorkspaceTourInteractionSnapshot | null | undefined
 }
 
 export type FloatingPanelShortcutInput = Partial<

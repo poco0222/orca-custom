@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { spawnProcess } from '@orca/process-host'
 import { createElectronHomeIsolation } from '../../../desktop/electron-fixtures/electron-home-isolation'
-import { getE2ECompletedOnboardingProfile } from '../../../desktop/electron-fixtures/e2e-completed-onboarding-profile'
+import { getE2ETestProfile } from '../../../desktop/electron-fixtures/e2e-test-profile'
 import { resolveElectronExecutable } from '../../../desktop/daemon-lifecycle/daemon-generation-runtime-fixture'
 
 export type CliServe = {
@@ -21,7 +21,7 @@ export function isolatedServeProfile(
 ): ReturnType<typeof createElectronHomeIsolation> {
   writeFileSync(
     path.join(userDataDir, 'orca-data.json'),
-    `${JSON.stringify(getE2ECompletedOnboardingProfile(), null, 2)}\n`
+    `${JSON.stringify(getE2ETestProfile(), null, 2)}\n`
   )
   const { ELECTRON_RUN_AS_NODE: _unused, ...cleanEnv } = process.env
   void _unused

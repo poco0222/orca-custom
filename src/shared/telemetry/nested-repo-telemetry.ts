@@ -7,7 +7,7 @@ import { createNonSecureContextUuid } from '../identifiers/non-secure-context-uu
 
 export const NESTED_REPO_TELEMETRY_MAX_REPO_COUNT = 500
 
-export const NESTED_REPO_TELEMETRY_SURFACES = ['onboarding', 'sidebar'] as const
+export const NESTED_REPO_TELEMETRY_SURFACES = ['sidebar'] as const
 export type NestedRepoTelemetrySurface = (typeof NESTED_REPO_TELEMETRY_SURFACES)[number]
 
 export const NESTED_REPO_TELEMETRY_RUNTIME_KINDS = ['local', 'runtime', 'ssh'] as const

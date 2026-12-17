@@ -1,11 +1,8 @@
 import { issueBrowserGuestNavigation } from '../host-guest/metadata/browser-guest-metadata-cache'
-import { withSharedVisualImages } from '@/components/native-chat/media/visuals/native-chat-visual-share'
 import { useLocalBrowserPageSiteDisplaySource } from './toolbar/browser-page-site-display-source'
 import { applyBrowserViewportPreset } from './viewport/browser-viewport-preset-apply'
 import type { Dispatch, RefObject, SetStateAction } from 'react'
-import { ArtifactPublishButton } from '@/components/artifacts/ArtifactPublishButton'
 import { useAppStore } from '@/store/index'
-import { useAppStoreFields } from '@/store/use-app-store-keys'
 import type { BrowserReloadTrigger } from '../navigate/browser-reload-action'
 import BrowserAddressBar from './address-bar/BrowserAddressBar'
 import { BrowserChromeToolbar } from './toolbar/browser-chrome-toolbar'
@@ -21,12 +18,8 @@ import {
   BrowserPageStateChips
 } from './address-bar/browser-address-chips'
 import { useBrowserExtensionToolbar } from './extensions/use-browser-extension-toolbar'
-import { useBrowserExtensionsTour } from './extensions/use-browser-extensions-tour'
 import { SshEgressIndicator } from './feedback/browser-egress-indicator'
-import {
-  getShareableBrowserArtifactFile,
-  readBrowserHtmlArtifactRequest
-} from '../describe-page/browser-artifact-upload'
+import { getLocalBrowserHtmlFile } from '../describe-page/browser-file-url'
 import {
   canOpenBrowserFileInWorkspaceEditor,
   openBrowserFileSource
@@ -82,7 +75,6 @@ export function BrowserPageToolbar({
   markupCancel,
   notes,
   onOpenFind,
-  shareableArtifactFile,
   currentBrowserUrl,
   onOpenExternal
 }: {
@@ -122,14 +114,13 @@ export function BrowserPageToolbar({
   markupCancel: () => void
   notes: BrowserChromeNoteActions
   onOpenFind: () => void
-  shareableArtifactFile: { filePath: string } | null
   currentBrowserUrl: string
   onOpenExternal: (() => void) | null
 }): React.JSX.Element {
   const siteDisplaySource = useLocalBrowserPageSiteDisplaySource(browserPageId)
   const applyViewportPreset = (nextId: BrowserViewportPresetId | null): void =>
     applyBrowserViewportPreset(browserPageId, nextId)
-  const localHtmlFilePath = getShareableBrowserArtifactFile(currentBrowserUrl)?.filePath ?? null
+  const localHtmlFilePath = getLocalBrowserHtmlFile(currentBrowserUrl)?.filePath ?? null
   // Why the URL check first: every other page skips the workspace-owner lookup on each store write.
   const canOpenSourceFile = useAppStore(
     (state) => localHtmlFilePath !== null && canOpenBrowserFileInWorkspaceEditor(state, worktreeId)
@@ -143,16 +134,9 @@ export function BrowserPageToolbar({
     isActive,
     `${currentBrowserUrl}\n${loading}`
   )
-  const extensionDiscoveryTarget = useAppStoreFields(
-    ['activeTabType', 'activeBrowserTabId'],
-    (state) =>
-      isActive && state.activeTabType === 'browser' && state.activeBrowserTabId === workspaceId
-  )
-  useBrowserExtensionsTour(extensionDiscoveryTarget, extensionToolbar !== null)
 
   return (
     <BrowserChromeToolbar
-      showTourAnchors
       controls={{
         canGoBack: canGoBack || Boolean(convertedFrom),
         canGoForward: canGoForward || Boolean(convertedTo),
@@ -203,22 +187,6 @@ export function BrowserPageToolbar({
                 isActive={isActive}
               />
               {openSourceFile ? <BrowserOpenSourceFileButton onOpen={openSourceFile} /> : null}
-              {shareableArtifactFile ? (
-                <ArtifactPublishButton
-                  sourceKey={shareableArtifactFile.filePath}
-                  size="icon-xs"
-                  variant="muted-field-icon"
-                  createRequest={async () =>
-                    withSharedVisualImages(
-                      await readBrowserHtmlArtifactRequest(currentBrowserUrl),
-                      {
-                        target: { kind: 'local' },
-                        path: shareableArtifactFile.filePath
-                      }
-                    )
-                  }
-                />
-              ) : null}
             </>
           }
           loading={loading}
@@ -262,7 +230,6 @@ export function BrowserPageToolbar({
       notes={notes}
       overflowMenu={(overflow) => (
         <BrowserToolbarMenu
-          extensionDiscoveryTarget={extensionDiscoveryTarget}
           currentProfileId={sessionProfileId}
           workspaceId={workspaceId}
           worktreeId={worktreeId}
@@ -270,8 +237,6 @@ export function BrowserPageToolbar({
           viewportPresetId={viewportPresetId}
           onApplyViewportPreset={applyViewportPreset}
           siteDisplaySource={siteDisplaySource}
-          isActive={isActive}
-          isBlankTab={isBlankTab}
           pageActions={{
             onFind: onOpenFind,
             onHardReload: () => runReloadTrigger('hard-reload'),

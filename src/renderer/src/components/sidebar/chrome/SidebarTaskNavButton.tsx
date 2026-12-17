@@ -177,7 +177,6 @@ export function SidebarTaskNavButton(): React.JSX.Element | null {
             onPointerEnter={handlePrefetch}
             onFocus={handlePrefetch}
             aria-current={tasksActive ? 'page' : undefined}
-            data-contextual-tour-target="sidebar-tasks"
             className={cn(
               'inline-flex h-full min-w-0 items-center gap-1.5 rounded-md px-2 text-left text-[12px] font-medium tracking-tight whitespace-nowrap transition-colors',
               tasksActive

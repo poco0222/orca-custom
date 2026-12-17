@@ -40,8 +40,6 @@ import {
   openSettingsFromSystemMenu,
   runUserInitiatedUpdateCheck,
   sendOpenCrashReport,
-  sendOpenFeatureTour,
-  sendOpenSetupGuide,
   sendOpenWorktreePalette
 } from './main-window-actions'
 import { logStartupMilestone } from '../diagnostics/startup-diagnostics'
@@ -251,18 +249,9 @@ export async function initializeMainProcessI18nAndMenu(): Promise<void> {
       sendOpenWorktreePalette(targetWindow instanceof BrowserWindow ? targetWindow : null),
     toggleFocusedPageDevTools: (focused, window) =>
       browserManager.toggleDevToolsOfFocusedPage(focused, window),
-    onOpenSetupGuide: (targetWindow) => {
-      recordCrashBreadcrumb('setup_guide_opened')
-      sendOpenSetupGuide(targetWindow instanceof BrowserWindow ? targetWindow : null)
-    },
     onOpenCrashReport: (targetWindow) => {
       recordCrashBreadcrumb('crash_report_opened')
       sendOpenCrashReport(targetWindow instanceof BrowserWindow ? targetWindow : null)
-    },
-    onOpenFeatureTour: (targetWindow) => {
-      recordCrashBreadcrumb('feature_tour_opened')
-      // Route to the invoking renderer so hidden tests/multiple windows do not depend on global focus.
-      sendOpenFeatureTour(targetWindow instanceof BrowserWindow ? targetWindow : null)
     },
     // Route menu zoom to whichever app window has focus (companion directly, full via renderer).
     onZoomIn: () => {

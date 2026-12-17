@@ -56,7 +56,7 @@ export function freeze(dir) {
   requireThat(git(dir, 'rev-parse', 'HEAD').trim() === base, 'Wrong base SHA')
   const names = json(join(dir, 'config/orca-custom/paths.json'))
   const changed = [
-    ...fileList(dir, 'diff', 'HEAD', '--name-only'),
+    ...fileList(dir, 'diff', 'HEAD', '--no-renames', '--name-only'),
     ...fileList(dir, 'ls-files', '--others', '--exclude-standard')
   ].filter((p) => p !== 'docs/changes/orca-custom.md')
   requireThat(
@@ -64,8 +64,27 @@ export function freeze(dir) {
     'Custom file list drift: review paths.json'
   )
   const tracked = new Set(fileList(dir, 'ls-files'))
+  const deleted = new Map()
+  const diff = fileList(
+    dir,
+    'diff',
+    'HEAD',
+    '--raw',
+    '--no-renames',
+    '--no-abbrev',
+    '--diff-filter=D'
+  )
+  for (let i = 0; i < diff.length; i += 2) {
+    const [mode, , deletedBlob] = diff[i].slice(1).split(' ')
+    requireThat(['100644', '100755'].includes(mode), 'Expected a regular deleted file')
+    deleted.set(diff[i + 1], { deletedBlob, mode })
+  }
   const files = names.map((name) => {
-    const path = file(dir, name)
+    const path = file(dir, name, deleted.has(name))
+    if (deleted.has(name)) {
+      requireThat(!lstatSync(path, { throwIfNoEntry: false }), 'Deleted file still present')
+      return { name, ...deleted.get(name) }
+    }
     const stat = lstatSync(path)
     requireThat(stat.isFile() && stat.nlink === 1, 'Expected a regular source file')
     const original = tracked.has(name) ? git(dir, 'show', `${base}:${name}`) : null
@@ -78,10 +97,26 @@ export function freeze(dir) {
 
 export function merge(dir, files, scratch) {
   const seen = new Set()
-  for (const { name, original, content } of files) {
-    const path = file(dir, name)
+  for (const entry of files) {
+    const { name, original, content, deletedBlob, mode } = entry
+    const path = file(dir, name, deletedBlob !== undefined)
     requireThat(!seen.has(name.toLowerCase()), 'Duplicate path')
     seen.add(name.toLowerCase())
+    if (deletedBlob !== undefined) {
+      const stat = lstatSync(path)
+      requireThat(stat.isFile() && stat.nlink === 1, 'Upstream path changed')
+      const bytes = readFileSync(path)
+      const blob = createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex')
+      requireThat(
+        original === undefined &&
+          content === undefined &&
+          mode === (stat.mode & 0o100 ? '100755' : '100644') &&
+          blob === deletedBlob,
+        `Upstream deletion conflict: ${name}`
+      )
+      unlinkSync(path)
+      continue
+    }
     if (original === null) {
       mkdirSync(dirname(path), { recursive: true })
       writeFileSync(path, content, { flag: 'wx' })

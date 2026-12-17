@@ -45,7 +45,7 @@ import {
   type FloatingWorkspacePanelState
 } from './components/floating-terminal/workspace/use-floating-workspace-panel'
 import { useGlobalKeybindings } from './hooks/app-commands/use-global-keybindings'
-import { useOnboardingAndFeatureTips } from './app-shell/startup/use-onboarding-and-feature-tips'
+import { useStartupFeatureTips } from './app-shell/startup/use-startup-feature-tips'
 import { usePersistedUIWriter } from './app-shell/storage/use-persisted-ui-writer'
 import { useRuntimeGraphSync } from './runtime/sync-runtime-graph/use-runtime-graph-sync'
 import { useWindowVisibilityEffects } from './app-shell/chrome/use-window-visibility-effects'
@@ -115,7 +115,7 @@ function App(): React.JSX.Element {
     ? { '--app-header-height': windowControlsHeight }
     : {}
   const floatingWorkspace = useFloatingWorkspacePanel()
-  const onboardingGate = useOnboardingAndFeatureTips()
+  const startupFeatureTips = useStartupFeatureTips()
 
   useAppShellServices()
   // Load drafts before the startup chain so no failed step can skip them.
@@ -124,7 +124,7 @@ function App(): React.JSX.Element {
   useEffect(() => void runWslMoveRendererStoreRewrites(), [])
   // A Windows-drive conversion's own stores, after the restart that converted the project.
   useEffect(() => void runWslDriveUncRendererStoreRewrites(), [])
-  useAppStartupHydration(onboardingGate.applyStartupOnboardingState)
+  useAppStartupHydration()
   useAppSessionPersistence()
   useRuntimeGraphSync()
   useDocumentAppearance()
@@ -187,7 +187,7 @@ function App(): React.JSX.Element {
                 )}
                 <AppRootSurfaces
                   floatingWorkspace={floatingWorkspace}
-                  onboardingGate={onboardingGate}
+                  startupFeatureTips={startupFeatureTips}
                 />
                 {desktop && <BrowserWebAuthnAccountDialog />}
                 {desktop && <BrowserExtensionInstallDialog />}

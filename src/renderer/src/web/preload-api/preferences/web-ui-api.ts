@@ -22,7 +22,6 @@ import {
   writeWebClipboardText
 } from '../clipboard/web-clipboard-api'
 import {
-  mergeContextualTourSeenIds,
   mergeFeatureInteractionState,
   mergeHostWebUIState,
   mergeOsc52ClipboardNoticePending,
@@ -80,10 +79,6 @@ export function createWebUiApi(): WebUiApi {
       featureInteractions: mergeFeatureInteractionState(
         local.featureInteractions,
         incoming.featureInteractions
-      ),
-      contextualToursSeenIds: mergeContextualTourSeenIds(
-        local.contextualToursSeenIds,
-        incoming.contextualToursSeenIds
       )
     }
     writeJson(UI_STORAGE_KEY, next)
@@ -213,8 +208,6 @@ export function createWebUiApi(): WebUiApi {
     // Why: the web client has no OS shell handing it files, so there is never a queued open.
     onOpenMarkdownFiles: () => noopUnsubscribe,
     consumePendingMarkdownFileOpens: () => Promise.resolve([]),
-    onOpenSetupGuide: () => noopUnsubscribe,
-    onOpenFeatureTour: () => noopUnsubscribe,
     onOpenCrashReport: () => noopUnsubscribe,
     // No desktop main process to push state changes; the web client re-reads via ui.get on interaction.
     onStateChanged: () => noopUnsubscribe,

@@ -7,7 +7,6 @@ export const MODAL_OVERLAY_SELECTOR =
 export const OPEN_MODAL_OVERLAY_SELECTOR = `${MODAL_OVERLAY_SELECTOR}:not([data-state='closed'])`
 const MOUNTED_MODAL_OVERLAY_CHILD_SELECTOR = `:scope > ${MODAL_OVERLAY_SELECTOR}`
 export const MODAL_OVERLAY_CHILD_SELECTOR = `:scope > ${OPEN_MODAL_OVERLAY_SELECTOR}`
-const ONBOARDING_OVERLAY_CHILD_SELECTOR = ':scope > [data-onboarding-overlay]'
 
 let disposeInstalledObserver: (() => void) | null = null
 
@@ -25,14 +24,10 @@ export function installBodyOverlayAttributes(): () => void {
       observer.observe(overlay, { attributes: true, attributeFilter: ['data-state'] })
     }
     const modalOpen = body.querySelector(MODAL_OVERLAY_CHILD_SELECTOR) !== null
-    const onboardingOpen = body.querySelector(ONBOARDING_OVERLAY_CHILD_SELECTOR) !== null
     // toggleAttribute is a no-op when the state is unchanged, so unrelated portals cost no restyle.
     body.toggleAttribute('data-modal-overlay-open', modalOpen)
-    body.toggleAttribute('data-onboarding-overlay-open', onboardingOpen)
     // The same condition as the layout blur in main.css.
-    loopFreeze.sync(
-      (modalOpen || onboardingOpen) && !document.documentElement.hasAttribute('data-reduce-effects')
-    )
+    loopFreeze.sync(modalOpen && !document.documentElement.hasAttribute('data-reduce-effects'))
   }
   sync()
   // Overlays portal as direct body children; watching only body children and overlay state keeps

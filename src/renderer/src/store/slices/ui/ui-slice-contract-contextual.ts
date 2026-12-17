@@ -6,7 +6,6 @@ import type {
   FeatureTipSeenId
 } from '../../../../../shared/feature-education/feature-tips'
 import type { ChatUiLaunchTipVariant } from '../../../../../shared/feature-education/chat-ui-launch-tip-audience'
-import type { ContextualTourId } from '../../../../../shared/feature-education/contextual-tours/contextual-tours'
 import type { OrcaHookTrustKind } from '../../../../../shared/workspace-setup/hooks/orca-hook-trust-entries'
 import type { SettingsNavigationTarget } from '../../../components/settings/navigation/settings-navigation-types'
 import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
@@ -53,8 +52,6 @@ export type UISliceContextual = {
     | 'delete-old-orca-chats'
     | 'project-added'
     | 'worktree-visibility'
-    | 'setup-guide'
-    | 'feature-wall'
     | 'bot-templates'
     | 'feature-tips'
     | 'new-workspace-composer'
@@ -76,38 +73,6 @@ export type UISliceContextual = {
   /** Whether the profile had opened the workspace board before this launch; null until persisted UI loads. */
   workspaceBoardUsedBeforeLaunch: boolean | null
   recordFeatureInteraction: (id: FeatureInteractionId) => Promise<void>
-  contextualToursSeenIds: ContextualTourId[]
-  contextualToursAutoEligible: boolean | null
-  activeContextualTourId: ContextualTourId | null
-  activeContextualTourStepIndex: number
-  activeContextualTourSource: string | null
-  activeContextualTourSourceDetached: boolean
-  activeContextualTourWasFeaturePreviouslyInteracted: boolean
-  contextualTourNavigationInteractionSnapshot: Partial<Record<ContextualTourId, boolean>>
-  activeContextualTourSuppressed: boolean
-  // Tours started this app session. Only one informational tour may start per session; an
-  // unfinished action tour started here is paused, not over.
-  contextualToursStartedThisSession: ContextualTourId[]
-  contextualToursOnboardingVisible: boolean
-  contextualToursBlockingSurfaceVisible: boolean
-  lastCompletedContextualTourId: ContextualTourId | null
-  setContextualToursAutoEligible: (eligible: boolean) => void
-  setContextualToursOnboardingVisible: (visible: boolean) => void
-  setContextualToursBlockingSurfaceVisible: (visible: boolean) => void
-  requestContextualTour: (
-    id: ContextualTourId,
-    source: string,
-    wasFeaturePreviouslyInteracted?: boolean,
-    options?: { force?: boolean }
-  ) => void
-  suppressContextualTour: (id: ContextualTourId, source: string) => void
-  detachContextualTourSource: (id: ContextualTourId, source: string) => void
-  advanceContextualTour: () => void
-  regressContextualTour: () => void
-  dismissContextualTour: (id?: ContextualTourId) => void
-  completeContextualTour: (id?: ContextualTourId) => void
-  cancelContextualTour: (id?: ContextualTourId) => void
-  markContextualToursSeen: (ids: ContextualTourId[]) => void
   trustedOrcaHooks: PersistedTrustedOrcaHooks
   markOrcaHookScriptConfirmed: (
     repoId: string,
@@ -118,25 +83,14 @@ export type UISliceContextual = {
   clearOrcaHookTrustForRepo: (repoId: string) => void
   setupScriptPromptDismissedRepoIds: readonly string[]
   dismissSetupScriptPrompt: (repoHostIdentity: string) => void
-  setupGuideSidebarDismissed: boolean
-  setSetupGuideSidebarDismissed: (dismissed: boolean) => void
-  setupGuideBrowserMilestoneMigrated: boolean
-  setupGuideBrowserMilestoneLegacyComplete: boolean
-  markSetupGuideBrowserMilestoneMigrated: (legacyComplete: boolean) => void
   browserImportHintHidden: boolean
   setBrowserImportHintHidden: (hidden: boolean) => void
-  mobileEmulatorTabIntroDismissed: boolean
-  dismissMobileEmulatorTabIntro: () => void
-  mobileEmulatorAgentSetupDismissed: boolean
-  dismissMobileEmulatorAgentSetup: () => void
   projectOrderManualDefaultNoticeDismissed: boolean
   dismissProjectOrderManualDefaultNotice: () => void
   usagePercentageDisplayChangeNoticeDismissed: boolean
   dismissUsagePercentageDisplayChangeNotice: () => void
   statusBarCompactChangeNoticeDismissed: boolean
   dismissStatusBarCompactChangeNotice: () => void
-  /** Onboarding closed 2+ launches and 24h ago; later nudges wait for it. Read-only, decided by main at launch. */
-  onboardingSettled: boolean
   usageEmptyStateDismissed: boolean
   dismissUsageEmptyState: () => void
   codexTerminalServerIsolationNoticeSeen: boolean

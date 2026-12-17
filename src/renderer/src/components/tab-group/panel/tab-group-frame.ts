@@ -92,5 +92,5 @@ export function tabGroupOuterEdgeAttributes(
   }
 }
 
-/** A pane toolbar (browser address row, emulator bar) takes the pane color so it reads as part of the pane. */
+/** A pane toolbar (browser address row) takes the pane color so it reads as part of the pane. */
 export const STRIP_TINTED_TOOLBAR_CLASS = 'border-b border-strip-border bg-(--pane-header)'

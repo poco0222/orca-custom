@@ -159,12 +159,6 @@ import {
   AiVaultSessionTitlesParams
 } from './ai-vault/ai-vault-params'
 import {
-  ArtifactsDeleteParams,
-  ListOptions,
-  SourceRequest,
-  WriteRequest
-} from './artifacts/artifacts-params'
-import {
   AutomationCreate,
   AutomationId,
   AutomationList,
@@ -471,26 +465,6 @@ import {
   ConnectorSlackMirrorStatus,
   ConnectorWakeReplyPlace
 } from './connectors/connector-params'
-import {
-  AttachParams as AttachParamsOfEmulatorParams,
-  AxParams,
-  ButtonParams,
-  EmulatorAvailabilityParams,
-  EmulatorListDevicesParams,
-  EmulatorListSimulatorsParams,
-  EmulatorUnregisterActiveParams,
-  ExecParams,
-  GestureParams,
-  KillParams,
-  LaunchParams,
-  ListParams,
-  LogcatParams,
-  PermissionsParams,
-  RotateParams,
-  ShutdownParams,
-  TapParams,
-  TypeParams
-} from './emulator/emulator-params'
 import {
   FileCommitUpload,
   FileCopy,
@@ -1268,7 +1242,6 @@ import {
   SkillInstallRequestSchema,
   SkillRemoveRequestSchema
 } from '../skills/installation/skill-install-contract'
-import { AgentSkillShareRequestSchema } from '../skills/sharing/agent-skill-sharing-contract'
 import {
   SkillUploadBeginRequestSchema,
   SkillUploadChunkRequestSchema,
@@ -1447,13 +1420,6 @@ export const RPC_PARAMS_BY_METHOD = {
   'aiVault.searchSessions': AiVaultSearchRequestSchema,
   'aiVault.searchStatus': AiVaultSearchStatusRequestSchema,
   'aiVault.setSearchEnabled': AiVaultSetSearchEnabledParamsSchema,
-  'artifacts.delete': ArtifactsDeleteParams,
-  'artifacts.getPublishedLink': SourceRequest,
-  'artifacts.list': ListOptions,
-  'artifacts.publish': WriteRequest,
-  'artifacts.share': WriteRequest,
-  'artifacts.unshare': SourceRequest,
-  'artifacts.update': WriteRequest,
   'automation.cancelRun': AutomationRunCancel,
   'automation.create': AutomationCreate,
   'automation.delete': AutomationId,
@@ -1833,26 +1799,6 @@ export const RPC_PARAMS_BY_METHOD = {
   'desktopBrowserBridge.result': DesktopBrowserBridgeResultParams,
   'desktopBrowserBridge.resultChunk': DesktopBrowserBridgeResultChunkParams,
   'diagnostics.memory': DiagnosticsMemoryParams,
-  'emulator.attach': AttachParamsOfEmulatorParams,
-  'emulator.availability': EmulatorAvailabilityParams,
-  'emulator.ax': AxParams,
-  'emulator.button': ButtonParams,
-  'emulator.checkInput': ListParams,
-  'emulator.exec': ExecParams,
-  'emulator.gesture': GestureParams,
-  'emulator.kill': KillParams,
-  'emulator.launch': LaunchParams,
-  'emulator.list': ListParams,
-  'emulator.listDevices': EmulatorListDevicesParams,
-  'emulator.listSimulators': EmulatorListSimulatorsParams,
-  'emulator.logcat': LogcatParams,
-  'emulator.permissions': PermissionsParams,
-  'emulator.rotate': RotateParams,
-  'emulator.shutdown': ShutdownParams,
-  'emulator.syncKeyboardLayout': ListParams,
-  'emulator.tap': TapParams,
-  'emulator.type': TypeParams,
-  'emulator.unregisterActive': EmulatorUnregisterActiveParams,
   'environment.doctor': EnvironmentDoctorParams,
   'files.browseServerDir': ServerDirectoryBrowse,
   'files.commitUpload': FileCommitUpload,
@@ -2478,7 +2424,6 @@ export const RPC_PARAMS_BY_METHOD = {
   'skills.previewDelete': SkillDeleteRequestSchema,
   'skills.previewInstall': SkillInstallPreviewRequestSchema,
   'skills.removeInstall': SkillRemoveRequestSchema,
-  'skills.share': AgentSkillShareRequestSchema,
   'skills.uploadChunk': SkillUploadChunkRequestSchema,
   'speech.dictation.cancel': DictationHandle,
   'speech.dictation.chunk': DictationChunk,
@@ -2638,7 +2583,6 @@ export const RPC_PARAMS_BY_METHOD = {
 // Why: these methods bind a schema the shared contract cannot hold because its value
 // graph reaches into src/main. Listing them keeps the gap visible instead of absent.
 export const RPC_METHODS_WITHOUT_SHARED_PARAMS: readonly string[] = [
-  'emulator.install',
   'orchestration.send',
   'orchestration.taskUpdate'
 ]

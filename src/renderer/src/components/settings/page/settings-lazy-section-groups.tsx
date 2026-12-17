@@ -33,13 +33,10 @@ const CAPABILITY_SECTIONS = new Set([
 
 const SETUP_WORKFLOW_SECTIONS = new Set([
   'orca-account',
-  'setup-guide',
   'general',
   'integrations',
   'mobile',
   'automations',
-  'artifacts',
-  'share-skills',
   'shared-links',
   'session-history',
   'workspace-cleanup'
@@ -51,7 +48,6 @@ const INTERFACE_PRIMARY_SECTIONS = new Set([
   'terminal',
   'quick-commands',
   'browser',
-  'mobile-emulator',
   'floating-workspace'
 ])
 
@@ -89,14 +85,11 @@ const LazySetupWorkflowGroup = lazyWithPreload(() =>
       return (
         <>
           {m.renderOrcaAccountSettingsSection(context, t)}
-          {m.renderSetupGuideSettingsSection(context, t)}
           {m.renderGeneralSettingsSection(context, t)}
           {m.renderWorkspaceCleanupSettingsSection(context, t)}
           {m.renderIntegrationsSettingsSection(context, t)}
           {m.renderMobileSettingsSection(context, t)}
           {m.renderAutomationsSettingsSection(context, t)}
-          {m.renderArtifactsSettingsSection(context, t)}
-          {m.renderShareSkillsSettingsSection(context, t)}
           {m.renderSharedLinksSettingsSection(context, t)}
           {m.renderSessionHistorySettingsSection(context, t)}
         </>
@@ -126,7 +119,6 @@ const LazyInterfacePrimaryGroup = lazyWithPreload(() =>
           {m.renderTerminalSettingsSection(context, t)}
           {m.renderQuickCommandsSettingsSection(context, t)}
           {m.renderBrowserSettingsSection(context, t)}
-          {m.renderMobileEmulatorSettingsSection(context, t)}
           {m.renderFloatingWorkspaceSettingsSection(context, t)}
         </>
       )

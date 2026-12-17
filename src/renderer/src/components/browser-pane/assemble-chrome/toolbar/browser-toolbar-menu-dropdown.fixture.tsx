@@ -187,7 +187,6 @@ function Toolbar({
         notes={{ onCopyAll: noop, onClear: noop }}
         overflowMenu={(overflow) => (
           <BrowserToolbarMenuDropdown
-            extensionDiscoveryTarget={false}
             browserPageId="fixture-page"
             menuOpen={open}
             onMenuOpenChange={setOpen}

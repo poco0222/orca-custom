@@ -30,7 +30,6 @@ function row(
     terminalShortcutPolicy: 'orca-first',
     platform,
     managedBrowserCreationEnabled: true,
-    mobileEmulatorCreationEnabled: true,
     agentDashboardEnabled,
     settingsSearchQuery: '',
     shortcutQuery: '',

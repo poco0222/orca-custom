@@ -317,43 +317,6 @@ Terminal rules:
 - For long output, use cursor reads. After a limited tail preview, page from `oldestCursor`; after a cursor read, continue with `nextCursor` while `limited` is true and `nextCursor !== latestCursor`.
 - `--direction vertical` splits left/right. `--direction horizontal` splits top/bottom.
 
-<!-- host-capability: artifact-publishing -->
-
-## Artifacts
-
-Artifacts publish HTML or Markdown files as public links through the signed-in Orca account.
-Use them only when the user explicitly asks to publish through Orca. A generic request for a
-public link, page, or URL does not select Orca, and a provider the user names always wins.
-
-**Only a human can turn publishing on or off.** `share` and `update` need the device-wide
-setting under Settings → Artifacts ("Allow publishing public artifact links"), which is on
-for new profiles; there is no CLI or RPC way to grant it. `list`, `unshare`, and `delete` are never gated, so old links
-stay auditable and revocable.
-
-A denied share fails with `artifact_sharing_disabled` before any upload. Do not retry. Tell
-the user publishing is off; mention the setting only if they asked for Orca by name, and
-otherwise deliver the file as your Orca session rules say, locally, or through the provider they
-chose.
-
-On a headless Orca server, artifact commands fail with `sharing_unavailable_on_host`: no
-Orca cloud sign-in exists there. Do not retry or ask the user to change settings; deliver the
-file as your Orca session rules say, or tell them to share from the Orca desktop app.
-
-The `artifacts` commands are in `references/artifacts.md`. Load it before publishing.
-
-<!-- /host-capability -->
-
-<!-- host-capability: skill-publishing -->
-
-## Skill Sharing
-
-Publish installed skills only when the user explicitly asks to share skills through Orca,
-and only the skills they named: a skill folder can hold scripts, configuration, or
-credentials. The commands and their permission are in `references/skill-sharing.md`. Load
-it before publishing.
-
-<!-- /host-capability -->
-
 ## Built-In Browser
 
 The built-in browser is the tab surface embedded in Orca and scoped to a worktree. It is not Chrome, Edge, Safari, or Orca's own app UI. Use it for web pages, local and external alike, unless the user or project names another browser tool (for example in `CLAUDE.md`, `AGENTS.md` or an installed browser skill); then use that tool. For an existing Chrome, Edge, or Safari window or Orca's own app chrome and settings, use the desktop-control tool the user has set up, or Computer Use when none is set up and the task needs OS/window-level control. Desktop control asked for by name is `ORCA computer ...`, never a browser command.
@@ -402,14 +365,13 @@ Search rules:
 
 This guide covers worktrees, terminals, and handoffs on its own. At a gate below, run `ORCA skills get orca-cli --reference references/<file>.md` and read only that document; `--references` lists the names. If the CLI rejects `--reference`, run `ORCA skills get orca-cli --full` once instead: it returns this guide plus every reference this CLI build serves on this host, so read only the named one. If `--full` is rejected too, the CLI predates bundled references: use `ORCA <command> --help`, keep the rules above, and do not guess flags.
 
-| Action gate                                                                                                                  | Reference                        |
-| ---------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
-| Driving Orca's embedded browser: navigation, snapshots, refs, tabs, concurrent pages, or `browser_*` recoveries              | `references/browser.md`          |
-| Creating, editing, running, or inspecting scheduled automations                                                              | `references/automations.md`      |
-| Running as a bot: which command reaches Slack, Linear or GitHub, finds a place, starts an automation or hands over a webhook | `references/bots.md`             |
-| Using a card when a chart, structured table or visual comparison clarifies a Slack message                                   | `references/slack-cards.md`      |
-| Running as a bot that uses or sets up an app through Composio, or starts on its events                                       | `references/composio.md`         |
-| Running as a bot that is setting up Google for its owner: paths, step checks, misses, recovery                               | `references/google-setup.md`     |
-| Running as a bot made to take over a bot from another app (OpenClaw, Hermes, OpenBot, an export): what to read, the plan     | `references/bot-import.md`       |
-| Creating, loading, installing, updating, approving, or publishing an Orca plugin, or adding a plugin catalog                 | `references/plugins.md`          |
-| Mobile emulator taps, gestures, typing, buttons, camera, or permissions                                                      | invoke the `orca-emulator` skill |
+| Action gate                                                                                                                  | Reference                    |
+| ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| Driving Orca's embedded browser: navigation, snapshots, refs, tabs, concurrent pages, or `browser_*` recoveries              | `references/browser.md`      |
+| Creating, editing, running, or inspecting scheduled automations                                                              | `references/automations.md`  |
+| Running as a bot: which command reaches Slack, Linear or GitHub, finds a place, starts an automation or hands over a webhook | `references/bots.md`         |
+| Using a card when a chart, structured table or visual comparison clarifies a Slack message                                   | `references/slack-cards.md`  |
+| Running as a bot that uses or sets up an app through Composio, or starts on its events                                       | `references/composio.md`     |
+| Running as a bot that is setting up Google for its owner: paths, step checks, misses, recovery                               | `references/google-setup.md` |
+| Running as a bot made to take over a bot from another app (OpenClaw, Hermes, OpenBot, an export): what to read, the plan     | `references/bot-import.md`   |
+| Creating, loading, installing, updating, approving, or publishing an Orca plugin, or adding a plugin catalog                 | `references/plugins.md`      |

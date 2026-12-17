@@ -4,7 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { RuntimeClient } from '../../../src/cli/runtime/client'
 import { resolveElectronExecutable } from './daemon-generation-runtime-fixture'
-import { getE2ECompletedOnboardingProfile } from './e2e-completed-onboarding-profile'
+import { getE2ETestProfile } from './e2e-test-profile'
 import { createElectronHomeIsolation } from './electron-home-isolation'
 import { getOrcaElectronLaunchArgs } from './electron-launch-args'
 import { cleanupE2EDaemons } from './electron-process-shutdown'
@@ -84,7 +84,7 @@ export async function launchPackagedServeHost(executablePath: string): Promise<P
   const userDataDir = mkdtempSync(path.join(parent, 'orca-e2e-packaged-serve-'))
   writeFileSync(
     path.join(userDataDir, 'orca-data.json'),
-    `${JSON.stringify(getE2ECompletedOnboardingProfile(), null, 2)}\n`
+    `${JSON.stringify(getE2ETestProfile(), null, 2)}\n`
   )
   const buildServeEnv = (nodeEnv: 'production' | 'development') =>
     createElectronHomeIsolation({

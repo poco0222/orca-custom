@@ -31,7 +31,6 @@ type WindowRenderSnapshot = {
   readonly openFileIds: readonly string[]
   readonly browserTabIds: readonly string[]
   readonly mountedWebviewTabIds: readonly string[]
-  readonly emulatorTabIds: readonly string[]
 }
 
 export async function findPageByWindowKey(
@@ -97,10 +96,6 @@ async function readWindowRenderSnapshot(page: Page): Promise<WindowRenderSnapsho
       const browserTabIds = Object.values(store.browserTabsByWorktree ?? {})
         .flatMap((tabs) => tabs ?? [])
         .map((tab) => tab.id)
-      const emulatorTabIds = Object.values(store.unifiedTabsByWorktree ?? {})
-        .flatMap((tabs) => tabs ?? [])
-        .filter((tab) => tab.contentType === 'simulator')
-        .map((tab) => tab.id)
       const mountedWebviewTabIds = [
         ...document.querySelectorAll<HTMLElement>('[data-browser-overlay-tab-id]')
       ]
@@ -132,8 +127,7 @@ async function readWindowRenderSnapshot(page: Page): Promise<WindowRenderSnapsho
         mountedPtyIds: [...mountedPtyIds],
         openFileIds: store.openFiles.map((file) => file.id),
         browserTabIds,
-        mountedWebviewTabIds,
-        emulatorTabIds
+        mountedWebviewTabIds
       }
     })
     .catch(() => null)
@@ -153,7 +147,6 @@ function findOwnershipViolations(
   const seenFiles = new Map<string, string>()
   const seenBrowserTabs = new Map<string, string>()
   const seenWebviews = new Map<string, string>()
-  const seenEmulatorTabs = new Map<string, string>()
 
   const splitHoldersByWorkspace = new Map<string, Set<string>>()
   for (const [wsIdentity, holders] of Object.entries(ownership.splitByWorkspace ?? {})) {
@@ -240,9 +233,6 @@ function findOwnershipViolations(
     }
     for (const webviewTabId of snap.mountedWebviewTabIds) {
       checkUnique(seenWebviews, webviewTabId, snap.windowKey, 'mounted browser webview')
-    }
-    for (const emulatorTabId of snap.emulatorTabIds) {
-      checkUnique(seenEmulatorTabs, emulatorTabId, snap.windowKey, 'emulator tab')
     }
   }
   return violations

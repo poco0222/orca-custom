@@ -7,7 +7,6 @@ import {
   normalizeManualRepoOrder
 } from '../../../../../shared/repository/manual-repo-order'
 import { hydrateFeatureInteractions } from './ui-slice-feature-interactions-hydration'
-import { normalizeContextualTourIds } from '../../../../../shared/feature-education/contextual-tours/contextual-tours'
 import { normalizeFeatureTipIds } from '../../../../../shared/feature-education/feature-tips'
 import { normalizeAgentActivityDisplayMode } from '../../../../../shared/agent-status/presentation/agent-activity-display-mode'
 import { normalizeWorktreeCardProperties } from '../../../../../shared/worktree/row-display/card-properties'
@@ -202,11 +201,6 @@ export function createUiHydrationActions(set: UISliceSet, _get: UISliceGet): Par
           taskResumeState: sanitizeTaskResumeState(ui.taskResumeState),
           featureTipsSeenIds: normalizeFeatureTipIds(ui.featureTipsSeenIds),
           ...hydrateFeatureInteractions(s.workspaceBoardUsedBeforeLaunch, ui),
-          contextualToursSeenIds: normalizeContextualTourIds(ui.contextualToursSeenIds),
-          contextualToursAutoEligible:
-            typeof ui.contextualToursAutoEligible === 'boolean'
-              ? ui.contextualToursAutoEligible
-              : null,
           trustedOrcaHooks: hydrateTrustedOrcaHooks(ui.trustedOrcaHooks, validRepoIds),
           setupScriptPromptDismissedRepoIds:
             validRepoHostIdentities.size === 0
@@ -219,21 +213,13 @@ export function createUiHydrationActions(set: UISliceSet, _get: UISliceGet): Par
                   ),
                   s.wslMovedProjects
                 ),
-          setupGuideSidebarDismissed: ui.setupGuideSidebarDismissed === true,
-          setupGuideBrowserMilestoneMigrated: ui.setupGuideBrowserMilestoneMigrated === true,
-          setupGuideBrowserMilestoneLegacyComplete:
-            ui.setupGuideBrowserMilestoneLegacyComplete === true,
           browserImportHintHidden: ui.browserImportHintHidden === true,
-          mobileEmulatorTabIntroDismissed: ui.mobileEmulatorTabIntroDismissed === true,
-          mobileEmulatorAgentSetupDismissed: ui.mobileEmulatorAgentSetupDismissed === true,
           projectOrderManualDefaultNoticeDismissed:
             ui.projectOrderManualDefaultNoticeDismissed === true,
           // Why: treat only explicit true as dismissed so a false from migration still surfaces.
           usagePercentageDisplayChangeNoticeDismissed:
             ui.usagePercentageDisplayChangeNoticeDismissed === true,
           statusBarCompactChangeNoticeDismissed: ui.statusBarCompactChangeNoticeDismissed !== false,
-          // Absent means a profile saved before the settle rule; only new profiles start false.
-          onboardingSettled: ui.onboardingSettled !== false,
           localBaseRefSuggestionFirstSkipped: ui.localBaseRefSuggestionFirstSkipped !== false,
           ...hydrateOneShotNoticesSeen(ui),
           ...hydrateWslMovedSection(ui),

@@ -501,8 +501,6 @@ describe('existing-profile default cohorts', () => {
     openProfileStateDatabase(databaseFile, profileId).db.close()
     updateAgentHookSettingsFromProfileState(offlineLocation(), false)
     await expectOfflineFreshProfile()
-    // The default UI's markers survive, so the setup guide skips legacy progress handling.
-    expect(createStore().getUI().setupGuideBrowserMilestoneMigrated).toBe(true)
   })
 
   it.each([

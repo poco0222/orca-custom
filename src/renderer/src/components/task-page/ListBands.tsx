@@ -46,21 +46,9 @@ export function TaskPageListBands({
         }
         meta={showContext ? taskSourceContextSummary.label : undefined}
         metaTitle={taskSourceContextSummary.title}
-        actions={
-          actions ? (
-            <div className="flex items-center gap-1.5" data-contextual-tour-target="tasks-actions">
-              {actions}
-            </div>
-          ) : null
-        }
+        actions={actions ? <div className="flex items-center gap-1.5">{actions}</div> : null}
       />
-      {views || controls ? (
-        <RailPageToolbar
-          start={views}
-          end={controls}
-          endProps={{ 'data-contextual-tour-target': 'tasks-search-presets' }}
-        />
-      ) : null}
+      {views || controls ? <RailPageToolbar start={views} end={controls} /> : null}
       {taskSourceAvailabilityNotice || notices ? (
         <RailPageNotice>
           {taskSourceAvailabilityNotice ? (

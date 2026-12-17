@@ -47,7 +47,7 @@ import {
   type AgentPickerDraft
 } from '../../../../../../shared/agent-launch/picker/agent-launch-picker'
 import { AgentLaunchPicker } from '@/components/agent/AgentLaunchPicker'
-import { useCommitMessagePickerDetection } from '@/components/feature-wall/commit-pr-settings/ai-commit-pr-picker'
+import { useCommitMessagePickerDetection } from '@/components/source-control-agent-picker/ai-commit-pr-picker'
 import { getAgentCatalogForAction } from '../source-control-action-recipe-options'
 
 export function SourceControlTextActionAgentPicker(props: TextActionPickerProps) {

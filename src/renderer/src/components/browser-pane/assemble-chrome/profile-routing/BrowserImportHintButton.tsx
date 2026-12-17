@@ -49,13 +49,7 @@ export function BrowserImportHintButton({
   return (
     <>
       <div className="inline-flex items-center gap-1">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          data-contextual-tour-target="browser-import-hint"
-          onClick={() => setOpen(true)}
-        >
+        <Button type="button" variant="outline" size="sm" onClick={() => setOpen(true)}>
           <Import />
           {t(
             'auto.components.browser.pane.BrowserImportHintButton.4f5ffaa6a1',

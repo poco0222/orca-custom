@@ -46,17 +46,6 @@ export const HANDLER_GROUPS: readonly HandlerGroup[] = [
   },
   AUTH_HANDLER_GROUP,
   {
-    name: 'artifacts',
-    keys: [
-      'artifacts list',
-      'artifacts share',
-      'artifacts update',
-      'artifacts unshare',
-      'artifacts delete'
-    ],
-    load: async () => (await import('../artifacts/artifacts.js')).ARTIFACT_HANDLERS
-  },
-  {
     name: 'automations',
     keys: [
       'automations list',
@@ -163,28 +152,6 @@ export const HANDLER_GROUPS: readonly HandlerGroup[] = [
       (await import('../orchestration/orchestration-handlers.js')).ORCHESTRATION_HANDLERS
   },
   {
-    name: 'emulator',
-    keys: [
-      'emulator list',
-      'emulator devices',
-      'emulator attach',
-      'emulator tap',
-      'emulator type',
-      'emulator gesture',
-      'emulator button',
-      'emulator rotate',
-      'emulator exec',
-      'emulator kill',
-      'emulator shutdown',
-      'emulator install',
-      'emulator launch',
-      'emulator permissions',
-      'emulator ax',
-      'emulator logcat'
-    ],
-    load: async () => (await import('../emulator/emulator.js')).EMULATOR_HANDLERS
-  },
-  {
     name: 'computer',
     keys: [
       'computer capabilities',
@@ -246,9 +213,9 @@ export const HANDLER_GROUPS: readonly HandlerGroup[] = [
   },
   ...HOST_HANDLER_GROUPS,
   {
-    name: 'skill-sharing',
-    keys: ['skills installed', 'skills share'],
-    load: async () => (await import('../skills/skill-sharing.js')).SKILL_SHARING_HANDLERS
+    name: 'skills-installed',
+    keys: ['skills installed'],
+    load: async () => (await import('../skills/skills-installed.js')).SKILLS_INSTALLED_HANDLERS
   },
   ...PLUGIN_HANDLER_GROUPS,
   {

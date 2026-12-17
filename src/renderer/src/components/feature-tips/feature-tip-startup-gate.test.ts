@@ -1,9 +1,8 @@
 import { expect, it } from 'vitest'
 import { getDefaultSettings } from '../../../../shared/orca-profiles/constants'
-import { getDefaultOnboardingState } from '../../../../shared/onboarding/onboarding-defaults'
 import { getFeatureTipsAppOpenDecision } from './feature-tip-startup-gate'
 
-function decide(overrides: { onboardingSettled: boolean; contextualTourActive: boolean }) {
+function decide(overrides: { persistedUIReady: boolean; activeModal?: string }) {
   return getFeatureTipsAppOpenDecision({
     activeModal: 'none',
     cliInstalled: false,
@@ -11,22 +10,17 @@ function decide(overrides: { onboardingSettled: boolean; contextualTourActive: b
     featureTipsSeenIds: [],
     featureInteractions: {},
     chatUiLaunchTipVariant: 'none',
-    onboarding: { ...getDefaultOnboardingState(), closedAt: 1, outcome: 'completed' },
-    persistedUIReady: true,
     promptedThisSession: false,
     settings: getDefaultSettings('/home'),
-    suppressedByOnboardingThisSession: false,
     webClient: false,
     ...overrides
   })
 }
 
-it('waits for onboarding to settle and for any contextual tour to end', () => {
-  expect(decide({ onboardingSettled: false, contextualTourActive: false })).toEqual({
-    kind: 'skip'
-  })
-  expect(decide({ onboardingSettled: true, contextualTourActive: true })).toEqual({ kind: 'skip' })
-  expect(decide({ onboardingSettled: true, contextualTourActive: false })).toEqual({
+it('waits for persisted UI and for any open modal to close', () => {
+  expect(decide({ persistedUIReady: false })).toEqual({ kind: 'skip' })
+  expect(decide({ persistedUIReady: true, activeModal: 'settings' })).toEqual({ kind: 'skip' })
+  expect(decide({ persistedUIReady: true })).toEqual({
     kind: 'open',
     tipId: 'agent-session-search'
   })

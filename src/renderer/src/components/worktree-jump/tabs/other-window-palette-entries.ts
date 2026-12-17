@@ -12,8 +12,6 @@ import {
   buildSearchableBrowserPageDocument,
   type SearchableBrowserPage
 } from '@/lib/browser/palette/browser-palette-search'
-import { SIMULATOR_TYPE_SEARCH_ALIASES } from '@/lib/simulator/search/simulator-palette-search'
-import type { SearchableSimulatorTab } from '@/lib/simulator/search/simulator-palette-search-types'
 import {
   TERMINAL_TYPE_SEARCH_ALIASES,
   type SearchableWorkspaceTab,
@@ -43,7 +41,6 @@ export type BuildOtherWindowPaletteEntriesArgs = {
   readonly activeWorkspaceExecutionHostId?: ExecutionHostId | null
   readonly localWorkspaceTabIds: ReadonlySet<string>
   readonly localBrowserWorkspaceIds: ReadonlySet<string>
-  readonly localSimulatorTabIds: ReadonlySet<string>
 }
 
 export function buildOtherWindowPaletteEntries({
@@ -55,18 +52,15 @@ export function buildOtherWindowPaletteEntries({
   activeWorktreeId,
   activeWorkspaceExecutionHostId,
   localWorkspaceTabIds,
-  localBrowserWorkspaceIds,
-  localSimulatorTabIds
+  localBrowserWorkspaceIds
 }: BuildOtherWindowPaletteEntriesArgs): {
   readonly workspaceTabs: SearchableWorkspaceTab[]
   readonly browserPages: SearchableBrowserPage[]
-  readonly simulatorTabs: SearchableSimulatorTab[]
 } {
   const workspaceTabs: SearchableWorkspaceTab[] = []
   const browserPages: SearchableBrowserPage[] = []
-  const simulatorTabs: SearchableSimulatorTab[] = []
   if (overview.length === 0) {
-    return { workspaceTabs, browserPages, simulatorTabs }
+    return { workspaceTabs, browserPages }
   }
   const thisKey = currentWindowKey()
   overview.forEach((entry, index) => {
@@ -142,45 +136,6 @@ export function buildOtherWindowPaletteEntries({
       return
     }
 
-    if (entry.contentType === 'simulator') {
-      if (localSimulatorTabIds.has(tabKey)) {
-        return
-      }
-      const tab: Tab = {
-        id: entry.tabId,
-        entityId: entry.entityId,
-        groupId: entry.groupId,
-        worktreeId: worktree.id,
-        executionHostId: entry.hostId,
-        contentType: 'simulator',
-        label: entry.title,
-        customLabel: null,
-        color: null,
-        sortOrder: index,
-        createdAt: entry.createdAt,
-        ...(entry.lastFocusedAt !== undefined ? { lastFocusedAt: entry.lastFocusedAt } : {})
-      }
-      simulatorTabs.push({
-        tab,
-        worktree,
-        repoName,
-        worktreeSortIndex,
-        ownerWindowKey: entry.windowKey,
-        isCurrentTab: false,
-        isCurrentWorktree,
-        document: buildPaletteTabDocument({
-          id: entry.tabId,
-          title: entry.title,
-          secondaryTexts: [],
-          worktreeName,
-          branch,
-          repoName,
-          typeAliases: SIMULATOR_TYPE_SEARCH_ALIASES
-        })
-      })
-      return
-    }
-
     if (localWorkspaceTabIds.has(tabKey)) {
       return
     }
@@ -241,5 +196,5 @@ export function buildOtherWindowPaletteEntries({
       isCurrentWorktree
     })
   })
-  return { workspaceTabs, browserPages, simulatorTabs }
+  return { workspaceTabs, browserPages }
 }

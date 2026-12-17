@@ -6,19 +6,13 @@ import { useAppStoreFields, useAppStoreFieldsWhen } from '@/store/use-app-store-
 import type { AppState } from '@/store/types'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
 import { TRAILING_ACTIONS_CLASS_NAMES } from '@/components/ui/sonner'
-import {
-  selectOnboardingSettled,
-  selectProactiveSurfaceBusy
-} from '@/store/onboarding/onboarding-settled-gate'
+import { selectProactiveSurfaceBusy } from '@/store/proactive-surface-gate'
 import { whenAgentTerminalAppears } from '../agent-presence/agent-terminal-presence'
 
 const OFFER_TOAST_ID = 'claude-theme-sync-offer'
 
-// Why wait for settled and idle: new users should meet this after onboarding, not stacked on a tour.
-function isOfferDue(
-  state: Pick<AppState, 'settings' | 'persistedUIReady' | 'onboardingSettled'>
-): boolean {
-  return state.settings?.claudeCodeThemeSyncOffer === 'pending' && selectOnboardingSettled(state)
+function isOfferDue(state: Pick<AppState, 'settings' | 'persistedUIReady'>): boolean {
+  return state.settings?.claudeCodeThemeSyncOffer === 'pending' && state.persistedUIReady
 }
 
 function showClaudeThemeSyncOffer(): void {
@@ -74,11 +68,11 @@ function showClaudeThemeSyncOffer(): void {
 
 /** Offers theme sync once, when Claude Code runs in an Orca terminal after onboarding settles. */
 export function useClaudeThemeSyncOffer(): void {
-  const due = useAppStoreFields(['settings', 'persistedUIReady', 'onboardingSettled'], isOfferDue)
+  const due = useAppStoreFields(['settings', 'persistedUIReady'], isOfferDue)
   const [deferred, setDeferred] = useState(false)
   const blocked = useAppStoreFieldsWhen(
     deferred,
-    ['activeContextualTourId', 'activeModal', 'contextualToursOnboardingVisible'],
+    ['activeModal'],
     selectProactiveSurfaceBusy,
     false
   )

@@ -41,7 +41,7 @@ export function resolveZoomTarget(args: {
   activeView: TopLevelView
   activeTabType: WorkspaceVisibleTabType
   activeElement: unknown
-}): 'terminal' | 'editor' | 'simulator' | 'chat' | 'browser' | 'ui' {
+}): 'terminal' | 'editor' | 'chat' | 'browser' | 'ui' {
   const { activeView, activeTabType, activeElement } = args
   const terminalInputFocused =
     typeof activeElement === 'object' &&
@@ -66,9 +66,6 @@ export function resolveZoomTarget(args: {
   }
   if (activeView !== 'terminal') {
     return 'ui'
-  }
-  if (activeTabType === 'simulator') {
-    return 'simulator'
   }
   // Why: with focus outside the pane, the chord belongs to Orca's own zoom.
   if (activeTabType === 'browser') {

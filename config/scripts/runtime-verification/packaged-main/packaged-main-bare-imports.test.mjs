@@ -19,7 +19,7 @@ describe('missingBareImports', () => {
     const source =
       'var t=mz();t.code=`require("ajv/dist/runtime/uri").default`;' +
       'a.formats??(a.formats=(0,i._)`require("ajv-formats/dist/formats").${r}`);' +
-      'const s="require(\'serve-sim\')";const n=require("node:path")'
+      'const s="require(\'example-package\')";const n=require("node:path")'
     expect(missingBareImports(source, 'chunk.js', everyPackageMissing)).toEqual([])
   })
 

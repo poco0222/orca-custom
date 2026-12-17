@@ -218,24 +218,6 @@
           "cleared_other": "Cleared {{count}} completed agents"
         }
       },
-      "artifacts": {
-        "ArtifactListSelectionBar": {
-          "selected_one": "{{count}} selected",
-          "selected_other": "{{count}} selected"
-        },
-        "ArtifactListTableHeader": {
-          "name": "Name",
-          "size": "Size"
-        },
-        "ArtifactsPage": {
-          "deleteBatchStopped_one": "Could not delete “{{name}}”. {{count}} more was not deleted.",
-          "deleteBatchStopped_other": "Could not delete “{{name}}”. {{count}} more were not deleted.",
-          "deleteManyDescription_one": "{{count}} artifact will no longer be available at its public link.",
-          "deleteManyDescription_other": "{{count}} artifacts will no longer be available at their public links.",
-          "deleted_one": "{{count}} artifact deleted",
-          "deleted_other": "{{count}} artifacts deleted"
-        }
-      },
       "automations": {
         "AutomationDetail": {
           "graceHours_one": "{{count}} hour",
@@ -447,13 +429,6 @@
             "teamCount_one": "{{count}} team",
             "teamCount_other": "{{count}} teams"
           }
-        }
-      },
-      "onboarding": {
-        "AgentStep": {
-          "showMoreAgents": "Show {{value0}} more agents →",
-          "showMoreAgents_one": "Show {{count}} more agent →",
-          "showMoreAgents_other": "Show {{count}} more agents →"
         }
       },
       "prCheckCounts": {
@@ -1117,14 +1092,10 @@
           "file_other": "{{count}} files",
           "install_one": "Install {{count}} skill",
           "install_other": "Install {{count}} skills",
-          "link_one": "{{count}} link",
-          "link_other": "{{count}} links",
           "result_one": "{{count}} result",
           "result_other": "{{count}} results",
           "retry_one": "Retry {{count}} skill",
           "retry_other": "Retry {{count}} skills",
-          "share_one": "Share {{count}} skill",
-          "share_other": "Share {{count}} skills",
           "skill_one": "{{count}} skill",
           "skill_other": "{{count}} skills",
           "source_one": "{{count}} source",
@@ -1139,12 +1110,6 @@
         "managedRemoval": {
           "removedPreserved_one": "{{removed}} removed · {{count}} modified skill preserved.",
           "removedPreserved_other": "{{removed}} removed · {{count}} modified skills preserved."
-        },
-        "share": {
-          "executable_one": "{{count}} executable",
-          "executable_other": "{{count}} executables",
-          "script_one": "{{count}} script",
-          "script_other": "{{count}} scripts"
         }
       },
       "stats": {
@@ -3110,16 +3075,6 @@
         "sendNotes_other": "Send {{count}} notes"
       }
     },
-    "onboarding": {
-      "integrations": {
-        "capabilities": {
-          "browseIssues": "Browse GitHub issues and pull requests in the Tasks view without leaving Orca",
-          "managePullRequests": "Read, comment on, and merge pull requests without leaving Orca",
-          "reviewStatus": "See issue state, review status, and CI checks on every worktree",
-          "startWorkspaceFromIssue": "Start a workspace from any GitHub issue or pull request, prefilled with its title and context"
-        }
-      }
-    },
     "settings": {
       "workspaceCleanup": {
         "activity": {
@@ -3259,33 +3214,6 @@
         "noContent": "No content to export",
         "timedOut": "Export timed out"
       }
-    }
-  },
-  "emulator": {
-    "errors": {
-      "adbUnavailable": "adb is unavailable.",
-      "androidDeviceNotRunning": "Android device \"{{device}}\" is not running. Boot it first.",
-      "androidSdkMissing": "Android SDK not found. Install Android Studio and set ANDROID_HOME.",
-      "avdBootTimeout": "AVD \"{{avdName}}\" did not finish booting in time.",
-      "avdExitedBeforeBoot": "AVD \"{{avdName}}\" stopped before it finished booting: {{detail}}",
-      "deviceHubInputBlocked": "Xcode's Device Hub has taken over input for this simulator, so taps and typing won't reach it. Quit Device Hub, then attach the simulator again.",
-      "disabled": "Mobile Emulator is disabled in Settings.",
-      "noAndroidDevices": "No Android devices or AVDs found. Create one in Android Studio.",
-      "noDeviceSpecified": "No emulator device specified. Choose a default device in Settings > Mobile Emulator or pass a device.",
-      "noIosSimulators": "No iOS simulators found. Add one in Xcode Settings > Platforms.",
-      "noSession": "No emulator session is active",
-      "notAvailable": "Mobile Emulator is not available.",
-      "requiresMacosXcode": "iOS Simulator requires macOS with Xcode Command Line Tools.",
-      "scrcpyDownloadFailed": "Could not download scrcpy server: {{detail}}",
-      "scrcpyServerInvalid": "Downloaded scrcpy server was invalid or truncated.",
-      "serveSimEndpointUnreachable": "serve-sim started but its stream endpoint is not reachable.",
-      "serveSimNoEndpoints": "serve-sim did not return stream endpoints.",
-      "serveSimUnavailable": "serve-sim is unavailable.",
-      "simctlUnavailable": "xcrun simctl is unavailable.",
-      "simulatorNotFound": "Simulator {{udid}} not found. Create one via Xcode > Window > Devices and Simulators.",
-      "simulatorToolsUnavailable": "Xcode Simulator tools are unavailable. Install full Xcode, open it once, then select it with `sudo xcode-select --switch /Applications/Xcode.app/Contents/Developer`.",
-      "unknownDeviceOrAvd": "\"{{device}}\" is not a running device or a known AVD.",
-      "workspaceChanged": "The workspace changed while the emulator was starting. Reattach the emulator."
     }
   },
   "ephemeralVm": {

@@ -50,7 +50,8 @@ function hostStatus(
   }
 }
 
-const read = (settings: HostSettingsReply): boolean | undefined => settings.agentSkillSharingEnabled
+const read = (settings: HostSettingsReply): boolean | undefined =>
+  settings.nativeChatInheritShellEnvironment
 
 function renderSetting(environmentId: string | null) {
   return renderHook(
@@ -84,7 +85,7 @@ describe('useServerSettingValue host reads', () => {
       .mockImplementation(async ({ method }: HostCall) =>
         method === 'settings.update'
           ? { ok: false, error: { code: 'failed', message: 'refused' } }
-          : { ok: true, result: { settings: { agentSkillSharingEnabled: true } } }
+          : { ok: true, result: { settings: { nativeChatInheritShellEnvironment: true } } }
       )
     clearRuntimeEnvironmentConnectionGenerations()
     useAppStore.getState().retainRuntimeEnvironmentStatuses([])
@@ -127,7 +128,9 @@ describe('useServerSettingValue host reads', () => {
     await flush()
     expect(sent('host-a', 'settings.get')).toBe(1)
 
-    await act(() => shown.result.current.update({ agentSkillSharingEnabled: false }, false))
+    await act(() =>
+      shown.result.current.update({ nativeChatInheritShellEnvironment: false }, false)
+    )
     await flush()
     expect(sent('host-a', 'settings.get')).toBe(2)
     expect(shown.result.current.setting).toEqual({ state: 'ready', value: true })
@@ -136,7 +139,7 @@ describe('useServerSettingValue host reads', () => {
     hostCall.mockImplementationOnce(() => new Promise((resolve) => (refuse = resolve)))
     let write: Promise<void> = Promise.resolve()
     act(() => {
-      write = shown.result.current.update({ agentSkillSharingEnabled: false }, false)
+      write = shown.result.current.update({ nativeChatInheritShellEnvironment: false }, false)
     })
     await flush()
     shown.rerender({ environmentId: 'host-b' })
@@ -159,17 +162,17 @@ describe('useServerSettingValue host reads', () => {
       .mockImplementationOnce(() => new Promise((resolve) => (save = resolve)))
     let first: Promise<void> = Promise.resolve()
     act(() => {
-      first = shown.result.current.update({ agentSkillSharingEnabled: false }, false)
+      first = shown.result.current.update({ nativeChatInheritShellEnvironment: false }, false)
     })
     await flush()
     let second: Promise<void> = Promise.resolve()
     await act(async () => {
       refuse({ ok: false, error: { code: 'failed', message: 'refused' } })
       await first
-      second = shown.result.current.update({ agentSkillSharingEnabled: false }, false)
+      second = shown.result.current.update({ nativeChatInheritShellEnvironment: false }, false)
     })
     await flush()
-    save({ ok: true, result: { settings: { agentSkillSharingEnabled: false } } })
+    save({ ok: true, result: { settings: { nativeChatInheritShellEnvironment: false } } })
     await act(() => second)
     await flush()
     expect(shown.result.current.setting).toEqual({ state: 'ready', value: false })
@@ -179,7 +182,9 @@ describe('useServerSettingValue host reads', () => {
     const other = renderSetting('host-a')
     const failed = renderSetting('host-a')
     await flush()
-    await act(() => failed.result.current.update({ agentSkillSharingEnabled: false }, false))
+    await act(() =>
+      failed.result.current.update({ nativeChatInheritShellEnvironment: false }, false)
+    )
     await flush()
 
     other.rerender({ environmentId: 'host-b' })
@@ -194,12 +199,12 @@ describe('useServerSettingValue host reads', () => {
     hostCall.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)))
     const shown = renderSetting('host-a')
     await flush()
-    await act(() => shown.result.current.update({ agentSkillSharingEnabled: true }, true))
+    await act(() => shown.result.current.update({ nativeChatInheritShellEnvironment: true }, true))
     hostCall.mockImplementationOnce(async () => ({
       ok: true,
-      result: { settings: { agentSkillSharingEnabled: false } }
+      result: { settings: { nativeChatInheritShellEnvironment: false } }
     }))
-    answer({ ok: true, result: { settings: { agentSkillSharingEnabled: true } } })
+    answer({ ok: true, result: { settings: { nativeChatInheritShellEnvironment: true } } })
     await flush()
     await flush()
     expect(sent('host-a', 'settings.get')).toBe(2)

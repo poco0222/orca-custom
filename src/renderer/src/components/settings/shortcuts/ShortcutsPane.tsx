@@ -1,4 +1,3 @@
-import { shallow } from '@/store/shallow'
 import { useAppStoreWithHostStatuses } from '@/store/slices/runtime-status/views/use-runtime-status-view'
 import React, { useMemo, useRef, useState } from 'react'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
@@ -50,14 +49,11 @@ export function ShortcutsPane(): React.JSX.Element {
     saveBindings,
     captureBinding: captureBindingAt
   } = useKeybindingActionEditor()
-  const [managedBrowserCreationEnabled, mobileEmulatorCreationEnabled] =
-    useAppStoreWithHostStatuses((state, statuses) => {
-      const policy = getClientCreationActionPolicy(state, state.activeWorktreeId, statuses)
-      return [
-        policy['managed-browser'].state === 'enabled',
-        policy['mobile-emulator'].state === 'enabled'
-      ] as const
-    }, shallow)
+  const managedBrowserCreationEnabled = useAppStoreWithHostStatuses(
+    (state, statuses) =>
+      getClientCreationActionPolicy(state, state.activeWorktreeId, statuses)['managed-browser']
+        .state === 'enabled'
+  )
   const agentDashboardEnabled = useAppStoreKey(
     'settings',
     (settings) => settings?.experimentalAgentDashboardPopout === true
@@ -90,7 +86,6 @@ export function ShortcutsPane(): React.JSX.Element {
           terminalShortcutPolicy,
           platform,
           managedBrowserCreationEnabled,
-          mobileEmulatorCreationEnabled,
           agentDashboardEnabled,
           settingsSearchQuery: searchQuery,
           shortcutQuery,
@@ -105,7 +100,6 @@ export function ShortcutsPane(): React.JSX.Element {
       groups,
       keybindings,
       managedBrowserCreationEnabled,
-      mobileEmulatorCreationEnabled,
       platform,
       searchQuery,
       shortcutFilter,

@@ -7,7 +7,6 @@ export const CROSS_LOCALE_KEY_OVERRIDES = {
     fr: 'Réflexion en cours',
     es: 'Pensando'
   },
-  'auto.components.feature.wall.WorkbenchAnimatedVisual.633a91e358': { zh: '思考中…' },
   'auto.components.GitLabItemDialog.4168eb2c51': {
     zh: '解决',
     ja: '解決'
@@ -123,10 +122,6 @@ export const CROSS_LOCALE_KEY_OVERRIDES = {
   },
   // Terminal cursor-color group: the on-screen cursor, not the Cursor editor.
   'auto.components.settings.TerminalWindowSection.c9e1fdf42f': {
-    ko: '커서',
-    zh: '光标'
-  },
-  'auto.components.onboarding.ThemeStep.ab2a583a97': {
     ko: '커서',
     zh: '光标'
   },

@@ -334,9 +334,4 @@ export function createSystemTrayDeferred(
   }
 }
 
-export {
-  sendOpenCrashReport,
-  sendOpenFeatureTour,
-  sendOpenSetupGuide,
-  sendOpenWorktreePalette
-} from './main-window-menu-overlays'
+export { sendOpenCrashReport, sendOpenWorktreePalette } from './main-window-menu-overlays'

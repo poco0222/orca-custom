@@ -153,7 +153,6 @@ export function layoutCommandSliceIds(command: LayoutCommand): PaneCommandIds | 
         pageIds: [command.pageId]
       }
     case 'openRoomTab':
-    case 'openSimulatorTab':
       return {
         workspace,
         tabIds: [command.tabId],

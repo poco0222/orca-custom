@@ -1,5 +1,5 @@
 import React from 'react'
-import { BookOpen, CalendarClock, EyeOff, Files, Search, Smartphone } from 'lucide-react'
+import { BookOpen, CalendarClock, EyeOff, Search, Smartphone } from 'lucide-react'
 import { useAppStore } from '@/store/index'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { cn } from '@/lib/class-names'
@@ -9,7 +9,6 @@ import { useMobileSidebarOnboardingBadge } from './mobile-sidebar-onboarding-bad
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { SetupGuideSidebarEntry } from '../../setup-guide/SetupGuideSidebarEntry'
 import { HideSidebarMenu, SIDEBAR_NAV_DIMMED_ICON_CLASS_NAME } from './sidebar-nav-controls'
 import { WorktreeJumpPalette } from '@/components/worktree-jump/worktree-jump-palette-preload'
 import { useTranslate } from '@/i18n/use-translate'
@@ -33,12 +32,6 @@ export function shouldShowAutomationsButton(
   settings: Partial<Pick<GlobalSettings, 'showAutomationsButton'>> | null | undefined
 ): boolean {
   return settings?.showAutomationsButton !== false
-}
-
-export function shouldShowArtifactsButton(
-  settings: Partial<Pick<GlobalSettings, 'showArtifactsButton'>> | null | undefined
-): boolean {
-  return settings?.showArtifactsButton === true
 }
 
 export function shouldShowSkillsButton(
@@ -82,7 +75,6 @@ const SidebarNav = React.memo(function SidebarNav({
   const worktreePaletteShortcutCombos = useShortcutKeyComboDetails('worktree.palette')
   const openAutomationsPage = appStoreActions.openAutomationsPage
   const openMobilePage = appStoreActions.openMobilePage
-  const openArtifactsPage = appStoreActions.openArtifactsPage
   const openSkillsPage = appStoreActions.openSkillsPage
   const openModal = appStoreActions.openModal
   const updateSettings = appStoreActions.updateSettings
@@ -96,17 +88,13 @@ const SidebarNav = React.memo(function SidebarNav({
   const showMobileButton = useAppStoreKey('settings', (settings) =>
     shouldShowMobileButton(settings)
   )
-  const showArtifactsButton = useAppStoreKey('settings', (settings) =>
-    shouldShowArtifactsButton(settings)
-  )
   const showSkillsButton = useAppStoreKey('settings', (settings) =>
     shouldShowSkillsButton(settings)
   )
   const automationsActive = activeView === 'automations'
-  // With the experimental rail on, Tasks, Automations, Artifacts, Skills and Orca Mobile live on the rail instead.
+  // With the experimental rail on, Tasks, Automations, Skills and Orca Mobile live on the rail instead.
   const appRailVisible = useAppStore(selectAppRailVisible)
   const mobileActive = activeView === 'mobile'
-  const artifactsActive = activeView === 'artifacts'
   const skillsActive = activeView === 'skills'
   // The badge's paired-device lookup runs only while the list shows the Mobile row.
   const mobileOnboardingBadge = useMobileSidebarOnboardingBadge(
@@ -118,18 +106,12 @@ const SidebarNav = React.memo(function SidebarNav({
   const hideMobileButton = React.useCallback(() => {
     void updateSettings({ showMobileButton: false })
   }, [updateSettings])
-  const hideArtifactsButton = React.useCallback(() => {
-    void updateSettings({ showArtifactsButton: false })
-  }, [updateSettings])
   const hideSkillsButton = React.useCallback(() => {
     void updateSettings({ showSkillsButton: false })
   }, [updateSettings])
 
   return (
-    <div
-      className="flex flex-col gap-1 px-2 pt-2 pb-1.5"
-      data-contextual-tour-target="sidebar-navigation"
-    >
+    <div className="flex flex-col gap-1 px-2 pt-2 pb-1.5">
       <button
         type="button"
         onClick={() => openModal('worktree-palette')}
@@ -174,177 +156,145 @@ const SidebarNav = React.memo(function SidebarNav({
         </span>
       </button>
       {projectScoped ? null : (
-        <>
-          {isCustomLocalDesktop() ? null : <SetupGuideSidebarEntry />}
-          <div
-            className="flex flex-wrap items-center gap-0.5 border-b border-worktree-sidebar-border/70 pb-1.5"
-            data-sidebar-nav-entries=""
-          >
-            {appRailVisible ? null : (
-              <React.Suspense fallback={null}>
-                <LazySidebarTaskNavButton />
-              </React.Suspense>
-            )}
-            {showArtifactsButton && !appRailVisible ? (
-              <ContextMenu>
-                <ContextMenuTrigger asChild>
+        <div
+          className="flex flex-wrap items-center gap-0.5 border-b border-worktree-sidebar-border/70 pb-1.5"
+          data-sidebar-nav-entries=""
+        >
+          {appRailVisible ? null : (
+            <React.Suspense fallback={null}>
+              <LazySidebarTaskNavButton />
+            </React.Suspense>
+          )}
+          {showSkillsButton && !appRailVisible ? (
+            <ContextMenu>
+              <ContextMenuTrigger asChild>
+                <button
+                  type="button"
+                  onClick={openSkillsPage}
+                  aria-current={skillsActive ? 'page' : undefined}
+                  className={cn(
+                    'inline-flex h-[26px] min-w-0 items-center gap-1.5 rounded-md px-2 text-left text-[12px] font-medium tracking-tight whitespace-nowrap transition-colors',
+                    skillsActive
+                      ? 'bg-worktree-sidebar-accent text-worktree-sidebar-accent-foreground'
+                      : 'text-worktree-sidebar-foreground/65 hover:bg-worktree-sidebar-foreground/8 hover:text-worktree-sidebar-foreground'
+                  )}
+                >
+                  <BookOpen
+                    className={cn(
+                      'size-3.5 shrink-0',
+                      !skillsActive && SIDEBAR_NAV_DIMMED_ICON_CLASS_NAME
+                    )}
+                    strokeWidth={skillsActive ? 2.25 : 1.75}
+                  />
+                  <span className="truncate">
+                    {t('auto.components.sidebar.SidebarNav.skills', 'Skills')}
+                  </span>
+                </button>
+              </ContextMenuTrigger>
+              <HideSidebarMenu onHide={hideSkillsButton} />
+            </ContextMenu>
+          ) : null}
+          {showAutomationsButton && !appRailVisible ? (
+            <ContextMenu>
+              <ContextMenuTrigger asChild>
+                <button
+                  type="button"
+                  onClick={openAutomationsPage}
+                  aria-current={automationsActive ? 'page' : undefined}
+                  className={cn(
+                    'inline-flex h-[26px] min-w-0 items-center gap-1.5 rounded-md px-2 text-left text-[12px] font-medium tracking-tight whitespace-nowrap transition-colors',
+                    automationsActive
+                      ? 'bg-worktree-sidebar-accent text-worktree-sidebar-accent-foreground'
+                      : 'text-worktree-sidebar-foreground/65 hover:bg-worktree-sidebar-foreground/8 hover:text-worktree-sidebar-foreground'
+                  )}
+                >
+                  <CalendarClock
+                    className={cn(
+                      'size-3.5 shrink-0',
+                      !automationsActive && SIDEBAR_NAV_DIMMED_ICON_CLASS_NAME
+                    )}
+                    strokeWidth={automationsActive ? 2.25 : 1.75}
+                  />
+                  <span className="truncate">
+                    {t('auto.components.sidebar.SidebarNav.f323383e9a', 'Automations')}
+                  </span>
+                </button>
+              </ContextMenuTrigger>
+              <HideSidebarMenu onHide={hideAutomationsButton} />
+            </ContextMenu>
+          ) : null}
+          {showAgentDashboardButton ? (
+            <React.Suspense fallback={null}>
+              <AgentDashboardSidebarEntry />
+            </React.Suspense>
+          ) : null}
+          {showMobileButton && !appRailVisible ? (
+            <ContextMenu>
+              <ContextMenuTrigger asChild>
+                <div
+                  className={cn(
+                    'group inline-flex h-[26px] min-w-0 items-center rounded-md text-[12px] font-medium tracking-tight whitespace-nowrap transition-colors',
+                    mobileActive
+                      ? 'bg-worktree-sidebar-accent text-worktree-sidebar-accent-foreground'
+                      : 'text-worktree-sidebar-foreground/65 hover:bg-worktree-sidebar-foreground/8 hover:text-worktree-sidebar-foreground'
+                  )}
+                >
                   <button
                     type="button"
-                    onClick={openArtifactsPage}
-                    aria-current={artifactsActive ? 'page' : undefined}
-                    className={cn(
-                      'inline-flex h-[26px] min-w-0 items-center gap-1.5 rounded-md px-2 text-left text-[12px] font-medium tracking-tight whitespace-nowrap transition-colors',
-                      artifactsActive
-                        ? 'bg-worktree-sidebar-accent text-worktree-sidebar-accent-foreground'
-                        : 'text-worktree-sidebar-foreground/65 hover:bg-worktree-sidebar-foreground/8 hover:text-worktree-sidebar-foreground'
-                    )}
+                    onClick={() => {
+                      mobileOnboardingBadge.dismiss()
+                      openMobilePage()
+                    }}
+                    aria-current={mobileActive ? 'page' : undefined}
+                    className="inline-flex h-full min-w-0 items-center gap-1.5 rounded-md px-2 text-left"
                   >
-                    <Files
+                    <Smartphone
                       className={cn(
                         'size-3.5 shrink-0',
-                        !artifactsActive && SIDEBAR_NAV_DIMMED_ICON_CLASS_NAME
+                        !mobileActive && SIDEBAR_NAV_DIMMED_ICON_CLASS_NAME
                       )}
-                      strokeWidth={artifactsActive ? 2.25 : 1.75}
+                      strokeWidth={mobileActive ? 2.25 : 1.75}
                     />
-                    <span className="truncate">
-                      {t('auto.components.sidebar.SidebarNav.artifacts', 'Artifacts')}
+                    <span className="min-w-0 truncate">
+                      {t('auto.components.sidebar.SidebarNav.1b5c41caee', 'Orca Mobile')}
                     </span>
-                  </button>
-                </ContextMenuTrigger>
-                <HideSidebarMenu onHide={hideArtifactsButton} />
-              </ContextMenu>
-            ) : null}
-            {showSkillsButton && !appRailVisible ? (
-              <ContextMenu>
-                <ContextMenuTrigger asChild>
-                  <button
-                    type="button"
-                    onClick={openSkillsPage}
-                    aria-current={skillsActive ? 'page' : undefined}
-                    className={cn(
-                      'inline-flex h-[26px] min-w-0 items-center gap-1.5 rounded-md px-2 text-left text-[12px] font-medium tracking-tight whitespace-nowrap transition-colors',
-                      skillsActive
-                        ? 'bg-worktree-sidebar-accent text-worktree-sidebar-accent-foreground'
-                        : 'text-worktree-sidebar-foreground/65 hover:bg-worktree-sidebar-foreground/8 hover:text-worktree-sidebar-foreground'
-                    )}
-                  >
-                    <BookOpen
-                      className={cn(
-                        'size-3.5 shrink-0',
-                        !skillsActive && SIDEBAR_NAV_DIMMED_ICON_CLASS_NAME
-                      )}
-                      strokeWidth={skillsActive ? 2.25 : 1.75}
-                    />
-                    <span className="truncate">
-                      {t('auto.components.sidebar.SidebarNav.skills', 'Skills')}
-                    </span>
-                  </button>
-                </ContextMenuTrigger>
-                <HideSidebarMenu onHide={hideSkillsButton} />
-              </ContextMenu>
-            ) : null}
-            {showAutomationsButton && !appRailVisible ? (
-              <ContextMenu>
-                <ContextMenuTrigger asChild>
-                  <button
-                    type="button"
-                    onClick={openAutomationsPage}
-                    aria-current={automationsActive ? 'page' : undefined}
-                    className={cn(
-                      'inline-flex h-[26px] min-w-0 items-center gap-1.5 rounded-md px-2 text-left text-[12px] font-medium tracking-tight whitespace-nowrap transition-colors',
-                      automationsActive
-                        ? 'bg-worktree-sidebar-accent text-worktree-sidebar-accent-foreground'
-                        : 'text-worktree-sidebar-foreground/65 hover:bg-worktree-sidebar-foreground/8 hover:text-worktree-sidebar-foreground'
-                    )}
-                  >
-                    <CalendarClock
-                      className={cn(
-                        'size-3.5 shrink-0',
-                        !automationsActive && SIDEBAR_NAV_DIMMED_ICON_CLASS_NAME
-                      )}
-                      strokeWidth={automationsActive ? 2.25 : 1.75}
-                    />
-                    <span className="truncate">
-                      {t('auto.components.sidebar.SidebarNav.f323383e9a', 'Automations')}
-                    </span>
-                  </button>
-                </ContextMenuTrigger>
-                <HideSidebarMenu onHide={hideAutomationsButton} />
-              </ContextMenu>
-            ) : null}
-            {showAgentDashboardButton ? (
-              <React.Suspense fallback={null}>
-                <AgentDashboardSidebarEntry />
-              </React.Suspense>
-            ) : null}
-            {showMobileButton && !appRailVisible ? (
-              <ContextMenu>
-                <ContextMenuTrigger asChild>
-                  <div
-                    className={cn(
-                      'group inline-flex h-[26px] min-w-0 items-center rounded-md text-[12px] font-medium tracking-tight whitespace-nowrap transition-colors',
-                      mobileActive
-                        ? 'bg-worktree-sidebar-accent text-worktree-sidebar-accent-foreground'
-                        : 'text-worktree-sidebar-foreground/65 hover:bg-worktree-sidebar-foreground/8 hover:text-worktree-sidebar-foreground'
-                    )}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => {
-                        mobileOnboardingBadge.dismiss()
-                        openMobilePage()
-                      }}
-                      aria-current={mobileActive ? 'page' : undefined}
-                      className="inline-flex h-full min-w-0 items-center gap-1.5 rounded-md px-2 text-left"
-                    >
-                      <Smartphone
-                        className={cn(
-                          'size-3.5 shrink-0',
-                          !mobileActive && SIDEBAR_NAV_DIMMED_ICON_CLASS_NAME
-                        )}
-                        strokeWidth={mobileActive ? 2.25 : 1.75}
-                      />
-                      <span className="min-w-0 truncate">
-                        {t('auto.components.sidebar.SidebarNav.1b5c41caee', 'Orca Mobile')}
+                    {mobileOnboardingBadge.visible ? (
+                      <span className="shrink-0 rounded-full border border-worktree-sidebar-border px-1.5 py-px text-[9.5px] font-medium leading-none text-worktree-sidebar-foreground/65">
+                        {t('auto.components.sidebar.SidebarNav.c86d83b5c3', 'New')}
                       </span>
-                      {mobileOnboardingBadge.visible ? (
-                        <span className="shrink-0 rounded-full border border-worktree-sidebar-border px-1.5 py-px text-[9.5px] font-medium leading-none text-worktree-sidebar-foreground/65">
-                          {t('auto.components.sidebar.SidebarNav.c86d83b5c3', 'New')}
-                        </span>
-                      ) : null}
-                    </button>
-                    {mobileOnboardingBadge.hasPairedDevice ? (
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button
-                            type="button"
-                            variant={mobileActive ? 'ghost-on-accent' : 'ghost-muted'}
-                            size="icon-xs"
-                            className="mr-0.5"
-                            onClick={(event) => {
-                              event.stopPropagation()
-                              hideMobileButton()
-                            }}
-                            aria-label={t(
-                              'auto.components.sidebar.SidebarNav.d599269755',
-                              'Hide from sidebar'
-                            )}
-                          >
-                            <EyeOff className="size-3.5" />
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent side="top" sideOffset={4}>
-                          {t('auto.components.sidebar.SidebarNav.d599269755', 'Hide from sidebar')}
-                        </TooltipContent>
-                      </Tooltip>
                     ) : null}
-                  </div>
-                </ContextMenuTrigger>
-                <HideSidebarMenu onHide={hideMobileButton} />
-              </ContextMenu>
-            ) : null}
-          </div>
-        </>
+                  </button>
+                  {mobileOnboardingBadge.hasPairedDevice ? (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          type="button"
+                          variant={mobileActive ? 'ghost-on-accent' : 'ghost-muted'}
+                          size="icon-xs"
+                          className="mr-0.5"
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            hideMobileButton()
+                          }}
+                          aria-label={t(
+                            'auto.components.sidebar.SidebarNav.d599269755',
+                            'Hide from sidebar'
+                          )}
+                        >
+                          <EyeOff className="size-3.5" />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent side="top" sideOffset={4}>
+                        {t('auto.components.sidebar.SidebarNav.d599269755', 'Hide from sidebar')}
+                      </TooltipContent>
+                    </Tooltip>
+                  ) : null}
+                </div>
+              </ContextMenuTrigger>
+              <HideSidebarMenu onHide={hideMobileButton} />
+            </ContextMenu>
+          ) : null}
+        </div>
       )}
     </div>
   )

@@ -5,14 +5,12 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { ORCHESTRATION_PERSON_APPROVALS_CLIENT_CAPABILITY } from '../../../../../shared/orchestration/orchestration-runtime-capabilities'
 import { CLI_AGENT_CALLER_CLIENT_CAPABILITY } from '../../../../../shared/remote-runtime/cli-agent-caller-capability'
 import { PAIRED_DESKTOP_ONLY_HOST_SETTING_KEYS } from '../../../../../shared/settings/host-owned-settings'
-import { ArtifactCloudService } from '../../../../artifacts/artifact-cloud-service'
 import { Store } from '../../../../persistence/loading-store/store'
 import {
   closeTestStores,
   createSqliteTestStore,
   readPersistedState
 } from '../../../../persistence/persistence-test-harness'
-import { SkillCloudService } from '../../../../skills/cloud/skill-cloud-package-service'
 import { OrcaRuntimeService } from '../../../orca-runtime'
 import { RpcDispatcher } from '../../dispatcher'
 import type { RpcDispatchStreamingOptions } from '../../dispatch/dispatcher-stream-options'
@@ -40,16 +38,12 @@ afterEach(async () => {
 
 const before = {
   terminalScopeHistoryByWorktree: true,
-  artifactSharingEnabled: false,
-  agentSkillSharingEnabled: false,
   nestedWorkerMaxDepth: 4,
   orchestrationWorkerAutoReleaseEnabled: true,
   orchestrationCoordinatorApprovalsEnabled: false
 }
 const after = {
   terminalScopeHistoryByWorktree: false,
-  artifactSharingEnabled: true,
-  agentSkillSharingEnabled: true,
   nestedWorkerMaxDepth: 9,
   orchestrationWorkerAutoReleaseEnabled: false,
   orchestrationCoordinatorApprovalsEnabled: true
@@ -84,12 +78,7 @@ const refused: Record<string, RpcDispatchStreamingOptions> = {
 it('lets only a person at a paired desktop app change the settings that limit agents', async () => {
   const dataFile = join(directory, 'state.json')
   const store = createSqliteTestStore(Store, { dataFile })
-  store.updateSettings({ artifactSharingEnabled: false })
   const runtime = new OrcaRuntimeService(store)
-  runtime.setArtifactService(
-    new ArtifactCloudService(directory, () => store.getSettings().artifactSharingEnabled === true)
-  )
-  runtime.setSkillCloudService(new SkillCloudService(directory))
   const update = (options: RpcDispatchStreamingOptions, params: unknown) =>
     new RpcDispatcher({ runtime, methods: CLIENT_UI_METHODS }).dispatch(
       { id: 'settings', authToken: 'test', method: 'settings.update', params },
@@ -157,23 +146,6 @@ it('lets an agent approve worker prompts only after a person at a paired desktop
     result: { settings: { orchestrationCoordinatorApprovalsEnabled: true } }
   })
   expect(runtime.coordinatorApprovalsEnabled()).toBe(true)
-})
-
-it('withholds skill publishing on a host with no skill service', async () => {
-  const store = createSqliteTestStore(Store, { dataFile: join(directory, 'state.json') })
-  const runtime = new OrcaRuntimeService(store)
-  const reply = await new RpcDispatcher({ runtime, methods: CLIENT_UI_METHODS }).dispatch(
-    {
-      id: 'settings',
-      authToken: 'test',
-      method: 'settings.update',
-      params: { agentSkillSharingEnabled: true }
-    },
-    { callerScope: paired, pairedDeviceId: 'desktop-1', clientCapabilities: person }
-  )
-  expect(reply).toMatchObject({ ok: false, error: { code: 'sharing_unavailable_on_host' } })
-  expect(runtime.getClientSettings()).not.toHaveProperty('agentSkillSharingEnabled')
-  expect(runtime.getClientSettings().hostSettingWrites).not.toContain('agentSkillSharingEnabled')
 })
 
 it('blocks mobile, plugin, and agent RPC callers from writing pausedAccounts while allowing desktop', async () => {

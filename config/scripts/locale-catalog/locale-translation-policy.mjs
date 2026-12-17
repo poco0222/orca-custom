@@ -182,7 +182,6 @@ export const NEVER_TRANSLATE_VALUES = new Set([
   'pr-view',
   'fix-login-flow',
   'my-project',
-  'serve-sim',
   'pnpm playwright test',
   'gh auth login',
   'size-4 text-muted-foreground',

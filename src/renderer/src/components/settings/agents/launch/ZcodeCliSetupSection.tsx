@@ -6,10 +6,10 @@ import { Button } from '../../../ui/button'
 import { SearchableSetting } from '../../section-layout/SearchableSetting'
 import { getZcodeCliSetupSearchEntry } from './zcode-cli-setup-search'
 
-const OnboardingInlineCommandTerminal = lazyWithRetry(
+const InlineCommandTerminal = lazyWithRetry(
   () =>
-    import('../../../onboarding/OnboardingInlineCommandTerminal').then((module) => ({
-      default: module.OnboardingInlineCommandTerminal
+    import('../../../setup-terminal/InlineCommandTerminal').then((module) => ({
+      default: module.InlineCommandTerminal
     })),
   { reloadKey: 'zcode-cli-setup-inline-command-terminal' }
 )
@@ -89,7 +89,7 @@ export function ZcodeCliSetupSection(): React.JSX.Element {
             </p>
           }
         >
-          <OnboardingInlineCommandTerminal
+          <InlineCommandTerminal
             command={command}
             title={t(
               'auto.components.settings.ZcodeCliSetupSection.terminalTitle',

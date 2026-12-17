@@ -216,20 +216,18 @@ it('leaves the tier’s refusals of the host’s own screen in place', async () 
   expect(reachesHostWindow('test.unclassified', {}, callerOf(new OrcaRuntimeService()))).toBe(true)
 })
 
-it('admits a teammate’s emulator attach, which streams to their own tab and opens nothing on the host', async () => {
-  // Its attach sends the host's window no tab and no focus (teammate-emulator-stream.test.ts).
-  expect(
-    await asPairedDesktop('emulator.attach', { worktree: 'id:wt', focus: true })
-  ).toMatchObject({ ok: true })
-  expect(ran).toEqual(['emulator.attach'])
-  // Naming another screen still moves it, so the fence refuses that as for any method.
-  expect(
-    reachesHostWindow(
-      'emulator.attach',
-      { worktree: 'id:wt', navigation: 'host' },
-      callerOf(new OrcaRuntimeService())
-    )
-  ).toBe(true)
+it('refuses a teammate’s request to forward arbitrary host ports', async () => {
+  const replies: string[] = []
+  await dispatcher.dispatchStreaming(
+    { id: 'forward', authToken: '', method: 'network.portForward', params: {} },
+    (reply) => replies.push(reply),
+    { callerScope: callerScopeOf(DESK_B), pairedDeviceId: 'desk-b', clientKind: 'runtime' }
+  )
+  expect(JSON.parse(replies[0]!)).toMatchObject({
+    ok: false,
+    error: { code: expect.stringMatching(/^(not_found|forbidden)$/) }
+  })
+  expect(ran).toEqual([])
 })
 
 it('is never a teammate in a shipped build, whatever the switch says', () => {

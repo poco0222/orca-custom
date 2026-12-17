@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { readFileSync, readdirSync } from 'node:fs'
+import { lstatSync, readFileSync, readdirSync } from 'node:fs'
 import { parse } from 'yaml'
 import { file, read } from './policy.mjs'
 
@@ -13,16 +13,22 @@ const names = []
 for (let i = 0; i < diff.length - 1; i += 2) {
   const [mode, next, , , status] = diff[i].slice(1).split(' ')
   const name = diff[i + 1]
+  assert(!name.toLowerCase().split('/').includes('.tmp'), name)
+  const path = file('.', name, status === 'D')
+  names.push(name)
+  if (status === 'D') {
+    assert(['100644', '100755'].includes(mode) && next === '000000', name)
+    assert.equal(lstatSync(path, { throwIfNoEntry: false }), undefined, name)
+    continue
+  }
   assert(
     status === 'A'
       ? next === '100644'
       : status === 'M' && next === mode && ['100644', '100755'].includes(mode),
     `Cannot replay ${name}`
   )
-  assert(!name.toLowerCase().split('/').includes('.tmp'), name)
-  const content = new TextDecoder('utf-8', { fatal: true }).decode(readFileSync(file('.', name)))
+  const content = new TextDecoder('utf-8', { fatal: true }).decode(readFileSync(path))
   assert(!content.includes('\0'), name)
-  names.push(name)
 }
 assert.equal(new Set(names.map((name) => name.toLowerCase())).size, names.length)
 assert.deepEqual(JSON.parse(read('config/orca-custom/paths.json')), names.sort())

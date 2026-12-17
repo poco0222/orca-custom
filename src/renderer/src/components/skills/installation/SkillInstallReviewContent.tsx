@@ -13,7 +13,7 @@ import { checklistItemsFromVersion } from './skill-package-checklist-items'
 import { SkillInstallRiskNotice } from './SkillInstallRiskNotice'
 import type { SkillInstallRiskSummary } from './skill-package-install-risk'
 import { skillInstallResultLabel } from './skill-install-result-label'
-import type { ResolvedSkillShare } from '../sharing/skill-share-version-summary'
+import type { ResolvedSkillShare } from './skill-share-version-summary'
 import { useTranslate } from '@/i18n/use-translate'
 
 /** Submit stays in the footer; Enter in this field still submits its form. */

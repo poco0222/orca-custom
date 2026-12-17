@@ -34,6 +34,7 @@ jobs:
           bun-version-file: config/.bun-version
           no-cache: true
       - run: node config/orca-custom/check-pr.mjs
+      - run: node config/orca-custom/check-tests.mjs
       - uses: ./.github/actions/install-mobile-dependencies
       - run: pnpm check:changed --base="$PR_BASE" --force
       - name: Check main.css consumers

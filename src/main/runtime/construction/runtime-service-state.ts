@@ -20,7 +20,6 @@ import { RuntimeWorktreeLifecycleEvents } from '../workspaces/lifecycle/runtime-
 import type { RuntimeWorktreeLifecycleEvent } from '../workspaces/lifecycle/worktree-lifecycle-event'
 import type { AgentBrowserBridge } from '../../browser/agent-browser/agent-browser-bridge'
 import type { BrowserBackend } from '../../browser/browser-backend'
-import type { EmulatorBridge } from '../../emulator/emulator-bridge'
 import { RuntimeResolvedWorktreeCache } from '../workspaces/catalog/runtime-resolved-worktree-cache'
 import { BotWorktreeLineageController } from '../workspaces/lineage/runtime-bot-worktree-lineage-controller'
 import { createRuntimeAgentProjections } from './runtime-agent-projections'
@@ -40,7 +39,7 @@ import type { RuntimeMessageWaiter } from '../orchestration/mailbox/runtime-mess
 import type { WorkerTurnStopReportDeps } from '../orchestration/workers/turn-stops/worker-turn-stop-report'
 import type { LostWorkerReport } from '../orchestration/terminal-authority/runtime-legacy-worker-terminal-recovery-persistence'
 import { terminalLastOutput } from '../terminal/output/tail/terminal-tail-read'
-import type { RuntimeSkillCommandOwner } from '../integrations/skill/runtime-skill-command-contract'
+import type { RuntimeSkillCommandSurface } from '../integrations/skill/runtime-skill-command-contract'
 import { RuntimeTerminalStreamConsumers } from '../terminal/output/runtime-terminal-stream-consumers'
 import type { RecentPtyOutputBuffer } from '../terminal/output/recent-pty-output-buffer'
 import { mainListsEveryPane } from '../terminal/surface/main-terminal-surfaces'
@@ -97,8 +96,6 @@ export abstract class OrcaRuntimeWithStopRequestedPtyIds extends OrcaRuntimeWith
   protected agentBrowserBridge: AgentBrowserBridge | null = null
 
   protected offscreenBrowserBackend: BrowserBackend | null = null
-
-  protected emulatorBridge: EmulatorBridge | null = null
 
   protected readonly resolvedWorktrees = new RuntimeResolvedWorktreeCache()
 
@@ -333,7 +330,7 @@ export abstract class OrcaRuntimeWithStopRequestedPtyIds extends OrcaRuntimeWith
       (await LazyTerminalIo.loadTerminalHistoryLastOutput(ptyId))
   }
 
-  protected readonly skillCommands!: RuntimeSkillCommandOwner
+  protected readonly skillCommands!: RuntimeSkillCommandSurface
 
   protected readonly terminalStreamConsumers = new RuntimeTerminalStreamConsumers()
 

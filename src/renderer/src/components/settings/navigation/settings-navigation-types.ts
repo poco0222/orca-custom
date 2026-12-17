@@ -46,18 +46,14 @@ const SETTINGS_NAV_TARGETS = [
   'agents',
   'mcp-servers',
   'orchestration',
-  'artifacts',
   'session-history',
-  'share-skills',
   'shared-links',
   'automations',
   'bots',
   'orca-account',
   'linear',
-  'setup-guide',
   'servers',
   'mobile',
-  'mobile-emulator',
   'project-settings',
   'repo'
 ] as const
@@ -154,12 +150,7 @@ export type SettingsNavGroup = {
 }
 
 // Removed outright in Orca Custom's desktop; deep links to them land on General instead.
-const CUSTOM_LOCAL_REMOVED_PANES: ReadonlySet<string> = new Set([
-  'mobile',
-  'mobile-emulator',
-  'setup-guide',
-  'share-skills'
-])
+const CUSTOM_LOCAL_REMOVED_PANES: ReadonlySet<string> = new Set(['mobile'])
 
 export function isCustomLocalRemovedSettingsPane(pane: string): boolean {
   return CUSTOM_LOCAL_REMOVED_PANES.has(pane)

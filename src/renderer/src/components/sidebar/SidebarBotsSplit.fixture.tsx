@@ -190,7 +190,6 @@ function onboarding({ skipped, width = 300 }: { skipped: boolean; width?: number
     width,
     store: {
       persistedUIReady: true,
-      onboardingSettled: false,
       settings: { ...getDefaultSettings('/home/me'), botsEnabled: !skipped }
     },
     setup: () => stubBots([]),
