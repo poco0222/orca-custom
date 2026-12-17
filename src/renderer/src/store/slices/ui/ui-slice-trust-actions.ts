@@ -47,32 +47,6 @@ export function createUiTrustActions(set: UISliceSet, _get: UISliceGet): Partial
         window.api.ui.set({ setupScriptPromptDismissedRepoIds: next }).catch(console.error)
         return { setupScriptPromptDismissedRepoIds: next }
       }),
-    setupGuideSidebarDismissed: false,
-    setSetupGuideSidebarDismissed: (dismissed) =>
-      set((s) => {
-        if (s.setupGuideSidebarDismissed === dismissed) {
-          return s
-        }
-        window.api.ui.set({ setupGuideSidebarDismissed: dismissed }).catch(console.error)
-        return { setupGuideSidebarDismissed: dismissed }
-      }),
-    setupGuideBrowserMilestoneMigrated: true,
-    setupGuideBrowserMilestoneLegacyComplete: false,
-    markSetupGuideBrowserMilestoneMigrated: (legacyComplete) =>
-      set((s) => {
-        if (
-          s.setupGuideBrowserMilestoneMigrated &&
-          s.setupGuideBrowserMilestoneLegacyComplete === legacyComplete
-        ) {
-          return s
-        }
-        const updates = {
-          setupGuideBrowserMilestoneMigrated: true,
-          setupGuideBrowserMilestoneLegacyComplete: legacyComplete
-        }
-        window.api.ui.set(updates).catch(console.error)
-        return updates
-      }),
     browserImportHintHidden: false,
     setBrowserImportHintHidden: (hidden) =>
       set((s) => {
@@ -81,24 +55,6 @@ export function createUiTrustActions(set: UISliceSet, _get: UISliceGet): Partial
         }
         window.api.ui.set({ browserImportHintHidden: hidden }).catch(console.error)
         return { browserImportHintHidden: hidden }
-      }),
-    mobileEmulatorTabIntroDismissed: false,
-    dismissMobileEmulatorTabIntro: () =>
-      set((s) => {
-        if (s.mobileEmulatorTabIntroDismissed) {
-          return s
-        }
-        window.api.ui.set({ mobileEmulatorTabIntroDismissed: true }).catch(console.error)
-        return { mobileEmulatorTabIntroDismissed: true }
-      }),
-    mobileEmulatorAgentSetupDismissed: false,
-    dismissMobileEmulatorAgentSetup: () =>
-      set((s) => {
-        if (s.mobileEmulatorAgentSetupDismissed) {
-          return s
-        }
-        window.api.ui.set({ mobileEmulatorAgentSetupDismissed: true }).catch(console.error)
-        return { mobileEmulatorAgentSetupDismissed: true }
       }),
     projectOrderManualDefaultNoticeDismissed: true,
     dismissProjectOrderManualDefaultNotice: () =>
@@ -130,8 +86,6 @@ export function createUiTrustActions(set: UISliceSet, _get: UISliceGet): Partial
         window.api.ui.set({ statusBarCompactChangeNoticeDismissed: true }).catch(console.error)
         return { statusBarCompactChangeNoticeDismissed: true }
       }),
-    // Why default false: no later nudge may show before hydration reads the persisted flag.
-    onboardingSettled: false,
     usageEmptyStateDismissed: false,
     dismissUsageEmptyState: () =>
       set((s) => {

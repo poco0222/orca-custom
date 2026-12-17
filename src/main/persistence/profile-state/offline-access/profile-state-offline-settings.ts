@@ -136,7 +136,6 @@ export function updateAgentHookSettingsInProfileState(
       nestedWorkerMaxDepthDefaultedToFour: _depthMigrated,
       nativeChatAutoContinueAfterUsageLimitDefaultedOn: _autoContinueMigrated,
       agentLaunchChoices: _launchChoices,
-      artifactSharingEnabled: _artifactSharingEnabled,
       floatingTerminalEnabled: _floatingTerminalEnabled,
       floatingTerminalDefaultedForAllUsers: _floatingTerminalDefaulted,
       // A missing choice must stay missing so the loader keeps an existing profile's Mobile item shown.

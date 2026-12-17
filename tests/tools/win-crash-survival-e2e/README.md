@@ -22,13 +22,13 @@ There is already a harness proving the daemon survives a Windows **update**
 ([`tests/tools/win-update-e2e`](../win-update-e2e/README.md)). This harness proves the
 daemon survives a **crash** of the main process, so that guarantee can't silently
 regress. It **reuses win-update-e2e's shared modules** (app driver, daemon
-discovery, onboarding seed, PowerShell runner, platform guard, table renderer)
+discovery, profile seed, PowerShell runner, platform guard, table renderer)
 and adds only the crash step + its assertions.
 
 ## What it does
 
 1. **Launch** the installed `Orca.exe` under an isolated `userData` dir
-   (`ORCA_E2E_USER_DATA_DIR`), seeded with a fresh profile (onboarding dismissed
+   (`ORCA_E2E_USER_DATA_DIR`), seeded with a fresh profile (test preferences seeded
    plus one throwaway git repo), then open a plain terminal tab (the seeded
    workspace opens an agent tab, not a bare shell).
 2. **Stamp the interactive shell** — typing DIRECTLY into it (not a nested

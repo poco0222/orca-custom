@@ -52,7 +52,6 @@ export function isWriteBehindLayoutCommand(command: Pick<LayoutCommand, 'type'>)
     case 'closeBrowserPage':
     case 'openAgentSessionTab':
     case 'openRoomTab':
-    case 'openSimulatorTab':
     case 'replaceTabContent':
     case 'setBrowserTabProfile':
     case 'applyDefaultTabs':

@@ -148,7 +148,7 @@ function serve(method: string, params: Record<string, unknown>): unknown {
   if (linear !== undefined) {
     return linear
   }
-  const delivered = serveDeliveries(state, method, params, io, invocation)
+  const delivered = serveDeliveries(state, method, params, io)
   if (delivered !== undefined) {
     return delivered
   }

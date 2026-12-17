@@ -18,7 +18,6 @@ import {
   forwardGuestShortcutInput,
   type GuestShortcutForwardContext,
   type GuestShortcutInput,
-  type IsMobileEmulatorEnabled,
   type ShouldForwardDictationShortcut
 } from './browser-guest-shortcut-dispatch'
 
@@ -30,7 +29,6 @@ export function setupGuestShortcutForwarding(args: {
   resolveRenderer: ResolveRenderer
   isLocalRenderer?: (renderer: Electron.WebContents) => boolean
   shouldForwardDictationShortcut?: ShouldForwardDictationShortcut
-  isMobileEmulatorEnabled?: IsMobileEmulatorEnabled
   getKeybindings?: () => KeybindingOverrides | undefined
   getFloatingWorkspaceShortcutsActive?: () => boolean
   resolveWorktreeId?: (browserTabId: string) => string | null
@@ -46,7 +44,6 @@ export function setupGuestShortcutForwarding(args: {
     resolveRenderer,
     isLocalRenderer,
     shouldForwardDictationShortcut,
-    isMobileEmulatorEnabled,
     getKeybindings,
     getFloatingWorkspaceShortcutsActive,
     resolveWorktreeId,
@@ -65,7 +62,6 @@ export function setupGuestShortcutForwarding(args: {
     resolveRenderer,
     isLocalRenderer,
     shouldForwardDictationShortcut,
-    isMobileEmulatorEnabled,
     getKeybindings,
     getFloatingWorkspaceShortcutsActive,
     resolveWorktreeId,

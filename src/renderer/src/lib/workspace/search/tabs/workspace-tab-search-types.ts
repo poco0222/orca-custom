@@ -20,7 +20,7 @@ import type { Translate } from '@/i18n/use-translate'
 import './workspace-tab-palette-entry-builder'
 import './workspace-tab-palette-results'
 
-export type WorkspaceTabContentType = Exclude<TabContentType, 'browser' | 'simulator'>
+export type WorkspaceTabContentType = Exclude<TabContentType, 'browser'>
 
 export type SearchableWorkspaceTab = {
   tab: Tab & { contentType: WorkspaceTabContentType }

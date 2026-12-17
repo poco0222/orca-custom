@@ -65,8 +65,6 @@
       "src/main/daemon/history/storage/testing/terminal-history-permissions.test.ts": 283,
       "src/main/daemon/emulation/testing/terminal-snapshot-serialize-roundtrip.test.ts": 267,
       "src/main/dsh/dsh-home-patch.test.ts": 57,
-      "src/main/emulator/android/scrcpy-control-protocol.test.ts": 51,
-      "src/main/emulator/android/scrcpy-video-frame-parser.test.ts": 152,
       "src/main/external-conversations/external-conversation-delivery-receipts.test.ts": 3270,
       "src/main/git/refs/maintenance/pack-refs-lock-ownership.test.ts": 59,
       "src/main/git/repositories/cloning/saved-clone-target.test.ts": 890,

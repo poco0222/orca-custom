@@ -25,7 +25,7 @@ import {
   isPidAlive,
   readDaemonPidFiles
 } from '../win-update-e2e/daemon-processes.mjs'
-import { createSeededRepo, buildFreshProfile } from '../win-update-e2e/onboarding-profile.mjs'
+import { createSeededRepo, buildFreshProfile } from '../win-update-e2e/test-profile.mjs'
 import { renderTable, allPassed } from '../win-update-e2e/assertions.mjs'
 import { quotePowerShellLiteral } from '../win-update-e2e/powershell-runner.mjs'
 import { parseArgs } from './cli-args.mjs'

@@ -11,18 +11,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuShortcut
 } from '@/components/ui/dropdown-menu'
-import {
-  MilestonesMenuItem,
-  type HelpMenuController,
-  type SetupMilestones
-} from '@/components/sidebar/chrome/help-menu-controller'
+import type { HelpMenuController } from '@/components/sidebar/chrome/help-menu-controller'
 import { refocusTriggerIfFocusLost } from './app-rail-menu-focus'
 import type { AppRailAccount } from './AppRailAccountMenu'
 
 export type AppRailAccountMenuContentProps = {
   account: AppRailAccount | null
   help: HelpMenuController
-  milestones: SetupMilestones | null
   settingsActive: boolean
   settingsLabel: string
   onOpenSettings: () => void
@@ -34,7 +29,6 @@ export type AppRailAccountMenuContentProps = {
 export function AppRailAccountMenuContent({
   account,
   help,
-  milestones,
   settingsActive,
   settingsLabel,
   onOpenSettings,
@@ -116,7 +110,6 @@ export function AppRailAccountMenuContent({
         </DropdownMenuItem>
       ) : null}
       {account || canSignIn ? <DropdownMenuSeparator /> : null}
-      {milestones ? <MilestonesMenuItem milestones={milestones} progress="badge" /> : null}
       <DropdownMenuItem
         onSelect={onOpenSettings}
         aria-current={settingsActive ? 'page' : undefined}

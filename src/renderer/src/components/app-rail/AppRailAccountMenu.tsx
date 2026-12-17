@@ -1,4 +1,4 @@
-import React, { useId, useMemo, useRef, useState } from 'react'
+import React, { useMemo, useRef, useState } from 'react'
 import { Settings } from 'lucide-react'
 import { useAppStore } from '@/store/index'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
@@ -8,10 +8,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { DropdownMenu, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { SettingsTooltipLabel } from '@/components/sidebar/chrome/SidebarSettingsHelpMenu'
-import type {
-  HelpMenuController,
-  SetupMilestones
-} from '@/components/sidebar/chrome/help-menu-controller'
+import type { HelpMenuController } from '@/components/sidebar/chrome/help-menu-controller'
 import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
 import { useLatchedOpen } from '@/app-shell/root-surfaces/use-latched-open'
 import { getTitlebarSidebarToggle } from '@/app-shell/chrome/titlebar-sidebar-toggle-ref'
@@ -49,20 +46,17 @@ export function appRailAccount(
 
 /**
  * The rail's one bottom button: the account avatar (signed in) or the Settings gear (signed out), opening one flat
- * menu with the account, Milestones, Settings, every Help row and Sign in/out. It never folds into More. The signed-out
+ * menu with the account, Settings, every Help row and Sign in/out. It never folds into More. The signed-out
  * gear is the same icon the rail's Settings button used.
  */
 export function AppRailAccountMenu({
   help,
-  milestones,
   settingsActive,
   onOpenSettings,
   tabStop
 }: {
   /** The rail's one Help owner; its dialog is rendered by the rail, not here. */
   help: HelpMenuController
-  /** Unfinished core setup (done/total), or null once it's done or unknown. */
-  milestones: SetupMilestones | null
   settingsActive: boolean
   onOpenSettings: () => void
   tabStop: boolean
@@ -82,7 +76,6 @@ export function AppRailAccountMenu({
     () => (signedIn ? appRailAccount(cloud, fallbackName) : null),
     [signedIn, cloud, fallbackName]
   )
-  const setupDescriptionId = useId()
   // The sign-out dialog opens from a menu row, so it has no trigger of its own to hand focus back to.
   const triggerRef = useRef<HTMLButtonElement | null>(null)
   const viewAtOpenRef = useRef<string | null>(null)
@@ -148,8 +141,6 @@ export function AppRailAccountMenu({
                 ref={triggerRef}
                 itemId="account"
                 label={label}
-                // Setup progress shows as the menu's Milestones row; screen readers also hear it on the button.
-                aria-describedby={milestones ? setupDescriptionId : undefined}
                 active={settingsActive}
                 tile={!account}
                 className={account ? 'group' : undefined}
@@ -173,7 +164,6 @@ export function AppRailAccountMenu({
             <LazyAppRailAccountMenuContent
               account={account}
               help={help}
-              milestones={milestones}
               settingsActive={settingsActive}
               settingsLabel={settingsLabel}
               onOpenSettings={onOpenSettings}
@@ -184,15 +174,6 @@ export function AppRailAccountMenu({
           </React.Suspense>
         ) : null}
       </DropdownMenu>
-      {milestones ? (
-        <span id={setupDescriptionId} className="sr-only">
-          {t(
-            'auto.components.setup.guide.SetupGuideProgressRing.dac3a4724a',
-            '{{value0}} of {{value1}} setup steps complete',
-            { value0: milestones.done, value1: milestones.total }
-          )}
-        </span>
-      ) : null}
       {hasOpenedSignOut ? (
         <React.Suspense fallback={null}>
           <LazyOrcaProfileSignOutConfirmDialog

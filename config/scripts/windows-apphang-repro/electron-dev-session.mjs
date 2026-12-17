@@ -14,7 +14,7 @@ import {
   rendererActionTimeoutMs,
   runWithTimeout
 } from './repro-timing.mjs'
-import { createCompletedOnboardingProfile } from './wsl-workspace-fixture.mjs'
+import { createBenchmarkProfile } from './wsl-workspace-fixture.mjs'
 
 const rootDir = path.resolve(fileURLToPath(new URL('../../..', import.meta.url)))
 
@@ -43,7 +43,7 @@ export async function pickFreePort() {
 
 export function createGpuUserDataDirectory(gpuMode) {
   const userDataDir = mkdtempSync(path.join(os.tmpdir(), `orca-apphang-${gpuMode}-userdata-`))
-  createCompletedOnboardingProfile(userDataDir)
+  createBenchmarkProfile(userDataDir)
   return userDataDir
 }
 

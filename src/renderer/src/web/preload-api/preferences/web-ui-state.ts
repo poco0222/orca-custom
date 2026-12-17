@@ -4,11 +4,6 @@ import {
   getWorktreeCardModeProperties
 } from '../../../../../shared/worktree/row-display/card-properties'
 import {
-  normalizeContextualTourIds,
-  type ContextualTourId
-} from '../../../../../shared/feature-education/contextual-tours/contextual-tours'
-
-import {
   normalizeFeatureInteractions,
   type FeatureInteractionState
 } from '../../../../../shared/feature-education/interactions/feature-interactions'
@@ -106,7 +101,6 @@ export function mergeHostWebUIState(
     ...pinned,
     // Old hosts omit these fields; cached false values must not misclassify them or make strict ui.set reject writes.
     statusBarCompactChangeNoticeDismissed: incoming.statusBarCompactChangeNoticeDismissed !== false,
-    onboardingSettled: incoming.onboardingSettled !== false,
     localBaseRefSuggestionFirstSkipped: incoming.localBaseRefSuggestionFirstSkipped !== false
   }
 }
@@ -135,17 +129,6 @@ export function mergeFeatureInteractionState(
       : incomingRecord
   }
   return merged
-}
-
-export function mergeContextualTourSeenIds(
-  current: PersistedUIState['contextualToursSeenIds'],
-  incoming: PersistedUIState['contextualToursSeenIds']
-): ContextualTourId[] {
-  const merged = new Set<ContextualTourId>(normalizeContextualTourIds(current))
-  for (const id of normalizeContextualTourIds(incoming)) {
-    merged.add(id)
-  }
-  return [...merged]
 }
 
 export function mergeOsc52ClipboardNoticePending(

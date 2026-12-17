@@ -27,7 +27,6 @@ export function buildShortcutRowVisibility(
     terminalShortcutPolicy: TerminalShortcutPolicy
     platform: NodeJS.Platform
     managedBrowserCreationEnabled: boolean
-    mobileEmulatorCreationEnabled: boolean
     agentDashboardEnabled: boolean
     settingsSearchQuery: string
     shortcutQuery: string
@@ -47,7 +46,6 @@ export function buildShortcutRowVisibility(
         (item) =>
           (options.managedBrowserCreationEnabled ||
             (item.id !== 'tab.newBrowser' && item.id !== 'tab.newBrowserSplitRight')) &&
-          (options.mobileEmulatorCreationEnabled || item.id !== 'tab.newSimulator') &&
           // Binding an experimental action while disabled would silently do nothing; a saved
           // chord still reserves its keys, so keep that row to let the user clear it.
           (options.agentDashboardEnabled ||

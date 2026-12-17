@@ -20,28 +20,6 @@ const LazyHelpMenuItems = lazyWithRetry(
   { reloadKey: 'help-menu-items' }
 )
 
-const LazyMilestonesMenuItem = lazyWithRetry(
-  () => import('./HelpMenuItems').then((module) => ({ default: module.MilestonesMenuItemContent })),
-  { reloadKey: 'milestones-menu-item' }
-)
-
-export type SetupMilestones = { done: number; total: number }
-
-/** Help's Milestones row (opens the setup guide). `badge` shows done/total as text (the rail's account menu). */
-export function MilestonesMenuItem({
-  milestones,
-  progress = 'ring'
-}: {
-  milestones: SetupMilestones
-  progress?: 'ring' | 'badge'
-}): React.JSX.Element {
-  return (
-    <React.Suspense fallback={null}>
-      <LazyMilestonesMenuItem milestones={milestones} progress={progress} />
-    </React.Suspense>
-  )
-}
-
 /** Help's menu rows and feedback dialog, so the same Help can open from its own button or as a More submenu. */
 export type HelpMenuController = {
   items: React.ReactNode
@@ -52,16 +30,12 @@ export type HelpMenuController = {
 /** `grouped`: links in one group, then updates + restart (the rail's account menu, which has its own groups above). */
 export type HelpMenuDividers = 'default' | 'grouped'
 
-export function useHelpMenuController(
-  milestones: SetupMilestones | null,
-  dividers: HelpMenuDividers = 'default'
-): HelpMenuController {
+export function useHelpMenuController(dividers: HelpMenuDividers = 'default'): HelpMenuController {
   const [feedbackOpen, setFeedbackOpen] = useState(false)
   // Retain the mounted dialog through its closing animation.
   const [feedbackDialogMounted, setFeedbackDialogMounted] = useState(false)
   const t = useTranslate()
   const [isRestartingOrca, setIsRestartingOrca] = useState(false)
-  const lastShowOnboardingAtRef = React.useRef(0)
   const mountedRef = useMountedRef()
 
   // Owned here, not by the menu items: selecting Restart closes the menu and unmounts the items,
@@ -99,12 +73,10 @@ export function useHelpMenuController(
     items: (
       <React.Suspense fallback={null}>
         <LazyHelpMenuItems
-          milestones={milestones}
           dividers={dividers}
           isRestartingOrca={isRestartingOrca}
           onRestartOrca={handleRestartOrca}
           onOpenFeedback={handleOpenFeedback}
-          lastShowOnboardingAtRef={lastShowOnboardingAtRef}
         />
       </React.Suspense>
     ),

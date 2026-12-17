@@ -88,9 +88,6 @@ function publishedTabLabel(tab: PublishedTab, layout: PublishedWorkspaceLayout):
   if (tab.kind === 'agent-session') {
     return 'Chat'
   }
-  if (tab.kind === 'simulator') {
-    return 'Mobile Emulator'
-  }
   const file = tab.editorView?.file ?? editorTabFile(layout, tab.entityId)
   const path = file?.relativePath || file?.filePath
   return path ? fileBaseName(path) : tab.kind === 'git-graph' ? 'Git Graph' : 'Editor'

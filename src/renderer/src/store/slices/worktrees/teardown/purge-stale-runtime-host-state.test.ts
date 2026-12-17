@@ -257,7 +257,6 @@ function seedTwinServerState(store: ReturnType<typeof createTestStore>) {
     ['editor-a-conflict', 'conflict-review', 'file-a-conflict', HOST_A],
     ['editor-a-checks', 'check-details', 'file-a-checks', HOST_A],
     ['editor-a-graph', 'git-graph', 'file-a-graph', HOST_A],
-    ['sim-a-folder', 'simulator', 'sim-a-1', HOST_A],
     ['room-a-folder', 'room', 'room-a-1', HOST_A],
     ['term-b-folder', 'terminal', 'term-b-folder', HOST_B],
     ['chat-b-folder', 'agent-session', 'sess-b-folder', HOST_B],

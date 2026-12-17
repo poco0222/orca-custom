@@ -94,13 +94,6 @@ export function useModalReturnFocus(
     ])
   }, [focusCapturedElement, focusFirstMatchingSurface])
 
-  const focusSimulatorSurface = useCallback((): void => {
-    if (focusCapturedElement()) {
-      return
-    }
-    focusFirstMatchingSurface(['[data-orca-emulator-frame="true"] [tabindex]'])
-  }, [focusCapturedElement, focusFirstMatchingSurface])
-
   const focusFallbackSurface = useCallback((): void => {
     focusFirstMatchingSurface(['.xterm-helper-textarea', '.monaco-editor textarea'])
   }, [focusFirstMatchingSurface])
@@ -129,7 +122,7 @@ export function useModalReturnFocus(
     const terminalLeafId = terminalTabId
       ? (state.terminalLayoutsByTabId[terminalTabId]?.activeLeafId ?? null)
       : null
-    // Capture from onOpenAutoFocus before Radix changes focus, preserving address-bar/editor/simulator identity.
+    // Capture from onOpenAutoFocus before Radix changes focus, preserving address-bar/editor identity.
     const browserTarget =
       tabType === 'browser' && activeElement?.closest('[data-orca-browser-address-bar="true"]')
         ? 'address-bar'
@@ -175,8 +168,6 @@ export function useModalReturnFocus(
         focusTerminalTabSurface(action.tabId, action.leafId)
       } else if (action.kind === 'editor') {
         focusEditorSurface()
-      } else if (action.kind === 'simulator') {
-        focusSimulatorSurface()
       } else if (action.kind === 'surface' && !preferCapturedElement) {
         focusFallbackSurface()
       }
@@ -191,7 +182,6 @@ export function useModalReturnFocus(
     focusCapturedElement,
     focusEditorSurface,
     focusFallbackSurface,
-    focusSimulatorSurface,
     preferCapturedElement,
     requestBrowserFocus
   ])

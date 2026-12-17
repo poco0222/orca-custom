@@ -37,13 +37,6 @@ export function fileCountLabel(count: number, t: Translate = translate): string 
   })
 }
 
-export function shareLinkCountLabel(count: number, t: Translate = translate): string {
-  return t('auto.components.skills.count.link', '{{count}} links', {
-    count,
-    defaultValue_one: '{{count}} link'
-  })
-}
-
 export function resultCountLabel(count: number, t: Translate = translate): string {
   return t('auto.components.skills.count.result', '{{count}} results', {
     count,
@@ -53,13 +46,6 @@ export function resultCountLabel(count: number, t: Translate = translate): strin
 
 export function selectedCountLabel(count: number, t: Translate = translate): string {
   return t('auto.components.skills.count.selected', '{{count}} selected', { count })
-}
-
-export function shareSelectionActionLabel(count: number, t: Translate = translate): string {
-  return t('auto.components.skills.count.share', 'Share {{count}} skills', {
-    count,
-    defaultValue_one: 'Share {{count}} skill'
-  })
 }
 
 export function installSkillsActionLabel(count: number, t: Translate = translate): string {

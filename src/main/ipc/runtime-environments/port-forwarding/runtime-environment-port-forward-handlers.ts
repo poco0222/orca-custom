@@ -27,11 +27,6 @@ import { wslHostSharesLoopback } from '../../../ports/paired-forwards/wsl-host-s
 import { restorePairedPortForwardsWhenVerified } from '../../../ports/paired-forwards/wsl-mirrored-forward-migration'
 import { readWslMirroredNetworking } from '../../../wsl/networking/wsl-mirrored-networking'
 import {
-  endPairedForwardSession,
-  endPairedForwardSessionOnAbort
-} from '../../../ports/paired-forwards/paired-port-forward-session-end'
-import { abortWhenRendererGone } from '../../renderer-requests/renderer-lifetime-abort'
-import {
   restoredPairedPortForwardMovesPending,
   takeRestoredPairedPortForwardMoves
 } from '../../../ports/paired-forwards/paired-port-forward-saved'
@@ -54,7 +49,6 @@ import {
 const Port = lazyZodSchema(() => z.number().int().min(1).max(65_535))
 const EnvironmentId = lazyZodSchema(() => z.string().trim().min(1).max(256))
 const Label = lazyZodSchema(() => z.string().max(256).optional())
-const Session = lazyZodSchema(() => z.string().min(1).max(128))
 const ForwardSpec = lazyZodSchema(() =>
   z.object({
     environmentId: EnvironmentId,
@@ -169,28 +163,20 @@ export function registerRuntimeEnvironmentPortForwardHandlers(options: {
   ipcMain.handle('runtimeEnvironments:removePortForward', (_event, input: unknown) =>
     removePairedPortForward(z.object({ id: z.string().min(1).max(64) }).parse(input).id)
   )
-  ipcMain.handle('runtimeEnvironments:ensurePortForward', (event, input: unknown) => {
+  ipcMain.handle('runtimeEnvironments:ensurePortForward', (_event, input: unknown) => {
     const args = z
       .object({
         environmentId: EnvironmentId,
         remotePort: Port,
         label: Label,
-        session: Session.optional(),
+        session: z.never().optional(),
         verify: z.boolean().optional()
       })
       .parse(input)
-    if (args.session) {
-      // A window that reloads, crashes or closes ends its sessions, so their forwards close too.
-      const lifetime = abortWhenRendererGone(event.sender)
-      endPairedForwardSessionOnAbort(args.session, lifetime.signal, lifetime.dispose)
-    }
     return ensurePairedPortForward(args)
   })
   ipcMain.handle('runtimeEnvironments:wslHostSharesLoopback', (_event, input: unknown) =>
     sharesLoopback(z.object({ environmentId: EnvironmentId }).parse(input).environmentId)
-  )
-  ipcMain.handle('runtimeEnvironments:endPortForwardSession', (_event, input: unknown) =>
-    endPairedForwardSession(z.object({ session: Session }).parse(input).session)
   )
   ipcMain.handle('runtimeEnvironments:takeRestoredPortForwardMoves', () =>
     takeRestoredPairedPortForwardMoves()

@@ -16,7 +16,6 @@ import {
   setBrowserPageViewportPresetSize
 } from '../host-guest/viewport/browser-page-viewport'
 import { isBrowserPagePanePaintable } from '../host-guest/retention/browser-page-paintability'
-import { getShareableBrowserArtifactFile } from '../describe-page/browser-artifact-upload'
 import {
   createBrowserPageExternalOpeners,
   toDisplayUrl
@@ -298,8 +297,6 @@ export function BrowserPagePane({
     openExternalUrl
   )
   const currentBrowserUrl = toDisplayUrl(liveBrowserUrl)
-  // A file: page in this webview is always this machine's file, even in an SSH workspace.
-  const shareableArtifactFile = getShareableBrowserArtifactFile(currentBrowserUrl)
   const failureExternalUrl = (sshRoutedExternalUrl ?? normalizeExternalBrowserUrl)(
     browserTab.loadError?.validatedUrl ?? currentBrowserUrl
   )
@@ -363,7 +360,6 @@ export function BrowserPagePane({
         markupIsActive={markup.isActive}
         markupStart={async () => toolSwitch.selectTool('draw')}
         markupCancel={toolSwitch.exit}
-        shareableArtifactFile={shareableArtifactFile}
         currentBrowserUrl={currentBrowserUrl}
         liveBrowserUrl={liveBrowserUrl}
         resolveOpenExternal={resolveOpenExternal}

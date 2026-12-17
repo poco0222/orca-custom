@@ -51,10 +51,7 @@ export function TaskPageSourceBar({
   } = model
   return (
     <>
-      <div
-        className="flex shrink-0 items-center rounded-md border border-border p-0.5"
-        data-contextual-tour-target="tasks-source-filters"
-      >
+      <div className="flex shrink-0 items-center rounded-md border border-border p-0.5">
         {visibleSourceOptions.map((source) => {
           const active = taskSource === source.id
           const sourceAvailabilityNotice = taskSourceAvailabilityNoticeByProvider[source.id] ?? null

@@ -34,18 +34,7 @@ import { WslHostWindowsDriveRefusalError } from '../../../../shared/remote-runti
 import { StructuredSessionTeardownRefusedError } from '../../../../shared/worktree/removal/structured-session-teardown-refusal'
 import { wslDistroHoldRpcFailure } from '../../../../shared/remote-runtime/wsl-hosts/wsl-distro-stopped-hold'
 import { LINEAR_ERROR_CODES } from '../../../../shared/linear/agent-access'
-import { ARTIFACT_SHARING_DISABLED_CODE } from '../../../../shared/artifacts/artifact-sharing-gate'
-import { ARTIFACT_RATE_LIMITED_CODE } from '../../../../shared/artifacts/artifacts'
-import { AGENT_SKILL_SHARING_DISABLED_CODE } from '../../../../shared/skills/sharing/agent-skill-sharing-gate'
 import { SHARING_UNAVAILABLE_ON_HOST_CODE } from '../../../../shared/remote-runtime/host-status/sharing-unavailable-on-host'
-import {
-  AGENT_SKILL_NOT_SHAREABLE_CODE,
-  AGENT_SKILL_SELECTOR_AMBIGUOUS_CODE,
-  AGENT_SKILL_SELECTOR_NOT_FOUND_CODE,
-  AGENT_SKILL_SHARING_BUSY_CODE,
-  AGENT_SKILL_BUNDLE_NAME_TAKEN_CODE,
-  AGENT_SKILL_SHARING_UNSUPPORTED_ENVIRONMENT_CODE
-} from '../../../../shared/skills/sharing/agent-skill-sharing-contract'
 import {
   SKILL_INSTALL_RPC_ERROR_CODE,
   classifySkillInstallFailureCode
@@ -169,18 +158,8 @@ const STRUCTURED_RUNTIME_PASSTHROUGH_CODES: ReadonlySet<string> = new Set([
   NESTED_WORKER_DEPTH_EXCEEDED_CODE,
   PROJECT_RUNTIME_REPAIR_REQUIRED_CODE,
   GIT_DIFF_TOO_LARGE_CODE,
-  ARTIFACT_SHARING_DISABLED_CODE,
-  // The reset time and limit ride in data; the message already names them for people.
-  ARTIFACT_RATE_LIMITED_CODE,
-  AGENT_SKILL_SHARING_DISABLED_CODE,
   BOTS_DISABLED_CODE,
   SHARING_UNAVAILABLE_ON_HOST_CODE,
-  AGENT_SKILL_NOT_SHAREABLE_CODE,
-  AGENT_SKILL_SELECTOR_AMBIGUOUS_CODE,
-  AGENT_SKILL_SELECTOR_NOT_FOUND_CODE,
-  AGENT_SKILL_SHARING_BUSY_CODE,
-  AGENT_SKILL_BUNDLE_NAME_TAKEN_CODE,
-  AGENT_SKILL_SHARING_UNSUPPORTED_ENVIRONMENT_CODE,
   SKILL_INSTALL_RPC_ERROR_CODE,
   ...PLUGIN_CLI_ERROR_CODES,
   // Keep owner conflicts distinct so clients can choose reload, re-adopt or stop offering the action.
@@ -305,16 +284,4 @@ function agentSessionRefusalErrorResponse(
     code,
     { refusal: agentSessionRefusalReference(error.refusal) }
   )
-}
-
-// EmulatorError.code likewise uses its own namespace rather than generic runtime_error.
-export function mapEmulatorError(id: string, meta: RpcEnvelopeMeta, error: unknown): RpcFailure {
-  if (
-    error instanceof Error &&
-    'code' in error &&
-    typeof (error as { code: unknown }).code === 'string'
-  ) {
-    return errorResponse(id, meta, (error as { code: string }).code, error.message)
-  }
-  return mapRuntimeError(id, meta, error)
 }

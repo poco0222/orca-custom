@@ -80,7 +80,6 @@ const SHARED_PACKAGE_PREFIXES = [
   'skills/',
   'resources/build/',
   'resources/native-chat-visuals/',
-  'resources/onboarding/',
   'resources/plugins/',
   'resources/skills/',
   // The packaged CLI ships tsc output beside node_modules, so any CLI module's imports can break it (#48778).

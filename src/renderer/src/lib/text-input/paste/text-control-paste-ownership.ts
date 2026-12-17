@@ -31,7 +31,7 @@ export function findOwnedTextControlPasteTarget(
   if (!(activeElement instanceof Element)) {
     return null
   }
-  // Input proxies belong to terminal or emulator input, never native app-menu/large-paste text-control ownership.
+  // Input proxies belong to terminal or streamed-page input, never native app-menu/large-paste text-control ownership.
   if (activeElement.closest(INPUT_PROXY_SELECTOR)) {
     return null
   }

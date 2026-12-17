@@ -1,4 +1,4 @@
-import { recordBrowserExtensionUsed } from '../../../telemetry/browser-extensions-banner'
+import { recordBrowserExtensionUsed } from '../../../telemetry/browser-extension-events'
 import { browserExtensionSourceProfileId } from '../profile-sessions/browser-extension-route-profiles'
 import { webContents } from 'electron'
 import { noteBrowserExtensionUserGesture } from '../permissions/browser-extension-user-gesture'

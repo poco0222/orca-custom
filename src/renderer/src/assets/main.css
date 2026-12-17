@@ -493,7 +493,7 @@
   );
   /* One app canvas behind the tab strips, the seams between groups and the pane cards. */
   --app-canvas: var(--tab-bar, var(--sidebar));
-  /* Pane toolbars (browser address row, emulator bar): the pane content color (bg-background), so they read as part of the pane. */
+  /* Pane toolbars (browser address row): the pane content color (bg-background), so they read as part of the pane. */
   --pane-header: var(--tab-bar, var(--background));
   /* A filled field on a strip-colored pane toolbar (address bar); one step off the canvas. */
   --toolbar-field: color-mix(in srgb, black 6%, var(--app-canvas));
@@ -1831,7 +1831,7 @@ body[data-modal-overlay-open]
 }
 
 /* The modal blur samples transparent pixels past the window edge; keep it over an opaque base. */
-:root[data-window-material] body:is([data-modal-overlay-open], [data-onboarding-overlay-open]) {
+:root[data-window-material] body[data-modal-overlay-open] {
   background-color: var(--background);
 }
 
@@ -2214,9 +2214,7 @@ body[data-modal-overlay-open]
 }
 
 /* Blur source regions independently so status-bar animation cannot re-filter the workspace. */
-:root:not([data-reduce-effects])
-  body:is([data-modal-overlay-open], [data-onboarding-overlay-open])
-  .app-layout {
+:root:not([data-reduce-effects]) body[data-modal-overlay-open] .app-layout {
   --app-layout-modal-blur: blur(2px);
 }
 
@@ -2231,8 +2229,7 @@ body[data-modal-overlay-open]
   > :is(
     [data-slot='dialog-content'],
     [data-slot='command-dialog-content'],
-    [data-slot='sheet-content'],
-    [data-onboarding-overlay]
+    [data-slot='sheet-content']
   ):has(
     ~ :is([data-slot='dialog-overlay'], [data-slot='sheet-overlay']):not([data-state='closed'])
   ) {
@@ -3620,57 +3617,6 @@ html.native-shell .app-layout {
   border-right: 1px solid var(--status-bar-notice-border);
   border-bottom: 1px solid var(--status-bar-notice-border);
   background: var(--status-bar-notice-surface-bottom);
-}
-
-/* Why: the first-run Mobile Emulator intro sits directly under that menu row;
-   an upward caret aligned to the phone icon reads as a callout, not a footer. */
-.mobile-emulator-tab-intro-callout--menu {
-  position: relative;
-}
-
-.mobile-emulator-tab-intro-callout--menu::before {
-  content: '';
-  position: absolute;
-  top: -7px;
-  /* Why: centred on the phone icon, measured by use-intro-arrow. */
-  inset-inline-start: calc(var(--intro-arrow-x, 1.25rem) - 7px);
-  display: var(--intro-arrow-display, block);
-  border-style: solid;
-  border-width: 0 7px 7px;
-  /* Why: use foreground + border to create a subtle shadow that adapts to theme */
-  border-color: transparent transparent color-mix(in srgb, var(--foreground) 10%, var(--border))
-    transparent;
-}
-
-.mobile-emulator-tab-intro-callout--menu::after {
-  content: '';
-  position: absolute;
-  top: -6px;
-  inset-inline-start: calc(var(--intro-arrow-x, 1.25rem) - 6px);
-  display: var(--intro-arrow-display, block);
-  border-style: solid;
-  border-width: 0 6px 6px;
-  border-color: transparent transparent var(--muted) transparent;
-}
-
-.dark .mobile-emulator-tab-intro-callout--menu::before {
-  /* Why: use foreground + border to create a subtle shadow that adapts to theme */
-  border-bottom-color: color-mix(in srgb, var(--foreground) 12%, var(--border));
-}
-
-.dark .mobile-emulator-tab-intro-callout--menu::after {
-  border-bottom-color: color-mix(in srgb, var(--accent) 80%, transparent);
-}
-
-/* Why: anchor the optional setup card over the emulator without blurring the
-   device preview, which read as a rendering glitch. */
-.mobile-emulator-agent-setup-guide-scrim {
-  background: linear-gradient(
-    to top,
-    color-mix(in srgb, var(--background) 92%, transparent),
-    transparent
-  );
-  pointer-events: none;
 }
 
 /* Why: the detected command is editable, but a pure app-background fill reads
@@ -5490,178 +5436,6 @@ details[open]::details-content {
 }
 
 /* CLI feature tip — terminal cursor inside the agent-control command. */
-/* Onboarding launch demo: one 7s loop. The cursor clicks +, picks a (CLI) agent, and a terminal tab opens. */
-.onboarding-launch-demo * {
-  animation-duration: 7s;
-  animation-iteration-count: infinite;
-  animation-timing-function: steps(1, end);
-}
-
-.onboarding-launch-demo [data-demo='cursor'] {
-  animation-name: onboarding-launch-demo-cursor;
-  animation-timing-function: ease-in-out;
-  transform: translate(240px, 140px);
-}
-
-.onboarding-launch-demo [data-demo='menu'] {
-  animation-name: onboarding-launch-demo-menu;
-  opacity: 0;
-}
-
-.onboarding-launch-demo [data-demo='plus'] {
-  animation-name: onboarding-launch-demo-plus;
-}
-
-.onboarding-launch-demo [data-demo='picked-row'] {
-  animation-name: onboarding-launch-demo-picked-row;
-}
-
-.onboarding-launch-demo [data-demo='alt'] {
-  animation-name: onboarding-launch-demo-alt;
-  opacity: 0;
-}
-
-.onboarding-launch-demo [data-demo='new-tab'] {
-  animation-name: onboarding-launch-demo-new-tab;
-  max-width: 0;
-  padding-inline: 0;
-  border-width: 0;
-}
-
-.onboarding-launch-demo [data-demo='terminal'] {
-  animation-name: onboarding-launch-demo-terminal;
-  visibility: hidden;
-}
-
-@keyframes onboarding-launch-demo-cursor {
-  0%,
-  10% {
-    transform: translate(240px, 140px) scale(1);
-  }
-  24% {
-    transform: translate(80px, 10px) scale(1);
-  }
-  26% {
-    transform: translate(80px, 10px) scale(0.82);
-  }
-  28% {
-    transform: translate(80px, 10px) scale(1);
-  }
-  36%,
-  40% {
-    transform: translate(150px, 40px) scale(1);
-  }
-  52% {
-    transform: translate(130px, 112px) scale(1);
-  }
-  55% {
-    transform: translate(130px, 112px) scale(0.82);
-  }
-  57%,
-  88% {
-    transform: translate(130px, 112px) scale(1);
-  }
-  100% {
-    transform: translate(240px, 140px) scale(1);
-  }
-}
-
-@keyframes onboarding-launch-demo-menu {
-  0% {
-    opacity: 0;
-  }
-  27% {
-    opacity: 1;
-  }
-  56% {
-    opacity: 0;
-  }
-}
-
-@keyframes onboarding-launch-demo-plus {
-  0% {
-    background: transparent;
-  }
-  25% {
-    background: var(--accent);
-  }
-  56% {
-    background: transparent;
-  }
-}
-
-@keyframes onboarding-launch-demo-picked-row {
-  0% {
-    background: transparent;
-  }
-  50% {
-    background: var(--accent);
-  }
-  56% {
-    background: transparent;
-  }
-}
-
-@keyframes onboarding-launch-demo-alt {
-  0% {
-    opacity: 0;
-  }
-  33% {
-    opacity: 1;
-  }
-  44% {
-    opacity: 0;
-  }
-}
-
-@keyframes onboarding-launch-demo-new-tab {
-  0% {
-    max-width: 0;
-    padding-inline: 0;
-    border-width: 0;
-  }
-  57% {
-    max-width: 90px;
-    padding-inline: 8px;
-    border-width: 1px;
-  }
-  94% {
-    max-width: 0;
-    padding-inline: 0;
-    border-width: 0;
-  }
-}
-
-@keyframes onboarding-launch-demo-terminal {
-  0% {
-    visibility: hidden;
-  }
-  57% {
-    visibility: visible;
-  }
-  94% {
-    visibility: hidden;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .onboarding-launch-demo * {
-    animation: none !important;
-  }
-
-  .onboarding-launch-demo [data-demo='menu'] {
-    opacity: 1;
-  }
-
-  .onboarding-launch-demo [data-demo='picked-row'] {
-    background: var(--accent);
-  }
-
-  .onboarding-launch-demo [data-demo='cursor'] {
-    transform: translate(130px, 112px);
-  }
-}
-
 @keyframes cli-tip-caret {
   0%,
   45% {
@@ -5796,23 +5570,6 @@ details[open]::details-content {
 
 .feature-wall-marquee-track {
   animation: feature-wall-marquee-flow 36s linear infinite;
-}
-
-/* Shared click pulse for feature-wall fake cursors. Matches the Editor tour
-   ring so every animated mouse click reads as the same interaction. */
-.feature-wall-click-ring {
-  animation: feature-wall-click-ring 460ms ease-out forwards;
-}
-
-@keyframes feature-wall-click-ring {
-  0% {
-    transform: scale(0.4);
-    opacity: 0.9;
-  }
-  100% {
-    transform: scale(1.4);
-    opacity: 0;
-  }
 }
 
 /* Why: smooth reveal for the Tasks-tile workspace card so it eases in once the
@@ -5986,49 +5743,6 @@ details[open]::details-content {
   color: rgb(22 163 74);
   font-weight: 600;
   animation: feature-wall-meta-pulse 1100ms ease-out 1;
-}
-
-/* Let users choose a tab before showing the next agent lesson.
-   Mirrored onto body via data-tab-create-menu-open (never body:has(), which restyles the whole document). */
-body[data-tab-create-menu-open] [data-contextual-tour-overlay='workspace-agent-sessions'] {
-  display: none;
-}
-
-.orca-contextual-tour-target-rings {
-  border-radius: 9999px;
-  pointer-events: none;
-}
-
-.orca-contextual-tour-target-rings::before {
-  content: '';
-  position: absolute;
-  inset: -2px;
-  border: 1px solid color-mix(in srgb, var(--ring) 72%, transparent);
-  border-radius: inherit;
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ring) 18%, transparent);
-  opacity: 0;
-  transform-origin: center;
-  animation: contextual-tour-target-ring 1.8s ease-out infinite;
-}
-
-@keyframes contextual-tour-target-ring {
-  0% {
-    opacity: 0.72;
-    transform: scale(0.68);
-  }
-  72%,
-  100% {
-    opacity: 0;
-    transform: scale(2.4);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .orca-contextual-tour-target-rings::before {
-    animation: none;
-    opacity: 0.72;
-    transform: scale(1.28);
-  }
 }
 
 /* Place the add-comment affordance over Monaco’s glyph margin and keep it quiet until hover. */
@@ -6359,25 +6073,6 @@ body[data-tab-create-menu-open] [data-contextual-tour-overlay='workspace-agent-s
   justify-content: flex-end;
   gap: 8px;
   margin-top: 4px;
-}
-
-/* Why: tours need a distinct item surface without highlighting the underlying target. */
-.orca-contextual-tour-panel {
-  --contextual-tour-panel-surface: color-mix(in srgb, var(--foreground) 7%, var(--popover));
-  --contextual-tour-panel-border: color-mix(in srgb, var(--foreground) 26%, var(--border));
-  background: var(--contextual-tour-panel-surface);
-  border-color: var(--contextual-tour-panel-border);
-  box-shadow:
-    inset 0 1px 0 0 color-mix(in srgb, var(--foreground) 10%, transparent),
-    0 10px 24px rgba(0, 0, 0, 0.18);
-}
-
-.dark .orca-contextual-tour-panel {
-  --contextual-tour-panel-surface: color-mix(in srgb, var(--foreground) 17%, var(--popover));
-  --contextual-tour-panel-border: color-mix(in srgb, var(--foreground) 32%, var(--border));
-  box-shadow:
-    inset 0 1px 0 0 color-mix(in srgb, var(--foreground) 5%, transparent),
-    0 10px 24px rgba(0, 0, 0, 0.18);
 }
 
 .workspace-reference-stack {

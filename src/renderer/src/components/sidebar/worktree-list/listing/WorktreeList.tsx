@@ -21,10 +21,6 @@ import {
 } from '../../../../../../shared/execution-host/execution-host'
 import { getActiveSidebarWorkspaceId } from '../../../../../../shared/workspace/identity/workspace-scope'
 import { getPinnedWorktreeDisplayPolicy } from '../../../../../../shared/sidebar-list/row-types'
-import {
-  getProjectGroupHeaderKey,
-  isProjectSectionGroupKey
-} from '../../../../../../shared/sidebar-list/sections/group-keys'
 import { useMarkedSidebarRows } from './use-marked-sidebar-rows'
 import { selectWorktreeListReviewCacheInputs } from './review-cache-inputs'
 import type { VirtualizedScrollAnchor } from '@/lib/list-interaction/virtualized-scrolling/useVirtualizedScrollAnchor'
@@ -50,7 +46,6 @@ import { shouldFiltersHideAllRows } from './sidebar-empty-state-gate'
 import { useWorkspaceBoardStatuses } from '../../workspace-status/presentation/use-workspace-board-statuses'
 import { ProjectsCollapseAllButton } from '../controls/ProjectsCollapseAllButton'
 import { useProjectsCollapseShortcut } from '../controls/use-projects-collapse-shortcut'
-import { useProjectsCollapseAllAnnouncement } from '../controls/use-projects-collapse-all-announcement'
 import { areAllProjectsCollapsed, setAllProjectsCollapsed } from './project-collapse-all'
 import {
   selectDetectedWorktreesByRepo,
@@ -205,14 +200,6 @@ const WorktreeList = React.memo(function WorktreeList({
     hidePoppedOut: filterState.hidePoppedOutWorkspaces,
     projectWindowScope
   })
-  const projectSectionCount = useMemo(
-    () =>
-      new Set([
-        ...rowModel.occurrencePlan.sections.map(({ key }) => key).filter(isProjectSectionGroupKey),
-        ...visibleScope.visibleProjectGroupsForRows.map(({ id }) => getProjectGroupHeaderKey(id))
-      ]).size,
-    [rowModel.occurrencePlan, visibleScope.visibleProjectGroupsForRows]
-  )
   const allProjectsCollapsed = areAllProjectsCollapsed(
     projectCollapseKeys,
     effectiveCollapsedGroups
@@ -265,19 +252,6 @@ const WorktreeList = React.memo(function WorktreeList({
   useProjectsCollapseShortcut(
     projectCollapseKeys.length > 0 && !filtersHideAllRows,
     handleToggleAllProjects
-  )
-  const announceProjectCollapse = useProjectsCollapseAllAnnouncement(
-    Boolean(projectsCollapseTarget) &&
-      groupBy === 'repo' &&
-      projectSectionCount > 1 &&
-      !filtersHideAllRows
-  )
-  const handleToggleGroup = useCallback(
-    (groupKey: string) => {
-      toggleGroup(groupKey)
-      announceProjectCollapse(groupKey)
-    },
-    [announceProjectCollapse, toggleGroup]
   )
   // Clear Filters must outrank empty project headers when filtering hides every workspace.
   if (
@@ -336,7 +310,7 @@ const WorktreeList = React.memo(function WorktreeList({
         groupBy={groupBy}
         pinnedDisplayPolicy={pinnedDisplayPolicy}
         projectOrderBy={projectOrderBy}
-        toggleGroup={handleToggleGroup}
+        toggleGroup={toggleGroup}
         onToggleAllProjects={projectCollapseKeys.length > 0 ? handleToggleAllProjects : undefined}
         collapsedGroups={effectiveCollapsedGroups}
         handleCreateForRepo={openHeaderCreateComposer}

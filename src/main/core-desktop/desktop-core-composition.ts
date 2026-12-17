@@ -45,7 +45,6 @@ import { installHookStatusSessionTabsRepublish } from '../agent-hooks/runtime/ho
 import { installRepoMaintenanceIdleGate } from '../workspaces/catalog/repo-maintenance-idle-gate'
 import { recoverPendingSkillTransactionsLazy } from '../skills/transaction-state/lazy-skill-transaction-startup-recovery'
 import { initCohortClassifier } from '../telemetry/cohort-classifier'
-import { initOnboardingCohortClassifier } from '../telemetry/onboarding-cohort-classifier'
 import { StatsCollector } from '../stats/collector'
 import { UsageWorktreeHistory } from '../usage/worktree-attribution/usage-worktree-history'
 import { feedAgentSessionStats } from '../stats/agent-session-stats-feed'
@@ -94,7 +93,6 @@ function startCoreObservers(core: DesktopCore, store: Store, deps: DesktopCoreCo
     .catch((error) => console.warn('[skills] startup transaction recovery failed:', error))
   // Hydrate repo count before IPC/window tracking; cohort classification reads it synchronously.
   initCohortClassifier(store)
-  initOnboardingCohortClassifier(store)
   core.stats = new StatsCollector()
   feedAgentSessionStats(core.stats, agentHookServer)
   feedPRRefreshStats(core.stats, () => store.getRepos())
@@ -134,7 +132,6 @@ async function sweepOrphanedAgentBrowserSessionsIfPresent(
 }
 
 function startBrowserAutomation(
-  core: DesktopCore,
   runtime: OrcaRuntimeService,
   native: DesktopCoreNative,
   userDataPath: string
@@ -163,13 +160,6 @@ function startBrowserAutomation(
       })
     }
     return response.result
-  })
-  // Only Orca-managed emulator helpers belong to workspaces; external serve-sim stays independent. macOS capability gates live in CLI/runtime.
-  runtime.setEmulatorBridgeLoader(async () => {
-    const { EmulatorBridge } = await import('../emulator/emulator-bridge')
-    const bridge = new EmulatorBridge()
-    core.emulatorBridge = bridge
-    return bridge
   })
 }
 
@@ -232,18 +222,12 @@ export async function composeDesktopCore(
   installFirstWorkRenameHookSubscription(firstWorkRenameDeps(store, runtime))
   installAgentTurnWorktreeActivity()
   await setupMainProcessPlugins(core, store)
-  startBrowserAutomation(core, runtime, native, paths.userData)
+  startBrowserAutomation(runtime, native, paths.userData)
   let releaseProviderMaintenance: () => void = () => {}
   const providerMaintenanceReady = new Promise<void>((resolve) => {
     releaseProviderMaintenance = resolve
   })
-  registerDeferredDesktopCoreServices(
-    core,
-    runtime,
-    store,
-    native.isQuitting,
-    providerMaintenanceReady
-  )
+  registerDeferredDesktopCoreServices(runtime, store, native.isQuitting, providerMaintenanceReady)
   scheduleDeferredMaintenance(runtime, store, deps, () => releaseProviderMaintenance())
   native.startThemeAndSpeech(WORKTREE_TRASH_SWEEP_FALLBACK_MS)
   startDeferredProviderSync(providerMaintenanceReady, deps)

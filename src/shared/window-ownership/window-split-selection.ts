@@ -28,8 +28,7 @@ const VISIBLE_TAB_TYPES: ReadonlySet<string> = new Set<WorkspaceVisibleTabType>(
   'terminal',
   'editor',
   'agent-session',
-  'browser',
-  'simulator'
+  'browser'
 ])
 
 export function parseSplitSelection(raw: unknown): WindowSplitSelection | null {

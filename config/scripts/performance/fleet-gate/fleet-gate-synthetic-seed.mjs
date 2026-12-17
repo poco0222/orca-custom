@@ -70,7 +70,7 @@ export function readSeedReceipt(seedDir) {
   }
 }
 
-export function completedOnboardingProfile() {
+export function benchmarkProfile() {
   return {
     settings: {
       telemetry: {
@@ -79,16 +79,7 @@ export function completedOnboardingProfile() {
         existedBeforeTelemetryRelease: false
       }
     },
-    onboarding: { flowVersion: 2, closedAt: 1, outcome: 'completed', lastCompletedStep: 3 },
     ui: {
-      contextualToursSeenIds: [
-        'workspace-board',
-        'browser',
-        'tasks',
-        'automations',
-        'workspace-creation'
-      ],
-      contextualToursAutoEligible: false,
       projectOrderManualDefaultNoticeDismissed: true
     }
   }
@@ -240,7 +231,7 @@ export async function buildSyntheticFleetSeed({ seedDir, workDir, corpusDir, bui
   fs.mkdirSync(workDir, { recursive: true })
   fs.writeFileSync(
     path.join(workDir, 'orca-data.json'),
-    `${JSON.stringify(completedOnboardingProfile(), null, 2)}\n`
+    `${JSON.stringify(benchmarkProfile(), null, 2)}\n`
   )
   const { page, close } = await launch(workDir)
   try {

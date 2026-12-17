@@ -26,7 +26,7 @@ export function registerNotificationPermissionHandlers(
     openNotificationSystemSettings()
   })
 
-  // Keep the legacy status surface observational; native authorization is read by onboarding below.
+  // Keep the legacy status surface observational; native authorization is read by the delivery probe below.
   ipc.handle('notifications:getPermissionStatus', (): NotificationPermissionStatusResult => ({
     supported: Notification.isSupported(),
     platform: process.platform,
@@ -36,7 +36,7 @@ export function registerNotificationPermissionHandlers(
   ipc.handle(
     'notifications:probeDelivery',
     async (_event, args?: { force?: boolean }): Promise<NotificationDeliveryProbeResult> => {
-      // First-use permission onboarding is macOS-only.
+      // The first permission request is macOS-only.
       if (process.platform !== 'darwin' || !Notification.isSupported()) {
         return { state: 'unsupported', authoritative: false }
       }

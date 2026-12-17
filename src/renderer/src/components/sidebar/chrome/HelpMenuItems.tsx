@@ -8,23 +8,18 @@ import {
   MessageSquareText,
   RefreshCw,
   RotateCw,
-  School,
   ScrollText
 } from 'lucide-react'
-import logo from '../../../../../../resources/logo.svg'
 import { DiscordIcon } from '../../icons/DiscordIcon'
-import { useAppStore } from '@/store/index'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
-import { showOnboardingFromRenderer } from '../../onboarding/show-onboarding-event'
-import { SetupGuideProgressRing } from '../../setup-guide/SetupGuideProgressRing'
 import { useTranslate } from '@/i18n/use-translate'
 import {
   getUpdateCheckClickOptions,
   getUpdateCheckHint
 } from '@/app-shell/updates/update-check-click-options'
 import { openHelpLink } from './help-link-open'
-import type { HelpMenuDividers, SetupMilestones } from './help-menu-controller'
+import type { HelpMenuDividers } from './help-menu-controller'
 import { appStoreActions } from '@/store/actions'
 import { CUSTOM_BUILD } from '../../../../../shared/custom-build'
 import { isCustomLocalDesktop } from '@/app-shell/platform/web-client-location'
@@ -71,58 +66,16 @@ function ExternalMenuItem({
   )
 }
 
-/** Help's Milestones row (opens the setup guide). `badge` shows done/total as text (the rail's account menu). */
-export function MilestonesMenuItemContent({
-  milestones,
-  progress = 'ring'
-}: {
-  milestones: SetupMilestones
-  progress?: 'ring' | 'badge'
-}): React.JSX.Element {
-  const t = useTranslate()
-  return (
-    <DropdownMenuItem
-      onSelect={() =>
-        useAppStore.getState().openModal('setup-guide', { telemetrySource: 'help_menu' })
-      }
-    >
-      <img
-        src={logo}
-        alt=""
-        aria-hidden="true"
-        className="size-3.5 object-contain invert opacity-55 dark:invert-0"
-      />
-      {t('auto.components.sidebar.SidebarSettingsHelpMenu.f8a2c91d4e', 'Milestones')}
-      {progress === 'badge' ? (
-        <span className="ml-auto rounded-full bg-muted px-1.5 text-[10px] leading-4 text-muted-foreground tabular-nums">
-          {milestones.done}/{milestones.total}
-        </span>
-      ) : (
-        <SetupGuideProgressRing
-          done={milestones.done}
-          total={milestones.total}
-          sizeClassName="size-4"
-          className="ml-auto"
-        />
-      )}
-    </DropdownMenuItem>
-  )
-}
-
 export function HelpMenuItems({
-  milestones,
   dividers,
   isRestartingOrca,
   onRestartOrca,
-  onOpenFeedback,
-  lastShowOnboardingAtRef
+  onOpenFeedback
 }: {
-  milestones: SetupMilestones | null
   dividers: HelpMenuDividers
   isRestartingOrca: boolean
   onRestartOrca: () => void
   onOpenFeedback: () => void
-  lastShowOnboardingAtRef: React.RefObject<number>
 }): React.JSX.Element {
   const t = useTranslate()
   const openSettingsPage = appStoreActions.openSettingsPage
@@ -137,15 +90,6 @@ export function HelpMenuItems({
     customPhase === 'installing'
   const updateCheckModifiersRef = React.useRef(NO_UPDATE_CHECK_MODIFIERS)
   const updateCheckHint = getUpdateCheckHint()
-
-  const handleShowOnboarding = (): void => {
-    const now = Date.now()
-    if (now - lastShowOnboardingAtRef.current < 500) {
-      return
-    }
-    lastShowOnboardingAtRef.current = now
-    void showOnboardingFromRenderer()
-  }
 
   const openShortcutsSettings = (): void => {
     openSettingsTarget({ pane: 'shortcuts', repoId: null })
@@ -184,15 +128,6 @@ export function HelpMenuItems({
       <DropdownMenuItem onSelect={onOpenFeedback}>
         <MessageSquareText className="size-3.5" />
         {t('auto.components.sidebar.SidebarSettingsHelpMenu.4cf5b868d7', 'Send Feedback')}
-      </DropdownMenuItem>
-      {milestones ? <MilestonesMenuItemContent milestones={milestones} /> : null}
-      <DropdownMenuItem
-        className="whitespace-nowrap"
-        onClick={handleShowOnboarding}
-        onSelect={handleShowOnboarding}
-      >
-        <School className="size-3.5" />
-        {t('auto.components.sidebar.SidebarSettingsHelpMenu.b7e4d2a19c', 'Onboarding')}
       </DropdownMenuItem>
       <ExternalMenuItem
         label={t('auto.components.sidebar.SidebarSettingsHelpMenu.cdc87f897e', 'Docs')}

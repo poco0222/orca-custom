@@ -635,24 +635,6 @@
   "auto.components.cmd.j.quick.actions.verbs.trashWorktree": {
     "ko": "워크트리 휴지통으로 이동"
   },
-  "auto.components.contextual.tours.ContextualTourProgressDots.dcd6e6b03e": {
-    "ko": "{{value1}}단계 중 {{value0}}단계"
-  },
-  "auto.components.contextual.tours.ContextualTourOverlaySurface.complete": {
-    "ko": "완료"
-  },
-  "auto.components.contextual.tours.contextual.tour.overlay.measurement.automations.intro.body": {
-    "ko": "자동화는 일정에 따라 에이전트 작업을 실행합니다. 이 버튼을 눌러 자동화를 추가하세요."
-  },
-  "auto.components.contextual.tours.contextual.tour.overlay.measurement.automations.intro.title": {
-    "ko": "자동화란 무엇인가요?"
-  },
-  "auto.components.contextual.tours.contextual.tour.overlay.measurement.automations.results.body": {
-    "ko": "실행 내역에서 자동화가 언제 실행되었는지, 어떤 일이 발생했는지, 출력을 어디서 확인할 수 있는지 볼 수 있습니다."
-  },
-  "auto.components.contextual.tours.contextual.tour.overlay.measurement.automations.results.title": {
-    "ko": "결과 확인"
-  },
   "auto.components.crash.report.CrashReportDialog.ead6fc0510": {
     "ko": "자동 크래시 보고서가 캡처되지 않았습니다. 그래도 세부 정보를 보내고, 가능한 경우 최근 진단 로그를 포함할 수 있습니다."
   },
@@ -821,134 +803,8 @@
   "auto.components.editor.rich.markdown.slash.commands.f82c78a2ee": {
     "ko": "토글 텍스트"
   },
-  "auto.components.emulator.pane.emulator.pane.toolbar.868c0f2938": {
-    "ko": "작업 중…"
-  },
   "auto.components.feature.tips.FeatureTipActions.eb04abece8": {
     "ko": "나중에"
-  },
-  "auto.components.feature.wall.AiCommitPrSettingsCard.1c0cb4fabb": {
-    "ko": "AI 작성자"
-  },
-  "auto.components.feature.wall.AiCommitPrSettingsCard.8d4152701a": {
-    "ko": "예: ollama run llama3.1 {{value0}}"
-  },
-  "auto.components.feature.wall.BrowserAnimatedVisual.0ce7c24b4d": {
-    "ko": "작업 중…"
-  },
-  "auto.components.feature.wall.BrowserAnimatedVisual.25f15c2219": {
-    "ko": "Pro"
-  },
-  "auto.components.feature.wall.BrowserAnimatedVisual.59ae327405": {
-    "ko": "Starter"
-  },
-  "auto.components.feature.wall.BrowserAnimatedVisual.73bbb46073": {
-    "ko": "/pricing"
-  },
-  "auto.components.feature.wall.BrowserAnimatedVisual.7da6eed7bf": {
-    "ko": "localhost:3000"
-  },
-  "auto.components.feature.wall.BrowserAnimatedVisual.eb88125c6f": {
-    "ko": "✓ 검증됨 — 무료 체험판은 여전히 작동합니다."
-  },
-  "auto.components.feature.wall.BrowserAnimatedVisual.f39be6ca14": {
-    "ko": "/signup"
-  },
-  "auto.components.feature.wall.ConnectIntegrationsList.33b650af52": {
-    "ko": "팀이 작업을 추적하는 서비스를 연결하세요. Orca는 이슈 제목, 링크, 컨텍스트가 이미 첨부된 워크스페이스를 시작합니다."
-  },
-  "auto.components.feature.wall.ConnectIntegrationsList.code_host_tasks_caption": {
-    "ko": "코드 호스트의 이슈도 작업으로 사용할 수 있습니다."
-  },
-  "auto.components.feature.wall.ConnectIntegrationsList.list_end": {
-    "ko": ", 그리고 "
-  },
-  "auto.components.feature.wall.ConnectIntegrationsList.review_step_description": {
-    "ko": "Orca가 PR 또는 MR 상태, 체크, 리뷰를 표시할 수 있도록 리뷰 공급자를 연결하세요."
-  },
-  "auto.components.feature.wall.ConnectIntegrationsList.review_step_title": {
-    "ko": "에이전트가 작업하는 동안 PR 상태 보기"
-  },
-  "auto.components.feature.wall.ConnectIntegrationsList.task_step_title": {
-    "ko": "Orca를 떠나지 않고 작업에서 에이전트 시작"
-  },
-  "auto.components.feature.wall.EditorAnimatedVisual.22ae7b4d9d": {
-    "ko": "팀을 위한 간단한 메모 - 출시하기 전에 남은 항목을 정리합니다."
-  },
-  "auto.components.feature.wall.EditorAnimatedVisual.8521536429": {
-    "ko": "굵게 ·"
-  },
-  "auto.components.feature.wall.EditorAnimatedVisual.95f0c3a46f": {
-    "ko": "새 머신에서 설치 흐름을 스모크 테스트합니다."
-  },
-  "auto.components.feature.wall.FeatureWallSetupChecklist.713cc529a5": {
-    "ko": "마일스톤"
-  },
-  "auto.components.feature.wall.FullDiskAccessSetupPrompt.0d6efe9cf4": {
-    "ko": "프로젝트나 워크트리가 보호된 폴더에 있는 경우 macOS에서 권장됩니다."
-  },
-  "auto.components.feature.wall.ReviewNotesAnimatedVisual.1eee3a397e": {
-    "ko": "src/server/migrate.ts (diff)"
-  },
-  "auto.components.feature.wall.ReviewNotesAnimatedVisual.5cb213f967": {
-    "ko": "AI 메모"
-  },
-  "auto.components.feature.wall.ReviewNotesAnimatedVisual.a7a89d8f94": {
-    "ko": "줄"
-  },
-  "auto.components.feature.wall.ReviewPRViewAnimatedVisual.2ef0b97954": {
-    "ko": "typecheck"
-  },
-  "auto.components.feature.wall.ReviewPRViewAnimatedVisual.6e3f5223c5": {
-    "ko": "탐색기"
-  },
-  "auto.components.feature.wall.ReviewPRViewAnimatedVisual.6f4c2d7cb7": {
-    "ko": "다음에 대한 커버리지 케이스 추가:"
-  },
-  "auto.components.feature.wall.ReviewPRViewAnimatedVisual.8ed213397c": {
-    "ko": "실행 중"
-  },
-  "auto.components.feature.wall.ReviewPRViewAnimatedVisual.a6c8b9e32f": {
-    "ko": "체크 통과"
-  },
-  "auto.components.feature.wall.ReviewPRViewAnimatedVisual.f4d5e1a7b2": {
-    "ko": "체크 3개"
-  },
-  "auto.components.feature.wall.ReviewShipAnimatedVisual.cd8a3a39d7": {
-    "ko": "커밋 3개 앞섬"
-  },
-  "auto.components.feature.wall.TasksAnimatedVisual.b13375617e": {
-    "ko": "워크트리 선택기가 이름을 자릅니다."
-  },
-  "auto.components.feature.wall.WorkbenchAnimatedVisual.0b20782e0f": {
-    "ko": "워커 4개로 12개 테스트 실행"
-  },
-  "auto.components.feature.wall.WorkbenchAnimatedVisual.16877e038d": {
-    "ko": "아래로 분할"
-  },
-  "auto.components.feature.wall.WorkbenchAnimatedVisual.17cfdc3344": {
-    "ko": "Grep"
-  },
-  "auto.components.feature.wall.WorkbenchAnimatedVisual.4371cc9931": {
-    "ko": "pnpm playwright test"
-  },
-  "auto.components.feature.wall.WorkbenchAnimatedVisual.633a91e358": {
-    "ko": "생각 중…"
-  },
-  "auto.components.feature.wall.WorkbenchAnimatedVisual.944199e54a": {
-    "ko": "› 장바구니 합계 업데이트"
-  },
-  "auto.components.feature.wall.WorkbenchAnimatedVisual.9923847785": {
-    "ko": "Read"
-  },
-  "auto.components.feature.wall.WorkbenchAnimatedVisual.99f5224f1e": {
-    "ko": "Edit"
-  },
-  "auto.components.feature.wall.WorkbenchAnimatedVisual.a2b114dad0": {
-    "ko": "오른쪽으로 분할 ·"
-  },
-  "auto.components.feature.wall.WorkbenchAnimatedVisual.e370fa8c2b": {
-    "ko": "터미널을 오른쪽으로 분할"
   },
   "auto.components.feature.wall.agents.orchestration.OrchestrationPage.30b509a467": {
     "ko": "하위 2개"
@@ -958,15 +814,6 @@
   },
   "auto.components.feature.wall.agents.orchestration.StatusesPage.7b26349cb2": {
     "ko": "pnpm migrate latest"
-  },
-  "auto.components.feature.wall.agents.orchestration.UsageAccountsCard.6986b36708": {
-    "ko": "사용량 한도를 표시하고 계정을 인라인으로 전환하세요."
-  },
-  "auto.components.feature.wall.agents.orchestration.UsageAccountsCard.945865332e": {
-    "ko": "로그인 중"
-  },
-  "auto.components.feature.wall.review.notes.diff.rows.f621c734f8": {
-    "ko": "메모 · 줄"
   },
   "auto.components.floating.terminal.FloatingTerminalToggleButton.4cb418b991": {
     "ko": "플로팅 워크스페이스 표시, 새 활동"
@@ -1180,27 +1027,6 @@
   },
   "auto.components.notification.sound.options.86af8d938c": {
     "ko": "봉 소리"
-  },
-  "auto.components.onboarding.AgentStep.1eee1c7bd8": {
-    "ko": "PATH에서 에이전트를 찾지 못했습니다. 나중에 설치할 항목을 선택하거나 빈 터미널로 계속 진행하세요."
-  },
-  "auto.components.onboarding.AgentStep.yoloPermissionsInfo": {
-    "ko": "에이전트 권한 정보"
-  },
-  "auto.components.onboarding.AgentStep.yoloPermissionsLabel": {
-    "ko": "Yolo / 권한 확인 위험하게 건너뛰기"
-  },
-  "auto.components.onboarding.AgentStep.yoloPermissionsTooltip": {
-    "ko": "중단을 줄이기 위해 에이전트 권한 확인을 건너뜁니다."
-  },
-  "auto.components.onboarding.IntegrationsStep.0b4a7d23ab": {
-    "ko": "로그인 중"
-  },
-  "auto.components.onboarding.OnboardingFlow.windowsTerminalSubtitle": {
-    "ko": "새 창에서 사용할 기본 셸과 터미널에서 오른쪽 클릭이 동작하는 방식을 선택하세요."
-  },
-  "auto.components.onboarding.ThemeStep.7ee9234e54": {
-    "ko": "Ghostty 설정을 찾았습니다."
   },
   "auto.components.repo.NestedRepoScanLimitNotice.642a43c139": {
     "ko": "중첩 저장소 스캔 한도"
@@ -1700,12 +1526,6 @@
   "auto.components.settings.GeneralPane.projectRuntimeDescription": {
     "ko": "별도로 재정의하지 않은 로컬 Windows 프로젝트의 기본 런타임입니다."
   },
-  "auto.components.settings.GeneralSupportSection.6922c1fa2b": {
-    "ko": "GitHub에서 Orca 스타 누르기"
-  },
-  "auto.components.settings.GeneralSupportSection.964acc6bb4": {
-    "ko": "스타"
-  },
   "auto.components.settings.GeneralWorkspaceSettingsSection.5567191a6e": {
     "ko": "찾아보기"
   },
@@ -1732,15 +1552,6 @@
   },
   "auto.components.settings.McpConfigSection.6bac9ddfc6": {
     "ko": "SSH 저장소는 원격 파일 시스템을 통해 읽힙니다. 스타터 생성은 워크스페이스 루트 구성으로 제한됩니다."
-  },
-  "auto.components.settings.MobileEmulatorExamples.4daa95f25a": {
-    "ko": "Orca CLI 스킬이 설치된 프로젝트의 Claude Code, Codex 또는 다른 에이전트에 이들 중 하나를 붙여넣으세요."
-  },
-  "auto.components.settings.MobileEmulatorSettingsPane.a4f1c82d90": {
-    "ko": "비활성화됨"
-  },
-  "auto.components.settings.MobileEmulatorSettingsPane.ae1612c58c": {
-    "ko": "가용성"
   },
   "auto.components.settings.NotificationsPane.4aa5085cd7": {
     "ko": "사용자 지정:"
@@ -2561,33 +2372,6 @@
   "auto.components.settings.integrations.search.f16e41cc72": {
     "ko": "GitHub 연동"
   },
-  "auto.components.settings.mobile.emulator.search.25d7bfbcd4": {
-    "ko": "udid"
-  },
-  "auto.components.settings.mobile.emulator.search.27397fe8e9": {
-    "ko": "Xcode 명령줄 도구"
-  },
-  "auto.components.settings.mobile.emulator.search.3211e7acf9": {
-    "ko": "xcrun"
-  },
-  "auto.components.settings.mobile.emulator.search.42bfab45d8": {
-    "ko": "가용성"
-  },
-  "auto.components.settings.mobile.emulator.search.7c5a8a2bee": {
-    "ko": "Xcode"
-  },
-  "auto.components.settings.mobile.emulator.search.84e5706975": {
-    "ko": "serve-sim"
-  },
-  "auto.components.settings.mobile.emulator.search.8ef0f08d36": {
-    "ko": "런타임"
-  },
-  "auto.components.settings.mobile.emulator.search.d4b7833894": {
-    "ko": "orca cli"
-  },
-  "auto.components.settings.mobile.emulator.search.ea1f51b980": {
-    "ko": "Xcode, simctl, serve-sim 및 에뮬레이터 기기가 준비되었는지 확인하세요."
-  },
   "auto.components.settings.mobile.pane.search.16bff559a0": {
     "ko": "tailnet"
   },
@@ -3182,9 +2966,6 @@
   "auto.components.settings.voice.pane.search.f6e0dfa61c": {
     "ko": "클라우드"
   },
-  "auto.components.setup.guide.SetupGuideProgressRing.dac3a4724a": {
-    "ko": "설정 단계 {{value1}}개 중 {{value0}}개 완료"
-  },
   "auto.components.sidebar.AddRepoCreateStep.0ae45b8238": {
     "ko": "my-project"
   },
@@ -3731,9 +3512,6 @@
   "auto.components.tab.bar.tab.create.menu.options.164c394bab": {
     "ko": "파일 열기"
   },
-  "auto.components.tab.bar.tab.create.menu.options.1baeb07c17": {
-    "ko": "iOS 시뮬레이터"
-  },
   "auto.components.tab.bar.tab.create.menu.options.37ff3ddca1": {
     "ko": "Markdown 열기"
   },
@@ -3745,9 +3523,6 @@
   },
   "auto.components.tab.bar.tab.create.menu.options.a094576900": {
     "ko": "새 터미널"
-  },
-  "auto.components.tab.bar.tab.create.menu.options.bbaf4f85a4": {
-    "ko": "모바일 에뮬레이터"
   },
   "auto.components.tab.bar.tab.create.menu.options.c87ad57785": {
     "ko": "브라우저 탭"
@@ -3853,9 +3628,6 @@
   },
   "auto.hooks.useSettingsNavigationMetadata.31e57d1c70": {
     "ko": "SSH를 통해 기존 머신의 파일, 터미널, Git, 워크스페이스를 사용합니다."
-  },
-  "auto.hooks.useSettingsNavigationMetadata.3d65d3f1b9": {
-    "ko": "Orca 및 코딩 에이전트의 모바일 에뮬레이터 지원을 구성합니다."
   },
   "auto.hooks.useSettingsNavigationMetadata.40d80bad8a": {
     "ko": "베타"
@@ -4730,9 +4502,6 @@
   "auto.components.settings.OrchestrationPane.ae79504732": {
     "ko": "사용 방법"
   },
-  "auto.components.settings.OrchestrationSetupCard.e7d2a5146c": {
-    "ko": "에이전트가 Orca를 통해 컨텍스트를 인계하고 작업을 조율할 수 있습니다."
-  },
   "auto.components.settings.OrchestrationSkillAgentCoverage.fullCoverage_one": {
     "ko": "감지된 에이전트 1개에 스킬이 설치되어 있습니다."
   },
@@ -4747,45 +4516,6 @@
   },
   "auto.components.settings.orchestration.search.c34045764e": {
     "ko": "에이전트 오케스트레이션"
-  },
-  "auto.components.settings.MobileEmulatorAgentControlRow.d94ca6a623": {
-    "ko": "에이전트가 모바일 에뮬레이터 제어를 포함하여 Orca CLI 명령을 사용할 수 있도록 합니다."
-  },
-  "auto.components.settings.MobileEmulatorAgentControlRow.ff4b7e65d6": {
-    "ko": "코딩 에이전트가 Orca CLI 명령을 사용하여 활성 모바일 에뮬레이터를 제어하도록 합니다."
-  },
-  "auto.components.settings.MobileEmulatorAgentControlRow.2a674aa810": {
-    "ko": "에이전트 모바일 에뮬레이터 제어"
-  },
-  "auto.components.settings.MobileEmulatorSettingsPane.f2f8d97bb6": {
-    "ko": "에이전트 모바일 에뮬레이터 제어"
-  },
-  "auto.components.settings.MobileEmulatorSettingsPane.f9af91ea26": {
-    "ko": "새 모바일 에뮬레이터 작업을 표시하고 에이전트가 활성 에뮬레이터에 연결할 수 있도록 합니다."
-  },
-  "auto.components.settings.MobileEmulatorSettingsPane.bc39d0f115": {
-    "ko": "Orca 및 코딩 에이전트에 대한 모바일 에뮬레이터 지원을 구성합니다."
-  },
-  "auto.components.settings.MobileEmulatorSettingsPane.b2fd62ea75": {
-    "ko": "새 에뮬레이터 탭 및 에이전트 연결 명령을 위한 기본 장치입니다. 자동 선택은 이미 실행 중인 장치를 선호합니다."
-  },
-  "auto.components.settings.Settings.01f9d36292": {
-    "ko": "Orca 및 코딩 에이전트에 대한 모바일 에뮬레이터 지원을 구성합니다."
-  },
-  "auto.components.settings.mobile.emulator.search.f8b871d655": {
-    "ko": "에이전트 CLI"
-  },
-  "auto.components.settings.mobile.emulator.search.ea3eac39bb": {
-    "ko": "에이전트 CLI 제어"
-  },
-  "auto.components.settings.mobile.emulator.search.b8ddd13195": {
-    "ko": "에이전트 에뮬레이터"
-  },
-  "auto.components.settings.mobile.emulator.search.9595354cff": {
-    "ko": "Orca 및 코딩 에이전트에 대한 모바일 에뮬레이터 지원을 구성합니다."
-  },
-  "auto.components.settings.MobileEmulatorSdkStatus.b94ff260e6": {
-    "ko": "Android Studio 다운로드"
   },
   "auto.components.settings.BaseRefPicker.086ce7f369": {
     "ko": "기본 브랜치를 따르는 중({{value0}})"
@@ -4912,42 +4642,6 @@
   },
   "auto.components.settings.BrowserTerminalLinkActionsSetting.defaultBehaviorLabel": {
     "ko": "기본 동작 사용"
-  },
-  "auto.components.settings.shareSkills.description": {
-    "ko": "공개 목록에 표시되지 않는 링크로 스킬을 공유하세요. 링크가 있는 사람은 누구나 설치할 수 있습니다."
-  },
-  "auto.components.settings.shareSkills.allowAgentPublishing": {
-    "ko": "에이전트와 Orca CLI의 스킬 링크 게시 허용"
-  },
-  "auto.components.settings.shareSkills.allowAgentPublishingDescription": {
-    "ko": "설치된 스킬 중 명령에 이름을 명시한 스킬을 게시하도록 허용합니다. 스킬 폴더에는 스크립트, 설정 또는 비밀정보가 포함될 수 있으므로 기본적으로 꺼져 있습니다."
-  },
-  "auto.components.settings.shareSkills.selectTitle": {
-    "ko": "스킬을 하나 이상 선택하세요."
-  },
-  "auto.components.settings.shareSkills.copyTitle": {
-    "ko": "공개 목록에 표시되지 않는 링크 복사"
-  },
-  "auto.components.settings.shareSkills.copyDescription": {
-    "ko": "링크가 있는 사람은 누구나 로그인하지 않고 전체 또는 선택한 스킬을 살펴보고 설치할 수 있습니다."
-  },
-  "auto.components.settings.shareSkills.signInTitle": {
-    "ko": "스킬을 공유하려면 로그인하세요."
-  },
-  "auto.components.settings.shareSkills.howToTitle": {
-    "ko": "스킬 공유 방법"
-  },
-  "auto.components.settings.shareSkills.openSkills": {
-    "ko": "스킬 열기"
-  },
-  "auto.components.settings.shareSkills.searchDescription": {
-    "ko": "공개 목록에 표시되지 않는 링크로 스킬을 공유하세요. 링크가 있는 사람은 누구나 설치할 수 있습니다."
-  },
-  "auto.components.settings.shareSkills.showButton": {
-    "ko": "스킬 버튼 표시"
-  },
-  "auto.components.settings.shareSkills.manageInSkills": {
-    "ko": "스킬에서 관리"
   },
   "auto.components.settings.ShortcutTerminalPolicyControl.0762983d13": {
     "ko": "터미널 우선"
@@ -5111,26 +4805,8 @@
   "auto.components.settings.UnsealedCredentialNotice.body": {
     "ko": "{{credential}}이(가) 암호화되지 않은 상태로 저장되어 있습니다. 이 시스템에는 Orca가 사용할 수 있는 OS 키링이 없습니다. 디스크나 디스크 백업을 읽을 수 있는 사람은 이 자격 증명도 읽을 수 있습니다. gnome-keyring 또는 kwallet을 설치하고 잠금 해제한 뒤 다시 저장해 암호화하세요."
   },
-  "auto.components.settings.artifacts.openArtifacts": {
-    "ko": "아티팩트 열기"
-  },
-  "auto.components.settings.artifacts.showButton": {
-    "ko": "아티팩트 버튼 표시"
-  },
-  "auto.components.settings.artifacts.keywordPublish": {
-    "ko": "게시"
-  },
-  "auto.components.settings.artifacts.keywordPublic": {
-    "ko": "공개"
-  },
-  "auto.components.settings.artifacts.keywordPermission": {
-    "ko": "권한"
-  },
   "auto.components.settings.OrchestrationPane.coordinatorApprovalsKeywordPermission": {
     "ko": "권한"
-  },
-  "auto.components.settings.Settings.6855b0f77d": {
-    "ko": "Orca를 병렬 에이전트 작업에 유용하게 만드는 핵심 워크플로를 완료합니다."
   },
   "sessionHistory.settings.open": {
     "ko": "열기"
@@ -5226,9 +4902,6 @@
     "ko": "사용자 지정 명령"
   },
   "auto.components.right.sidebar.SourceControlTextGenerationDialogForm.914c8f6ac2": {
-    "ko": "사용자 지정 명령"
-  },
-  "auto.components.feature.wall.AiCommitPrSettingsCard.9ee54037a4": {
     "ko": "사용자 지정 명령"
   },
   "auto.components.settings.AccountsPane.316ca4e610": {
@@ -5348,20 +5021,11 @@
   "auto.components.TaskPage.memberCountPlural": {
     "ko": "멤버 {{count}}명"
   },
-  "auto.components.onboarding.IntegrationsStep.linearWorkspacesLinkedSingular": {
-    "ko": "워크스페이스 {{count}}개가 연결되었습니다. 언제든지 다른 워크스페이스를 추가하거나 접근 권한이 제한된 API 키를 교체할 수 있습니다."
-  },
-  "auto.components.onboarding.IntegrationsStep.linearWorkspacesLinkedPlural": {
-    "ko": "워크스페이스 {{count}}개가 연결되었습니다. 언제든지 다른 워크스페이스를 추가하거나 접근 권한이 제한된 API 키를 교체할 수 있습니다."
-  },
   "auto.components.settings.browser.search.terminalLinkActions.actions": {
     "ko": "작업"
   },
   "auto.components.right.sidebar.source.control.branch.line.total.chip.c8d5b21e07": {
     "ko": "소스 코드"
-  },
-  "auto.components.artifacts.ArtifactListTableHeader.actions": {
-    "ko": "작업"
   },
   "auto.components.activity.clearCompleted.undo": {
     "ko": "실행 취소"
@@ -5428,21 +5092,6 @@
   },
   "auto.components.settings.mobile.pane.search.905c65a308": {
     "ko": "해제"
-  },
-  "auto.components.settings.shareSkills.manageTitle": {
-    "ko": "링크 관리 또는 무효화"
-  },
-  "auto.components.settings.shareSkills.manageDescription": {
-    "ko": "링크를 무효화하면 이후 액세스가 차단됩니다. 다른 컴퓨터에 이미 설치된 스킬은 그대로 유지됩니다."
-  },
-  "auto.components.settings.shareSkills.linkRevoked": {
-    "ko": "링크를 무효화했습니다."
-  },
-  "auto.components.settings.shareSkills.revokeFailed": {
-    "ko": "Orca가 이 링크를 무효화하지 못했습니다."
-  },
-  "auto.components.settings.shareSkills.keywordRevoke": {
-    "ko": "무효화"
   },
   "auto.components.skills.install.shareUnavailable": {
     "ko": "이 공유를 사용할 수 없습니다. 링크가 유효하지 않거나 만료되었거나 무효화되었을 수 있습니다."

@@ -45,7 +45,6 @@ import {
 import { runMultiWindowBotPopoutJourney } from './multi-window/multi-window-bot-golden-journey'
 import {
   activateBrowserTabInWorkspace,
-  activateSimulatorTabInWorkspace,
   activateTerminalTabInWorkspace,
   evalInBrowserGuest,
   readShellPidInTerminal,
@@ -637,9 +636,9 @@ test('@golden multi-window tab-window journey: pop tab out of popped-out workspa
   }
 })
 
-test('@golden multi-window pane move: browser (D6 session), emulator pane, and terminal PID/scrollback across pop-out and move back', async (// oxlint-disable-next-line no-empty-pattern -- manages its own session, repo, and fixture server
+test('@golden multi-window pane move: browser (D6 session) and terminal PID/scrollback across pop-out and move back', async (// oxlint-disable-next-line no-empty-pattern -- manages its own session, repo, and fixture server
 {}, testInfo) => {
-  // Multi-window pane move spans launching a workspace pop-out, live browser navigations, emulator overlay transfer, and move-back verification.
+  // Multi-window pane move spans launching a workspace pop-out, live browser navigations and move-back verification.
   test.setTimeout(240_000)
 
   const repoPath = createSeededTestRepo({ publishPath: false })
@@ -662,37 +661,6 @@ test('@golden multi-window pane move: browser (D6 session), emulator pane, and t
     // 1. Live terminal in wt1: record PTY id, shell PID, and initial scrollback.
     const terminal = await ensureTerminalAndTypeMarker(mainPage, wt1, 'mw-move-sb1', '-ok')
     const initialShellPid = await readShellPidInTerminal(mainPage, terminal.ptyId, 'MW_PID_MAIN')
-
-    // 2. Live emulator pane in wt1 (opened through the real tab-bar create menu so main's layout owns it).
-    await mainPage.evaluate(async (wt) => {
-      const store = window.__store!.getState()
-      await store.updateSettings({ mobileEmulatorEnabled: true })
-      store.setActiveView('terminal')
-      store.setActiveWorktree(wt)
-    }, wt1)
-    await mainPage
-      .locator('button[data-contextual-tour-target="tab-create-menu"]:visible')
-      .first()
-      .click()
-    await mainPage.locator('[data-create-row-item="mobile-emulator"]:visible').first().click()
-    let simulatorTabId: string | null = null
-    await expect
-      .poll(
-        async () => {
-          simulatorTabId = await mainPage.evaluate((wt) => {
-            const tabs = window.__store?.getState().unifiedTabsByWorktree[wt] ?? []
-            return tabs.find((tab) => tab.contentType === 'simulator')?.id ?? null
-          }, wt1)
-          return simulatorTabId
-        },
-        { timeout: 20_000, message: 'Simulator tab did not appear in main layout after menu click' }
-      )
-      .not.toBeNull()
-    const mainEmulatorPane = mainPage.locator('[data-emulator-pane]:visible').first()
-    await expect(mainEmulatorPane).toBeVisible({ timeout: 20_000 })
-    const mainEmulatorBox = await mainEmulatorPane.boundingBox()
-    expect(mainEmulatorBox?.width ?? 0).toBeGreaterThan(100)
-    expect(mainEmulatorBox?.height ?? 0).toBeGreaterThan(100)
 
     // 3. Live browser pane in wt1: load step 1, navigate to step 2, set cookie + localStorage + ephemeral JS marker.
     const url1 = server.url(1)
@@ -743,11 +711,7 @@ test('@golden multi-window pane move: browser (D6 session), emulator pane, and t
       ephemeral: 'main-only'
     })
 
-    await assertNothingShownTwice(
-      currentApp,
-      1,
-      'before popping out wt1 with browser/emulator/terminal'
-    )
+    await assertNothingShownTwice(currentApp, 1, 'before popping out wt1 with browser/terminal')
 
     // 4. Pop out wt1 into a new workspace window.
     const popoutWindowKey = await claimNewWindow(mainPage, {
@@ -764,7 +728,6 @@ test('@golden multi-window pane move: browser (D6 session), emulator pane, and t
 
     // Main's old browser guest must be disposed and nothing duplicated across windows.
     await expect(mainPage.locator('webview')).toHaveCount(0, { timeout: 20_000 })
-    await expect(mainPage.locator('[data-emulator-pane]')).toHaveCount(0, { timeout: 20_000 })
     await waitForWebContentsDestroyed(currentApp, mainGuestWcId1)
     await assertNothingShownTwice(currentApp, 2, 'after popping out wt1')
 
@@ -817,14 +780,6 @@ test('@golden multi-window pane move: browser (D6 session), emulator pane, and t
       lsPopout: 'from_popout'
     })
 
-    // 6. Verify emulator pane in pop-out (survives > 1.5 s past main's unmount grace window).
-    await activateSimulatorTabInWorkspace(popoutPage, wt1, simulatorTabId!)
-    const popoutEmulatorPane = popoutPage.locator('[data-emulator-pane]:visible').first()
-    await expect(popoutEmulatorPane).toBeVisible({ timeout: 20_000 })
-    const popoutEmulatorBox = await popoutEmulatorPane.boundingBox()
-    expect(popoutEmulatorBox?.width ?? 0).toBeGreaterThan(100)
-    expect(popoutEmulatorBox?.height ?? 0).toBeGreaterThan(100)
-
     // 7. Verify terminal in pop-out keeps the exact same PTY, live shell PID, and scrollback.
     await activateTerminalTabInWorkspace(popoutPage, wt1, terminal.tabId)
     await waitForActiveTerminalManager(popoutPage, 30_000)
@@ -874,14 +829,6 @@ test('@golden multi-window pane move: browser (D6 session), emulator pane, and t
     expect(returnedBrowserState.cookie).toContain('mw_cookie_popout=from_popout')
     expect(returnedBrowserState.lsMain).toBe('alive_across_move')
     expect(returnedBrowserState.lsPopout).toBe('from_popout')
-
-    // 10. Verify emulator pane back in main.
-    await activateSimulatorTabInWorkspace(mainPage, wt1, simulatorTabId!)
-    const returnedEmulatorPane = mainPage.locator('[data-emulator-pane]:visible').first()
-    await expect(returnedEmulatorPane).toBeVisible({ timeout: 20_000 })
-    const returnedEmulatorBox = await returnedEmulatorPane.boundingBox()
-    expect(returnedEmulatorBox?.width ?? 0).toBeGreaterThan(100)
-    expect(returnedEmulatorBox?.height ?? 0).toBeGreaterThan(100)
 
     // 11. Verify terminal back in main: same PTY, same shell PID, both scrollback markers intact.
     await activateTerminalTabInWorkspace(mainPage, wt1, terminal.tabId)

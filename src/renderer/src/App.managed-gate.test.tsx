@@ -128,8 +128,11 @@ vi.mock('./components/floating-terminal/workspace/use-floating-workspace-panel',
     cancelReturnFocusFrame: () => {}
   })
 }))
-vi.mock('./app-shell/startup/use-onboarding-and-feature-tips', () => ({
-  useOnboardingAndFeatureTips: () => ({ applyStartupOnboardingState: () => {} })
+vi.mock('./app-shell/startup/use-startup-feature-tips', () => ({
+  useStartupFeatureTips: () => ({
+    chatUiHereCornerCardOpen: false,
+    setChatUiHereCornerCardOpen: () => {}
+  })
 }))
 vi.mock('./app-shell/storage/use-persisted-ui-writer', () => ({
   usePersistedUIWriter: () => {}

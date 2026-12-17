@@ -5,7 +5,7 @@ import { _electron as electron } from '@stablyai/playwright-test'
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, realpathSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import { seedFreshProfile } from './onboarding-profile.mjs'
+import { seedFreshProfile } from './test-profile.mjs'
 import { isPidAlive } from './daemon-processes.mjs'
 
 const NEW_TAB_BUTTON = { role: 'button', name: 'New tab' }

@@ -6,9 +6,7 @@ import {
 } from '../../../../shared/i18n/ui-language'
 import { useTranslate } from '@/i18n/use-translate'
 import { useLanguageReadiness } from '@/i18n/language-readiness'
-import { track } from '@/diagnostics/telemetry/telemetry'
 import { useAppStore } from '@/store'
-import { onboardingLanguageMetadata } from '../onboarding/onboarding-language-telemetry'
 import {
   selectUiLanguage,
   restorePreviousUiLanguage,
@@ -16,12 +14,10 @@ import {
 } from './language-selection'
 
 export function useUiLanguageSelection({
-  onboarding,
   onClose,
   disabled,
   announce = true
 }: {
-  onboarding: boolean
   onClose: () => void
   disabled: boolean
   /** False when a modal stays open over the toast layer and confirms the change itself. */
@@ -62,16 +58,10 @@ export function useUiLanguageSelection({
     setError(null)
     try {
       if (await selectUiLanguage(language, () => mounted.current)) {
-        if (onboarding) {
-          track('onboarding_language_changed', {
-            ...onboardingLanguageMetadata(),
-            selected_language: language
-          })
-        }
         if (announce && isPluginUiLanguage(language)) {
           showLanguageChanged(name)
         }
-        if (mounted.current && !onboarding) {
+        if (mounted.current) {
           onClose()
         }
       }
@@ -96,14 +86,7 @@ export function useUiLanguageSelection({
     )
     setError(null)
     try {
-      if (await restorePreviousUiLanguage(() => mounted.current)) {
-        if (onboarding) {
-          track('onboarding_language_changed', {
-            ...onboardingLanguageMetadata(),
-            selected_language: useAppStore.getState().settings?.uiLanguage ?? 'en'
-          })
-        }
-      }
+      await restorePreviousUiLanguage(() => mounted.current)
     } catch {
       if (mounted.current) {
         setError(t('languages.changeFailed', 'Could not change language. Try again.'))

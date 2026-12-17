@@ -32,7 +32,6 @@ function renderButton(overrides: Partial<BrowserChromeElementTools> = {}, markup
           onToggle: vi.fn(),
           canShowDiscoveryHint: false
         }}
-        showTourAnchors={false}
       />
     </TooltipProvider>
   )
@@ -75,7 +74,6 @@ describe('BrowserAnnotateToolButton tooltip', () => {
             onToggle: vi.fn(),
             canShowDiscoveryHint: false
           }}
-          showTourAnchors={false}
         />
       </TooltipProvider>
     )

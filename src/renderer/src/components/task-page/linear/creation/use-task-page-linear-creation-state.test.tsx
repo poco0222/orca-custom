@@ -23,9 +23,6 @@ vi.mock('@/runtime/linear/runtime-linear-issue-client', () => ({
     return { ok: false, error: 'stop' }
   }
 }))
-vi.mock('@/components/contextual-tours/use-contextual-tour', () => ({
-  useContextualTour: () => {}
-}))
 
 const todo = (id: string): LinearWorkflowState => ({
   id,

@@ -18,7 +18,6 @@ import { isLanguageSearchEmpty, LanguageList, type LanguageListProps } from './L
 import { LANGUAGE_PICKER_FOOTER_CLASS, LanguageRequestForm } from './LanguageRequestForm'
 
 export type LanguagePickerViewProps = LanguageListProps & {
-  onboarding: boolean
   onQueryChange: (query: string) => void
   /** Disables the footer; unlike `busy` it stays false while an install is only preparing. */
   footerBusy: boolean
@@ -44,7 +43,7 @@ const QUIET_LABEL =
 /** The picker dialog's content, props in, so every state renders without the plugin catalog. */
 export function LanguagePickerView(props: LanguagePickerViewProps): React.JSX.Element {
   const t = useTranslate()
-  const { onboarding, busy, footerBusy, requesting, switchBackTo } = props
+  const { busy, footerBusy, requesting, switchBackTo } = props
   const fades = useScrollEdgeFades<HTMLDivElement>()
   const listRef = useRef<HTMLDivElement | null>(null)
   const setFadesRef = fades.ref
@@ -87,7 +86,6 @@ export function LanguagePickerView(props: LanguagePickerViewProps): React.JSX.El
       </div>
       {requesting ? (
         <LanguageRequestForm
-          onboarding={onboarding}
           initialDraft={props.requestDraft}
           onBack={props.onRequestBack}
           onDone={props.onDone}
@@ -224,8 +222,8 @@ export function LanguagePickerView(props: LanguagePickerViewProps): React.JSX.El
                 </span>
               )}
             </div>
-            <Button size="sm" variant={onboarding ? 'default' : 'outline'} onClick={props.onDone}>
-              {onboarding ? t('languages.continue', 'Continue') : t('languages.done', 'Done')}
+            <Button size="sm" variant="outline" onClick={props.onDone}>
+              {t('languages.done', 'Done')}
             </Button>
           </div>
         </>

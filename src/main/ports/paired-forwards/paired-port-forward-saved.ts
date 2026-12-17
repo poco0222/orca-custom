@@ -6,7 +6,6 @@ import {
   type PairedServerSavedPortForwards
 } from '../../../shared/remote-runtime/host-catalog/paired-server-saved-port-forwards'
 import { persistedStore } from '../../ipc/ssh/ssh-ipc-context'
-import { pairedPortForwardSession } from './paired-port-forward-sessions'
 import {
   forwardKey,
   nextSavedPortForwards,
@@ -87,8 +86,7 @@ export function savePairedPortForwards(
   const movedSources = new Map(
     dropped.map((forward) => [remoteKey(forward), sources.get(forwardKey(forward))])
   )
-  const saved = active.filter((forward) => pairedPortForwardSession(forward.id) === undefined)
-  const forwards = nextSavedPortForwards(saved, kept, dropped).map((forward) => {
+  const forwards = nextSavedPortForwards(active, kept, dropped).map((forward) => {
     const source = sources.get(forwardKey(forward)) ?? movedSources.get(remoteKey(forward))
     return source ? { ...forward, source } : forward
   })

@@ -7,11 +7,6 @@ import {
 import { agentShareFailedSchema } from './schemas/telemetry-agent-share-event-schemas'
 import { codexHistoryMoveStatusSchema } from './schemas/telemetry-codex-history-move-event-schemas'
 import { codexHistoryCopiesCleanupSchema } from './schemas/telemetry-codex-history-copies-event-schemas'
-import {
-  onboardingLanguagePickerOpenedSchema,
-  onboardingLanguageChangedSchema,
-  onboardingLanguageRequestedSchema
-} from './schemas/telemetry-onboarding-language-schemas'
 import { agentTokenUsageDailySchema } from './schemas/telemetry-agent-token-usage-schema'
 import { codexLegacyHistoryImportSchema } from './schemas/telemetry-codex-legacy-history-event-schemas'
 import { legacyJournalRetirementTelemetrySchema } from './schemas/telemetry-legacy-journal-retirement-schema'
@@ -29,10 +24,8 @@ import {
   agentPromptSentSchema,
   agentStartedSchema,
   appOpenedSchema,
-  appStarredOrcaSchema,
   featureInteractionUsageBucketReachedSchema,
   repoAddedSchema,
-  starNagOutcomeEventSchema,
   workspaceCreatedSchema
 } from './schemas/telemetry-app-event-schemas'
 import {
@@ -64,13 +57,8 @@ import {
   bunAotRuntimeLifecycleSchema
 } from './schemas/telemetry-bun-aot-event-schemas'
 import {
-  contextualTourOutcomeSchema,
-  contextualTourShownSchema,
   editorExternalChangeConflictActionSchema,
   editorExternalChangeConflictShownSchema,
-  setupGuideClosedSchema,
-  setupGuideOpenedSchema,
-  setupGuideStepCompletedSchema,
   terminalPaneSplitSchema,
   toastActionOverModalSchema
 } from './schemas/telemetry-feature-education-event-schemas'
@@ -81,13 +69,6 @@ import {
   chatUiFeatureTipShownSchema,
   cmdJPaletteFeatureTipAcknowledgedSchema,
   cmdJPaletteFeatureTipShownSchema,
-  featureWallClosedSchema,
-  featureWallDocsClickedSchema,
-  featureWallFeatureSelectedSchema,
-  featureWallGroupSelectedSchema,
-  featureWallOpenedSchema,
-  featureWallTileClickedSchema,
-  featureWallTileFocusedSchema,
   mobileSessionOpenedSchema,
   nativeChatMessageSentSchema,
   nativeChatPickerItemAcceptedSchema,
@@ -99,28 +80,6 @@ import {
   telemetryOptedInSchema,
   telemetryOptedOutSchema
 } from './schemas/telemetry-native-feature-event-schemas'
-import {
-  activationChecklistItemCompletedSchema,
-  onboardingAgentPickedSchema,
-  onboardingCompletedSchema,
-  onboardingDismissedSchema,
-  onboardingFeatureSetupRunSchema,
-  onboardingFeatureSetupTerminalInteractedSchema,
-  onboardingFeatureSetupTerminalOpenedSchema,
-  onboardingFeatureSetupToggledSchema,
-  onboardingGhosttyDiscoveredSchema,
-  onboardingGhosttyImportClickedSchema,
-  onboardingGhosttyImportFailedSchema,
-  onboardingStartedSchema,
-  onboardingStep4PathClickedSchema,
-  onboardingStep4PathFailedSchema,
-  onboardingStepCompletedSchema,
-  onboardingStepSkippedSchema,
-  onboardingStepViewedSchema,
-  onboardingTaskSourcesSnapshotSchema,
-  onboardingTourOutcomeEventSchema,
-  onboardingWindowsTerminalSnapshotSchema
-} from './schemas/telemetry-onboarding-event-schemas'
 import {
   addRepoDefaultCheckoutHandoffSchema,
   addRepoExistingWorkspacesDetectedSchema,
@@ -134,7 +93,7 @@ import {
   workspaceCreateFailedSchema
 } from './schemas/telemetry-repository-event-schemas'
 import { pluginInstalledSchema } from './schemas/telemetry-plugin-event-schemas'
-import { browserExtensionsEventSchemas } from '../browser/extensions/browser-extensions-banner'
+import { browserExtensionsEventSchemas } from '../browser/extensions/browser-extension-events'
 import {
   firstAgentInteractionSchema,
   meaningfulActivityDaySchema
@@ -167,8 +126,6 @@ export const eventSchemas = {
   agent_dashboard_enabled: agentDashboardEnabledSchema,
   agent_dashboard_opened: agentDashboardOpenedSchema,
   app_opened: appOpenedSchema,
-  app_starred_orca: appStarredOrcaSchema,
-  star_nag_outcome: starNagOutcomeEventSchema,
   feature_interaction_usage_bucket_reached: featureInteractionUsageBucketReachedSchema,
   first_agent_interaction: firstAgentInteractionSchema,
   meaningful_activity_day: meaningfulActivityDaySchema,
@@ -242,43 +199,6 @@ export const eventSchemas = {
   chat_ui_feature_tip_exposure: chatUiFeatureTipExposureSchema,
   agent_default_surface_changed: agentDefaultSurfaceChangedSchema,
 
-  feature_wall_opened: featureWallOpenedSchema,
-  feature_wall_closed: featureWallClosedSchema,
-  feature_wall_tile_focused: featureWallTileFocusedSchema,
-  feature_wall_tile_clicked: featureWallTileClickedSchema,
-  feature_wall_group_selected: featureWallGroupSelectedSchema,
-  feature_wall_feature_selected: featureWallFeatureSelectedSchema,
-  feature_wall_docs_clicked: featureWallDocsClickedSchema,
-
-  onboarding_language_picker_opened: onboardingLanguagePickerOpenedSchema,
-  onboarding_language_changed: onboardingLanguageChangedSchema,
-  onboarding_language_requested: onboardingLanguageRequestedSchema,
-  onboarding_started: onboardingStartedSchema,
-  onboarding_step_viewed: onboardingStepViewedSchema,
-  onboarding_step_completed: onboardingStepCompletedSchema,
-  onboarding_step_skipped: onboardingStepSkippedSchema,
-  onboarding_tour_outcome: onboardingTourOutcomeEventSchema,
-  onboarding_step4_path_clicked: onboardingStep4PathClickedSchema,
-  onboarding_step4_path_failed: onboardingStep4PathFailedSchema,
-  onboarding_task_sources_snapshot: onboardingTaskSourcesSnapshotSchema,
-  onboarding_windows_terminal_snapshot: onboardingWindowsTerminalSnapshotSchema,
-  onboarding_completed: onboardingCompletedSchema,
-  onboarding_dismissed: onboardingDismissedSchema,
-  onboarding_agent_picked: onboardingAgentPickedSchema,
-  onboarding_ghostty_discovered: onboardingGhosttyDiscoveredSchema,
-  onboarding_ghostty_import_clicked: onboardingGhosttyImportClickedSchema,
-  onboarding_ghostty_import_failed: onboardingGhosttyImportFailedSchema,
-  onboarding_feature_setup_toggled: onboardingFeatureSetupToggledSchema,
-  onboarding_feature_setup_run: onboardingFeatureSetupRunSchema,
-  onboarding_feature_setup_terminal_opened: onboardingFeatureSetupTerminalOpenedSchema,
-  onboarding_feature_setup_terminal_interacted: onboardingFeatureSetupTerminalInteractedSchema,
-  activation_checklist_item_completed: activationChecklistItemCompletedSchema,
-
-  contextual_tour_shown: contextualTourShownSchema,
-  contextual_tour_outcome: contextualTourOutcomeSchema,
-  setup_guide_opened: setupGuideOpenedSchema,
-  setup_guide_closed: setupGuideClosedSchema,
-  setup_guide_step_completed: setupGuideStepCompletedSchema,
   terminal_pane_split: terminalPaneSplitSchema,
   toast_action_over_modal: toastActionOverModalSchema,
 

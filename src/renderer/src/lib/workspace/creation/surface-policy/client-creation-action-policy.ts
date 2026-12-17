@@ -1,8 +1,6 @@
 import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../../../shared/workspace/identity/floating-workspace-id'
 import '../../../../../../shared/remote-runtime/protocol/protocol-version'
 import { BROWSER_SCREENCAST_RUNTIME_CAPABILITY } from '../../../../../../shared/browser/runtime/browser-runtime-capabilities'
-import { EMULATOR_SHARED_WORKSPACE_STREAM_CAPABILITY } from '../../../../../../shared/remote-runtime/protocol/emulator-runtime-capabilities'
-import { sharedBotHostFor } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import { isPairedWebClientWindow } from '../../../../app-shell/chrome/desktop-window-chrome'
 import { runtimeEnvironmentIdOrLocalUnlessTwin } from '../../ownership/worktree-runtime-owner'
 import { expectsBrowserClientHosting } from '../../../../../../shared/browser/client-hosting/browser-client-hosting-eligibility'
@@ -18,7 +16,6 @@ import {
 } from '@/store/slices/runtime-status/views/runtime-status-subscriptions'
 import type { GlobalSettings } from '../../../../../../shared/settings/global-settings-types'
 import { translate } from '@/i18n/i18n'
-import { isCustomLocalDesktop } from '@/app-shell/platform/web-client-location'
 
 function getManagedBrowserUnavailableMessage(): string {
   return translate(
@@ -48,28 +45,7 @@ function getLocalBrowserUnavailableMessage(): string {
   )
 }
 
-function getMobileEmulatorUnavailableMessage(): string {
-  return translate(
-    'auto.lib.clientCreationActionPolicy.mobileEmulatorUnavailable',
-    'Mobile Emulator is unavailable in the web client.'
-  )
-}
-
-function getCustomEmulatorHiddenMessage(): string {
-  return translate(
-    'auto.lib.clientCreationActionPolicy.customEmulatorHidden',
-    'Mobile Emulator is turned off in Orca Custom.'
-  )
-}
-
-function getSharedHostEmulatorUnavailableMessage(): string {
-  return translate(
-    'auto.lib.clientCreationActionPolicy.sharedHostEmulatorUnavailable',
-    "Mobile Emulator needs a newer Orca on this shared workspace's computer."
-  )
-}
-
-export type ClientCreationAction = 'managed-browser' | 'mobile-emulator'
+export type ClientCreationAction = 'managed-browser'
 export type ClientCreationActionProvider = 'local-client' | 'paired-runtime'
 
 export type ClientCreationActionAvailability =
@@ -87,8 +63,6 @@ export function resolveClientCreationActionPolicy(args: {
   floatingWorkspace?: boolean
   /** The runtime places its pages on this desktop (see runtimeHostsPagesOnThisDesktop). */
   runtimeHostsPagesOnThisDesktop?: boolean
-  /** The runtime is another person's shared workspace host, reached as a collaborator. */
-  sharedWorkspaceHost?: boolean
 }): ClientCreationActionPolicy {
   const browserStreamingAvailable = args.runtimeStatus?.capabilities?.includes(
     BROWSER_SCREENCAST_RUNTIME_CAPABILITY
@@ -102,14 +76,7 @@ export function resolveClientCreationActionPolicy(args: {
           browserStreamingAvailable || args.runtimeHostsPagesOnThisDesktop
             ? 'paired-runtime'
             : 'local-client'
-      },
-      // A shared workspace's host from before collaborators could stream its simulator refuses them.
-      'mobile-emulator': isCustomLocalDesktop()
-        ? { state: 'hidden', reason: getCustomEmulatorHiddenMessage() }
-        : args.sharedWorkspaceHost &&
-            !args.runtimeStatus?.capabilities?.includes(EMULATOR_SHARED_WORKSPACE_STREAM_CAPABILITY)
-          ? { state: 'hidden', reason: getSharedHostEmulatorUnavailableMessage() }
-          : { state: 'enabled', provider: 'local-client' }
+      }
     }
   }
 
@@ -118,9 +85,7 @@ export function resolveClientCreationActionPolicy(args: {
       ? { state: 'hidden', reason: getFloatingBrowserUnavailableMessage() }
       : browserStreamingAvailable
         ? { state: 'enabled', provider: 'paired-runtime' }
-        : { state: 'hidden', reason: getManagedBrowserUnavailableMessage() },
-    // The web preload cannot stream emulator frames, even when the host can run emulator tasks.
-    'mobile-emulator': { state: 'hidden', reason: getMobileEmulatorUnavailableMessage() }
+        : { state: 'hidden', reason: getManagedBrowserUnavailableMessage() }
   }
 }
 
@@ -168,10 +133,7 @@ function creationPolicyForRuntime(
     floatingWorkspace,
     runtimeHostsPagesOnThisDesktop:
       runtimeEnvironmentId !== null &&
-      runtimeHostsPagesOnThisDesktop(state, runtimeEnvironmentId, statuses),
-    sharedWorkspaceHost:
-      runtimeEnvironmentId !== null &&
-      sharedBotHostFor({ kind: 'environment', environmentId: runtimeEnvironmentId }) !== null
+      runtimeHostsPagesOnThisDesktop(state, runtimeEnvironmentId, statuses)
   })
 }
 

@@ -128,7 +128,6 @@ export function normalizeProfileProjectState(parsed: Partial<PersistedState>): P
     uiLanguagePortugueseMigrationApplied: _migrationApplied,
     nestedWorkerMaxDepthDefaultedToFour: _depthMigrated,
     nativeChatAutoContinueAfterUsageLimitDefaultedOn: _autoContinueMigrated,
-    artifactSharingEnabled: _artifactSharingEnabled,
     // The loader derives floatingTerminalEnabled from these two and the cohort, so a missing value
     // must stay missing instead of becoming the new default's false.
     floatingTerminalDefaultedForAllUsers: _floatingTerminalDefaulted,
@@ -192,9 +191,7 @@ export function normalizeProfileProjectState(parsed: Partial<PersistedState>): P
     legacyPaneKeyAliasEntries: arrayOrEmpty(parsed.legacyPaneKeyAliasEntries),
     automations: arrayOrEmpty(parsed.automations),
     automationRuns: arrayOrEmpty(parsed.automationRuns),
-    onboarding: isRecord(parsed.onboarding)
-      ? { ...defaults.onboarding, ...parsed.onboarding }
-      : defaults.onboarding,
+    onboarding: isRecord(parsed.onboarding) ? parsed.onboarding : undefined,
     featureInteractionTelemetryBuckets: isRecord(parsed.featureInteractionTelemetryBuckets)
       ? parsed.featureInteractionTelemetryBuckets
       : defaults.featureInteractionTelemetryBuckets

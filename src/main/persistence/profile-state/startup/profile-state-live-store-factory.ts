@@ -1,4 +1,3 @@
-import type { OnboardingAgentSurfaceCohort } from '../../../../shared/telemetry/telemetry-settings-types'
 import { ProtectedSecretPersistence } from '../../../credentials/protected-secret-persistence'
 import { hydrateProfileSecretsForLoad } from '../../loading-store/profile-loading/hydrate-profile-secrets'
 import { Store } from '../../loading-store/store'
@@ -26,9 +25,7 @@ const STARTUP_BACKUP_TIMEOUT_MS = 30_000
 
 /** Publish state only after a worker owns its exact bootstrap revision. */
 export async function createLiveProfileStateStore(
-  options: ProfileStateStoreFactoryOptions & {
-    assignOnboardingAgentSurfaceCohort?: () => OnboardingAgentSurfaceCohort
-  },
+  options: ProfileStateStoreFactoryOptions,
   workerOptions: ProfileStateWorkerAuthorityOptions = {}
 ): Promise<ProfileStateStoreFactoryResult> {
   const { initialState: initial, ...prepared } = prepareProfileStateStore(options, {
@@ -75,7 +72,6 @@ export async function createLiveProfileStateStore(
         initializeHomeWorkspace: options.initializeHomeWorkspace,
         // The loader enrolls only a profile with no stored document, minting its identity on this
         // launch; a first boot that published its empty database but never committed counts.
-        assignOnboardingAgentSurfaceCohort: options.assignOnboardingAgentSurfaceCohort,
         profileStateAuthority: authority,
         protectedSecrets,
         skipLayoutOwnerLoadRepairs,

@@ -1,11 +1,8 @@
-import type { OnboardingProgress } from '../../../../shared/orca-profiles/persisted-ui-state-types'
 import { normalizeFeatureTipIds } from '../../../../shared/feature-education/feature-tips'
 import { DEFAULT_STATUS_BAR_ITEMS } from '../../../../shared/status-bar/status-bar-defaults'
 import type { StatusBarItem } from '../../../../shared/ui-chrome/ui-chrome-types'
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
-import type { OnboardingChecklistState } from '../../../../shared/onboarding/onboarding-state-types'
 import type { PersistedState } from '../../../../shared/orca-profiles/persisted-state-types'
-import { getDefaultOnboardingState } from '../../../../shared/onboarding/onboarding-defaults'
 import type { FeatureInteractionId } from '../../../../shared/feature-education/interactions/feature-interaction-catalog'
 import {
   chatUiLaunchTipVariant,
@@ -185,17 +182,6 @@ export class ProfilePreferences {
     return this[profilePreferencesContext].runtime.state.ui?.releaseChannelOverride
   }
 
-  getOnboardingProgress(): OnboardingProgress {
-    return this[profilePreferencesContext].runtime.state.ui ?? {}
-  }
-
-  saveStarNagCleanAgentRuns(runs: number): void {
-    // Main-only accounting must not broadcast the whole UI snapshot to every window.
-    const { runtime, scheduling } = this[profilePreferencesContext]
-    runtime.state.ui = { ...runtime.state.ui, starNagCleanAgentRuns: runs }
-    scheduleSave(scheduling, ['ui'])
-  }
-
   getUI(): PersistedState['ui'] {
     return getPersistedUI(
       this[profilePreferencesContext].runtime.state,
@@ -209,48 +195,6 @@ export class ProfilePreferences {
 
   recordFeatureInteraction(id: FeatureInteractionId): PersistedState['ui'] {
     return recordFeatureInteractionOperation(getFeatureInteractionOperations(this), id)
-  }
-
-  getOnboarding(): PersistedState['onboarding'] {
-    const defaults = getDefaultOnboardingState()
-    return {
-      ...defaults,
-      ...this[profilePreferencesContext].runtime.state.onboarding,
-      checklist: {
-        ...defaults.checklist,
-        ...this[profilePreferencesContext].runtime.state.onboarding?.checklist
-      }
-    }
-  }
-
-  updateOnboarding(
-    updates: Partial<Omit<PersistedState['onboarding'], 'checklist'>> & {
-      checklist?: Partial<OnboardingChecklistState>
-    }
-  ): PersistedState['onboarding'] {
-    const current = this.getOnboarding()
-    const { runtime, scheduling } = this[profilePreferencesContext]
-    runtime.state.onboarding = {
-      ...current,
-      ...updates,
-      checklist: {
-        ...current.checklist,
-        ...updates.checklist
-      }
-    }
-    const ui = runtime.state.ui
-    // Why: reopening onboarding restarts the settle wait, so launches before the replay must not count.
-    if (
-      updates.closedAt === null &&
-      ui?.onboardingSettled === false &&
-      ui.launchesSinceOnboardingClosed
-    ) {
-      runtime.state.ui = { ...ui, launchesSinceOnboardingClosed: 0 }
-      scheduleSave(scheduling, ['onboarding', 'ui'])
-    } else {
-      scheduleSave(scheduling, ['onboarding'])
-    }
-    return this.getOnboarding()
   }
 
   getChatUiLaunchTipVariant(): ChatUiLaunchTipVariant {

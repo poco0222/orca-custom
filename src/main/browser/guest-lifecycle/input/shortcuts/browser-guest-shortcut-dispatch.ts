@@ -17,7 +17,6 @@ import {
 import { textInputOwnsComposition } from '../../../../../shared/keybindings/text-input-shortcut-policy'
 
 export type ShouldForwardDictationShortcut = () => boolean
-export type IsMobileEmulatorEnabled = () => boolean
 export type GuestShortcutInput = WindowShortcutInput & {
   isAutoRepeat?: boolean
   isComposing?: boolean
@@ -30,7 +29,6 @@ export type GuestShortcutForwardContext = {
   resolveRenderer: ResolveRenderer
   isLocalRenderer?: (renderer: Electron.WebContents) => boolean
   shouldForwardDictationShortcut?: ShouldForwardDictationShortcut
-  isMobileEmulatorEnabled?: IsMobileEmulatorEnabled
   getKeybindings?: () => KeybindingOverrides | undefined
   /** Read per key; absent = the floating chords stay with the page. */
   getFloatingWorkspaceShortcutsActive?: () => boolean
@@ -57,7 +55,6 @@ export function forwardGuestShortcutInput(
     resolveRenderer,
     isLocalRenderer,
     shouldForwardDictationShortcut,
-    isMobileEmulatorEnabled,
     getKeybindings,
     resolveWorktreeId,
     resolveWorkspaceId,
@@ -103,12 +100,7 @@ export function forwardGuestShortcutInput(
       matchesPlugins ||
       action?.type === 'toggleLeftSidebar' ||
       // Why: Orca claims a held tab or worktree chord on every repeat but acts once, so repeats never reach the page.
-      matchesGuestTabShortcut(
-        input,
-        process.platform,
-        keybindings,
-        isMobileEmulatorEnabled?.() ?? true
-      ) ||
+      matchesGuestTabShortcut(input, process.platform, keybindings) ||
       matchesGuestReboundWorktreeChord(input, process.platform, keybindings)
     ) {
       event.preventDefault()
@@ -253,12 +245,7 @@ export function forwardGuestShortcutInput(
     renderer.send('ui:dictationKeyDown')
   } else if (
     matchesPlugins ||
-    matchesGuestTabShortcut(
-      input,
-      process.platform,
-      keybindings,
-      isMobileEmulatorEnabled?.() ?? true
-    ) ||
+    matchesGuestTabShortcut(input, process.platform, keybindings) ||
     matchesGuestReboundWorktreeChord(input, process.platform, keybindings)
   ) {
     // Why: replay into the renderer's own shortcut owners so a page answers these chords exactly as the rest of Orca does.

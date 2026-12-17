@@ -29,10 +29,6 @@ export function useTerminalWorkspaceStoreBindings(controller: TerminalWorkspaceF
     'settings',
     (settings) => settings?.terminalShortcutPolicy ?? 'orca-first'
   )
-  const mobileEmulatorEnabled = useAppStoreKey(
-    'settings',
-    (settings) => settings?.mobileEmulatorEnabled !== false
-  )
   const setActiveTabType = appStoreActions.setActiveTabType
   const setActiveFile = appStoreActions.setActiveFile
   const closeFile = appStoreActions.closeFile
@@ -82,7 +78,6 @@ export function useTerminalWorkspaceStoreBindings(controller: TerminalWorkspaceF
     activeTabType,
     keybindings,
     terminalShortcutPolicy,
-    mobileEmulatorEnabled,
     setActiveTabType,
     setActiveFile,
     closeFile,

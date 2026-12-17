@@ -1,4 +1,3 @@
-import { shallow } from '@/store/shallow'
 import { getProjectGroupingSettings } from '../../../../../shared/project/grouping/project-grouping-settings'
 import { useUserManagedRepos } from '@/store/repos/user-managed-repos'
 import { useAppStoreWithHostStatuses } from '@/store/slices/runtime-status/views/use-runtime-status-view'
@@ -64,14 +63,11 @@ export function useSettingsNavigationMetadata(
   const projectHostSetupProjection = useProjectHostSetupProjection()
   const settings = useAppStoreKey('settings')
   const optInOnlyExperiments = optInOnlyExperimentRows ?? getOptInOnlyExperimentVisibility(settings)
-  const [managedBrowserCreationEnabled, mobileEmulatorCreationEnabled] =
-    useAppStoreWithHostStatuses((state, statuses) => {
-      const policy = getClientCreationActionPolicy(state, state.activeWorktreeId, statuses)
-      return [
-        policy['managed-browser'].state === 'enabled',
-        policy['mobile-emulator'].state === 'enabled'
-      ] as const
-    }, shallow)
+  const managedBrowserCreationEnabled = useAppStoreWithHostStatuses(
+    (state, statuses) =>
+      getClientCreationActionPolicy(state, state.activeWorktreeId, statuses)['managed-browser']
+        .state === 'enabled'
+  )
   const showWorkspaceCardLayout = !useAppStore(selectDrawsNewWorktreeCards)
   const showPluginIconTheme = usePluginIconThemeStore((state) => state.entries.length > 0)
   const worktreeCardStyleInSettings = isWorktreeCardStyleInSettings(settings)
@@ -148,7 +144,6 @@ export function useSettingsNavigationMetadata(
               hostQueuesMessages,
               typedChatPermissions,
               managedBrowserCreationEnabled,
-              mobileEmulatorCreationEnabled,
               showWorkspaceCardLayout,
               showPluginIconTheme,
               worktreeCardStyleInSettings,
@@ -189,7 +184,6 @@ export function useSettingsNavigationMetadata(
       hostQueuesMessages,
       typedChatPermissions,
       managedBrowserCreationEnabled,
-      mobileEmulatorCreationEnabled,
       showWorkspaceCardLayout,
       showPluginIconTheme,
       worktreeCardStyleInSettings,

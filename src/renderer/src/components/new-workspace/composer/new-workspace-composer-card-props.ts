@@ -39,7 +39,6 @@ export type ComposerSetupFailure = {
 }
 
 export type NewWorkspaceComposerCardProps = {
-  contextualTourSource?: string
   containerClassName?: string
   contentClassName?: string
   selectedRepoPath?: string | null

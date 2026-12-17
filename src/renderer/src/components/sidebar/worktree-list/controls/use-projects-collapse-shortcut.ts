@@ -20,7 +20,7 @@ function canToggleProjects(): boolean {
     state.activeModal === 'none' &&
     // Why: a rail page hides the list (still mounted); folding it there would change a preference the user cannot see.
     !selectRailPageHidesWorkspaceList(state) &&
-    !hasVisibleOverlay({ ignoreMatches: '[data-contextual-tour-panel="projects-collapse-all"]' }) &&
+    !hasVisibleOverlay() &&
     !document.querySelector('[data-shortcut-recorder-active]')
   )
 }

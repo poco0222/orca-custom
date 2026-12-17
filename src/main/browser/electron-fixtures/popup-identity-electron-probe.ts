@@ -25,7 +25,6 @@ export async function buildPopupIdentityProbe(
     oxc: { jsx: { development: false } },
     resolve: { alias: { '@': join(process.cwd(), 'src/renderer/src') } },
     define: {
-      ORCA_FEATURE_WALL_ENABLED: 'true',
       ORCA_BUILD_COMMIT: JSON.stringify('0'.repeat(40)),
       'import.meta.env.DEV': 'false',
       'process.env.NODE_ENV': JSON.stringify('production')

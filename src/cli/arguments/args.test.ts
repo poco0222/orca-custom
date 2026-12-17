@@ -140,7 +140,6 @@ describe('parseArgs', () => {
     [['linear', 'create', '--title', 'x', '--label', 'A', '--label', 'B'], 'label', ['A', 'B']],
     [['linear', 'save-issue', '--label', 'A', '--label', 'B'], 'label', ['A', 'B']],
     [['linear', 'label', 'set', 'ENG-1', '--label', 'A', '--label', 'B'], 'label', ['A', 'B']],
-    [['skills', 'share', '--skill', 'A', '--skill', 'B'], 'skill', ['A', 'B']],
     [['skills', 'install', '--skill', 'A', '--skill', 'B'], 'skill', ['A', 'B']]
   ])('keeps every repeat only where the command takes a list, in %j', (argv, flag, values) => {
     const paths = COMMAND_SPECS.map((spec) => spec.path)
@@ -173,15 +172,15 @@ describe('parseArgs', () => {
     const parsed = normalizeCommandPositionals(
       [
         {
-          path: ['emulator', 'permissions'],
+          path: ['example', 'permissions'],
           summary: 'Permissions',
-          usage: 'orca emulator permissions <op> <package> [permission]',
+          usage: 'orca example permissions <op> <package> [permission]',
           allowedFlags: ['op', 'package', 'permission'],
           positionalArgs: ['op', 'package', 'permission']
         }
       ],
       parseArgs([
-        'emulator',
+        'example',
         'permissions',
         'grant',
         '--package',
@@ -191,7 +190,7 @@ describe('parseArgs', () => {
       ])
     )
 
-    expect(parsed.commandPath).toEqual(['emulator', 'permissions'])
+    expect(parsed.commandPath).toEqual(['example', 'permissions'])
     expect(parsed.flags.get('op')).toBe('grant')
     expect(parsed.flags.get('package')).toBe('com.example.app')
     expect(parsed.flags.get('permission')).toBe('android.permission.CAMERA')

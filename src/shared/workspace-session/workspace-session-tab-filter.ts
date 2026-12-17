@@ -13,7 +13,6 @@ export function filterWorkspaceSessionTabs(
   keepTab: (owner: string, tab: Tab) => boolean
 ): WorkspaceSessionState {
   const removedByOwner = new Map<string, Set<string>>()
-  const keptTypesByOwner = new Map<string, Set<string>>()
   const unifiedTabs: Record<string, Tab[]> = {}
   for (const [owner, tabs] of Object.entries(session.unifiedTabs ?? {})) {
     const kept = tabs.filter((tab) => keepTab(owner, tab))
@@ -24,12 +23,18 @@ export function filterWorkspaceSessionTabs(
         owner,
         new Set(tabs.filter((tab) => !keptIds.has(tab.id)).map((tab) => tab.id))
       )
-      keptTypesByOwner.set(owner, new Set(kept.map((tab) => toVisibleTabType(tab.contentType))))
     }
   }
   if (removedByOwner.size === 0) {
     return session
   }
+  return pruneRemovedTabReferences({ ...session, unifiedTabs }, removedByOwner)
+}
+
+export function pruneRemovedTabReferences(
+  session: WorkspaceSessionState,
+  removedByOwner: ReadonlyMap<string, ReadonlySet<string>>
+): WorkspaceSessionState {
   const tabGroups = mapOwners(session.tabGroups, removedByOwner, (groups, removed) =>
     groups.flatMap((group) => {
       const kept = withoutTabs(group, removed)
@@ -40,7 +45,6 @@ export function filterWorkspaceSessionTabs(
     new Set((tabGroups?.[owner] ?? []).map((group) => group.id))
   return {
     ...session,
-    unifiedTabs,
     ...(tabGroups ? { tabGroups } : {}),
     ...(session.tabGroupLayouts
       ? {
@@ -75,7 +79,12 @@ export function filterWorkspaceSessionTabs(
           activeTabTypeByWorktree: filterOwners(
             session.activeTabTypeByWorktree,
             removedByOwner,
-            (type, owner) => (keptTypesByOwner.get(owner)?.has(type) ? type : undefined)
+            (type, owner) =>
+              session.unifiedTabs?.[owner]?.some(
+                (tab) => toVisibleTabType(tab.contentType) === type
+              )
+                ? type
+                : undefined
           )
         }
       : {})

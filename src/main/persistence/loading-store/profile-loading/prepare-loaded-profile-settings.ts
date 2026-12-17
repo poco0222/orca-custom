@@ -22,10 +22,9 @@ import { migrateAgentYoloDefaults } from '../../applying-settings/terminal-setti
 import { hasTypedAgentPermission } from '../../../../shared/agent-launch/permissions/tui-agent-permission-choice'
 import { migrateAgentPermissionChoice } from '../../../../shared/agent-launch/permissions/tui-agent-permission-lift'
 import {
-  normalizeLoadedOnboardingState,
   normalizeNotificationSettings,
   persistedNotificationSettingsRepaired
-} from '../../applying-settings/onboarding-normalization'
+} from '../../applying-settings/settings-normalization'
 
 export type PreparedLoadedProfileSettings = {
   migratedPortugueseUiLanguage: Pick<
@@ -63,7 +62,6 @@ export type PreparedLoadedProfileSettings = {
   mobilePairingCustomAddresses: GlobalSettings['mobilePairingCustomAddresses']
   normalizedNotifications: GlobalSettings['notifications']
   normalizedSourceControlGroupOrder: GlobalSettings['sourceControlGroupOrder']
-  normalizedOnboarding: PersistedState['onboarding']
   normalizedProjectGroups: ProjectGroup[]
 }
 
@@ -222,13 +220,6 @@ export function prepareLoadedProfileSettings(
   if (!autoRenameBranchFromWorkDefaultedOn) {
     markNeedsSave()
   }
-  const normalizedOnboarding = normalizeLoadedOnboardingState(
-    parsed.onboarding,
-    defaults.onboarding
-  )
-  if (!parsed.onboarding) {
-    markNeedsSave()
-  }
   const normalizedProjectGroups = normalizeProjectGroups(parsed.projectGroups)
   const loadedCompactWorktreeCards =
     parsed.settings?.compactWorktreeCards ??
@@ -302,7 +293,6 @@ export function prepareLoadedProfileSettings(
     mobilePairingCustomAddresses,
     normalizedNotifications,
     normalizedSourceControlGroupOrder,
-    normalizedOnboarding,
     normalizedProjectGroups
   }
 }

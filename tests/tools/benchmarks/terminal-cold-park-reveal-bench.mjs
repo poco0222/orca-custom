@@ -20,7 +20,7 @@ import {
 } from '../../../config/scripts/windows-apphang-repro/electron-dev-session.mjs'
 import { stopCopyDaemons } from '../../../config/scripts/performance/fleet-gate/fleet-gate-copies.mjs'
 import {
-  createCompletedOnboardingProfile,
+  createBenchmarkProfile,
   safeRemoveLocalDirectory
 } from '../../../config/scripts/windows-apphang-repro/wsl-workspace-fixture.mjs'
 import {
@@ -72,7 +72,7 @@ const shortRoot = path.join(os.homedir(), '.ocpb')
 function createShortUserDataDirectory() {
   mkdirSync(shortRoot, { recursive: true })
   const userDataDir = mkdtempSync(path.join(shortRoot, 'ud-'))
-  createCompletedOnboardingProfile(userDataDir)
+  createBenchmarkProfile(userDataDir)
   return userDataDir
 }
 

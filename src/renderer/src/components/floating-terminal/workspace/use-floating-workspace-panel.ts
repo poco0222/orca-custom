@@ -12,7 +12,6 @@ import {
   TOGGLE_FLOATING_TERMINAL_EVENT,
   requestFloatingTerminalOpenMaximized
 } from '@/components/floating-terminal/workspace/floating-workspace-open-intent'
-import { createFloatingWorkspaceTourInteractionSnapshot } from '@/components/floating-terminal/workspace/floating-workspace-tour-interaction-snapshot'
 import { persistFloatingTerminalPanelOpen } from '../state/floating-terminal-panel-view-state'
 import { useAppStore } from '../../../store/index'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
@@ -38,12 +37,6 @@ export function useFloatingWorkspacePanel() {
   const isOwnedByThisWindow = isFloatingTerminalOwnedByThisWindow(ownershipIndex)
   const effectiveOpen = open && isOwnedByThisWindow
   const claimRequestSeqRef = useRef(0)
-  const tourInteractionSnapshotRef = useRef<{
-    wasPreviouslyInteracted?: boolean
-    persisted?: Promise<void>
-    recordFeatureInteractionForTour: boolean
-  } | null>(null)
-
   const enabled = useAppStore(selectFloatingWorkspaceEnabled)
   const enabledInSettings = useAppStoreKey(
     'settings',
@@ -127,9 +120,7 @@ export function useFloatingWorkspacePanel() {
               showClaimFailedToast()
               return
             }
-            tourInteractionSnapshotRef.current = createFloatingWorkspaceTourInteractionSnapshot(
-              useAppStore.getState()
-            )
+            void useAppStore.getState().recordFeatureInteraction('floating-workspace')
             rememberReturnFocus()
             setOpen(true)
             if (enabledInSettings && isMainWindow()) {
@@ -149,9 +140,7 @@ export function useFloatingWorkspacePanel() {
 
       // Telemetry updates Zustand; keep it outside the updater to avoid render-phase writes.
       if (resolvedOpen && !effectiveOpen) {
-        tourInteractionSnapshotRef.current = createFloatingWorkspaceTourInteractionSnapshot(
-          useAppStore.getState()
-        )
+        void useAppStore.getState().recordFeatureInteraction('floating-workspace')
         rememberReturnFocus()
       } else if (!resolvedOpen && effectiveOpen) {
         restoreReturnFocus()
@@ -211,7 +200,6 @@ export function useFloatingWorkspacePanel() {
       // Retain panes’ local state while closed once the floating workspace owns tabs.
       shouldMountPanel,
       showToggleButton,
-      tourInteractionSnapshotRef,
       visibleTabCount
     }),
     [

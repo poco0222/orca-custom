@@ -6,7 +6,6 @@ import {
 import type { OtherWindowTabOverview } from '../../../../../shared/window-ownership/window-ownership-contracts'
 import type { Worktree } from '../../../../../shared/worktree/types'
 import type { SearchableBrowserPage } from '@/lib/browser/palette/browser-palette-search'
-import type { SearchableSimulatorTab } from '@/lib/simulator/search/simulator-palette-search-types'
 import type { SearchableWorkspaceTab } from '@/lib/workspace/search/tabs/workspace-tab-search-types'
 import {
   currentWindowKey,
@@ -81,7 +80,6 @@ export function useOtherWindowTabsOverview(active: boolean): {
 type MergeOtherWindowEntriesArgs = {
   readonly active: boolean
   readonly localBrowserPageEntries: SearchableBrowserPage[]
-  readonly localSimulatorTabEntries: SearchableSimulatorTab[]
   readonly localWorkspaceTabEntries: SearchableWorkspaceTab[]
   readonly resolveWorktree: (
     worktreeId: string,
@@ -98,7 +96,6 @@ type MergeOtherWindowEntriesArgs = {
 export function useOtherWindowMergedPaletteEntries({
   active,
   localBrowserPageEntries,
-  localSimulatorTabEntries,
   localWorkspaceTabEntries,
   resolveWorktree,
   repoMap,
@@ -108,7 +105,6 @@ export function useOtherWindowMergedPaletteEntries({
   activeWorkspaceExecutionHostId
 }: MergeOtherWindowEntriesArgs): {
   readonly browserPageEntries: SearchableBrowserPage[]
-  readonly simulatorTabEntries: SearchableSimulatorTab[]
   readonly workspaceTabEntries: SearchableWorkspaceTab[]
   readonly otherWindowTabsReady: boolean
 } {
@@ -129,12 +125,6 @@ export function useOtherWindowMergedPaletteEntries({
           `${entry.executionHostId ?? entry.worktree.hostId ?? LOCAL_EXECUTION_HOST_ID}|${entry.workspace.id}`
       )
     )
-    const localSimulatorTabIds = new Set(
-      localSimulatorTabEntries.map(
-        (entry) =>
-          `${entry.tab.executionHostId ?? entry.worktree.hostId ?? LOCAL_EXECUTION_HOST_ID}|${entry.tab.id}`
-      )
-    )
     return buildOtherWindowPaletteEntries({
       overview: otherWindowOverview.entries,
       resolveWorktree,
@@ -144,14 +134,12 @@ export function useOtherWindowMergedPaletteEntries({
       activeWorktreeId,
       activeWorkspaceExecutionHostId,
       localWorkspaceTabIds,
-      localBrowserWorkspaceIds,
-      localSimulatorTabIds
+      localBrowserWorkspaceIds
     })
   }, [
     activeWorktreeId,
     activeWorkspaceExecutionHostId,
     localBrowserPageEntries,
-    localSimulatorTabEntries,
     localWorkspaceTabEntries,
     otherWindowOverview.entries,
     repoMap,
@@ -166,13 +154,6 @@ export function useOtherWindowMergedPaletteEntries({
         : localBrowserPageEntries,
     [localBrowserPageEntries, otherWindowPaletteEntries]
   )
-  const simulatorTabEntries = useMemo(
-    () =>
-      otherWindowPaletteEntries && otherWindowPaletteEntries.simulatorTabs.length > 0
-        ? [...localSimulatorTabEntries, ...otherWindowPaletteEntries.simulatorTabs]
-        : localSimulatorTabEntries,
-    [localSimulatorTabEntries, otherWindowPaletteEntries]
-  )
   const workspaceTabEntries = useMemo(
     () =>
       otherWindowPaletteEntries && otherWindowPaletteEntries.workspaceTabs.length > 0
@@ -182,7 +163,6 @@ export function useOtherWindowMergedPaletteEntries({
   )
   return {
     browserPageEntries,
-    simulatorTabEntries,
     workspaceTabEntries,
     otherWindowTabsReady: otherWindowOverview.ready
   }

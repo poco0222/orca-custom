@@ -29,7 +29,7 @@ import {
   fileMtimeMs
 } from './interactivity-probes.mjs'
 import { buildAssertions, renderTable, allPassed } from './assertions.mjs'
-import { createSeededRepo, buildFreshProfile } from './onboarding-profile.mjs'
+import { createSeededRepo, buildFreshProfile } from './test-profile.mjs'
 
 function log(step, msg) {
   console.log(`[win-update-e2e] ${step}: ${msg}`)

@@ -83,7 +83,6 @@
 2 src/renderer/src/components/bots/use-worktree-bot.ts:wildcard
 1 src/renderer/src/components/browser-pane/assemble-chrome/address-bar/use-browser-address-bar-switch-to-tab.ts:wildcard
 1 src/renderer/src/components/browser-pane/assemble-chrome/browser-page-toolbar.tsx:wildcard
-1 src/renderer/src/components/browser-pane/assemble-chrome/extensions/use-browser-extensions-tour.ts:wildcard
 1 src/renderer/src/components/browser-pane/assemble-chrome/feedback/browser-egress-indicator.tsx:wildcard
 2 src/renderer/src/components/browser-pane/assemble-chrome/profile-routing/use-browser-page-cookie-import.ts:wildcard
 4 src/renderer/src/components/browser-pane/assemble-chrome/profile-routing/use-ssh-workspace-browser-route.ts:wildcard
@@ -147,10 +146,6 @@
 3 src/renderer/src/components/editor/review-note-delivery/ReviewNotesSendMenuContent.tsx:wildcard
 2 src/renderer/src/components/editor/rich-markdown/citations/useRichMarkdownSuperscriptLinkSetup.ts:wildcard
 2 src/renderer/src/components/editor/save/bytes/editor-bytes-documents.ts:wildcard
-1 src/renderer/src/components/emulator-pane/session/use-configured-default-emulator-udid.ts:wildcard
-1 src/renderer/src/components/feature-wall/setup/browser/FeatureWallBrowserAction.tsx:wildcard
-1 src/renderer/src/components/feature-wall/setup/integrations/use-feature-wall-task-source-presentation.ts:wildcard
-1 src/renderer/src/components/feature-wall/setup/integrations/use-integration-connection-status.ts:wildcard
 2 src/renderer/src/components/file-actions/OpenInContextSubmenu.tsx:wildcard
 1 src/renderer/src/components/file-actions/quick-open/use-quick-open-interaction.ts:wildcard
 1 src/renderer/src/components/floating-terminal/state/use-floating-terminal-panel-store-state.ts:wildcard
@@ -167,6 +162,7 @@
 1 src/renderer/src/components/github/PRAssigneesPanel.tsx:wildcard
 1 src/renderer/src/components/github/github-duplicate-issue-candidates.ts:wildcard
 1 src/renderer/src/components/integrations/source-control/source-control-preflight-card-status.ts:wildcard
+1 src/renderer/src/components/landing/landing-preflight-runtime.ts:wildcard
 1 src/renderer/src/components/languages/use-ui-language-selection.ts:wildcard
 1 src/renderer/src/components/managed-runtime/ManagedRuntimeRemoveDialog.tsx:wildcard
 1 src/renderer/src/components/native-chat/NativeChatBotCreateOfferCard.tsx:wildcard
@@ -201,9 +197,6 @@
 2 src/renderer/src/components/new-workspace/branch-selection/ComposerParentWorktreePicker.tsx:wildcard
 1 src/renderer/src/components/new-workspace/source-search/use-linear-source-connection.ts:wildcard
 2 src/renderer/src/components/new-workspace/source-search/use-work-item-source-foundation.ts:wildcard
-1 src/renderer/src/components/onboarding/landing/landing-preflight-runtime.ts:wildcard
-2 src/renderer/src/components/onboarding/use-onboarding-agent-surface.ts:wildcard
-1 src/renderer/src/components/onboarding/use-onboarding-flow.ts:wildcard
 1 src/renderer/src/components/pet/PetOverlay.tsx:wildcard
 1 src/renderer/src/components/plugins/page/PluginAddsSection.tsx:wildcard
 1 src/renderer/src/components/plugins/page/PluginContributionActionNewFile.tsx:wildcard
@@ -324,7 +317,6 @@
 1 src/renderer/src/components/settings/workspace-cleanup/workspace-cleanup-automatic-section.tsx:wildcard
 1 src/renderer/src/components/settings/workspace-cleanup/workspace-cleanup-rule-change-list.tsx:wildcard
 1 src/renderer/src/components/settings/workspace-cleanup/workspace-cleanup-rule-rows.tsx:wildcard
-2 src/renderer/src/components/setup-guide/use-setup-guide-progress.ts:wildcard
 1 src/renderer/src/components/sidebar/AttachedWorktreeCards.tsx:wildcard
 1 src/renderer/src/components/sidebar/chrome/SidebarNav.tsx:wildcard
 1 src/renderer/src/components/sidebar/chrome/SidebarTaskNavButton.tsx:wildcard
@@ -472,7 +464,6 @@
 5 src/renderer/src/components/terminal-pane/titles/use-pane-header-title.ts:wildcard
 1 src/renderer/src/components/terminal/provider-snapshots/use-terminal-provider-snapshot-capability.ts:wildcard
 1 src/renderer/src/components/terminal/tab-lifecycle/use-terminal-window-lifecycle.ts:wildcard
-1 src/renderer/src/components/terminal/workbench/TerminalTitlebarTabs.tsx:wildcard
 4 src/renderer/src/components/terminal/workbench/use-terminal-workspace-foundation.ts:wildcard
 1 src/renderer/src/components/terminal/workbench/use-terminal-workspace-store-bindings.ts:activeGroupIdByWorktree
 1 src/renderer/src/components/terminal/workbench/use-terminal-workspace-store-bindings.ts:activeTabIdByWorktree

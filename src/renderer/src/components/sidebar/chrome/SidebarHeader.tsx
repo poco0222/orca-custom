@@ -120,7 +120,6 @@ const SidebarHeader = React.memo(function SidebarHeader({
       reorderable={reorderable ?? collapsible}
       flushTop={flushTop}
       fold={fold}
-      tourTarget={groupBy === 'repo' && !inboxShowing ? 'projects-collapse-all' : undefined}
       // WorktreeList portals the collapse-all toggle here; it owns the rendered project rows.
       titleAccessory={
         <div

@@ -10,8 +10,6 @@ export const DeleteOldOrcaChatsDialog = lazy(
 export const StatusBar = lazy(() =>
   import('../../components/status-bar/StatusBar').then((module) => ({ default: module.StatusBar }))
 )
-export const SetupGuideModal = lazy(() => import('../../components/setup-guide/SetupGuideModal'))
-export const FeatureWallModal = lazy(() => import('../../components/feature-wall/FeatureWallModal'))
 export const FeatureTipsModal = lazy(() => import('../../components/feature-tips/FeatureTipsModal'))
 export const AddRepoDialog = lazy(
   () => import('../../components/sidebar/project-admission/dialog/AddRepoDialog')
@@ -54,16 +52,6 @@ export const SshPassphraseDialog = lazy(() =>
 export const RemoteServerUpdateDialog = lazy(
   () => import('../../components/settings/runtime-environments/updates/RemoteServerUpdateDialog')
 )
-export const ContextualTourOverlay = lazy(() =>
-  import('../../components/contextual-tours/ContextualTourOverlay').then((module) => ({
-    default: module.ContextualTourOverlay
-  }))
-)
-export const SetupGuideTelemetryObserver = lazy(() =>
-  import('../../components/setup-guide/SetupGuideTelemetryObserver').then((module) => ({
-    default: module.SetupGuideTelemetryObserver
-  }))
-)
 export const FloatingTerminalPanel = lazy(() =>
   import('../../components/floating-terminal/FloatingTerminalPanel').then((module) => ({
     default: module.FloatingTerminalPanel
@@ -71,5 +59,3 @@ export const FloatingTerminalPanel = lazy(() =>
 )
 // Load the pet asset/overlay only when enabled.
 export const PetOverlay = lazy(() => import('../../components/pet/PetOverlay'))
-// Avoid fetching onboarding assets for users past first launch.
-export const OnboardingFlow = lazy(() => import('../../components/onboarding/OnboardingFlow'))

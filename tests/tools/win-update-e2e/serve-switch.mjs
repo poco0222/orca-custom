@@ -23,7 +23,7 @@ import {
 } from './app-driver.mjs'
 import { readDaemonPidFiles, findDaemonProcesses, isPidAlive } from './daemon-processes.mjs'
 import { probeHeartbeatAdvancing } from './interactivity-probes.mjs'
-import { createSeededRepo, buildFreshProfile } from './onboarding-profile.mjs'
+import { createSeededRepo, buildFreshProfile } from './test-profile.mjs'
 
 const log = (step, msg) => console.log(`[serve-switch] ${step}: ${msg}`)
 const checks = []

@@ -132,13 +132,6 @@ function selectTabNumberTarget(
     return
   }
 
-  if (target.contentType === 'simulator') {
-    store.activateTab(target.id, { worktreeId })
-    store.setActiveTab(target.id)
-    store.setActiveTabType('simulator', worktreeId)
-    return
-  }
-
   if (target.contentType === 'agent-session') {
     activateStructuredAgentSessionTab({ worktreeId, tabId: target.id })
     return

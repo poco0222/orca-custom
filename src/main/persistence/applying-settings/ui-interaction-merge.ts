@@ -1,7 +1,6 @@
 import type { PersistedState } from '../../../shared/orca-profiles/persisted-state-types'
 import type { WorkspaceLineage } from '../../../shared/worktree/lineage-types'
 import { normalizeFeatureInteractions } from '../../../shared/feature-education/interactions/feature-interactions'
-import { normalizeContextualTourIds } from '../../../shared/feature-education/contextual-tours/contextual-tours'
 import { normalizeFeatureTipIds } from '../../../shared/feature-education/feature-tips'
 import {
   type WorkspaceKey,
@@ -31,17 +30,6 @@ export function mergeFeatureInteractions(
       : incomingRecord
   }
   return merged
-}
-
-export function mergeContextualTourSeenIds(
-  current: PersistedState['ui']['contextualToursSeenIds'],
-  incoming: PersistedState['ui']['contextualToursSeenIds']
-): PersistedState['ui']['contextualToursSeenIds'] {
-  const merged = new Set(normalizeContextualTourIds(current))
-  for (const id of normalizeContextualTourIds(incoming)) {
-    merged.add(id)
-  }
-  return [...merged]
 }
 
 export function mergeFeatureTipSeenIds(

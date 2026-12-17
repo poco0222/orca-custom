@@ -1,4 +1,4 @@
-import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import React, { Suspense, useCallback, useRef, useState } from 'react'
 import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
 import { useLatchedOpen } from '@/app-shell/root-surfaces/use-latched-open'
 import {
@@ -6,7 +6,6 @@ import {
   type ConfirmationDialogContextValue
 } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import type { ConfirmationDialogRequest } from './ConfirmationDialogSurface'
-import { appStoreActions } from '@/store/actions'
 
 const LazyConfirmationDialogSurface = lazyWithRetry(
   () =>
@@ -25,14 +24,6 @@ export function ConfirmationDialogProvider({
   const [queue, setQueue] = useState<ConfirmationDialogRequest[]>([])
   const activeRequest = queue[0] ?? null
   const hasOpened = useLatchedOpen(activeRequest !== null)
-  const setContextualToursBlockingSurfaceVisible =
-    appStoreActions.setContextualToursBlockingSurfaceVisible
-
-  useEffect(() => {
-    // This dialog bypasses activeModal; block contextual tours explicitly while it is open.
-    setContextualToursBlockingSurfaceVisible(activeRequest !== null)
-    return () => setContextualToursBlockingSurfaceVisible(false)
-  }, [activeRequest, setContextualToursBlockingSurfaceVisible])
 
   const confirm = useCallback<ConfirmationDialogContextValue>((options) => {
     return new Promise((resolve) => {

@@ -40,8 +40,7 @@ export function useTabGroupWorkspaceModel({
       browserTabs: state.browserTabsByWorktree[worktreeId] ?? EMPTY_BROWSER_TABS,
       expandedPaneByTabId: selectExpandedPaneByTabId(state),
       terminalLayoutsByTabId: selectTerminalLayoutsByTabId(state),
-      generatedTabTitlesEnabled: state.settings?.tabAutoGenerateTitle === true,
-      mobileEmulatorEnabled: state.settings?.mobileEmulatorEnabled !== false
+      generatedTabTitlesEnabled: state.settings?.tabAutoGenerateTitle === true
     }))
   )
   const editorItems = useAppStore(selectEditorItems)
@@ -80,7 +79,7 @@ export function useTabGroupWorkspaceModel({
     activateAgentSession
   } = useTabGroupActivationCommands({ groupId, worktreeId, groupTabs, worktreeState })
 
-  const creationCommands = useTabGroupCreationCommands({ groupId, worktreeId, worktreeState })
+  const creationCommands = useTabGroupCreationCommands({ groupId, worktreeId })
 
   return {
     group,

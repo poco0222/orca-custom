@@ -15,7 +15,7 @@ import { closeElectronAppForE2E } from './electron-process-shutdown'
 import { recordElectronShutdownTiming } from './electron-shutdown-timing'
 import { getOrcaElectronLaunchArgs } from './electron-launch-args'
 import { retryTransientMainEvaluate } from './electron-main-evaluate-retry'
-import { getE2ECompletedOnboardingProfile } from './e2e-completed-onboarding-profile'
+import { getE2ETestProfile } from './e2e-test-profile'
 import {
   assertElectronResolvedIsolatedHome,
   createElectronHomeIsolation
@@ -31,8 +31,8 @@ type OrcaTestFixtures = {
   registerPostElectronShutdownCleanup: (cleanup: () => Promise<void>) => void
   sharedPage: Page
   orcaPage: Page
-  // Dismiss pointer-blocking onboarding by default; onboarding specs explicitly opt out.
-  dismissOnboarding: boolean
+  // Seed telemetry and notice preferences unless a test needs an empty profile.
+  seedProfile: boolean
   // Seed a ready project unless a first-run golden needs the zero-project path.
   seedTestRepo: boolean
   seededRepoPath: string
@@ -137,7 +137,7 @@ export const test = base.extend<OrcaTestFixtures, OrcaWorkerFixtures>({
 
   electronApp: async (
     {
-      dismissOnboarding,
+      seedProfile,
       launchEnv,
       orcaAppExtraEnv,
       orcaAppExtraArgs,
@@ -151,11 +151,11 @@ export const test = base.extend<OrcaTestFixtures, OrcaWorkerFixtures>({
     const mainPath = path.join(process.cwd(), 'out', 'main', 'index.js')
     const userDataDir = mkdtempSync(path.join(os.tmpdir(), 'orca-e2e-userdata-'))
 
-    if (dismissOnboarding) {
-      // Seed completed onboarding; an empty profile implies an existing-user cohort and can show a telemetry overlay.
+    if (seedProfile) {
+      // Seed test preferences; an empty profile implies an existing-user cohort and can show a telemetry overlay.
       writeFileSync(
         path.join(userDataDir, 'orca-data.json'),
-        `${JSON.stringify(getE2ECompletedOnboardingProfile(), null, 2)}\n`
+        `${JSON.stringify(getE2ETestProfile(), null, 2)}\n`
       )
     }
     const headful = shouldLaunchHeadful(testInfo)
@@ -203,7 +203,7 @@ export const test = base.extend<OrcaTestFixtures, OrcaWorkerFixtures>({
     await removeUserDataDirAfterShutdown(userDataDir)
   },
 
-  dismissOnboarding: [true, { option: true }],
+  seedProfile: [true, { option: true }],
   seedTestRepo: [true, { option: true }],
   // Test-scoped so generation scenarios can isolate Git indexes and remotes.
   seededRepoPath: async ({ testRepoPath }, provideFixture) => {

@@ -1,4 +1,4 @@
-import { shallow, useShallow } from '@/store/shallow'
+import { useShallow } from '@/store/shallow'
 import { useAppStoreWithHostStatuses } from '@/store/slices/runtime-status/views/use-runtime-status-view'
 import { useEffect, useMemo, useState } from 'react'
 import { useAppStore } from '../../../store/index'
@@ -26,7 +26,6 @@ import {
   takeWindowsTerminalCapabilityHold
 } from '@/runtime/hosts/capabilities/windows-terminal-capability-holds'
 import type { WindowsTerminalCapabilities } from '@/runtime/hosts/capabilities/windows-terminal-capabilities'
-import { shouldShowMobileEmulatorTabIntro } from '../../emulator-pane/tab-intro/mobile-emulator-tab-intro-visibility'
 import { selectTabBarAgentProjections } from './tab-agent-types-by-tab-id'
 import type { TabBarAgentProjections } from './tab-agent-types-by-tab-id'
 import { shouldShowWindowsShellMenu } from '../create-menu/windows-shell-menu-visibility'
@@ -41,7 +40,6 @@ import type { TabPinOptions } from '@/store/slices/tabs/tabs-slice-contract'
 import { appStoreActions } from '@/store/actions'
 
 const isWindows = navigator.userAgent.includes('Windows')
-export const isMacOs = navigator.userAgent.includes('Mac')
 type AppStoreState = ReturnType<typeof useAppStore.getState>
 type GitStatusEntries = AppStoreState['gitStatusByWorktree'][string]
 const EMPTY_GIT_STATUS_ENTRIES: GitStatusEntries = []
@@ -68,8 +66,6 @@ export function resolveWindowsPowerShellImplementationSetting(settings: GlobalSe
 
 export type TabBarRuntimeModel = {
   generatedTabTitlesEnabled: boolean
-  mobileEmulatorEnabled: boolean
-  showMobileEmulatorIntroCallout: boolean
   unifiedTabs: readonly Tab[]
   pinTab: (tabId: string, opts?: TabPinOptions) => void
   unpinTab: (tabId: string, opts?: TabPinOptions) => void
@@ -83,11 +79,9 @@ export type TabBarRuntimeModel = {
   resolvedGroupId: string
   statusByRelativePath: Map<string, GitFileStatus>
   unifiedTabByVisibleId: Map<string, Tab>
-  workspaceHasSimulatorTab: boolean
   toggleTabViewMode: (tabId: string) => void
   nativeChatTranscriptIsLocalReadable: boolean
   managedBrowserCreationEnabled: boolean
-  mobileEmulatorCreationEnabled: boolean
 } & TabBarAgentProjections
 
 export function useTabBarRuntimeModel({
@@ -101,18 +95,6 @@ export function useTabBarRuntimeModel({
     'settings',
     (settings) => settings?.tabAutoGenerateTitle === true
   )
-  const mobileEmulatorEnabled = useAppStoreKey(
-    'settings',
-    (settings) => settings?.mobileEmulatorEnabled !== false
-  )
-  const persistedUIReady = useAppStoreKey('persistedUIReady')
-  const mobileEmulatorTabIntroDismissed = useAppStoreKey('mobileEmulatorTabIntroDismissed')
-  const showMobileEmulatorIntroCallout = shouldShowMobileEmulatorTabIntro({
-    persistedUIReady,
-    mobileEmulatorTabIntroDismissed,
-    mobileEmulatorEnabled,
-    isMacOs
-  })
   const gitStatusEntries = useAppStore((s) => {
     const entries = s.gitStatusByWorktree[worktreeId] ?? EMPTY_GIT_STATUS_ENTRIES
     if (entries.length === 0) {
@@ -267,18 +249,11 @@ export function useTabBarRuntimeModel({
     () => createUnifiedTabLookup(unifiedTabs, resolvedGroupId),
     [resolvedGroupId, unifiedTabs]
   )
-  const workspaceHasSimulatorTab = useMemo(
-    () => unifiedTabs.some((tab) => tab.contentType === 'simulator'),
-    [unifiedTabs]
+  const managedBrowserCreationEnabled = useAppStoreWithHostStatuses(
+    (state, statuses) =>
+      getClientCreationActionPolicy(state, worktreeId, statuses)['managed-browser'].state ===
+      'enabled'
   )
-  const [managedBrowserCreationEnabled, mobileEmulatorCreationEnabled] =
-    useAppStoreWithHostStatuses((state, statuses) => {
-      const policy = getClientCreationActionPolicy(state, worktreeId, statuses)
-      return [
-        policy['managed-browser'].state === 'enabled',
-        policy['mobile-emulator'].state === 'enabled'
-      ] as const
-    }, shallow)
   // Why: tab-wide launch/title hints are safe only before split; gate the view-mode toggle to the active leaf's agent.
   const toggleTabViewMode = appStoreActions.toggleTabViewMode
   // Why: every retained TabBar observes the same hot maps; one selector shares their projections.
@@ -291,8 +266,6 @@ export function useTabBarRuntimeModel({
 
   return {
     generatedTabTitlesEnabled,
-    mobileEmulatorEnabled,
-    showMobileEmulatorIntroCallout,
     unifiedTabs,
     pinTab,
     unpinTab,
@@ -304,12 +277,10 @@ export function useTabBarRuntimeModel({
     resolvedGroupId,
     statusByRelativePath,
     unifiedTabByVisibleId,
-    workspaceHasSimulatorTab,
     toggleTabViewMode,
     tabAgentTypesByTabId,
     nativeChatTabWideFallbackUnsafeTabsById,
     nativeChatTranscriptIsLocalReadable,
-    managedBrowserCreationEnabled,
-    mobileEmulatorCreationEnabled
+    managedBrowserCreationEnabled
   }
 }

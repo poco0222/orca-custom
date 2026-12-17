@@ -28,7 +28,6 @@ export function BrowserNavigationControlRow({
   hideBack = false,
   hideForward = false,
   hideReload = false,
-  showTourAnchors = true,
   rowRef,
   children
 }: {
@@ -44,8 +43,6 @@ export function BrowserNavigationControlRow({
   hideBack?: boolean
   hideForward?: boolean
   hideReload?: boolean
-  /** Off for surfaces the browsing tour does not cover — a second anchor would steal its steps. */
-  showTourAnchors?: boolean
   rowRef?: React.Ref<HTMLDivElement>
   children?: React.ReactNode
 }): React.JSX.Element {
@@ -55,7 +52,6 @@ export function BrowserNavigationControlRow({
     <div
       ref={rowRef}
       className={`relative z-10 flex shrink-0 items-center gap-1 px-2 py-1 ${STRIP_TINTED_TOOLBAR_CLASS}`}
-      {...(showTourAnchors ? { 'data-contextual-tour-target': 'browser-toolbar' } : {})}
     >
       {!hideBack ? (
         <Button

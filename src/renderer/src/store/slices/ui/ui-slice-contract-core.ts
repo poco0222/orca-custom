@@ -141,7 +141,6 @@ export type UiViewHistory =
   | 'space'
   | 'skills'
   | 'plugins'
-  | 'artifacts'
   | 'mobile'
 
 export type DiffNotesSendMenuOpenRequest = {
@@ -191,7 +190,6 @@ export type UISliceCore = {
   previousViewBeforeSkills: Exclude<UiViewHistory, 'skills'>
   previousViewBeforeMobile: Exclude<UiViewHistory, 'mobile'>
   previousViewBeforePlugins: Exclude<UiViewHistory, 'plugins'>
-  previousViewBeforeArtifacts: Exclude<UiViewHistory, 'artifacts'>
   setActiveView: (view: UISliceCore['activeView']) => void
   taskPageData: TaskPageData
   taskResumeState: TaskResumeState | undefined
@@ -241,12 +239,6 @@ export type UISliceCore = {
   pendingSkillShareId: string | null
   openSkillShare: (shareId: string) => void
   clearPendingSkillShare: () => void
-  /** Set when another surface links straight to the page's shared-links view. */
-  pendingSkillsSharedView: boolean
-  openSkillsSharedLinks: () => void
-  clearPendingSkillsSharedView: () => void
-  openArtifactsPage: () => void
-  closeArtifactsPage: () => void
   openMobilePage: () => void
   closeMobilePage: () => void
   openPluginsPage: () => void

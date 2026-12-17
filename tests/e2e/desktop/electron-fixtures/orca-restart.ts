@@ -15,7 +15,7 @@ import path from 'node:path'
 import { runProcess } from '@orca/process-host'
 import type { ProcessResult } from '@orca/process-host/process-spec'
 import '../../browser/guest-lifecycle/browser-sidecar-launch'
-import { getE2ECompletedOnboardingProfile } from './e2e-completed-onboarding-profile'
+import { getE2ETestProfile } from './e2e-test-profile'
 import { getOrcaElectronLaunchArgs } from './electron-launch-args'
 import { retryTransientMainEvaluate } from './electron-main-evaluate-retry'
 import { cleanupE2EDaemons, closeElectronAppForE2E } from './electron-process-shutdown'
@@ -114,10 +114,10 @@ export function createRestartSession(
   const homeIsolation = createRestartLaunchIsolation(userDataDir, headful, extraEnv)
   let runtimeWsPort: number | null = null
 
-  // Seed completed onboarding on both launches so first-run overlays cannot obscure persistence failures.
+  // Seed test preferences on both launches so first-run overlays cannot obscure persistence failures.
   writeFileSync(
     path.join(userDataDir, 'orca-data.json'),
-    `${JSON.stringify(getE2ECompletedOnboardingProfile(), null, 2)}\n`
+    `${JSON.stringify(getE2ETestProfile(), null, 2)}\n`
   )
 
   const seedCodexResumeRollout = (sessionId: string, cwd: string): string => {

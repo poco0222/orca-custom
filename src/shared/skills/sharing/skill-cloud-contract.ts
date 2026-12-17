@@ -26,19 +26,6 @@ export type SkillCloudVersion = {
   manifest: SkillPackageManifestV1 | SkillBundleManifestV1
 }
 
-export type SkillCloudShare = {
-  id: string
-  url: string
-}
-
-export type SkillCloudOwnedShare = SkillCloudShare & {
-  packageId: string
-  name: string
-  description: string
-  createdAt: string
-  expiresAt?: string
-}
-
 export type SkillCloudDownloadGrant = {
   grant: { url: string; expiresAt: string }
   version: SkillCloudVersion
@@ -49,36 +36,5 @@ export type SkillCloudPackageDetails = {
   name: string
   description: string
   createdAt: string
-  canManage: boolean
   versions: SkillCloudVersion[]
-  management?: {
-    shares: {
-      id: string
-      url?: string
-      pinnedVersionId?: string
-      createdAt: string
-      expiresAt?: string
-    }[]
-  }
-}
-
-export type SkillCloudPublishRequest = SkillCloudOptions & {
-  archivePath: string
-  archiveSha256: string
-  compressedBytes: number
-  packageId: string
-  idempotencyKey?: string
-  releaseNotes: string
-  pinnedVersionId?: string
-  onProgress?: (progress: {
-    phase: 'uploading' | 'finalizing'
-    bytesSent: number
-    totalBytes: number
-  }) => void
-  signal?: AbortSignal
-}
-
-export type SkillCloudPublishResult = {
-  version: SkillCloudVersion
-  share: SkillCloudShare
 }

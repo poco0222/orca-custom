@@ -13,9 +13,6 @@ const LazyRetainedBrowserPaneOverlayLayer = lazy(() =>
     default: module.RetainedBrowserPaneOverlayLayer
   }))
 )
-const LazyEmulatorPaneOverlayLayer = lazy(
-  () => import('../../emulator-pane/EmulatorPaneOverlayLayer')
-)
 const LazyStructuredAgentSessionPaneOverlayLayer = lazy(
   () => import('../../native-chat/pane/routing/StructuredAgentSessionPaneOverlayLayer')
 )
@@ -33,7 +30,6 @@ export function WorkspacePaneOverlayLayers({
   backgroundMountTabIds,
   activationDeferredMountTabIds,
   mountRetainedBrowserOverlay,
-  mountEmulatorOverlay,
   surfaceReleased = false,
   ownsNativeChatToggleShortcut = true,
   useWindowChatSurface = false
@@ -49,7 +45,6 @@ export function WorkspacePaneOverlayLayers({
   backgroundMountTabIds: ReadonlySet<string> | null
   activationDeferredMountTabIds: ReadonlySet<string> | null
   mountRetainedBrowserOverlay: boolean
-  mountEmulatorOverlay: boolean
   /** Parked hidden workspace: its drop target remounts on return. */
   surfaceReleased?: boolean
   /** Floating overlays leave the toggle chord to the active workspace; duplicate listeners would both toggle. */
@@ -62,11 +57,6 @@ export function WorkspacePaneOverlayLayers({
     (browserTabsByWorktree) => (browserTabsByWorktree[worktreeId]?.length ?? 0) > 0
   )
   const hasClientHostedBrowserRows = useClientHostedBrowserRows(worktreeId).length > 0
-  const hasEmulatorTabs = useAppStoreKey(
-    'unifiedTabsByWorktree',
-    (unifiedTabsByWorktree) =>
-      unifiedTabsByWorktree[worktreeId]?.some((tab) => tab.contentType === 'simulator') ?? false
-  )
   const hasStructuredOrRoomTabs = useAppStoreKey(
     'unifiedTabsByWorktree',
     (unifiedTabsByWorktree) =>
@@ -97,11 +87,6 @@ export function WorkspacePaneOverlayLayers({
             isWorktreeActive={isVisible}
             mountEligible={mountRetainedBrowserOverlay}
           />
-        </Suspense>
-      ) : null}
-      {mountEmulatorOverlay && hasEmulatorTabs ? (
-        <Suspense fallback={null}>
-          <LazyEmulatorPaneOverlayLayer worktreeId={worktreeId} isWorktreeActive={isVisible} />
         </Suspense>
       ) : null}
       {/* Chat retention bounds itself; its reader position lives only in the mounted view. */}

@@ -56,7 +56,7 @@ export function normalizeLoadedProfileState(
   markNeedsSave: () => void
 ): PersistedState {
   const { defaults, migratedExternalVisibility, osc52ClipboardNoticePending } = terminal
-  const { normalizedOnboarding, normalizedProjectGroups, loadedCompactWorktreeCards } = profile
+  const { normalizedProjectGroups, loadedCompactWorktreeCards } = profile
   const projectCatalog = normalizeLoadedProjectCatalog(parsed, markNeedsSave)
   // Normalize local first; host partitions drop global fields already owned here.
   const workspaceSession = normalizeLoadedLocalSession(parsed, defaults, markNeedsSave)
@@ -193,7 +193,6 @@ export function normalizeLoadedProfileState(
     ui: normalizeLoadedUiState(
       parsed,
       defaults,
-      normalizedOnboarding,
       loadedCompactWorktreeCards,
       osc52ClipboardNoticePending,
       markNeedsSave
@@ -256,7 +255,7 @@ export function normalizeLoadedProfileState(
     orcadMigrationStagedCatalogs: normalizeOrcadMigrationStagedCatalogs(
       parsed.orcadMigrationStagedCatalogs
     ),
-    onboarding: normalizedOnboarding
+    onboarding: isRecord(parsed.onboarding) ? parsed.onboarding : undefined
   }
   // Before the Git router installs, and from the saved profile: only it shows a pre-rollout opt-in.
   if (recordWslDriveLegacyGitProjects(state, parsed.settings)) {

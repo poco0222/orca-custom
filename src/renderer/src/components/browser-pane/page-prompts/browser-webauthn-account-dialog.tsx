@@ -1,7 +1,6 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import type { BrowserWebAuthnAccountRequest } from '../../../../../shared/browser/prompts/browser-webauthn-account'
-import { appStoreActions } from '@/store/actions'
 
 const BrowserWebAuthnAccountDialogSurface = lazy(() =>
   import('./browser-webauthn-account-dialog-surface').then((module) => ({
@@ -14,8 +13,6 @@ export function BrowserWebAuthnAccountDialog(): React.JSX.Element | null {
   const [respondingRequestId, setRespondingRequestId] = useState<string | null>(null)
   const [hasOpened, setHasOpened] = useState(false)
   const requestsRef = useRef(requests)
-  const setContextualToursBlockingSurfaceVisible =
-    appStoreActions.setContextualToursBlockingSurfaceVisible
   const activeRequest = requests[0] ?? null
 
   useEffect(() => {
@@ -48,11 +45,6 @@ export function BrowserWebAuthnAccountDialog(): React.JSX.Element | null {
       }
     }
   }, [removeRequest])
-
-  useEffect(() => {
-    setContextualToursBlockingSurfaceVisible(activeRequest !== null)
-    return () => setContextualToursBlockingSurfaceVisible(false)
-  }, [activeRequest, setContextualToursBlockingSurfaceVisible])
 
   const respond = useCallback(
     (credentialId: string | null) => {

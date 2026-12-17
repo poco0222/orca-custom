@@ -29,7 +29,6 @@ export const SEEDED_PROFILE_STATE_DOMAINS = [
   'workspaceLineageByChildKey',
   'settings',
   'ui',
-  'onboarding',
   'sshTargets',
   'sshTargetGenerationCounter',
   'deletedSshConfigAliases',

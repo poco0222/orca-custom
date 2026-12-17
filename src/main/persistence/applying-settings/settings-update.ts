@@ -36,7 +36,7 @@ import {
   normalizeMobilePairingCustomAddresses
 } from '../../../shared/remote-runtime/pairing/mobile-pairing-custom-address'
 import type { ProtectedSecretPersistence } from '../../credentials/protected-secret-persistence'
-import { normalizeNotificationSettings } from './onboarding-normalization'
+import { normalizeNotificationSettings } from './settings-normalization'
 import { reconcileSourceControlSettingsUpdate } from './source-control-settings'
 import {
   buildWorkspaceDirHistoryForUpdate,
@@ -90,12 +90,6 @@ export function updateSettings(
   }
   if ('linuxTilingWindowMode' in updates) {
     sanitizedUpdates.linuxTilingWindowMode = updates.linuxTilingWindowMode === true
-  }
-  if ('artifactSharingEnabled' in updates) {
-    sanitizedUpdates.artifactSharingEnabled = updates.artifactSharingEnabled === true
-  }
-  if ('agentSkillSharingEnabled' in updates) {
-    sanitizedUpdates.agentSkillSharingEnabled = updates.agentSkillSharingEnabled === true
   }
   if ('experimentalAppRail' in updates) {
     sanitizedUpdates.experimentalAppRail = updates.experimentalAppRail === true

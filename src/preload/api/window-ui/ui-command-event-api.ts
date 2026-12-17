@@ -110,8 +110,6 @@ export type UiCommandEventApi = {
   /** OS "Open With" Markdown/CSV/TSV documents; the local IPC name is retained. */
   onOpenMarkdownFiles: (callback: (documents: MarkdownDocument[]) => void) => () => void
   consumePendingMarkdownFileOpens: () => Promise<MarkdownDocument[]>
-  onOpenSetupGuide: (callback: () => void) => () => void
-  onOpenFeatureTour: (callback: () => void) => () => void
   onOpenCrashReport: (callback: () => void) => () => void
   onToggleLeftSidebar: (callback: () => void) => () => void
   /** `preferBrowserAddressBar` is set when the shortcut also matches `browser.focusAddressBar`. */

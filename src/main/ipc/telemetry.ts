@@ -2,24 +2,17 @@
 
 import { BrowserWindow, ipcMain } from 'electron'
 import { consumeConsentMutationToken } from '../telemetry/burst-cap'
-import type { BrowserExtensionsBannerAssignmentReply } from '../../shared/browser/extensions/browser-extensions-banner'
-import { isTrustedBrowserRenderer } from './browser/browser-renderer-trust'
 import { hasTrackedAgentDashboardActiveToday } from '../telemetry/agent-dashboard-active-days'
 import { persistBannerAcknowledgeWithoutEmitting, setOptIn, track } from '../telemetry/client'
 import { getCohortAtEmit } from '../telemetry/cohort-classifier'
-import { getOnboardingCohortAtEmit } from '../telemetry/onboarding-cohort-classifier'
 import { resolveConsent, type ConsentState } from '../telemetry/consent'
 import type { Store } from '../persistence/loading-store/store'
-import {
-  isCohortExtendedEvent,
-  isOnboardingEvent
-} from '../../shared/telemetry/telemetry-event-classification'
+import { isCohortExtendedEvent } from '../../shared/telemetry/telemetry-event-classification'
 import type { EventName, EventProps } from '../../shared/telemetry/telemetry-event-classification'
 import type { OptInVia } from '../../shared/telemetry/schemas/telemetry-property-schemas'
 
 // Derive consent provenance synchronously from pre-mutation settings.
 let storeRef: Store | null = null
-let bannerInitializedStore: Store | null = null
 
 const MAIN_OWNED_TELEMETRY_EVENTS = new Set<EventName>([
   'agent_dashboard_enabled',
@@ -27,8 +20,6 @@ const MAIN_OWNED_TELEMETRY_EVENTS = new Set<EventName>([
   'native_chat_picker_accepts_daily',
   'browser_extension_installed',
   'browser_extension_used',
-  'browser_extensions_banner_assigned',
-  'app_starred_orca',
   'codex_history_move_status',
   'codex_history_copies_cleanup',
   'codex_legacy_history_import',
@@ -41,7 +32,6 @@ const MAIN_OWNED_TELEMETRY_EVENTS = new Set<EventName>([
   'daemon_pty_cwd_denied',
   'daemon_pty_cwd_readable',
   'daemon_pty_cwd_denial_capture',
-  'star_nag_outcome',
   'feature_interaction_usage_bucket_reached',
   'first_agent_interaction',
   'meaningful_activity_day',
@@ -81,24 +71,6 @@ function deriveOptInVia(store: Store, incomingOptedIn: boolean): OptInVia {
 
 export function registerTelemetryHandlers(store: Store): void {
   storeRef = store
-  bannerInitializedStore = null
-
-  ipcMain.handle(
-    'telemetry:assignBrowserExtensionsBanner',
-    async (event): Promise<BrowserExtensionsBannerAssignmentReply> => {
-      if (!isTrustedBrowserRenderer(event.sender) || !storeRef) {
-        return { status: 'not_ready' }
-      }
-      const { assignBrowserExtensionsBanner, initBrowserExtensionsBanner } =
-        await import('../telemetry/browser-extensions-banner')
-      if (bannerInitializedStore !== storeRef) {
-        bannerInitializedStore = storeRef
-        initBrowserExtensionsBanner(storeRef)
-      }
-      return assignBrowserExtensionsBanner()
-    }
-  )
-
   ipcMain.handle('telemetry:track', (event, name: unknown, props: unknown): boolean => {
     if (typeof name !== 'string') {
       return false
@@ -119,12 +91,9 @@ export function registerTelemetryHandlers(store: Store): void {
     }
     // Inject cohort only where declared; strict event schemas reject extra fields.
     const baseProps = (props ?? {}) as Record<string, unknown>
-    const withRepoCohort = isCohortExtendedEvent(eventName)
+    const finalProps = isCohortExtendedEvent(eventName)
       ? { ...baseProps, ...getCohortAtEmit() }
       : baseProps
-    const finalProps = isOnboardingEvent(eventName)
-      ? { ...withRepoCohort, ...getOnboardingCohortAtEmit() }
-      : withRepoCohort
     return (
       // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: track validates this IPC payload against its event schema before capture.
       track(eventName, finalProps as EventProps<EventName>) ||

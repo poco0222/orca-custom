@@ -10,7 +10,6 @@ import type {
   SkillDiscoveryTarget
 } from '../../../shared/skills/discovery/skills'
 import type {
-  SkillCloudOwnedShare,
   SkillCloudOperation,
   SkillCloudPackageDetails
 } from '../../../shared/skills/sharing/skill-cloud-contract'
@@ -30,10 +29,6 @@ import type {
   SkillShareInstallOperation,
   SkillInstallCancelInput,
   SkillInstallProgress,
-  SkillSharePreview,
-  SkillShareProgress,
-  SkillSharePublishInput,
-  SkillSharePublishOperation,
   SkillShareResolvedOperation
 } from '../../../shared/skills/sharing/skill-sharing-contract'
 import type {
@@ -54,19 +49,6 @@ export const skillsApi = {
     ipcRenderer.invoke('skills:bundledExecute', request),
   bundledAutoUpdate: (request: BundledSkillAutoUpdateRequest): Promise<BundledSkillInstallResult> =>
     ipcRenderer.invoke('skills:bundledAutoUpdate', request),
-  prepareShare: (input: {
-    skillIds: string[]
-    skillDirectories?: string[]
-    bundleName: string
-    target?: SkillDiscoveryTarget
-    packageId?: string
-  }): Promise<SkillSharePreview> => ipcRenderer.invoke('skills:prepareShare', input),
-  publishShare: (input: SkillSharePublishInput): Promise<SkillSharePublishOperation> =>
-    ipcRenderer.invoke('skills:publishShare', input),
-  cancelShare: (preparationId: string): Promise<void> =>
-    ipcRenderer.invoke('skills:cancelShare', preparationId),
-  releaseShare: (preparationId: string): Promise<void> =>
-    ipcRenderer.invoke('skills:releaseShare', preparationId),
   resolveShare: (shareId: string): Promise<SkillShareResolvedOperation> =>
     ipcRenderer.invoke('skills:resolveShare', shareId),
   installShare: (input: SkillShareInstallInput): Promise<SkillShareInstallOperation> =>
@@ -102,22 +84,11 @@ export const skillsApi = {
     ipcRenderer.invoke('skills:listManagedInstalls', environmentId),
   getPackage: (packageId: string): Promise<SkillCloudOperation<SkillCloudPackageDetails>> =>
     ipcRenderer.invoke('skills:getPackage', packageId),
-  listOwnedShares: (): Promise<SkillCloudOperation<SkillCloudOwnedShare[]>> =>
-    ipcRenderer.invoke('skills:listOwnedShares'),
-  revokeShare: (shareId: string): Promise<SkillCloudOperation<void>> =>
-    ipcRenderer.invoke('skills:revokeShare', shareId),
-  deletePackage: (packageId: string): Promise<SkillCloudOperation<void>> =>
-    ipcRenderer.invoke('skills:deletePackage', packageId),
   listWslDistros: (environmentId?: string): Promise<string[]> =>
     ipcRenderer.invoke('skills:listWslDistros', environmentId),
   onInstallProgress: (callback: (progress: SkillInstallProgress) => void): (() => void) => {
     const listener = (_event: Electron.IpcRendererEvent, progress: SkillInstallProgress): void =>
       callback(progress)
     return subscribeToIpc('skills:installProgress', listener)
-  },
-  onShareProgress: (callback: (progress: SkillShareProgress) => void): (() => void) => {
-    const listener = (_event: Electron.IpcRendererEvent, progress: SkillShareProgress): void =>
-      callback(progress)
-    return subscribeToIpc('skills:shareProgress', listener)
   }
 } satisfies PreloadApi['skills']

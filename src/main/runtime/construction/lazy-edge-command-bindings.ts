@@ -1,5 +1,4 @@
 import type { RuntimeJiraCommands } from '../integrations/jira/runtime-jira-commands'
-import type { RuntimeEmulatorCommands } from '../emulator/runtime-emulator-commands'
 
 type PublicMethods<T> = Pick<T, keyof T>
 
@@ -29,31 +28,6 @@ export const JIRA_ASYNC_COMMAND_NAMES = [
   'jiraListTransitions',
   'jiraGetProjectStatusOrder'
 ] as const satisfies readonly Exclude<keyof RuntimeJiraCommands, 'jiraCancelGenerateIssueSummary'>[]
-
-export const EMULATOR_COMMAND_NAMES = [
-  'emulatorTap',
-  'emulatorGesture',
-  'emulatorType',
-  'emulatorButton',
-  'emulatorRotate',
-  'emulatorSyncKeyboardLayout',
-  'emulatorCheckInput',
-  'emulatorExec',
-  'emulatorAttach',
-  'emulatorList',
-  'emulatorUnregisterActive',
-  'emulatorListSimulators',
-  'emulatorAvailability',
-  'emulatorListDevices',
-  'emulatorInstall',
-  'emulatorLaunch',
-  'emulatorPermissions',
-  'emulatorAx',
-  'emulatorLogcat',
-  'emulatorKill',
-  'emulatorShutdown',
-  'emulatorExecRaw'
-] as const satisfies readonly (keyof RuntimeEmulatorCommands)[]
 
 export function bindLazyAsyncMethods<T extends object>(
   load: () => Promise<T>,

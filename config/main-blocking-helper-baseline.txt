@@ -66,12 +66,6 @@
 3 src/main/antigravity/native-credential-backend.ts
 1 src/main/antigravity/native-file-credentials.ts
 1 src/main/antigravity/native-wsl-credentials.ts
-6 src/main/artifacts/artifact-cloud-auth-context.ts
-7 src/main/artifacts/artifact-cloud-service.ts
-2 src/main/artifacts/artifact-create-intent-store.ts # sign-out clear (bestEffortFsyncDirectorySync) plus writeArtifactFileWhileCurrent, whose only sync step is the fenced renameSync; was 8
-1 src/main/artifacts/artifact-guarded-secure-write.ts # per artifact write: writeSecureFileAsync keeps only its renameSync in the fence-check turn so a sign-out clear cannot land between; replaces sync reads, stage and fsync
-1 src/main/artifacts/artifact-publisher.ts
-8 src/main/artifacts/artifact-share-record-store.ts
 1 src/main/automations/external-managers/external-manager-discovery.ts
 1 src/main/automations/external-managers/scoped-external-automations.ts
 1 src/main/avatar-generation/avatar-generation-ipc.ts # per Generate click: the agent env prep commit-message generation shares; its sync read is a shell rc lookup for GROK_HOME only when it is unset
@@ -444,18 +438,6 @@
 1 src/main/droid/droid-session-compaction.ts # one-shot per /compact: spawnManagedProviderProcess (sync existsSync runs only on ENOENT spawn failure)
 6 src/main/droid/hook-service.ts
 9 src/main/dsh/hook-service.ts
-2 src/main/emulator/android/android-avd-boot.ts
-2 src/main/emulator/android/android-command-runner.ts
-1 src/main/emulator/android/android-sdk-host-discovery.ts
-1 src/main/emulator/android/android-sdk-state.ts
-5 src/main/emulator/android/scrcpy-server-download.ts
-10 src/main/emulator/android/scrcpy-stream-session.ts
-3 src/main/emulator/backends/android-emulator-backend.ts
-4 src/main/emulator/backends/ios-emulator-backend.ts
-2 src/main/emulator/emulator-probe.ts
-4 src/main/emulator/serve-sim-execution.ts
-9 src/main/emulator/serve-sim-runtime-materializer.ts
-1 src/main/emulator/simctl-simulator-devices.ts
 2 src/main/environment-doctor/environment-doctor-host.ts
 4 src/main/environment-providers/shell-recipe-driver.ts
 2 src/main/ephemeral-vm/failed-start-cleanup.ts
@@ -527,7 +509,7 @@
 3 src/main/ipc/accounts/zcode-plan-credentials.ts
 1 src/main/ipc/ai-vault/ai-vault-search.ts
 1 src/main/ipc/ai-vault/ai-vault-subagent-list.ts
-4 src/main/ipc/app.ts
+2 src/main/ipc/app.ts
 1 src/main/ipc/automations.ts
 1 src/main/ipc/browser/browser-extensions.ts
 1 src/main/ipc/browser/browser-passwords-import-ipc.ts
@@ -539,7 +521,6 @@
 1 src/main/ipc/computer-use-permissions.ts
 2 src/main/ipc/custom-app-icon.ts
 22 src/main/ipc/diagnostics.ts
-1 src/main/ipc/emulator/emulator-video-stream.ts
 4 src/main/ipc/ephemeral-vm/ephemeral-vm-provision-handler.ts # split out of ephemeral-vm.ts; runs only on invoked provisions, never at boot
 1 src/main/ipc/ephemeral-vm/ephemeral-vm-recipe-context.ts
 7 src/main/ipc/ephemeral-vm/ephemeral-vm-runtime-handlers.ts
@@ -777,12 +758,11 @@
 7 src/main/orca-profiles/catalog/other-profile-workspace-catalog.ts
 2 src/main/orca-profiles/catalog/profile-project-presence.ts
 3 src/main/orca-profiles/cloud-auth/account-deletion-service.ts # click-time account deletion reads the profile index once
-11 src/main/orca-profiles/cloud-auth/profile-artifact-cloud-cleanup.ts
 1 src/main/orca-profiles/cloud-auth/profile-cloud-auth-status.ts
 3 src/main/orca-profiles/cloud-auth/profile-cloud-capability-refresh.ts
 3 src/main/orca-profiles/cloud-auth/profile-cloud-code-sign-in.ts
 11 src/main/orca-profiles/cloud-auth/profile-cloud-dev-service.ts
-19 src/main/orca-profiles/cloud-auth/profile-cloud-index.ts
+6 src/main/orca-profiles/cloud-auth/profile-cloud-index.ts
 26 src/main/orca-profiles/cloud-auth/profile-cloud-service.ts
 1 src/main/orca-profiles/cloud-console/cloud-console-link.ts # click-time console link reads the profile index once
 2 src/main/orca-profiles/cloud-org/profile-cloud-org-selection.ts
@@ -1146,7 +1126,6 @@
 1 src/main/runtime/repositories/runtime-repository-issue-command.ts
 2 src/main/runtime/repositories/runtime-repository-registration-controller.ts
 1 src/main/runtime/repositories/runtime-repository-settings-controller.ts
-2 src/main/runtime/rpc/dispatcher.ts
 3 src/main/runtime/rpc/methods/accounts/usage-credentials.ts
 1 src/main/runtime/rpc/methods/bots-tools-owned-sign-in.ts
 5 src/main/runtime/rpc/methods/bots-tools.ts # +1 botOwnTool now reads the credential store in its own file; it always did, through botToolSignInState

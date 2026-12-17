@@ -202,7 +202,6 @@ export abstract class OrcaRuntimeWithStateFields extends OrcaRuntimeWithBotSessi
       getRuntimeId: () => this.runtimeId,
       getUserDataPath: () => getAppEnvironment().getPath('userData'),
       isPackaged: () => getAppEnvironment().isPackaged(),
-      getSettings: () => this.store?.getSettings?.() ?? {},
       listRepos: () => this.listRepos(),
       listFolderWorkspaces: () =>
         (this.store?.getFolderWorkspaces?.() ?? []).map((workspace) => ({
@@ -227,10 +226,6 @@ export abstract class OrcaRuntimeWithStateFields extends OrcaRuntimeWithBotSessi
     this.clientSettings = new RuntimeClientSettingsController(
       store,
       () => this.notifyReposChanged(),
-      {
-        artifacts: () => this.artifacts.hasService(),
-        skills: () => this.skillCommands.hasSkillCloudService()
-      },
       () => this.authoritativeWindowId === HEADLESS_RUNTIME_WINDOW_ID
     )
     this.automation = new RuntimeAutomationController(store, {

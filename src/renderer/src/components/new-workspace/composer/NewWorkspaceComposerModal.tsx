@@ -355,7 +355,6 @@ function QuickTabBody({
         </DialogDescription>
       </DialogHeader>
       <NewWorkspaceComposerCard
-        contextualTourSource={modalData.contextualTourSource}
         // Keep focus rings inside the scroll padding while aligning content edges to the dialog's 24px inset.
         contentClassName="-mx-2 flex-1 overflow-y-auto px-2 pb-1 scrollbar-sleek"
         composerRef={composerRef}

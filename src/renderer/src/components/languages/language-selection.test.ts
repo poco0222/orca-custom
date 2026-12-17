@@ -285,7 +285,7 @@ describe('useUiLanguageSelection error invalidation', () => {
     )
 
     const { result } = renderHook(() =>
-      useUiLanguageSelection({ onboarding: false, onClose: () => {}, disabled: false })
+      useUiLanguageSelection({ onClose: () => {}, disabled: false })
     )
 
     await act(async () => {

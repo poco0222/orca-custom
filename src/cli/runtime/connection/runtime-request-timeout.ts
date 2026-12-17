@@ -1,4 +1,3 @@
-import { ARTIFACT_CLI_REQUEST_TIMEOUT_MS } from '../../../shared/artifacts/artifacts'
 import {
   WORKTREE_CREATE_TIMEOUT_MS,
   WORKTREE_SET_TIMEOUT_MS
@@ -40,11 +39,7 @@ export function resolveRuntimeMethodTimeoutMs(
       return Math.max(inner + LONG_POLL_CLIENT_GRACE_MS, requestTimeoutMs)
     }
   }
-  return Math.max(
-    artifactMethodTimeoutMs(method),
-    workspaceMutationTimeoutMs(method, params),
-    requestTimeoutMs
-  )
+  return Math.max(workspaceMutationTimeoutMs(method, params), requestTimeoutMs)
 }
 
 export function isWaitingCheck(params: unknown): boolean {
@@ -61,11 +56,6 @@ export function getTimeoutMsParam(params: unknown): unknown {
     return undefined
   }
   return (params as { timeoutMs?: unknown }).timeoutMs
-}
-
-/** The desktop may wait once on an artifact API rate limit before replaying, so allow for it. */
-export function artifactMethodTimeoutMs(method: string): number {
-  return method.startsWith('artifacts.') ? ARTIFACT_CLI_REQUEST_TIMEOUT_MS : 0
 }
 
 /** Worktree creation and metadata writes over WSL2/SSH can exceed 60s under load. */

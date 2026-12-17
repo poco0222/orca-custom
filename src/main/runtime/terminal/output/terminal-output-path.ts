@@ -164,8 +164,4 @@ export abstract class OrcaRuntimeWithHasRecentTerminalOutputPath extends OrcaRun
   getBrowserRemoteViewerPages(): string[] {
     return this.edgeCommands.getBrowserRemoteViewerPages()
   }
-
-  emulatorPortsWatchedBy(device: string): ReadonlySet<number> {
-    return this.edgeCommands.emulatorPortsWatchedBy(device)
-  }
 }

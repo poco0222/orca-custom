@@ -44,7 +44,6 @@ type SkillInstallManagementDialogContentProps = {
   onInstall: (discardLocal?: boolean) => void
   onOpenChange: (group: SkillManagedInstallGroup, open: boolean) => void
   onRemove: (discardLocal?: boolean) => void
-  onSendToMachine: (shareId: string) => void
   onVersionChange: (versionId: string) => void
 }
 
@@ -71,7 +70,6 @@ export function SkillInstallManagementDialogContent({
   onInstall,
   onOpenChange,
   onRemove,
-  onSendToMachine,
   onVersionChange
 }: SkillInstallManagementDialogContentProps): React.JSX.Element {
   const t = useTranslate()
@@ -120,7 +118,6 @@ export function SkillInstallManagementDialogContent({
               onVersionChange={onVersionChange}
               onInstall={onInstall}
               onCancelInstall={onCancelInstall}
-              onSendToMachine={onSendToMachine}
               onRemove={onRemove}
             />
           ))}

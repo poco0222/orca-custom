@@ -1,8 +1,3 @@
-import {
-  ONBOARDING_FINAL_STEP,
-  ONBOARDING_FLOW_VERSION
-} from '../../../shared/onboarding/onboarding-defaults'
-import { CONTEXTUAL_TOUR_IDS } from '../../../shared/feature-education/contextual-tours/contextual-tours'
 import { FEATURE_INTERACTION_IDS } from '../../../shared/feature-education/interactions/feature-interaction-catalog'
 import type { FeatureInteractionState } from '../../../shared/feature-education/interactions/feature-interactions'
 import { FEATURE_TIP_SEEN_IDS } from '../../../shared/feature-education/feature-tips'
@@ -11,7 +6,7 @@ import type { Store } from '../../persistence/loading-store/store'
 
 export const DEV_SHOW_FIRST_RUN_EDUCATION_ENV = 'ORCA_DEV_SHOW_FIRST_RUN_EDUCATION'
 
-type DevEducationStore = Pick<Store, 'getOnboarding' | 'updateOnboarding' | 'getUI' | 'updateUI'>
+type DevEducationStore = Pick<Store, 'getUI' | 'updateUI'>
 
 export function shouldSuppressDevEducation(args: {
   isDev: boolean
@@ -26,34 +21,13 @@ export function shouldSuppressDevEducation(args: {
 }
 
 export function suppressDevEducationForStore(store: DevEducationStore, now = Date.now()): void {
-  const onboarding = store.getOnboarding()
-  if (onboarding.closedAt === null) {
-    // Default dev profiles skip first-run surfaces; the env override keeps onboarding testable.
-    store.updateOnboarding({
-      flowVersion: ONBOARDING_FLOW_VERSION,
-      closedAt: now,
-      outcome: 'completed',
-      lastCompletedStep: ONBOARDING_FINAL_STEP
-    })
-  }
-
   const ui = store.getUI()
   const nextFeatureTipsSeenIds = mergeUnique(ui.featureTipsSeenIds, FEATURE_TIP_SEEN_IDS)
-  const nextContextualToursSeenIds = mergeUnique(ui.contextualToursSeenIds, CONTEXTUAL_TOUR_IDS)
   const nextFeatureInteractions = fillFeatureInteractions(ui.featureInteractions, now)
 
   const updates: Partial<PersistedUIState> = {}
   if (!sameArray(ui.featureTipsSeenIds, nextFeatureTipsSeenIds)) {
     updates.featureTipsSeenIds = nextFeatureTipsSeenIds
-  }
-  if (!sameArray(ui.contextualToursSeenIds, nextContextualToursSeenIds)) {
-    updates.contextualToursSeenIds = nextContextualToursSeenIds
-  }
-  if (ui.onboardingSettled === false) {
-    updates.onboardingSettled = true
-  }
-  if (ui.contextualToursAutoEligible !== false) {
-    updates.contextualToursAutoEligible = false
   }
   if (
     Object.keys(nextFeatureInteractions).length !== Object.keys(ui.featureInteractions ?? {}).length

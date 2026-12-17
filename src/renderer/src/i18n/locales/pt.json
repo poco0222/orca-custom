@@ -1249,8 +1249,6 @@
   "menu": {
     "checkForUpdates": "Verificar Atualizações...",
     "settings": "Configurações",
-    "exploreOrca": "Explorar o Orca",
-    "gettingStarted": "Primeiros Passos com o Orca",
     "reportCrash": "Relatar Falha...",
     "file": "Arquivo",
     "exit": "Sair",
@@ -1686,8 +1684,7 @@
       "remove": "Remover…",
       "empty": "Nenhuma extensão está ativada para este perfil",
       "visitWebStore": "Visitar a Chrome Web Store",
-      "manage": "Gerenciar extensões",
-      "openWebStoreFailed": "Não foi possível abrir a Chrome Web Store."
+      "manage": "Gerenciar extensões"
     },
     "viewport": {
       "mobile-s": "Celular P — 320 × 568",
@@ -2982,10 +2979,7 @@
       "title": "Links compartilhados",
       "description": "Links que você publicou.",
       "keywordBots": "bots",
-      "keywordSkills": "skills",
-      "keywordShare": "compartilhar",
-      "bots": "Bots",
-      "skills": "Skills"
+      "keywordShare": "compartilhar"
     },
     "breadcrumb": {
       "back": "Voltar para {{label}}",
@@ -3019,11 +3013,9 @@
         "version": "Orca {{version}}"
       },
       "confirmations": {
-        "artifactHelp": "Todos com o link público dele perdem o acesso.",
         "pinned": "Fechar uma aba fixada",
         "workspace": "Excluir um espaço de trabalho",
         "runningHelp": "Perguntar antes de parar um agente ou comando que ainda está em execução.",
-        "artifact": "Excluir um artefato",
         "automationHelp": "O histórico de execuções também é excluído.",
         "automation": "Excluir uma automação",
         "title": "Confirmações",
@@ -3046,7 +3038,6 @@
           "claude": "Claude",
           "auto_save": "salvamento automático",
           "source": "origem",
-          "share": "compartilhar",
           "star": "estrela",
           "gsd": "GSD",
           "update": "atualizar",
@@ -3056,10 +3047,8 @@
           "ask_before": "perguntar antes",
           "confirmations": "confirmações",
           "command_line": "linha de comando",
-          "artifact": "artefato",
           "version": "versão",
           "spaces": "espaços",
-          "link": "link",
           "tabs": "abas",
           "tab_characters": "caracteres de tabulação",
           "trim": "aparar",
@@ -3713,11 +3702,6 @@
     "keepAwake": {
       "teamDisabled": "“Manter o computador ativo” foi desativado pela sua equipe."
     },
-    "artifacts": {
-      "teamDisabled": "O compartilhamento de Artefatos foi desativado pela sua equipe.",
-      "hostReadFailed": "Não foi possível carregar as configurações de publicação de artefatos de {{host}}.",
-      "hostUnsupported": "A publicação de artefatos não está disponível em {{host}}."
-    },
     "navigation": {
       "preferences": "Preferências",
       "browse": "Explorar configurações",
@@ -3987,9 +3971,6 @@
       "sharedAgent": "{{agent}} (compartilhado)"
     },
     "about": {
-      "star": {
-        "starred": "Com estrela"
-      },
       "servers": {
         "readyCount": "{{value0}} prontos",
         "updateAll": "Atualizar tudo",
@@ -4070,10 +4051,6 @@
         "loadFailed": "Não foi possível carregar a URL do servidor Gitea salva para este host.",
         "retryLoad": "Tentar novamente"
       }
-    },
-    "shareSkills": {
-      "hostReadFailed": "Não foi possível carregar as configurações de publicação de skills de {{host}}.",
-      "hostUnsupported": "A publicação de skills não está disponível em {{host}}."
     },
     "linkedAccounts": {
       "unlink": "Desvincular",
@@ -4429,8 +4406,6 @@
   },
   "auto": {
     "App": {
-      "221a95ba38": "Tente novamente a introdução ou feche-a e continue no aplicativo.",
-      "f02d37278a": "A introdução encontrou um erro.",
       "acd66311dc": "Use o menu Ajuda após tentar novamente se ainda precisar de diagnósticos.",
       "722d03aa62": "A caixa de diálogo de relatório de falha encontrou um erro.",
       "8a023cea1f": "Tente novamente a barra de status para remontar seus controles.",
@@ -5010,8 +4985,6 @@
         "93d88d20bf": "Aparência",
         "2d0659f6f0": "Abas globais de terminal, navegador e markdown.",
         "65b19f5bde": "Espaço de Trabalho Flutuante",
-        "3d65d3f1b9": "Configure o suporte a emulador mobile para o Orca e agentes de código.",
-        "1e761cff2b": "Emulador Mobile",
         "e815fd01bd": "Página inicial, roteamento de links e cookies de sessão.",
         "8c197f74a1": "Navegador",
         "42ae40842f": "Comandos de terminal salvos, com escopo global ou por projeto.",
@@ -5025,12 +4998,6 @@
         "2b043783ef": "Integrações",
         "2cd4ea75da": "Padrões de espaço de trabalho, configuração do aplicativo e manutenção.",
         "13241992bd": "Geral",
-        "724c440e72": "primeiros passos",
-        "0505d0df29": "comece a usar o Orca",
-        "ea0b1bc7b8": "guia de configuração",
-        "17005c73d4": "Abra o checklist de introdução para etapas de configuração e marcos.",
-        "ded9e9032f": "Checklist de introdução",
-        "5f32ac08f3": "Conclua o checklist de introdução para os fluxos de trabalho principais do Orca.",
         "8ac3de82f5": "Ditado de voz para texto local com modelos no dispositivo.",
         "6a50cdcd7c": "Voz",
         "0059bd17f3": "Permita que agentes controlem qualquer aplicativo no seu computador.",
@@ -5056,12 +5023,8 @@
         "pluginsTitle": "Plugins",
         "pluginsDescription": "Instale e gerencie plugins experimentais do Orca.",
         "tasksDescription": "Conecte provedores, instale a skill do Linear e escolha o que aparece em Tarefas.",
-        "artifactsTitle": "Artefatos",
-        "artifactsDescription": "Compartilhe arquivos HTML e Markdown com sua equipe e gerencie seus links públicos.",
         "automationsTitle": "Automações",
-        "automationsDescription": "Agende o trabalho dos agentes e escolha se Automações aparece na barra lateral.",
-        "shareSkillsTitle": "Compartilhar Skills",
-        "shareSkillsDescription": "Compartilhe suas skills com um link não listado. Qualquer pessoa que o tiver pode instalá-las."
+        "automationsDescription": "Agende o trabalho dos agentes e escolha se Automações aparece na barra lateral."
       },
       "useAppMenuPaste": {
         "pasteTooLarge": "A colagem é muito grande."
@@ -5187,13 +5150,6 @@
         "unsupportedVersion": "Este link de acesso usa uma versão sem suporte. Atualize o Orca nos dois dispositivos e gere um novo link.",
         "incompatiblePayload": "Este link de acesso é inválido ou incompatível com esta versão do Orca. Gere um novo link no outro host."
       },
-      "ensure": {
-        "simulator": {
-          "tab": {
-            "372d21d428": "Emulador Mobile"
-          }
-        }
-      },
       "fix": {
         "checks": {
           "agent": {
@@ -5273,13 +5229,6 @@
               "f8b8ca2711": "Zed",
               "d62b12e98a": "Cursor",
               "173553f73a": "VS Code"
-            }
-          }
-        },
-        "mobile": {
-          "emulator": {
-            "tab": {
-              "bf4f2a8a72": "Não foi possível iniciar o emulador. Verifique a configuração do emulador iOS ou Android e tente outro dispositivo."
             }
           }
         }
@@ -5892,17 +5841,6 @@
         "linkedIssue": "Issue vinculada",
         "listeningPort": "Porta em escuta"
       },
-      "simulator": {
-        "runtime": {
-          "emulatorRuntimeAttach": {
-            "serverAndroid": "Emuladores Android em {{host}} ainda não são compatíveis. Selecione um simulador iOS.",
-            "updateServer": "Não foi possível mostrar aqui o simulador de {{host}}. Atualize o Orca em {{host}} e tente novamente."
-          },
-          "emulatorRuntimeTarget": {
-            "ambiguousOwner": "Não foi possível identificar qual computador executa este espaço de trabalho. Reabra-o e tente novamente."
-          }
-        }
-      },
       "updateCheckClickOptions": {
         "releaseHint": "{{rcKey}}+clique verifica a versão candidata (RC) mais recente. {{perfKey}}+clique verifica a build de teste de desempenho mais recente.",
         "localMacBuildHint": "⌥+clique permite escolher uma build local do macOS."
@@ -5915,9 +5853,7 @@
         "floatingBrowserUnavailable": "Abas gerenciadas do navegador não estão disponíveis no espaço de trabalho flutuante do cliente web.",
         "localBrowserUnavailable": "Abas gerenciadas do navegador no cliente web precisam ser criadas por um runtime pareado compatível.",
         "managedBrowserUnavailable": "Abas gerenciadas do navegador não estão disponíveis porque o runtime pareado deste cliente web não suporta streaming de navegador.",
-        "mobileEmulatorUnavailable": "O Emulador Mobile não está disponível no cliente web.",
-        "runtimeBrowserUnavailable": "Abas gerenciadas do navegador não estão disponíveis porque o runtime pareado não suporta streaming de navegador.",
-        "sharedHostEmulatorUnavailable": "O Emulador Mobile requer um Orca mais recente no computador deste espaço de trabalho compartilhado."
+        "runtimeBrowserUnavailable": "Abas gerenciadas do navegador não estão disponíveis porque o runtime pareado não suporta streaming de navegador."
       },
       "editor": {
         "fileOperations": {
@@ -5937,53 +5873,7 @@
         "closeSearch": "Fechar busca"
       },
       "onboarding": {
-        "AgentStep": {
-          "e6a369bd04": "Agentes populares",
-          "d7b3ef168b": "Detectado no seu sistema",
-          "9c163bb0e0": "Instruções de instalação",
-          "1eee1c7bd8": "Nenhum agente detectado no seu PATH. Escolha um para instalar depois, ou continue com um terminal em branco.",
-          "hideAgents": "Ocultar agentes",
-          "yoloModeLabel": "Modo Yolo",
-          "yoloPermissionsDescription": "Os agentes executam comandos e editam arquivos sem perguntar, e alguns também ignoram o sandbox. Use apenas em projetos nos quais você confia.",
-          "showMoreAgents_one": "Mostrar mais {{count}} agente →",
-          "showMoreAgents_other": "Mostrar mais {{count}} agentes →",
-          "showMoreAgents_many": "Mostrar mais {{count}} agentes →",
-          "agentNotOnPath": "<agent>{{agent}}</agent> ainda não está no seu PATH. O Orca o definirá como padrão e você poderá instalá-lo a qualquer momento.",
-          "showMoreAgents": "Mostrar mais {{value0}} agentes →"
-        },
-        "IntegrationsStep": {
-          "277f30eb34": "Linear, GitLab, Bitbucket, Azure DevOps, Gitea e Jira estão em Configurações > Integrações.",
-          "3a3e360289": "Mais origens de tarefas",
-          "80e3ce0bc9": "Verificar novamente",
-          "04ef416712": "Adicionar acesso ao Linear",
-          "dd9c186a8b": "Adicionar acesso ao espaço de trabalho",
-          "c91a5782f1": "Conectado",
-          "27743304b1": "Linear",
-          "af69f42372": "Pressione Enter para executar a autenticação da CLI do GitHub. Verifique o GitHub novamente após o fluxo do navegador ou dispositivo terminar.",
-          "f9d2e12d17": "Comando de login do GitHub",
-          "6d469169f2": "Configuração do GitHub",
-          "bd5d976fb2": "Instalar gh",
-          "50db38cf4b": "Pull requests, issues e status de verificações.",
-          "c1547656f0": "Verificando…",
-          "8405043962": "Login necessário",
-          "5c115cb713": "CLI não instalada",
-          "217beb0658": "GitHub",
-          "4983ae7433": "Adicione acesso ao Linear com uma chave de API pessoal. Chaves com acesso total podem mostrar todas as equipes que o titular da chave pode acessar.",
-          "d6e5dba05a": "Entrar",
-          "0b4a7d23ab": "Entrando",
-          "linearWorkspacesLinkedSingular": "{{count}} workspace vinculado. Adicione outro workspace ou substitua uma chave restrita quando quiser.",
-          "linearWorkspacesLinkedPlural": "{{count}} workspaces vinculados. Adicione outro workspace ou substitua uma chave restrita quando quiser."
-        },
         "NotificationStep": {
-          "3bede04483": "Enviar Notificação de Teste",
-          "dc897423e1": "Escolher som de notificação",
-          "0fe570690c": "Escolha o alerta que o Orca reproduz após uma notificação de desktop ser entregue.",
-          "0af746e41f": "Escolher um som",
-          "e52aacf380": "Carregando configurações de notificação…",
-          "3cd5374e22": "As configurações de notificação ainda estão carregando",
-          "b6a994e36e": "Não foi possível reproduzir o som de notificação",
-          "c0692baa52": "Escolher Arquivo Personalizado",
-          "ac80d97e02": "Alterar Arquivo Personalizado",
           "56b836215c": "Verificando permissão de notificação…",
           "fd84d3e9b8": "As notificações estão ativadas",
           "4f7bce5644": "O macOS vai avisá-lo quando os agentes terminarem ou os terminais precisarem de atenção.",
@@ -5991,86 +5881,8 @@
           "4f6a1da718": "Abrir Ajustes do Sistema",
           "90b5d2e363": "O macOS não está entregando as notificações do Orca"
         },
-        "OnboardingFlow": {
-          "1b5e182e9f": "Bem-vindo ao Orca",
-          "adaa0aa627": "Ir para a etapa {{value0}} da introdução: {{value1}}",
-          "a249f81538": "Orca",
-          "277ba45540": "Introdução do Orca",
-          "97c42cda00": "Instale a CLI do GitHub para:",
-          "ae3b00ca82": "Configurar tarefas do GitHub",
-          "ff92d15436": "O Orca vai avisá-lo quando os agentes terminarem ou precisarem de ajuda.",
-          "b054332836": "Configurar notificações",
-          "f396db9f20": "Deixe com a sua cara",
-          "198b148b3c": "Escolha seu agente padrão",
-          "windowsTerminalTitle": "Definir padrões do terminal do Windows",
-          "windowsTerminalSubtitle": "Escolha o Shell PADRÃO para novos painéis e como o clique com o botão direito se comporta no terminal.",
-          "stepOfTotal": "{{current}} de {{total}}"
-        },
-        "OnboardingFooter": {
-          "ba58547306": "Voltar",
-          "111d3f8d92": "Configurar mais tarde"
-        },
         "OnboardingInlineCommandTerminal": {
           "4123609efd": "Iniciando terminal..."
-        },
-        "OnboardingSkipConfirmationDialog": {
-          "9f47f345a4": "Não vai demorar!",
-          "e4726b2d50": "Pular a introdução?"
-        },
-        "ThemeStep": {
-          "a4b254779d": "Tecla Option do macOS",
-          "6c51398942": "Mouse",
-          "b3a99a2d29": "Janela",
-          "86c0f1caa2": "Espaçamento interno",
-          "06a24f4f2d": "Cores",
-          "c021e9dddd": "Paleta do tema",
-          "ab2a583a97": "Cursor",
-          "cc1858e19e": "Fonte",
-          "248c812283": "Importar",
-          "7ee9234e54": "Configuração do Ghostty detectada.",
-          "78b6386140": "Importado do Ghostty.",
-          "2c3aa538f8": "Procurando uma configuração do Ghostty…",
-          "ad192706e6": "Claro",
-          "fa7b673ea9": "Escuro",
-          "827ea7b4a2": "Sistema",
-          "699ddf83c2": "Falha ao importar as configurações do Ghostty",
-          "16a9f0446a": "Nenhuma configuração do Ghostty encontrada para importar",
-          "ad19e5c916": "Importando…",
-          "906c4373fe": "configurações",
-          "8ca01945f2": "Divisores"
-        },
-        "use": {
-          "onboarding": {
-            "flow": {
-              "52acfbef51": "Não foi possível salvar o progresso"
-            }
-          }
-        },
-        "WindowsTerminalStep": {
-          "powerShell": "PowerShell",
-          "powerShellPwsh": "Usa o PowerShell 7+ quando disponível, com o Windows PowerShell como alternativa.",
-          "powerShellInbox": "Usa o Windows PowerShell disponível em toda instalação do Windows suportada.",
-          "commandPrompt": "Prompt de Comando",
-          "commandPromptDescription": "Abre novos painéis de terminal com o comportamento clássico do cmd.exe.",
-          "gitBash": "Git Bash",
-          "gitBashDescription": "Usa o bash.exe do Git for Windows para fluxos de trabalho de shell no estilo Unix.",
-          "gitBashUnavailable": "Selecionado, mas o Git Bash não foi detectado nesta máquina.",
-          "wsl": "WSL",
-          "wslDescription": "Inicia novos painéis de terminal dentro do seu Windows Subsystem for Linux padrão.",
-          "wslUnavailable": "Selecionado, mas o WSL não foi detectado nesta máquina.",
-          "rightClickPaste": "Colar com o botão direito",
-          "rightClickPasteDescription": "O botão direito cola a área de transferência. Ctrl+botão direito abre o menu de contexto.",
-          "rightClickMenu": "Abrir menu de contexto",
-          "rightClickMenuDescription": "O botão direito abre o menu do terminal. Cole pelo menu ou pelo teclado.",
-          "loading": "Carregando configurações do terminal...",
-          "defaultShell": "Shell Padrão",
-          "defaultShellDescription": "Escolha o shell que o Orca abre para novos painéis de terminal do Windows.",
-          "wslDistribution": "Distribuição WSL",
-          "wslDistributionDescription": "Use a distribuição padrão do Windows ou escolha uma distro instalada específica.",
-          "loadingDistros": "Carregando distribuições",
-          "windowsDefault": "Padrão do Windows",
-          "rightClickBehavior": "Comportamento do botão direito",
-          "rightClickBehaviorDescription": "Escolha o comportamento do mouse no terminal que combina com o seu hábito no Windows."
         },
         "mac": {
           "notification": {
@@ -6081,11 +5893,6 @@
               }
             }
           }
-        },
-        "FeatureSetupInlineTerminal": {
-          "789b59936e": "Pressione Enter para executar o comando e confirme o npx se solicitado. Você também pode configurar isso depois em Configurações.",
-          "47fc6cc6dc": "Comando de configuração de skill",
-          "c767ab7061": "Configuração de skill"
         }
       },
       "status": {
@@ -7946,46 +7753,6 @@
           }
         },
         "mobile": {
-          "emulator": {
-            "search": {
-              "2348045036": "Escolha qual dispositivo de emulador o Orca abre por padrão.",
-              "2bb2e09225": "skill mobile",
-              "bbe4267416": "tipo de emulador",
-              "64494f03c3": "anexar emulador",
-              "6f728f1456": "toque no emulador",
-              "f8b871d655": "cli do agente",
-              "2e0b45b2ba": "Use comandos da CLI do Orca para listar, anexar, tocar e digitar em um emulador mobile.",
-              "8ef0f08d36": "runtime",
-              "27397fe8e9": "ferramentas de linha de comando do Xcode",
-              "7650063d17": "simctl",
-              "3211e7acf9": "xcrun",
-              "42bfab45d8": "disponibilidade",
-              "ea1f51b980": "Verifica se o Xcode, simctl, serve-sim e os dispositivos de emulador estão prontos.",
-              "04c5f5d901": "dispositivo",
-              "25d7bfbcd4": "udid",
-              "ec3c4043fd": "ipad padrão",
-              "1dc8c52ffa": "iphone padrão",
-              "ab4814f3c5": "simulador padrão",
-              "b8ddd13195": "emulador do agente",
-              "1ad6fb6230": "dispositivo padrão",
-              "ac0a985873": "skill de emulador",
-              "9353854ff3": "emulador orca",
-              "d4b7833894": "cli do orca",
-              "84e5706975": "serve-sim",
-              "7c5a8a2bee": "xcode",
-              "bec7231663": "ipad",
-              "49727355a3": "iphone",
-              "6b6407dc1f": "emulador",
-              "2d67f708ce": "simulador",
-              "c5eca29310": "simulador ios",
-              "25159de808": "emulador mobile",
-              "9595354cff": "Configure o suporte a emulador mobile para o Orca e agentes de código.",
-              "de556a0911": "Disponibilidade do Emulador",
-              "b8c9f903eb": "Dispositivo de Emulador Padrão",
-              "0d6e7dba38": "Controle via CLI do Agente",
-              "f8468700d1": "Emulador Mobile"
-            }
-          },
           "pane": {
             "search": {
               "dbccde3a60": "fechar",
@@ -8309,7 +8076,6 @@
           "6d1a27e193": "Tema, zoom, aparência do aplicativo e do terminal, barras laterais e barra de status.",
           "2b4474780a": "Aparência",
           "3d9adfe6a5": "Abas globais de terminal, navegador e markdown.",
-          "01f9d36292": "Configure o suporte a emulador mobile para o Orca e agentes de código.",
           "ad9788036f": "Página inicial, roteamento de links e cookies de sessão.",
           "c46215ea03": "Navegador",
           "6742c7932c": "Comandos de terminal salvos, com escopo global ou por projeto.",
@@ -8319,8 +8085,6 @@
           "b07041697f": "Conecte GitHub, GitLab, Linear e serviços de hospedagem de código.",
           "c9ca101a3b": "Integrações",
           "7807c11c4d": "Geral",
-          "6855b0f77d": "Conclua os fluxos de trabalho essenciais que tornam o Orca útil para trabalho paralelo com agentes.",
-          "6d119427ef": "Checklist de introdução",
           "5063bb47a5": "Voz",
           "7118953f14": "Permita que agentes controlem qualquer aplicativo no seu computador.",
           "475980f53d": "Coordene vários agentes de código através do Orca.",
@@ -8346,7 +8110,6 @@
           "noSettingsFoundForQuery": "Nenhuma configuração encontrada para \"{{value0}}\"",
           "045db77e21": "Hosts SSH",
           "c0900fa64a": "Origens de Tarefas",
-          "129ae9859c": "Emulador Mobile",
           "022effa46f": "Servidores Orca Remotos",
           "d09b9d8f00": "Git e Controle de Versão",
           "3eac6fb97f": "Ferramentas de Dev",
@@ -8994,53 +8757,6 @@
           "linkExpired": "Link expirado",
           "unusedLinkExpires": "O link não usado expira às {{time}}"
         },
-        "shareSkills": {
-          "description": "Compartilhe suas skills com um link não listado. Qualquer pessoa que o tiver pode instalá-las.",
-          "allowAgentPublishing": "Permitir que agentes e a CLI do Orca publiquem links de skills",
-          "allowAgentPublishingDescription": "Permite que comandos publiquem skills instaladas explicitamente nomeadas. Pastas de skill podem conter scripts, configurações ou segredos, então isso é desativado por padrão.",
-          "allowAgentPublishingWebDescription": "Somente desktop. Abra Configurações → Compartilhar Skills no dispositivo host para alterar esta configuração.",
-          "selectTitle": "Selecione uma ou mais skills",
-          "selectDescription": "Abra Skills, escolha Compartilhar skills e selecione as skills para agrupar em um único link.",
-          "reviewTitle": "Revisar e publicar",
-          "reviewDescription": "Revise os arquivos, scripts e executáveis incluídos antes de enviar o pacote imutável.",
-          "copyTitle": "Copiar o link não listado",
-          "copyDescription": "Qualquer pessoa com o link pode inspecionar e instalar todas ou algumas das skills sem entrar.",
-          "manageTitle": "Gerenciar ou revogar links",
-          "manageDescription": "Revogar bloqueia o acesso futuro. Skills já instaladas em outra máquina permanecem lá.",
-          "linkTitle": "Links de skill não listados",
-          "linkDescription": "Pacotes compartilhados não são pesquisáveis nem listados no Orca. O link é a credencial, então envie-o somente para pessoas de confiança.",
-          "signInTitle": "Entre para compartilhar skills",
-          "signInWebDescription": "A publicação e o gerenciamento de links estão disponíveis no app desktop do Orca.",
-          "signInDescription": "Use sua conta Orca para publicar pacotes e gerenciar seus links. Os destinatários não precisam de uma conta.",
-          "signInAgain": "Entrar novamente",
-          "signIn": "Entrar no Orca",
-          "howToTitle": "Como compartilhar skills",
-          "howToDescription": "Publique uma skill ou um pacote, como uma coleção de 30 skills, em um único link.",
-          "openSkillsDescription": "Publique um pacote, instale a partir de um link, ou gerencie skills instaladas e compartilhadas.",
-          "searchDescription": "Compartilhe suas skills com um link não listado. Qualquer pessoa que o tiver pode instalá-las.",
-          "linksReconnect": "Entre novamente para gerenciar links compartilhados.",
-          "linksUnavailable": "Os links compartilhados estão indisponíveis agora.",
-          "linkCopied": "Link de compartilhamento copiado",
-          "linkRevoked": "Link revogado",
-          "revokeFailed": "O Orca não conseguiu revogar este link.",
-          "activeLinks": "Links compartilhados ativos",
-          "activeLinksDescription": "Somente pessoas com o link podem abri-lo. Descompartilhe um link para bloquear inspeções e instalações futuras.",
-          "noActiveLinks": "Nenhum link ativo. Publique um pacote de skill em Skills para criar um.",
-          "copyLink": "Copiar link",
-          "confirmUnshare": "Confirmar descompartilhamento",
-          "unshare": "Descompartilhar",
-          "showButton": "Mostrar botão Skills",
-          "showButtonDescription": "Mostra o atalho de Skills na barra lateral.",
-          "keywordSkills": "skills",
-          "keywordShare": "compartilhar",
-          "keywordBundle": "pacote",
-          "keywordLink": "link",
-          "keywordUnlisted": "não listado",
-          "keywordRevoke": "revogar",
-          "ca754fefa1": "Compartilhar Skills",
-          "57e360b791": "Gerenciar em Skills",
-          "c07ba8ab0b": "Abrir Skills"
-        },
         "TerminalAppearanceSection": {
           "db632cb50e": "Opacidade aplicada aos painéis que não estão ativos no momento.",
           "04cdf85dec": "Opacidade do cursor do terminal.",
@@ -9208,42 +8924,6 @@
               "ad085fa291": "Permissões de Desenvolvedor"
             }
           }
-        },
-        "artifacts": {
-          "signIn": "Entrar no Orca",
-          "title": "Artefatos",
-          "description": "Compartilhe arquivos HTML e Markdown com sua equipe e gerencie seus links públicos.",
-          "howToTitle": "Como usar Artefatos",
-          "howToDescription": "Publique arquivos HTML ou Markdown como links públicos e depois compartilhe-os com sua equipe.",
-          "shareStepTitle": "Escolha um arquivo para compartilhar",
-          "shareStepDescription": "Abra um arquivo HTML ou Markdown e selecione Compartilhar como artefato, ou peça a um agente para compartilhá-lo.",
-          "linkStepTitle": "Copiar o link público",
-          "linkStepDescription": "Depois de publicar, copie o link e envie-o para sua equipe.",
-          "manageStepTitle": "Gerencie no Orca",
-          "manageStepDescription": "Abra Artefatos na barra lateral para pré-visualizar ou remover links.",
-          "showButtonDescription": "Mostra o atalho de Artefatos na barra lateral.",
-          "openArtifactsDescriptionV2": "Pré-visualize, copie e gerencie links compartilhados através da sua conta.",
-          "signInTitle": "Entre para compartilhar artefatos",
-          "signInDescription": "Use sua conta Orca para enviar artefatos e gerenciar seus links públicos.",
-          "signInAgain": "Entrar novamente",
-          "enableStepTitle": "Ativar compartilhamento de artefatos",
-          "enableStepWebDescription": "Abra Configurações → Artefatos no app desktop do Orca no dispositivo host e ative a publicação.",
-          "enableStepDescription": "Ative \"Permitir publicação de links públicos de artefato\" acima.",
-          "allowPublishing": "Permitir publicação de links públicos de artefato",
-          "allowPublishingWebDescription": "Somente desktop. Abra Configurações → Artefatos no dispositivo host para alterar esta configuração.",
-          "allowPublishingDescription": "Publica arquivos HTML e Markdown como links que qualquer pessoa com a URL pode abrir. Os links existentes permanecem até que você os exclua em Artefatos.",
-          "howToDescriptionDisabled": "Ative o compartilhamento de artefatos acima para publicar arquivos HTML ou Markdown como links públicos.",
-          "allowPublishingSearchDescription": "Permite que o Orca publique arquivos HTML e Markdown como links públicos.",
-          "keywordArtifacts": "artifacts",
-          "keywordShare": "compartilhar",
-          "keywordPublish": "publicar",
-          "keywordPublic": "público",
-          "keywordPermission": "permissão",
-          "keywordHtml": "HTML",
-          "keywordMarkdown": "Markdown",
-          "keywordUpload": "envio",
-          "09f41ce46c": "Mostrar Botão de Artefatos",
-          "7b2b114099": "Abrir Artefatos"
         },
         "CliSection": {
           "8671e406f0": "Cancelar",
@@ -10159,7 +9839,6 @@
           "externalWorktrees": "Worktrees externas",
           "externalWorktreesDescription": "Escolha quais worktrees criadas fora do Orca aparecem por padrão neste host.",
           "ad65d146f6": "Apps do Abrir Em",
-          "2ffd7c4fc8": "Perguntar Antes de Excluir Artefatos",
           "c2d4beaf3a": "Perguntar Antes de Excluir Espaços de Trabalho",
           "9d0ef6a2a6": "Diretório de Espaços de Trabalho",
           "3ae2a59ce9": "Perguntar Antes de Excluir Automações"
@@ -10571,23 +10250,6 @@
           "c535cbdd09": "Não foi possível carregar as sessões.",
           "0e07cc838b": "Gerenciar Sessões"
         },
-        "MobileEmulatorSettingsPane": {
-          "19d39113b6": "Permita que agentes de código controlem o emulador mobile ativo com comandos da CLI do Orca.",
-          "8aec2f99a0": "Atualizar disponibilidade do emulador",
-          "ae1612c58c": "Disponibilidade",
-          "f9af91ea26": "Mostra a ação Novo Emulador Mobile e permite que agentes se conectem ao emulador ativo.",
-          "bc39d0f115": "Configure o suporte a emulador mobile para o Orca e agentes de código.",
-          "a4f1c82d90": "Desativado",
-          "b5e2d93e01": "Verificando...",
-          "c6f3ea4f12": "Pronto",
-          "d704fb5023": "Precisa de configuração",
-          "06b06429c6": "Verificando o suporte do Android SDK e do Simulador iOS.",
-          "6d1483d4a0": "1 dispositivo de emulador detectado.",
-          "0a452d4d3b": "{{value0}} dispositivos de emulador detectados.",
-          "d2d8632e0d": "Emulador Mobile",
-          "b1e5af97e9": "Ativar Emulador Mobile",
-          "fd698d2d47": "Controle do Emulador Mobile por Agente"
-        },
         "SettingsFormControls": {
           "42a4d15a30": "Nenhuma fonte correspondente.",
           "b55371ea18": "Fontes",
@@ -10951,18 +10613,6 @@
           "2f3cda96f5": "Fixado para este repositório",
           "ee110e1830": "Nenhuma ref base padrão"
         },
-        "GeneralSupportSection": {
-          "6922c1fa2b": "Dar estrela ao Orca no GitHub",
-          "964acc6bb4": "Dar Estrela"
-        },
-        "MobileEmulatorAgentControlRow": {
-          "8af7a8bc38": "Os comandos têm como alvo o emulador ativo da worktree atual. As coordenadas são normalizadas de 0 a 1.",
-          "c7f3fe0a6e": "Comandos comuns do emulador",
-          "d94ca6a623": "Permite que agentes usem comandos da CLI do Orca, incluindo controle do emulador mobile.",
-          "67e19ee03c": "Skill da CLI do Orca",
-          "ff4b7e65d6": "Permita que agentes de código controlem o emulador mobile ativo com comandos da CLI do Orca.",
-          "10243e70ff": "Controle do Emulador Mobile por Agente"
-        },
         "MobileNetworkInterfaceSection": {
           "b2c384cfd6": "Nenhuma interface encontrada"
         },
@@ -11099,19 +10749,6 @@
           "providerAccounts": "Credenciais e verificações de conta pertencem ao cliente local ou servidor remoto selecionado que possui a integração do provedor.",
           "hostCollectionProjectScopes": "Coleção de hosts + escopos de projeto",
           "terminalQuickCommandHostCollections": "Os comandos são salvos no host Orca selecionado e depois têm escopo global ou de uma configuração de projeto. Comandos deste dispositivo também permanecem disponíveis em espaços de trabalho remotos."
-        },
-        "MobileEmulatorSdkStatus": {
-          "027cbf668a": "Android SDK",
-          "f6d080d128": "Usando o caminho configurado",
-          "7fe4bd5907": "Detectado em",
-          "2784f0b22d": "Não encontrado. Instale o Android Studio e depois crie um Dispositivo Virtual.",
-          "b94ff260e6": "Baixar Android Studio",
-          "18925b082d": "Localizar pasta do SDK",
-          "8c52684db8": "Limpar",
-          "76eb88b88e": "Simulador iOS (Xcode)",
-          "c6f3ea4f12": "Pronto",
-          "e4f14b50d7": "Instale o Xcode e adicione um runtime do Simulador iOS.",
-          "63fe73a1ea": "Não foi possível atualizar a pasta do Android SDK."
         },
         "TaskSourceLinearSetup": {
           "connectTitle": "Conectar Linear",
@@ -11499,16 +11136,6 @@
           "3e5b7c6c25": "Link de sessão do Kagi salvo.",
           "0911d5fa4c": "Digite um link de sessão privada do Kagi de https://kagi.com/search?token=..."
         },
-        "MobileEmulatorExamples": {
-          "edf13dd03b": "Copiar",
-          "c12b253997": "Copiar prompt de exemplo",
-          "d151e25078": "\"",
-          "b525ff2b12": "\"",
-          "4daa95f25a": "Cole qualquer um destes no Claude Code, Codex, ou outro agente em um projeto onde a skill da CLI do Orca está instalada.",
-          "0820b3f84f": "Experimente — prompts de exemplo",
-          "1f608e7d60": "Falha ao copiar o prompt.",
-          "2b077b5544": "Prompt copiado."
-        },
         "OpenAiTranscriptionKeyDialog": {
           "d246b2bdb3": "As chaves do runtime local são armazenadas em ~/.orca usando armazenamento criptografado do Electron quando disponível.",
           "c3380e4ca5": "sk-...",
@@ -11541,10 +11168,7 @@
           "5c9669ff9c": "Projetos",
           "dbceaa8840": "Pesquisar configurações",
           "60f8a673a7": "Voltar ao app",
-          "6503182299": "Checklist de introdução",
-          "82db1b7de4": "Checklist de introdução, {{value0}} de {{value1}} concluído(s). Mostrar guia de configuração.",
-          "df38d612b7": "Nenhum projeto adicionado ainda.",
-          "progressComplete": "{{value0}}/{{value1}} concluído"
+          "df38d612b7": "Nenhum projeto adicionado ainda."
         },
         "computer": {
           "use": {
@@ -11878,10 +11502,6 @@
         "InputPane": {
           "db15068196": "Ativado por padrão no Linux e no macOS. O Linux usa a área de transferência de seleção do sistema; outras plataformas usam um buffer privado.",
           "dc26974909": "Colar da Seleção com Clique do Meio"
-        },
-        "OrchestrationSetupCard": {
-          "e7d2a5146c": "Permite que agentes transfiram contexto e coordenem trabalho através do Orca.",
-          "2777ff0fdc": "Skill de orquestração"
         },
         "TerminalAdvancedTypographyControls": {
           "0e0d1ee15a": "Ajuste independentemente do Peso da Fonte. Algumas fontes mapeiam vários valores para uma única variante, então diminua o Peso da Fonte ou escolha outra fonte se o negrito parecer inalterado.",
@@ -15581,8 +15201,6 @@
           "2991a0106c": "Ajuda",
           "4e8f5710d3": "Não foi possível reiniciar o Orca.",
           "5161eef55d": "Reiniciando o Orca…",
-          "f8a2c91d4e": "Marcos",
-          "b7e4d2a19c": "Integração",
           "c4f8e1b72a": "X"
         },
         "AddRepoRemoteStep": {
@@ -15610,7 +15228,6 @@
           "0ccba862b8": "Abrir tarefas do GitHub",
           "fee535205b": "Tarefas",
           "d599269755": "Ocultar da barra lateral",
-          "artifacts": "Artefatos",
           "skills": "Skills"
         },
         "AddRepoHostSelector": {
@@ -16217,10 +15834,6 @@
           "188f6922a0": "Cancelar",
           "creatingWorkspace": "Criando espaço de trabalho…",
           "creationFailed": "Falha na criação"
-        },
-        "SetupGuideSidebarEntry": {
-          "b0a7bfc34c": "Ocultar da barra lateral",
-          "88d402b71d": "Lista de integração"
         },
         "SetupScriptCodeBlock": {
           "showLess": "Mostrar menos",
@@ -17490,12 +17103,9 @@
           "closeSkills": "Fechar skills",
           "closeTooltip": "Fechar · Esc",
           "moreActions": "Mais ações",
-          "sharedLinks": "Links compartilhados",
           "emptyCopy": "As pastas de skills escaneadas estão vazias. Instale um pacote compartilhado, ou atualize após adicionar uma skill.",
           "retry": "Tentar novamente",
-          "remoteShareNotice": "Estas skills estão em {{host}}. Abra Skills nessa máquina para compartilhá-las.",
           "viewSwitch": "Mostrar",
-          "searchLinks": "Buscar links",
           "deleteSkills": "Excluir skills…"
         },
         "SkillFreshnessUpdateDialog": {
@@ -17534,20 +17144,6 @@
           "updateAction_other": "Atualizar {{count}} skills",
           "updateAction_many": "Atualizar {{count}} skills"
         },
-        "SkillShareReviewContent": {
-          "6d6233a3a4": "Copiar link",
-          "0142581727": "Enviando…",
-          "bf02d6ed9e": "O que mudou nesta versão?",
-          "f0c0411549": "Notas da versão",
-          "c15d90c10b": "É necessária uma conta do Orca Cloud conectada.",
-          "b3b1d4b911": "SHA-256",
-          "2dca0b720b": "Publicar nova versão da skill",
-          "bundleReady": "Link do pacote de skills pronto",
-          "publishBundleVersion": "Publicar nova versão do pacote de skills",
-          "shareBundle": "Compartilhar pacote de skills",
-          "publishingLink": "Publicando link…",
-          "verifyingPackage": "Verificando pacote…"
-        },
         "count": {
           "selected": "{{count}} selecionado(s)",
           "delete_one": "Excluir {{count}} skill",
@@ -17568,15 +17164,9 @@
           "file_one": "{{count}} arquivo",
           "file_other": "{{count}} arquivos",
           "file_many": "{{count}} arquivos",
-          "link_one": "{{count}} link",
-          "link_other": "{{count}} links",
-          "link_many": "{{count}} links",
           "result_one": "{{count}} resultado",
           "result_other": "{{count}} resultados",
           "result_many": "{{count}} resultados",
-          "share_one": "Compartilhar {{count}} skill",
-          "share_other": "Compartilhar {{count}} skills",
-          "share_many": "Compartilhar {{count}} skills",
           "install_one": "Instalar {{count}} skill",
           "install_other": "Instalar {{count}} skills",
           "install_many": "Instalar {{count}} skills",
@@ -17623,26 +17213,6 @@
           "nothing_many": "Nenhuma das {{count}} skills selecionadas pode ser excluída daqui.",
           "nothing_one": "Nenhuma das {{count}} skills selecionadas pode ser excluída daqui."
         },
-        "SkillShareDialog": {
-          "reconnect": "Reconecte sua conta do Orca antes de compartilhar.",
-          "unconfigured": "Conecte uma conta do Orca Cloud antes de compartilhar.",
-          "prepareFailed": "Não foi possível preparar esta skill para compartilhamento.",
-          "publishCancelled": "Envio cancelado. A cópia preparada ainda está disponível para tentar novamente.",
-          "publishFailed": "Não foi possível publicar esta skill. A cópia preparada ainda está disponível para tentar novamente.",
-          "copied": "Link de compartilhamento copiado",
-          "preparing": "Preparando pré-visualização…",
-          "ready": "Link da skill pronto",
-          "title": "Compartilhar skill",
-          "0f07fa2a79": "Publicar skill",
-          "7aa4ba0dba": "Publicar nova versão",
-          "3a51d0f34f": "Cancelar envio",
-          "e9d652ae3d": "Cancelando…",
-          "30985d4fc0": "Cancelar",
-          "3af85f6add": "Concluído",
-          "publishBundle": "Publicar pacote",
-          "cancelRequestFailed": "O Orca não conseguiu enviar a solicitação de cancelamento. O envio ainda pode terminar.",
-          "nameTaken": "O nome de habilidade “{{name}}” já está em uso. Renomeie sua habilidade para compartilhá-la."
-        },
         "SkillInstallReviewContent": {
           "89e2601162": "Descartar e substituir",
           "a5675fb371": "conteúdo e o deixou intocado. Mantenha-o, ou descarte e substitua-o explicitamente por esta versão.",
@@ -17686,27 +17256,10 @@
           "stateMissing": "Arquivos estão faltando",
           "skillEdited": "Editada",
           "skillMissing": "Faltando",
-          "versionCurrent": "{{date}} (instalada)",
-          "installElsewhere": "Instalar em outro lugar…"
+          "versionCurrent": "{{date}} (instalada)"
         },
         "share": {
-          "fileExecutable": "executável",
-          "fileScript": "script",
-          "reviewFiles": "Revisar arquivos que podem ser executados",
-          "reviewSkills": "Revisar skills incluídas",
-          "releaseNotesVersion": "Notas da versão",
-          "releaseNotesOptional": "Adicione notas da versão (opcional)",
-          "releaseNotesFirst": "Descreva esta versão",
-          "manageLinks": "Gerenciar link",
-          "noExecutableContent": "Nenhum script ou executável",
-          "newVersionDescriptionPlain": "Adiciona uma nova versão ao link existente.",
-          "accessSummaryPlain": "Link não listado — qualquer pessoa com ele pode instalar isto.",
-          "script_one": "{{count}} script",
-          "script_other": "{{count}} scripts",
-          "script_many": "{{count}} scripts",
-          "executable_one": "{{count}} executável",
-          "executable_other": "{{count}} executáveis",
-          "executable_many": "{{count}} executáveis"
+          "fileExecutable": "executável"
         },
         "SkillInstallTargetFields": {
           "8e6a972229": "Nenhum espaço de trabalho conhecido nesta máquina.",
@@ -17728,7 +17281,6 @@
           "updatedUnknown": "Sem data",
           "pathCopied": "Caminho copiado",
           "copyPath": "Copiar caminho",
-          "notShareable": "Não compartilhável",
           "detailPath": "Caminho",
           "skillActions": "Ações para {{value0}}",
           "viewDetails": "Ver detalhes",
@@ -17757,13 +17309,6 @@
           "01c5a14e01": "Instalar skills compartilhadas",
           "opening": "Abrindo este link…"
         },
-        "SkillShareSelectionControls": {
-          "01c5a15e02": "Compartilhar skills",
-          "01c5a15e06": "Abra esta skill na máquina que a possui para compartilhá-la.",
-          "01c5a15e07": "Instale esta skill antes de compartilhá-la.",
-          "01c5a15e08": "Somente skills de início e de espaço de trabalho podem ser compartilhadas.",
-          "01c5a15e09": "Uma skill com este nome já está selecionada de outra origem."
-        },
         "SkillFreshnessStatusPill": {
           "updateAvailable": "Atualização disponível",
           "upToDate": "Atualizada",
@@ -17775,18 +17320,9 @@
           "updateServer": "Atualize o Orca no servidor",
           "connectHost": "Conecte o host SSH"
         },
-        "SkillSharedLinkRow": {
-          "contentsUnavailable": "Não foi possível carregar o que este link contém.",
-          "loading": "Carregando conteúdo…",
-          "deleteFailed": "O Orca não conseguiu excluir isto do Cloud.",
-          "deleted": "Excluído do Cloud",
-          "moreActions": "Mais ações para {{name}}",
-          "deletePackage": "Excluir do Cloud"
-        },
         "SkillsSelectionHeader": {
           "exit": "Sair da seleção",
           "exitTooltip": "Sair da seleção · Esc",
-          "title": "Selecione as skills para compartilhar",
           "selectAll": "Selecionar todas as {{count}} elegíveis",
           "clear": "Limpar",
           "deleteTitle": "Selecione as skills para excluir"
@@ -17832,7 +17368,6 @@
           "replaceWithOrca": "Substituir pela cópia do Orca (mantém um backup)"
         },
         "SkillCard": {
-          "d25a1b8ae6": "Compartilhar skill",
           "01c5a16e01": "Selecionar {{value0}}"
         },
         "SkillInstallWorkspaceCombobox": {
@@ -17843,17 +17378,9 @@
           "local": "Esta máquina",
           "remote": "Runtime conectado"
         },
-        "description": {
-          "showLess": "Mostrar menos",
-          "showMore": "Mostrar mais"
-        },
         "filter": {
           "allAgents": "Todos os agentes",
           "sharedAgent": "Compartilhado (.agents)"
-        },
-        "SkillSharedLinksView": {
-          "loading": "Carregando links compartilhados…",
-          "noMatches": "Nenhum link corresponde a esta busca."
         },
         "skill-install-progress-state": {
           "currentSkill": "Instalando {{value0}} de {{value1}}: {{value2}}…"
@@ -18915,17 +18442,6 @@
                 "msgSessionMiddleware": "Analisando o middleware de sessão agora…",
                 "msgTypecheckPasses": "O typecheck passou. Seguindo agora para a rota de login."
               },
-              "UsageAccountsCard": {
-                "6986b36708": "Exiba limites de taxa e troque de conta em linha.",
-                "d90d2e1f6d": "Acompanhe o uso da sessão e semanal.",
-                "8919321417": "Falha ao entrar no Codex.",
-                "c7b90c140b": "Conta do Codex adicionada.",
-                "4e71d72912": "Falha ao entrar no Claude.",
-                "9ddeb558f9": "Conta do Claude adicionada.",
-                "29d0653961": "Entrar",
-                "945865332e": "Entrando",
-                "accountStatusUnknown": "Status da conta desconhecido"
-              },
               "UsagePage": {
                 "64265cb295": "29% usado 5h",
                 "be5a165875": "Mudar para",
@@ -18952,332 +18468,6 @@
               "codexInitial": "Escrevendo a migração da tabela users…",
               "coordInitial": "Dividindo a reescrita de auth em 2 PRs…"
             }
-          },
-          "WorkbenchAnimatedVisual": {
-            "633a91e358": "Pensando…",
-            "932c4b3a97": ">",
-            "ca2cfbf188": "Dividir Terminal para Baixo",
-            "e370fa8c2b": "Dividir Terminal para a Direita",
-            "b85eab49dd": "src/auth/session.ts",
-            "99f5224f1e": "Editar",
-            "0d93c298a7": "throw src/auth",
-            "17cfdc3344": "Grep",
-            "9923847785": "Read",
-            "c0eb94125e": "revisar casos extremos de autenticação",
-            "431ca9842a": "Sessão do Claude Code iniciada",
-            "000106adfe": "claude",
-            "7d9f1d5f7d": "(0.8s)",
-            "944199e54a": "› atualizações do total do carrinho",
-            "623881d72e": "checkout.spec.ts",
-            "5c5cbd783f": "(1.2s)",
-            "3261c6853b": "› consegue entrar",
-            "defe550fe2": "login.spec.ts",
-            "0b20782e0f": "Executando 12 testes usando 4 workers",
-            "4371cc9931": "pnpm playwright test",
-            "16877e038d": "divide para baixo",
-            "a2b114dad0": "divide para a direita ·",
-            "0bc9ad0cd1": "Mesmo painel:",
-            "fc84f17fe7": "Sessão do Codex iniciada"
-          },
-          "ReviewPRViewAnimatedVisual": {
-            "7c2808ecff": "truncamento antes do merge.",
-            "c2062da7ec": "stderr",
-            "6f4c2d7cb7": "Adicionar um caso de cobertura para",
-            "71828fba75": "Podemos incluir o comando com falha no payload de diagnóstico?",
-            "fb1a856b6d": "aberto",
-            "7a8b896e11": "Comentários",
-            "ca36f7b27c": "Aprovado",
-            "25f6838e43": "lint",
-            "2ef0b97954": "typecheck",
-            "8ed213397c": "Executando",
-            "d340c052fb": "verify",
-            "9a097cae12": "1 pendente",
-            "2f37142229": "Squash e merge",
-            "0aab7ab84a": "Adicionar rastreamento de erros de diagnóstico local",
-            "dfe313e0c9": "ABERTO",
-            "6e3f5223c5": "Explorador",
-            "ab2901bce6": "Verificações",
-            "d7f80060ca": "Controle de Código-Fonte",
-            "8e715588e4": "Buscar",
-            "a6c8b9e32f": "Verificações aprovadas",
-            "f4d5e1a7b2": "3 verificações"
-          },
-          "BrowserAnimatedVisual": {
-            "46df009982": "Comece seu teste gratuito",
-            "25f15c2219": "Pro",
-            "59ae327405": "Starter",
-            "9e0f530390": "Preços",
-            "0ce7c24b4d": "Trabalhando…",
-            "f2034c4930": ">",
-            "6e4616d039": "Claude",
-            "0f8481e1a7": "Enviar para o Claude",
-            "3d2352f94b": "Descreva a alteração…",
-            "d8856b604a": "div.pricing-grid > div.card.starter:nth-of-type(1) > a.cta",
-            "7da6eed7bf": "localhost:3000",
-            "0a2bd01c02": "Nova Aba do Navegador",
-            "04096318ab": "Terminal 1",
-            "eb88125c6f": "✓ Verificado — Testar grátis ainda funciona.",
-            "051c97d15a": ".pp-card[data-card=\"starter\"] .pp-cta",
-            "4fa59ca545": "✓ Atualizado",
-            "73bbb46073": "/pricing",
-            "f39be6ca14": "/signup",
-            "capturingPage": "(capturando página)",
-            "getPro": "Assinar Pro",
-            "tryFree": "Testar grátis",
-            "verifyPrompt": "Vou clicar em Testar grátis para verificar se ainda funciona."
-          },
-          "feature": {
-            "wall": {
-              "setup": {
-                "checklist": {
-                  "localized": {
-                    "copy": {
-                      "62bac8f43c": "Trabalhe em 2 worktrees diferentes ao mesmo tempo. Cada uma é isolada (mesmo no mesmo projeto). Perfeito para trabalhar em 2 funcionalidades ao mesmo tempo.",
-                      "908898c3ee": "Use o navegador do Orca",
-                      "43781563c3": "Navegue pelo seu app web sem sair do Orca. Capture qualquer elemento e envie sua origem e estilos exatos para um agente com um clique.",
-                      "29aa2c2077": "Ative as notificações",
-                      "71bd9a8c95": "Saiba no momento em que um agente terminar, precisar de atenção, ou ficar bloqueado.",
-                      "46db810da8": "Escolha seu agente padrão",
-                      "b8e5bae17f": "Comece novos trabalhos mais rápido com seu agente preferido já selecionado.",
-                      "ad342dd4c6": "Conecte integrações",
-                      "06fe30fdb0": "Inicie um agente a partir de uma tarefa com um clique e mantenha o status do PR visível.",
-                      "eddc532e58": "Automatize a configuração do espaço de trabalho",
-                      "56049b74c2": "Execute comandos de instalação e configuração automaticamente para que toda nova worktree esteja pronta para os agentes.",
-                      "2cf795433b": "Comece a trabalhar em vários repositórios",
-                      "42525ba8a4": "Traga seus repositórios principais para o Orca para começar o trabalho de agente sem precisar procurar pastas.",
-                      "workOnTwoTasks": "Trabalhe em duas tarefas ao mesmo tempo",
-                      "agentSkillsName": "Dê skills do Orca aos agentes",
-                      "agentSkillsDescription": "Instale as skills que os agentes usam para operar o navegador do Orca, controlar seu computador e coordenar tarefas com várias etapas."
-                    }
-                  }
-                }
-              },
-              "usage": {
-                "tracking": {
-                  "b94ec70eda": "Rastreamento não configurado",
-                  "cc39a87288": "Conectado · Padrão do sistema",
-                  "00087eecb2": "Conectado · {{value0}}"
-                }
-              }
-            }
-          },
-          "EditorAnimatedVisual": {
-            "7a763daf2f": "itálico",
-            "8521536429": "negrito ·",
-            "8341391520": "para blocos ·",
-            "3fe42a1da0": "Digite",
-            "8268b2376b": "Bloco de Código",
-            "37fa4948ce": "Lista com Marcadores",
-            "f25687c588": "Citação",
-            "abbdeea15d": "Blocos básicos",
-            "a26a68d30c": "Título 2",
-            "722170663a": "Título 1",
-            "1fb29ad710": "Títulos",
-            "4426aab46f": "Atualize o índice da documentação quando o novo tile for lançado.",
-            "95f0c3a46f": "Faça um smoke test do fluxo de instalação em uma máquina nova.",
-            "22ae7b4d9d": "Uma nota rápida para a equipe — reunindo o que falta antes de lançarmos.",
-            "5a55c00a81": "Plano de lançamento",
-            "218503f9f3": "salvo automaticamente",
-            "cda56c5915": "notes / launch-plan.md"
-          },
-          "ReviewShipAnimatedVisual": {
-            "4d99496b8c": "Criar PR",
-            "62544e0852": "Cancelar",
-            "bcd5cae3c4": "Descrição do pull request",
-            "3774b80eae": "Descrição",
-            "07da9245cc": "Título do pull request",
-            "54a093c52d": "Título",
-            "3b9b96d6a6": "main",
-            "ce7d5d3a18": "Branch base",
-            "e4473d438f": "Gerar com IA",
-            "c30cd930ff": "Criar Pull Request",
-            "ea0100dd15": "Ver tudo",
-            "e725000cd7": "Alterações",
-            "a079083a6c": "Commit",
-            "7347fa5839": "Mensagem",
-            "d1a7f15876": "Gerar mensagem de commit com IA",
-            "cd8a3a39d7": "3 commits adiante"
-          },
-          "AgentCapabilitiesSetupAction": {
-            "b8dc9dd8a2": "Instalado",
-            "1b51644c2d": "Permita que os agentes controlem a área de trabalho, movendo o cursor, clicando e digitando em qualquer aplicativo.",
-            "362a07517d": "Uso do Computador",
-            "5e8fe5a72d": "Dê aos agentes acesso direto ao navegador do Orca para que possam testar páginas, capturar screenshots e agir sobre o que veem.",
-            "e638da007a": "Uso do Navegador pelo Agente",
-            "c61c91e642": "Permita que os agentes se coordenem através do Orca para manter tarefas grandes de várias etapas avançando até a conclusão.",
-            "ac07f8887f": "Orquestração de Agentes",
-            "e9eb197e12": "Permissões de Uso do Computador abertas",
-            "c605f51f2b": "Configuração de capacidade pronta",
-            "1aa657d8f4": "Alguma configuração de capacidade precisa de atenção",
-            "installSkills": "Instalar skills",
-            "settingUp": "Configurando recursos…",
-            "disableRow": "Desativar {{title}}",
-            "enableRow": "Ativar {{title}}"
-          },
-          "AiCommitPrSettingsCard": {
-            "8d4152701a": "ex.: ollama run llama3.1 {{value0}}",
-            "9ee54037a4": "Comando personalizado",
-            "560d4feb00": "Personalizado",
-            "29d119fe95": "Agente",
-            "f9382b48a1": "Ativar autor de IA",
-            "1c0cb4fabb": "Autor de IA",
-            "bd14e9c42a": "Não configurado",
-            "1f9468c5c9": "{{value0}} não suportado",
-            "unsupportedAgent": "{{agent}} não é suportado. Escolha Claude, Codex ou Personalizado."
-          },
-          "ConnectIntegrationsList": {
-            "33b650af52": "Conecte onde sua equipe rastreia o trabalho. O Orca inicia espaços de trabalho com o título, link e contexto da issue já anexados.",
-            "list_end": ", e ",
-            "list_pair": " e ",
-            "list_mid": ", ",
-            "code_host_tasks_caption": "As issues do seu host de código também funcionam como tarefas.",
-            "review_step_title": "Veja o status do PR enquanto os agentes trabalham",
-            "review_step_description": "Conecte um provedor de review para que o Orca possa mostrar o status do PR ou MR, verificações e revisões.",
-            "task_step_title": "Inicie agentes em suas tarefas sem sair do Orca",
-            "reviewConnectedSummary": "Conexão com <provider>{{provider}}</provider> ativa para o status de revisão",
-            "tasksConnectedSummary": "Conexão com <sources/> ativa para tarefas",
-            "codeHostTasksSummary": "Issues de <provider>{{provider}}</provider> disponíveis como tarefas · adicione Linear ou Jira se sua equipe planeja o trabalho lá"
-          },
-          "FeatureWallBrowserAction": {
-            "5022c43a88": "O navegador não pôde ser aberto",
-            "c9eb68b474": "Ainda não há grupo de espaço de trabalho disponível para esta worktree.",
-            "c9728107c5": "Experimente",
-            "25dd101f15": "A configuração do navegador precisa de atenção",
-            "e02b11e6b0": "Configuração do navegador pronta",
-            "78e65f19d9": "Falha na configuração do navegador",
-            "b7345c18db": "Ocorreu um erro inesperado.",
-            "5f97caf76b": "Instalando…"
-          },
-          "FeatureWallSetupWorkflowActions": {
-            "486c2f4d8d": "Adicione um projeto git primeiro, depois configure o script de configuração para esse repositório.",
-            "00078a6134": "Ver nas configurações",
-            "14327073cc": "Salvar",
-            "88469e926b": "Script de configuração",
-            "5c5b65044e": "pnpm install",
-            "a7463915b6": "Falha ao salvar o script de configuração",
-            "6299297dac": "Script de configuração salvo",
-            "f0bbf7da77": "Experimente",
-            "522cce9e33": "Adicionar projeto",
-            "addProjectFirst": "Primeiro, adicione um projeto no qual deseja trabalhar."
-          },
-          "FullDiskAccessSetupPrompt": {
-            "bbb3f1e404": "Verificando",
-            "48d87edcd2": "Concedido",
-            "6db9a69f4e": "Recomendado",
-            "fa809e8ada": "Privacidade e Segurança do macOS aberta",
-            "bfa3402305": "Não foi possível solicitar a permissão",
-            "c566bca278": "Acesso Total ao Disco",
-            "0d6efe9cf4": "Recomendado no macOS quando projetos ou worktrees estão em pastas protegidas.",
-            "dac08ec03e": "Abrindo...",
-            "6e3d62b816": "Abrir Acesso Total ao Disco"
-          },
-          "ReviewNotesAnimatedVisual": {
-            "5dbd27c4c2": "Codex",
-            "09094f25e2": "Claude Code",
-            "294aaff104": "Enviar notas para",
-            "ea4e45b71b": "Adicionar nota",
-            "271ea0cbf3": "Cancelar",
-            "a7a89d8f94": "Linha",
-            "5cb213f967": "Notas de IA",
-            "1eee3a397e": "src/server/migrate.ts (diff)"
-          },
-          "agent": {
-            "capability": {
-              "setup": {
-                "status": {
-                  "8eccfcb314": "Instalado",
-                  "5c9293e51a": "verificando acesso do app",
-                  "aa8e143a2f": "Não foi possível verificar a instalação",
-                  "9b33e7fb13": "Verificando instalação",
-                  "6d2b0a84e1": "Indisponível nesta build",
-                  "notInstalled": "Não instalado",
-                  "needsMacAccess": "Precisa de acesso ao macOS",
-                  "requiresOrcaDesktop": "Requer Orca Desktop"
-                }
-              }
-            }
-          },
-          "TasksAnimatedVisual": {
-            "b68c92fbdc": "Iniciar espaço de trabalho",
-            "4331c4d0f8": "Abrir",
-            "b13375617e": "O seletor de worktree trunca os nomes",
-            "fe47c9c9e8": "Espaço de trabalho pronto",
-            "61ffda7601": "Criando espaço de trabalho",
-            "readingIssue": "Lendo issue #{{number}}…"
-          },
-          "review": {
-            "animated": {
-              "visual": {
-                "shared": {
-                  "e7894927a2": "Codex",
-                  "9deecb021c": "Claude"
-                }
-              }
-            },
-            "notes": {
-              "diff": {
-                "rows": {
-                  "f621c734f8": "Nota · linha"
-                }
-              }
-            }
-          },
-          "FeatureWallSetupChecklist": {
-            "1a6a7d6c80": "Configuração",
-            "713cc529a5": "Marcos",
-            "13294d3405": "Concluído"
-          },
-          "connect": {
-            "integration": {
-              "step": {
-                "0f47ff17c6": "Alterar",
-                "5538eb6743": "Concluído",
-                "open_step": "Abrir",
-                "close_step": "Fechar"
-              }
-            }
-          },
-          "BrowserUseSkillSetupCard": {
-            "cbc45022d4": "Permite que agentes naveguem e verifiquem páginas no navegador do Orca.",
-            "d5bb1cd4ba": "Skill Browser Use"
-          },
-          "FeatureWallModal": {
-            "33dca8bbbe": "Um tour curto, fluxo por fluxo, pelo Orca.",
-            "3567e147c8": "Conheça o Orca"
-          },
-          "FeatureWallRail": {
-            "69ea857689": "Concluído",
-            "7593d15f94": "Fluxos de trabalho"
-          },
-          "FeatureWallBody": {
-            "25ec5356d6": "Configuração"
-          },
-          "FeatureWallPreview": {
-            "a666384798": "Também neste fluxo de trabalho"
-          },
-          "FeatureWallTourPanel": {
-            "af7d622f6f": "Opcional"
-          },
-          "KeepAwakeCard": {
-            "209713d3c7": "Opcional"
-          },
-          "FeatureWallTourSurface": {
-            "reopenHint": "Reabra quando quiser em Ajuda > Explorar o Orca.",
-            "done": "Concluído",
-            "continue": "Continuar"
-          },
-          "reviewStoryboard": {
-            "checksTooltipWithShortcut": "Verificações ({{shortcut}})",
-            "commitMsg": "Executar etapas de schema + backfill em ordem durante a migração",
-            "fixingBothIssues": "Corrigindo ambos os problemas...",
-            "lineNumber": "linha {{lineNo}}",
-            "loadedNotes": "{{count}} notas de revisão carregadas do Orca",
-            "note0Body": "O backfill precisa rodar antes do commit se o schema depender das novas colunas.",
-            "note0Summary": "Sequenciar schema → backfill antes do commit",
-            "note1Body": "Pulando linhas silenciosamente — registre a contagem ou exponha no resultado.",
-            "note1Summary": "Registrar linhas ignoradas no resultado",
-            "prBody": "Aguarda o schema antes do backfill para manter os commits em ordem. Ignora linhas sem tier em reexecuções.",
-            "prTitle": "Executar schema + backfill em ordem durante a migração"
           }
         },
         "tips": {
@@ -21031,14 +20221,7 @@
                   "6d8b6b4117": "novo arquivo",
                   "b330f72434": "mark",
                   "37ff3ddca1": "abrir markdown",
-                  "164c394bab": "abrir arquivo",
-                  "bbaf4f85a4": "emulador móvel",
-                  "3784b83bd4": "emulador",
-                  "a63847a742": "simulador",
-                  "1baeb07c17": "simulador de iOS",
-                  "8a580f88cf": "iPhone",
-                  "7ecdc5ef08": "iPad",
-                  "14965cc123": "móvel"
+                  "164c394bab": "abrir arquivo"
                 }
               }
             }
@@ -21097,8 +20280,6 @@
             "b1a132357f": "Nova aba",
             "4f327c8b3d": "Abrir Markdown...",
             "3d5d6c960d": "Novo Markdown",
-            "fd2b42aaa3": "Novo Emulador Móvel",
-            "b426bb2615": "Ir para o Emulador Móvel",
             "4833fb2cbe": "Nova Aba do Navegador",
             "d364f3c8d4": "Novo Terminal",
             "7c1313d237": "Novo Terminal:",
@@ -21118,7 +20299,6 @@
             "2c38630a01": "O espaço de trabalho não existe mais",
             "4f0d9a71c2": "A aba não existe mais",
             "d7d496a451": "A página do navegador não existe mais",
-            "7726ce9970": "A aba do emulador móvel não existe mais",
             "chooseAction": "Escolha uma ação.",
             "searchProvider": "Buscar {{value0}}",
             "openPage": "Abrir página",
@@ -21520,150 +20700,6 @@
               }
             }
           }
-        }
-      },
-      "artifacts": {
-        "ArtifactsPage": {
-          "signInAgain": "Entre no Orca novamente para carregar os artefatos.",
-          "loadFailed": "Não foi possível carregar os artefatos.",
-          "deleteDescription": "\"{{name}}\" não estará mais disponível em seu link público.",
-          "delete": "Excluir",
-          "deleteFailed": "Não foi possível excluir o artefato.",
-          "title": "Artefatos",
-          "refresh": "Atualizar",
-          "shareSignInHeading": "Entre para compartilhar artefatos",
-          "shareSignInCopy": "Use sua conta do Orca para enviar artefatos e gerenciar os links públicos deles.",
-          "signIn": "Entrar no Orca",
-          "empty": "Nenhum artefato compartilhado",
-          "emptyCopy": "Abra um arquivo HTML ou Markdown e selecione Compartilhar como artefato, ou peça ao seu agente para compartilhá-lo.",
-          "deleteArtifact": "Excluir artefato",
-          "moreAvailable": "Mais artefatos estão disponíveis",
-          "moreAvailableCopy": "Carregue a próxima página para continuar.",
-          "loadMoreFailed": "Não foi possível carregar mais artefatos.",
-          "publishingOff": "A publicação está desativada",
-          "publishingOffCopy": "Nada neste dispositivo pode criar um link público de artefato ainda. Permita a publicação em Configurações → Artefatos, e depois compartilhe a partir de um arquivo HTML ou Markdown aberto, ou peça ao seu agente.",
-          "openArtifactsSettings": "Configurações de artefatos",
-          "retry": "Tentar novamente",
-          "reconnectHeading": "Entre no Orca novamente",
-          "reconnectCopy": "Entre novamente para ver e gerenciar os artefatos compartilhados através da sua conta.",
-          "signInAgainAction": "Entrar novamente",
-          "unconfiguredCopy": "O login da conta do Orca ainda não está configurado nesta máquina.",
-          "openAccountSettings": "Abrir configurações da conta",
-          "deleteManyDescription_one": "{{count}} artefato não estará mais disponível em seu link público.",
-          "deleteManyDescription_other": "{{count}} artefatos não estarão mais disponíveis em seus links públicos.",
-          "deleteManyDescription_many": "{{count}} artefatos não estarão mais disponíveis em seus links públicos.",
-          "deleteNamedFailed": "Não foi possível excluir \"{{name}}\".",
-          "deleteBatchStopped_one": "Não foi possível excluir \"{{name}}\". {{count}} outro não foi excluído.",
-          "deleteBatchStopped_other": "Não foi possível excluir \"{{name}}\". {{count}} outros não foram excluídos.",
-          "deleted_one": "{{count}} artefato excluído",
-          "deleted_other": "{{count}} artefatos excluídos",
-          "deleted_many": "{{count}} artefatos excluídos",
-          "deleteBatchStopped_many": "Não foi possível excluir \"{{name}}\". {{count}} outros não foram excluídos."
-        },
-        "copySuccess": "Link do artefato copiado",
-        "copyFailed": "Não foi possível copiar o link do artefato",
-        "copyLink": "Copiar link",
-        "openInBrowser": "Abrir no navegador",
-        "preview": "Pré-visualização do artefato",
-        "previewUnavailable": "Pré-visualização indisponível",
-        "previewUnavailableDescription": "Abra este artefato no seu navegador para visualizá-lo.",
-        "actions": "Ações do artefato",
-        "ArtifactActions": {
-          "more": "Mais ações do artefato"
-        },
-        "ArtifactCollection": {
-          "loadMore": "Carregar mais",
-          "noMatchingArtifacts": "Nenhum artefato correspondente"
-        },
-        "ArtifactDetailHeader": {
-          "publicLink": "Qualquer pessoa com este link pode visualizá-lo",
-          "close": "Fechar"
-        },
-        "updatedAt": "Atualizado {{when}}",
-        "updatedRecently": "recentemente",
-        "expiryUnknown": "Expiração desconhecida",
-        "expired": "Link expirado",
-        "expires": "O link expira {{when}}",
-        "ArtifactPublishButton": {
-          "a4a49da6af": "Compartilhar como artefato",
-          "confirmTitle": "Compartilhar como artefato",
-          "confirmDescription": "Isso publica o arquivo atual em um link que qualquer pessoa com a URL pode visualizar.",
-          "accountTitle": "Conta do Orca",
-          "accountDescription": "Entre para criar e gerenciar este link.",
-          "signInAgain": "Entrar novamente",
-          "signIn": "Entrar",
-          "publishingOffTitle": "O compartilhamento de artefatos está desativado",
-          "publishingOffDescription": "Saiba mais sobre links públicos e ative o compartilhamento em Configurações.",
-          "openSettings": "Abrir configurações de Artefatos",
-          "sharing": "Compartilhando…",
-          "sharePublicLink": "Gerar link",
-          "shareAnyway": "Compartilhar mesmo assim",
-          "publishedDescription": "Qualquer pessoa com este link pode visualizar o arquivo compartilhado.",
-          "checkingLink": "Verificando se já existe um link…",
-          "checkFailed": "Não foi possível verificar se já existe um link.",
-          "tryAgain": "Tentar novamente"
-        },
-        "artifact-publish-flow": {
-          "9a078a0c65": "O compartilhamento de artefatos não está disponível",
-          "bba20daa6d": "Entre no Orca e tente novamente.",
-          "54b1805328": "Não foi possível compartilhar o artefato",
-          "430019efd0": "Artefato compartilhado",
-          "2fc727c831": "Artefato atualizado",
-          "fbb5018602": "Este arquivo está vazio.",
-          "6112db5a1c": "Este artefato é muito grande para compartilhar.",
-          "e2ed5acd8c": "O Orca não conseguiu ler este arquivo. Abra-o a partir de um espaço de trabalho e tente novamente.",
-          "6d475e9b25": "Somente arquivos HTML e Markdown locais podem ser compartilhados como artefatos.",
-          "29a406be09": "Artefatos precisam conter texto.",
-          "visualUnreadable": "Não foi possível ler este conteúdo visual para compartilhá-lo."
-        },
-        "ArtifactPublishedLinkPanel": {
-          "copyLink": "Copiar link",
-          "openLink": "Abrir link",
-          "updating": "Atualizando…",
-          "update": "Atualizar conteúdo compartilhado"
-        },
-        "ArtifactDetailDrawer": {
-          "description": "Pré-visualize e gerencie este artefato compartilhado."
-        },
-        "ArtifactListSearchField": {
-          "label": "Buscar artefatos",
-          "placeholder": "Buscar...",
-          "clear": "Limpar busca"
-        },
-        "ArtifactListTableHeader": {
-          "name": "Nome",
-          "type": "Tipo",
-          "size": "Tamanho",
-          "updated": "Atualizado",
-          "expires": "Expira",
-          "actions": "Ações",
-          "selectAll": "Selecionar todos"
-        },
-        "ArtifactsPageSkeleton": {
-          "loading": "Carregando artefatos"
-        },
-        "expiredCompact": "Expirado",
-        "typeMarkdown": "Markdown",
-        "typeHtml": "HTML",
-        "ArtifactListFilterMenu": {
-          "clearFilters": "Limpar filtros",
-          "any": "Qualquer período",
-          "today": "Hoje",
-          "pastWeek": "Últimos 7 dias",
-          "pastMonth": "Últimos 30 dias",
-          "anyExpiry": "Qualquer",
-          "withinWeek": "Em até 7 dias",
-          "expired": "Expirado"
-        },
-        "ArtifactListRow": {
-          "select": "Selecionar {{name}}"
-        },
-        "ArtifactListSelectionBar": {
-          "delete": "Excluir",
-          "clear": "Limpar",
-          "selected_one": "{{count}} selecionado",
-          "selected_other": "{{count}} selecionados",
-          "selected_many": "{{count}} selecionados"
         }
       },
       "NewWorkspaceComposerCard": {
@@ -22127,90 +21163,6 @@
           "markManyUnread": "Marcar {{count}} agentes como não lidos"
         }
       },
-      "emulator": {
-        "pane": {
-          "EmulatorPane": {
-            "59b08fa031": "Nenhum emulador conectado"
-          },
-          "emulator": {
-            "device": {
-              "frame": {
-                "9406c15775": "Tela do emulador",
-                "8f25ffaf8a": "Tela do emulador, teclado capturado. Pressione Esc para liberar."
-              }
-            },
-            "pane": {
-              "toolbar": {
-                "06e10d7356": "Encerrar emulador",
-                "e7a0d1897e": "Início",
-                "6bd8dff42a": "Girar",
-                "81b3571a07": "Conectar",
-                "868c0f2938": "Processando…",
-                "statusConnected": "Conectado",
-                "statusNotConnected": "Não conectado"
-              }
-            },
-            "screen": {
-              "stream": {
-                "content": {
-                  "8b1a0d8694": "Pré-visualização do emulador",
-                  "36841af608": "Stream desconectado",
-                  "5f818f12ab": "Conectando emulador…",
-                  "5ee64cd44e": "Tela do emulador"
-                }
-              }
-            }
-          },
-          "use": {
-            "emulator": {
-              "frame": {
-                "stream": {
-                  "f1c0179002": "O stream não está produzindo quadros."
-                }
-              }
-            },
-            "mobile": {
-              "emulator": {
-                "agent": {
-                  "setup": {
-                    "state": {
-                      "35dea1ae12": "O controle de agente está pronto.",
-                      "c94ff11e91": "Não foi possível verificar novamente o status da configuração.",
-                      "skillNotInstalled": "A skill da CLI do Orca ainda não está instalada."
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "MobileEmulatorAgentSetupGuide": {
-            "2fda9ff015": "Configurar controle de agente",
-            "0ac0fef514": "O controle de agente está pronto.",
-            "2bdfff8763": "Controle de agente (opcional).",
-            "d10ae98046": "Concluído",
-            "3756cbeca7": "Agora não",
-            "6d950431d2": "Ocultar",
-            "ebceac65a4": "Configurar",
-            "3f003507f4": "Abrir configuração",
-            "installSkillPrompt": "Instale a skill da CLI do Orca quando quiser que os agentes controlem este simulador."
-          },
-          "MobileEmulatorAgentSetupGuideSteps": {
-            "21f5687c07": "Skill da CLI do Orca",
-            "64fb057667": "Ensina aos agentes os comandos orca emulator para esta worktree."
-          },
-          "MobileEmulatorTabIntroCallout": {
-            "1924982130": "Descartar",
-            "5789936d9a": "Pré-visualize simuladores iOS enquanto os agentes controlam a tela.",
-            "8014b4b80b": "Manter",
-            "6e051a40b7": "Ocultar"
-          },
-          "useEmulatorScreenKeyboard": {
-            "pasteTooLarge": "A colagem é muito grande para a entrada de teclado do emulador.",
-            "pasteTargetUnavailable": "A colagem do teclado do emulador falhou porque o dispositivo não está pronto."
-          },
-          "manualLaunchFailed": "Não foi possível iniciar o emulador."
-        }
-      },
       "rightSidebar": {
         "FolderWorkspaceWorktreesPanel": {
           "unavailable": "Os espaços de trabalho só são exibidos para espaços de trabalho de pasta.",
@@ -22497,7 +21449,6 @@
         "b781ae05e3": "Digite para buscar worktrees, configurações, abas e ações.",
         "f60f8730be": "Nenhuma outra worktree para mudar",
         "2c38630a01": "O espaço de trabalho não existe mais",
-        "7726ce9970": "A aba do emulador móvel não existe mais",
         "d7d496a451": "A página do navegador não existe mais",
         "50a1d11d5b": "Abas Abertas",
         "088d66d980": "Ações e Configurações",
@@ -22927,7 +21878,6 @@
         "f9eaa9e12d": "Adicionar projeto",
         "6ca6ff404e": "ORCA",
         "520304a067": "Logo do Orca",
-        "c1cf168479": "Ocultar",
         "00cee697c1": "Execute \"gh auth login\" em um terminal para conectar sua conta do GitHub.",
         "9f96d018b7": "A CLI do GitHub não está autenticada",
         "73e1ad4282": "O Orca usa a CLI do GitHub (gh) para mostrar pull requests, issues e verificações.",
@@ -22936,9 +21886,6 @@
         "e5b7296d9d": "O Git não está instalado",
         "cd21242762": "Adicione um projeto para começar.",
         "9c00bd4adf": "Selecione um espaço de trabalho na barra lateral para começar.",
-        "0d0ace8861": "Dar estrela no GitHub",
-        "ec43b38ba7": "Com estrela no GitHub",
-        "157bb5ecbb": "Abrir GitHub",
         "preflightDismiss": "Descartar",
         "moveUpWorkspace": "Selecionar espaço de trabalho anterior",
         "moveDownWorkspace": "Selecionar próximo espaço de trabalho",
@@ -23004,166 +21951,12 @@
         "93c2e9d845": "Há trabalho em execução em chats ou terminais. Fechar a janela mesmo assim?",
         "heldInputRefusedDuringMove": "Parte da entrada do terminal não pôde ser entregue ao mover entre janelas."
       },
-      "contextual": {
-        "tours": {
-          "ContextualTourControl": {
-            "731c5573df": "Nomear automaticamente a partir da primeira mensagem"
-          },
-          "ContextualTourOverlaySurface": {
-            "4a9568f773": "Voltar",
-            "4f86e2a10b": "Pular tour",
-            "d974f32a83": "Descartar tour",
-            "complete": "Concluído"
-          },
-          "ContextualTourProgressDots": {
-            "dcd6e6b03e": "Etapa {{value0}} de {{value1}}",
-            "stepOfTotal": "{{current}} de {{total}}"
-          },
-          "contextual": {
-            "tour": {
-              "overlay": {
-                "measurement": {
-                  "38b3155418": "Próximo",
-                  "automations": {
-                    "intro": {
-                      "title": "O que é uma automação?",
-                      "body": "As automações executam trabalho de agente em uma programação. Adicione uma automação clicando neste botão."
-                    },
-                    "results": {
-                      "title": "Encontre os resultados",
-                      "body": "As execuções mostram quando as automações foram executadas, o que aconteceu, e onde inspecionar sua saída."
-                    }
-                  },
-                  "client": {
-                    "hosted": {
-                      "browser": {
-                        "intro": {
-                          "title": "Esta página é renderizada no seu desktop",
-                          "body": "As abas do navegador remoto agora são renderizadas neste dispositivo. O tráfego de rede ainda passa pelo host remoto."
-                        }
-                      }
-                    }
-                  }
-                }
-              },
-              "step": {
-                "copy": {
-                  "workspace": {
-                    "board": {
-                      "plan": {
-                        "title": "Planeje o trabalho no quadro",
-                        "body": "Use o quadro quando quiser ver os espaços de trabalho por status em vez de por projeto."
-                      },
-                      "lanes": {
-                        "title": "Mova o trabalho entre as colunas",
-                        "body": "Arraste os espaços de trabalho entre as colunas conforme o status deles muda."
-                      }
-                    },
-                    "creation": {
-                      "project": {
-                        "title": "Escolha um projeto",
-                        "body": "Cada tarefa recebe seu próprio worktree e branch."
-                      },
-                      "name": {
-                        "title": "Nomeie seu espaço de trabalho",
-                        "body": "Vincule uma issue ou PR, ou deixe em branco para nomear automaticamente."
-                      },
-                      "agent": {
-                        "title": "Escolha um agente",
-                        "body": "Abre quando este worktree é criado."
-                      }
-                    }
-                  },
-                  "agent": {
-                    "sessions": {
-                      "split": {
-                        "title": "Divida um painel de terminal",
-                        "body": "Abra um segundo painel de terminal com {terminal.splitRight} ou clique com o botão direito no painel para ver as opções de divisão.",
-                        "action": "Dividir terminal"
-                      },
-                      "parallel": {
-                        "title": "Comece outra tarefa em paralelo",
-                        "body": "Cada worktree tem sua própria branch, então o trabalho em paralelo fica separado."
-                      }
-                    }
-                  },
-                  "browser": {
-                    "annotate": {
-                      "title": "Marque o feedback de design no lugar",
-                      "body": "Anote elementos e envie essas notas para um agente."
-                    },
-                    "logins": {
-                      "title": "Continue conectado",
-                      "body": "Traga seus logins existentes para o Orca e continue conectado imediatamente."
-                    },
-                    "extensions": {
-                      "intro": {
-                        "title": "Traga suas extensões do Chrome",
-                        "everydayTitle": "Suas ferramentas de navegador do dia a dia, no Orca",
-                        "body": "Instale extensões pela Chrome Web Store e fixe-as ao lado da barra de endereços.",
-                        "action": "Abrir Web Store",
-                        "secondaryAction": "Entendi"
-                      }
-                    }
-                  },
-                  "tasks": {
-                    "source": {
-                      "title": "Escolha a origem do trabalho",
-                      "body": "Alterne entre provedores conectados e filtros de projeto sem mudar de página."
-                    },
-                    "filter": {
-                      "title": "Filtre o trabalho de que você precisa",
-                      "body": "Use predefinições e a busca para restringir issues, revisões, merge requests ou tarefas."
-                    },
-                    "start": {
-                      "title": "Comece a partir dos itens de trabalho",
-                      "body": "Use Iniciar ou Abrir em uma tarefa, issue, revisão ou merge request para levar o contexto dela a um espaço de trabalho."
-                    }
-                  },
-                  "floating": {
-                    "workspace": {
-                      "repos": {
-                        "title": "Execute um agente em todos os repositórios",
-                        "body": "Os agentes aqui são executados em qualquer pasta que você escolher. Aponte um para o diretório acima dos seus serviços para trabalhar em todos os seus repositórios de uma vez."
-                      },
-                      "scratchpad": {
-                        "title": "Ou use como rascunho",
-                        "body": "Abra agentes, terminais, notas e abas do navegador sem poluir seu espaço de trabalho atual."
-                      }
-                    }
-                  },
-                  "client": {
-                    "hosted": {
-                      "browser": {
-                        "intro": {
-                          "action": "Entendi",
-                          "secondaryAction": "Configurações do navegador"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      },
       "sparse": {
         "SparseCheckoutPresetSelect": {
           "c4ac80151d": "Novo predefinido",
           "16223dde6a": "Carregar predefinidos",
           "a683a4bc8e": "Tentar carregar predefinidos novamente"
         }
-      },
-      "StarNagCard": {
-        "30c36231c1": "O Orca é open source. Se ele ajudou hoje, uma estrela no GitHub ajuda outros desenvolvedores a encontrá-lo.",
-        "b5e685e4d9": "Descartar",
-        "5f6df21046": "Está gostando do Orca?",
-        "2d67b6c849": "Dar estrela no GitHub",
-        "af3c9bbb37": "Dando estrela…",
-        "d32015fec7": "Abrindo...",
-        "157bb5ecbb": "Abrir GitHub",
-        "8c967b4d15": "Mais tarde"
       },
       "dictation": {
         "DictationController": {
@@ -23520,18 +22313,6 @@
             "failed": "Não foi possível iniciar o chat.",
             "unknown": "Não foi possível confirmar a conexão do chat.",
             "retry": "Tentar novamente"
-          }
-        }
-      },
-      "setup": {
-        "guide": {
-          "SetupGuideModal": {
-            "3598a3ca0c": "Termine os fluxos principais que tornam o Orca útil para trabalho paralelo de agentes.",
-            "48a9e5ef2d": "Primeiros passos",
-            "f3b5ffb2a6": "Ocultar lista"
-          },
-          "SetupGuideProgressRing": {
-            "dac3a4724a": "{{value0}} de {{value1}} etapas de configuração concluídas"
           }
         }
       },
@@ -24084,125 +22865,6 @@
     }
   },
   "components": {
-    "onboarding": {
-      "flow": {
-        "stepTooltip": {
-          "agent": "Agente Padrão",
-          "theme": "Aparência",
-          "windowsTerminal": "Windows Terminal",
-          "notifications": "Notificações",
-          "integrations": "Integrações",
-          "agentSurface": "Bate-papo ou Terminal"
-        },
-        "actions": {
-          "addFirstProject": "Adicione seu primeiro projeto",
-          "continue": "Continuar",
-          "openingAddProject": "Abrindo Adicionar Projeto..."
-        },
-        "agentSurface": {
-          "title": "Como você deseja trabalhar com agentes?",
-          "pickWhereAgentsOpen": "Escolha onde novos agentes abrem."
-        },
-        "agentTerminal": {
-          "subtitle": "O Orca funciona com todos os agentes de CLI. Escolha o que você mais usará."
-        },
-        "agentChat": {
-          "subtitleShort": "Novos agentes começam com este. Altere a qualquer momento em Configurações."
-        }
-      },
-      "skipConfirmation": {
-        "skip": "Pular",
-        "keepGoing": "Não, continuar"
-      },
-      "theme": {
-        "hints": {
-          "system": "Seguir o sistema",
-          "dark": "Suave para os olhos",
-          "light": "Claro e nítido"
-        },
-        "looks": {
-          "activeNow": "agora",
-          "browseThemePlugins": "Explorar plugins de temas",
-          "colorMode": "Modo de cor",
-          "darkLook": "Visual escuro",
-          "darkLooks": "Visuais escuros",
-          "lightLook": "Visual claro",
-          "lightLooks": "Visuais claros",
-          "next": "Mais visuais",
-          "orcaDark": "Orca escuro",
-          "orcaLight": "Orca claro",
-          "previous": "Visuais anteriores",
-          "showsWhenDark": "Aparece quando o sistema está no modo escuro",
-          "showsWhenLight": "Aparece quando o sistema está no modo claro",
-          "slotLabel": "Visual a editar",
-          "sourceBuiltIn": "Integrado",
-          "sourceCommunity": "Paleta do terminal"
-        },
-        "changeAnyTime": "Altere quando quiser nas Configurações."
-      },
-      "integrations": {
-        "capabilities": {
-          "startWorkspaceFromIssue": "Inicie um espaço de trabalho a partir de qualquer issue ou pull request do GitHub, já preenchido com título e contexto",
-          "browseIssues": "Navegue por issues e pull requests do GitHub na visualização Tarefas sem sair do Orca",
-          "reviewStatus": "Veja o estado da issue, o status de revisão e as verificações de CI em cada worktree",
-          "managePullRequests": "Leia, comente e faça merge de pull requests sem sair do Orca"
-        }
-      },
-      "yoloPermissions": {
-        "overrideDescription": "Esses agentes ainda podem executar comandos e editar arquivos sem perguntar. Suas configurações individuais substituem o modo Yolo.",
-        "fullAccessOverride": "{{agent}} ainda tem acesso total",
-        "useAgentOwnSettings": "Use as próprias configurações de {{agent}}",
-        "useOwnSettings": "Use configurações próprias",
-        "saveError": "Não foi possível alterar as permissões. Tente novamente.",
-        "overridePrecedence": "As permissões de agentes individuais podem substituir essa opção.",
-        "ownSettingsDescription": "Desativado usa as configurações próprias de cada agente. As permissões de agentes individuais podem substituir essa opção."
-      },
-      "agentStep": {
-        "worksInChat": "Funciona na interface de chat",
-        "terminalAgents": "Disponíveis como agentes de terminal",
-        "agentsOpenIn": "Agentes abrem em",
-        "terminalUi": "Interface do terminal",
-        "noAgentsForChat": "<em>Nenhum agente encontrado no PATH.</em> A interface de chat funciona com {{agents}}. Instale um agente ou continue e adicione um depois.",
-        "noChatAgentsDetected": "<em>Nenhum dos seus agentes funciona na interface de chat.</em> Todos abririam em um terminal, por isso a opção Terminal é mais adequada.",
-        "opensInTerminalFit": "<em>{{agent}} abre em um terminal</em>, por isso a opção Terminal é mais adequada.",
-        "useTerminalInstead": "Usar o terminal",
-        "terminalTipHow": "Mostrar como iniciar um agente em um terminal",
-        "terminalTip": "Você pode voltar a qualquer momento em <em>Configurações → Interface de chat</em>. Também pode iniciar qualquer agente em um terminal pelo menu <em>+</em>.",
-        "terminalTipWeb": "Você pode voltar a qualquer momento em <em>Configurações → Lista de introdução</em>. Também pode iniciar qualquer agente em um terminal pelo menu <em>+</em>.",
-        "terminalTipCaption": "Clique em <em>+</em> na barra de guias e escolha um agente marcado como <em>(CLI)</em>. Se a CLI de um agente de chat estiver instalada, passe o mouse sobre sua linha e clique no ícone do terminal para usar a CLI.",
-        "chatTip": "Quer usar o chat também? Ative-o a qualquer momento em <em>Configurações → Interface de chat</em>.",
-        "turnOnChat": "Ativar agora",
-        "opensInTerminal": "Abre em um terminal",
-        "notInstalled": "Não instalados"
-      },
-      "agentSurface": {
-        "chat": {
-          "shortLabel": "Bate-papo",
-          "shortDescription": "Mensagens e diffs formatados",
-          "label": "Interface de chat",
-          "description": "Os agentes respondem em um chat, com mensagens e diffs formatados.",
-          "recommended": "Recomendado",
-          "terminalFallback": "Agentes sem suporte de chat abrem em um terminal.",
-          "noneDetected": "Nenhum dos agentes detectados funciona na interface de chat."
-        },
-        "terminal": {
-          "shortDescription": "A CLI de cada agente",
-          "label": "Terminal",
-          "description": "A CLI própria de cada agente, como é distribuída. Funciona com todos os agentes de CLI."
-        },
-        "switchNote": "Esta escolha não é permanente. Mude a qualquer momento em <em>Configurações → Interface de chat</em>.",
-        "preview": {
-          "userMessage": "Adicionar nova tentativa para fetchUser",
-          "agentMessage": "Solicitações com falha agora são repetidas até três vezes.",
-          "composerPlaceholder": "Faça outra pergunta…"
-        }
-      },
-      "launchDemo": {
-        "userMessage": "Corrija o teste de upload instável",
-        "agentMessage": "Encontrei. O temporizador de nova tentativa não foi simulado.",
-        "cliReady": "{{agent}} CLI pronto."
-      }
-    },
     "jiraUserPicker": {
       "select": "Selecionar {{value0}}",
       "search": "Pesquisar usuários",
@@ -25360,7 +24022,6 @@
       "visualImageNotAnImage": "Não é um arquivo de imagem",
       "visualImageTooLarge": "Imagem muito grande",
       "visualImageUnavailable": "Imagem indisponível",
-      "visualShareImagesLeftOut": "Algumas imagens não cabem na cópia compartilhada e aparecerão como espaços reservados: {{names}}",
       "visualLoading": "Carregando visualização",
       "visualOpenInNewTab": "Abrir em nova aba",
       "promptSuggestion": {
@@ -27865,58 +26526,10 @@
         "closePane": "Fechar painel",
         "files": "Arquivos",
         "markdown": "Markdown",
-        "mobileEmulator": "Emulador mobile",
         "new": "Novo",
         "newNamedAgent": "Novo agente {{agent}}",
         "noMatches": "Nenhum resultado",
         "terminal": "Terminal"
-      }
-    },
-    "contextualTours": {
-      "agentSessions": {
-        "splitChatPane": {
-          "title": "Abra um painel ao lado do chat",
-          "action": "Dividir painel"
-        },
-        "newTab": {
-          "title": "Novos agentes começam aqui",
-          "body": "Clique em + para iniciar um agente, um terminal ou uma guia do navegador."
-        },
-        "splitChat": {
-          "body": "Pressione {terminal.splitRight} ou clique no botão dividir na parte superior do bate-papo. Cada lado recebe suas próprias guias.",
-          "bodyWithoutShortcut": "Clique no botão dividir na parte superior do bate-papo. Cada lado recebe suas próprias guias."
-        },
-        "split": {
-          "bodyWithoutShortcut": "Clique com o botão direito no painel para opções de divisão."
-        },
-        "parallel": {
-          "folderBody": "Abra outro espaço de trabalho para manter tarefas paralelas separadas."
-        }
-      },
-      "badgeNew": "Novo",
-      "projectsCollapseAll": {
-        "intro": {
-          "title": "Recolher todos os projetos de uma vez",
-          "body": "Pressione {sidebar.projects.toggleCollapse}, clique neste botão ou clique com {{modifier}} em qualquer cabeçalho do projeto.",
-          "bodyWithoutShortcut": "Clique neste botão ou clique com {{modifier}} em qualquer cabeçalho do projeto.",
-          "action": "Entendi"
-        }
-      },
-      "clientHostedBrowser": {
-        "intro": {
-          "teammateBody": "As abas do navegador remoto agora são renderizadas neste dispositivo. Páginas de localhost passam pelo host compartilhado; outros sites carregam pela sua rede."
-        }
-      },
-      "workspaceCreation": {
-        "project": {
-          "folderBody": "Escolha o projeto para este espaço de trabalho."
-        },
-        "name": {
-          "folderBody": "Deixe em branco para nomear automaticamente."
-        },
-        "agent": {
-          "folderBody": "Abre quando este espaço de trabalho é criado."
-        }
       }
     },
     "orchestrationCrew": {
@@ -29492,12 +28105,8 @@
       "back": "Idiomas",
       "requestPrompt": "Qual idioma você gostaria que o Orca oferecesse?",
       "requestError": "Não foi possível registrar sua solicitação. Tente novamente.",
-      "retry": "Tentar novamente",
       "requestAction": "Solicitar idioma",
-      "title": "Idioma de exibição",
-      "settingsError": "Não foi possível carregar suas configurações.",
-      "loadingSettings": "Carregando configurações…",
-      "loading": "Carregando idioma…"
+      "title": "Idioma de exibição"
     }
   },
   "resourceManager": {
@@ -29653,7 +28262,6 @@
       "tabNewTerminal": "Nova aba de terminal",
       "tabNewAgent": "Nova aba de agente (agente padrão)",
       "tabNewBrowser": "Nova aba do navegador",
-      "tabNewSimulator": "Nova aba de emulador mobile",
       "tabNewMarkdown": "Nova aba de Markdown",
       "tabOpenMarkdown": "Abrir aba de Markdown",
       "tabClose": "Fechar aba ativa",
@@ -30798,179 +29406,10 @@
       "unreachable": "Não foi possível acessar o Bitbucket. Verifique sua conexão ou a URL base da API e tente novamente."
     }
   },
-  "featureWall": {
-    "workflows": {
-      "workspaces": {
-        "title": "Espaços de Trabalho",
-        "lede": "O Orca coloca cada tarefa em um espaço de trabalho isolado para que os agentes possam trabalhar em paralelo."
-      },
-      "tasks": {
-        "title": "Tarefas",
-        "lede": "Comece a trabalhar diretamente pelo GitHub ou Linear."
-      },
-      "agents": {
-        "title": "Agentes",
-        "lede": "Execute vários agentes ao mesmo tempo, acompanhe o progresso e deixe a automação controlar o Orca quando for útil."
-      },
-      "workbench": {
-        "title": "Painel principal",
-        "lede": "Traga sua configuração de terminal para o Orca e divida os painéis para manter servidores, testes, logs e agentes rodando lado a lado."
-      },
-      "review": {
-        "title": "Revisão de código",
-        "lede": "Revise as alterações, deixe comentários específicos e envie-os de volta ao agente."
-      }
-    },
-    "steps": {
-      "statuses": {
-        "name": "Visibilidade",
-        "subtitle": "Visibilidade dos agentes",
-        "description": "Saiba quais agentes estão trabalhando, em espera, ativos ou bloqueados."
-      },
-      "orchestration": {
-        "name": "Orquestração",
-        "description": "Permita que os agentes gerenciem e coordenem espaços de trabalho do Orca para executar tarefas maiores."
-      },
-      "usage": {
-        "name": "Uso",
-        "description": "Acompanhe o uso e os limites de taxa de todas as contas conectadas para saber quando trocar de conta."
-      },
-      "terminal": {
-        "name": "Terminal",
-        "description": "Mantenha seus agentes, testes e logs de desenvolvimento visíveis ao mesmo tempo."
-      },
-      "editor": {
-        "name": "Editor",
-        "description": "Use nosso editor de Markdown no estilo do Notion para escrever notas sem sair do Orca."
-      },
-      "browser": {
-        "name": "Navegador",
-        "description": "Execute seu app no navegador do Orca, envie elementos selecionados da interface aos agentes e deixe que eles interajam com sua página."
-      },
-      "notes": {
-        "name": "Notas",
-        "subtitle": "Notas e diffs",
-        "description": "Envie notas de revisão específicas a um agente."
-      },
-      "prView": {
-        "name": "Verificações de PR",
-        "subtitle": "Verificações e comentários de PR",
-        "description": "Veja o status do PR na aba Verificações."
-      },
-      "ship": {
-        "name": "Entregue com IA",
-        "description": "Deixe a IA preparar rascunhos de commits e PRs para você."
-      }
-    },
-    "tiles": {
-      "tile01": {
-        "title": "Orquestração de espaços de trabalho em paralelo"
-      },
-      "tile02": {
-        "title": "Terminal do nível do Ghostty"
-      },
-      "tile03": {
-        "title": "GitHub e Linear, integração nativa"
-      },
-      "tile04": {
-        "title": "Agentes de CLI compatíveis"
-      },
-      "tile05": {
-        "title": "Navegador integrado + Modo de design"
-      },
-      "tile06": {
-        "title": "Espaços de trabalho remotos"
-      },
-      "tile07": {
-        "title": "Editor Monaco, arraste para o agente"
-      },
-      "tile08": {
-        "title": "Revisão em linha, de volta ao agente"
-      },
-      "tile09": {
-        "title": "Orca CLI"
-      },
-      "tile10": {
-        "title": "Feito para o teclado"
-      },
-      "tile11": {
-        "title": "Monitoramento de uso e limites de taxa"
-      },
-      "tile12": {
-        "title": "PDFs, imagens, CSV, Markdown"
-      }
-    }
-  },
   "setupScriptPrompt": {
     "candidateLabels": {
       "codexEnvironment": "Ambiente do Codex",
       "packageManager": "gerenciador de pacotes"
-    }
-  },
-  "emulator": {
-    "errors": {
-      "disabled": "O Emulador Mobile está desativado nas Configurações.",
-      "notAvailable": "O Emulador Mobile não está disponível.",
-      "noSession": "Nenhuma sessão de emulador está ativa",
-      "noDeviceSpecified": "Nenhum dispositivo de emulador especificado. Escolha um dispositivo padrão em Configurações > Emulador Mobile ou informe um dispositivo.",
-      "workspaceChanged": "O espaço de trabalho mudou durante a inicialização do emulador. Reconecte o emulador.",
-      "noIosSimulators": "Nenhum simulador iOS encontrado. Adicione um em Xcode Settings > Platforms.",
-      "simctlUnavailable": "xcrun simctl não está disponível.",
-      "simulatorToolsUnavailable": "As ferramentas do Xcode Simulator não estão disponíveis. Instale a versão completa do Xcode, abra-o uma vez e selecione-o com `sudo xcode-select --switch /Applications/Xcode.app/Contents/Developer`.",
-      "requiresMacosXcode": "O Simulador iOS requer macOS com Xcode Command Line Tools.",
-      "simulatorNotFound": "Simulador {{udid}} não encontrado. Crie um em Xcode > Window > Devices and Simulators.",
-      "serveSimUnavailable": "serve-sim não está disponível.",
-      "serveSimNoEndpoints": "serve-sim não retornou endpoints de streaming.",
-      "serveSimEndpointUnreachable": "serve-sim foi iniciado, mas seu endpoint de streaming não está acessível.",
-      "deviceHubInputBlocked": "O Device Hub do Xcode assumiu a entrada deste simulador, então toques e digitação não chegarão até ele. Feche o Device Hub e conecte o simulador novamente.",
-      "androidSdkMissing": "Android SDK não encontrado. Instale o Android Studio e defina ANDROID_HOME.",
-      "adbUnavailable": "adb não está disponível.",
-      "noAndroidDevices": "Nenhum dispositivo Android ou AVD encontrado. Crie um no Android Studio.",
-      "androidDeviceNotRunning": "O dispositivo Android \"{{device}}\" não está em execução. Inicie-o primeiro.",
-      "unknownDeviceOrAvd": "\"{{device}}\" não é um dispositivo em execução nem um AVD conhecido.",
-      "avdBootTimeout": "O AVD \"{{avdName}}\" não terminou de inicializar a tempo.",
-      "avdExitedBeforeBoot": "O AVD \"{{avdName}}\" parou antes de terminar de inicializar: {{detail}}",
-      "scrcpyDownloadFailed": "Não foi possível baixar o servidor scrcpy: {{detail}}",
-      "scrcpyServerInvalid": "O servidor scrcpy baixado era inválido ou estava incompleto."
-    },
-    "pane": {
-      "listDevicesFailed": "Não foi possível listar os dispositivos de emulador.",
-      "noDevices": "Nenhum dispositivo de emulador encontrado. Adicione um Simulador iOS no Xcode ou um dispositivo virtual Android no Android Studio.",
-      "startFailed": "Não foi possível iniciar o emulador. Verifique se o Xcode (iOS) ou o Android Studio (Android) está configurado e tente outro dispositivo.",
-      "shutdownFailed": "Não foi possível desligar o emulador. Tente novamente ou encerre-o pelo gerenciador de emuladores."
-    },
-    "settings": {
-      "availabilityCheckFailed": "Não foi possível verificar a disponibilidade do emulador."
-    },
-    "opening": {
-      "ask": "Perguntar sempre",
-      "notFound": "Não encontrado",
-      "when": "Ao abrir",
-      "description": "Aplica-se às novas abas de emulador neste computador. As sessões existentes dos espaços de trabalho permanecem conectadas.",
-      "lastUsed": "Último usado",
-      "specific": "Dispositivo específico",
-      "fixed": "Dispositivo padrão",
-      "fixedDescription": "Escolha um dispositivo existente. Se ele estiver ausente ou indisponível, será solicitado outro, em vez de iniciar outra plataforma.",
-      "choose": "Escolher dispositivo",
-      "missing": "O dispositivo salvo não está mais neste computador. Escolha outro dispositivo.",
-      "unavailable": "O runtime do dispositivo salvo está indisponível. Escolha outro dispositivo ou instale seu runtime.",
-      "askPrompt": "Escolha um dispositivo para abrir.",
-      "firstUse": "Escolha seu primeiro dispositivo. O Orca lembrará as seleções bem-sucedidas neste computador.",
-      "missingOnServer": "O dispositivo salvo não está mais em {{host}}. Escolha outro dispositivo.",
-      "firstUseOnServer": "Escolha seu primeiro dispositivo. O Orca lembrará as seleções bem-sucedidas em {{host}}."
-    },
-    "picker": {
-      "starting": "Iniciando",
-      "choose": "Escolher emulador",
-      "search": "Buscar dispositivos…",
-      "empty": "Nenhum dispositivo encontrado",
-      "used": "Dispositivos usados",
-      "other": "Outros dispositivos neste computador",
-      "unavailable": "Runtimes indisponíveis",
-      "runtimeUnavailable": "Runtime indisponível",
-      "running": "Em execução",
-      "stopped": "Parado",
-      "otherOnServer": "Outros dispositivos em {{host}}"
     }
   },
   "ephemeralVm": {
@@ -35397,14 +33836,6 @@
       "outsideGit": "Criar fora do Git"
     }
   },
-  "emulatorPane": {
-    "tabIntro": {
-      "hiddenFromMenu": "Emulador Mobile removido do menu +",
-      "hiddenFromMenuHint": "Traga-o de volta pela engrenagem no fim da fileira de ícones.",
-      "undoHide": "Desfazer",
-      "saveFailed": "Não foi possível atualizar o menu +."
-    }
-  },
   "languages": {
     "search": "Pesquisar idiomas",
     "searchPlaceholder": "Pesquisar idiomas",
@@ -35423,7 +33854,6 @@
     "current": "Atual",
     "incomplete": "Incompleto",
     "description": "Idiomas integrados e traduções da comunidade. O texto não traduzido continua em inglês.",
-    "continue": "Continuar",
     "done": "Concluído",
     "requestRecorded": "Pedido de idioma registrado.",
     "nowUsing": "Agora usando {{language}}",

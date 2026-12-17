@@ -54,7 +54,7 @@ export function useTabBarCreateMenuShell(): TabBarCreateMenuShell {
     const focusWhenReady = (expiresAt: number, now: number): void => {
       const state = useAppStore.getState()
       if (
-        (state.activeTabType === 'terminal' || state.activeTabType === 'simulator') &&
+        state.activeTabType === 'terminal' &&
         state.activeTabId &&
         state.activeTabId !== previousActiveTabId
       ) {

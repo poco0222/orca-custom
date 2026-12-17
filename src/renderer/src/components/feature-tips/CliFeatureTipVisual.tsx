@@ -1,9 +1,9 @@
 import { useEffect, useState, type JSX } from 'react'
-import { AgentsOrchestrationVisual } from '@/components/feature-wall/agents-orchestration/AgentsOrchestrationVisual'
+import { AgentsOrchestrationVisual } from './agents-orchestration/AgentsOrchestrationVisual'
 import {
   ORCHESTRATION_CLI_COMMAND_LOOP_MS,
   ORCHESTRATION_CLI_COMMAND_TIMINGS_MS
-} from '@/components/feature-wall/agents-orchestration/orchestration-types'
+} from './agents-orchestration/orchestration-types'
 import { usePrefersReducedMotion } from '@/hooks/theme/usePrefersReducedMotion'
 import { useTranslate } from '@/i18n/use-translate'
 

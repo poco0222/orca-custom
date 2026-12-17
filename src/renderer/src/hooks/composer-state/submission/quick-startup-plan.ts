@@ -91,8 +91,7 @@ export function buildQuickComposerStartup(input: QuickComposerStartupInput): Qui
       ? null
       : {
           agent_kind: tuiAgentToAgentKind(agent),
-          launch_source:
-            input.telemetrySource === 'onboarding' ? 'onboarding' : 'new_workspace_composer',
+          launch_source: 'new_workspace_composer',
           request_kind: 'new'
         }
   const backendStartup =
@@ -191,10 +190,7 @@ export async function prepareQuickComposerStartup(
       telemetry: input.agent
         ? {
             agent_kind: tuiAgentToAgentKind(input.agent),
-            launch_source:
-              input.telemetrySource === 'onboarding'
-                ? ('onboarding' as const)
-                : ('new_workspace_composer' as const),
+            launch_source: 'new_workspace_composer' as const,
             request_kind: 'new' as const
           }
         : null

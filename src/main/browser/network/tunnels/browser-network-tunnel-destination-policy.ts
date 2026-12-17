@@ -8,12 +8,7 @@ export const BROWSER_TUNNEL_ALLOW_ALL_DESTINATIONS_ENV =
 export const BROWSER_TUNNEL_DESTINATION_BLOCKED = 'destination_blocked'
 
 // not_loopback: a paired port forward named a host off the server's own loopback.
-/** `not_shared`: a host port a workspace teammate's forward does not reach (teammate-emulator-forwards.ts). */
-export type BrowserTunnelDestinationBlockReason =
-  | 'link_local'
-  | 'orca_listener'
-  | 'not_loopback'
-  | 'not_shared'
+export type BrowserTunnelDestinationBlockReason = 'link_local' | 'orca_listener' | 'not_loopback'
 
 export class BrowserTunnelDestinationBlockedError extends Error {
   constructor(readonly reason: BrowserTunnelDestinationBlockReason) {

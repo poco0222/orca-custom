@@ -52,11 +52,8 @@ import {
 import { readSavedBrowserPageAnnotations } from '../../browser/tabs/browser-tab-annotations'
 import type { ServeBrowserPageState } from '../../browser/headless/serve-browser-tab-layout'
 import type { LayoutCommand } from '../../../../shared/workspace-layout/workspace-layout-command-types'
-import type { EmulatorBridge } from '../../../emulator/emulator-bridge'
-import { createRuntimeEmulatorCommandHost } from '../../emulator/runtime-emulator-command-host'
 
 export abstract class OrcaRuntimeWithTerminalDrivers extends OrcaRuntimeWithFitOverrideListeners {
-  abstract ensureEmulatorBridge(): Promise<EmulatorBridge | null>
   abstract currentLocalStructuredSessionPresentation(
     ...args: Parameters<ChatPresentation['currentLocalStructuredSessionPresentation']>
   ): ReturnType<ChatPresentation['currentLocalStructuredSessionPresentation']>
@@ -97,8 +94,6 @@ export abstract class OrcaRuntimeWithTerminalDrivers extends OrcaRuntimeWithFitO
   declare protected readonly accounts: RuntimeAccountController
   declare protected readonly getPairedDeviceNameFn: (pairedDeviceId: string) => string | null
   abstract retireRuntimeOwnedBrowserSessionTab(worktreeId: string, browserPageId: string): boolean
-  protected abstract resolveEmulatorWorkspaceId(selector: string): Promise<string>
-  protected abstract resolveEmulatorCleanupWorkspaceId(selector: string): Promise<string>
   ownerWindowKeyForWorkspaceKey(_workspaceKey: string): string | null {
     return null
   }
@@ -240,20 +235,7 @@ export abstract class OrcaRuntimeWithTerminalDrivers extends OrcaRuntimeWithFitO
       notifyRemoteViewersChanged: (browserPageId, hasRemoteViewers) =>
         this.notifier?.browserRemoteViewersChanged?.(browserPageId, hasRemoteViewers)
     },
-    getBrowserCommands: () => this.browserCommands,
-    emulatorHost: createRuntimeEmulatorCommandHost({
-      getEmulatorBridge: () => this.emulatorBridge,
-      ensureEmulatorBridge: () => this.ensureEmulatorBridge(),
-      resolveEmulatorWorkspaceId: (selector) => this.resolveEmulatorWorkspaceId(selector),
-      resolveEmulatorCleanupWorkspaceId: (selector) =>
-        this.resolveEmulatorCleanupWorkspaceId(selector),
-      getAuthoritativeWindowId: () => this.getAuthoritativeWindowId(),
-      ownerWindowKeyForWorkspace: (worktreeId) => this.ownerWindowKeyForWorkspaceKey(worktreeId),
-      getNotifier: () => this.notifier,
-      onConnectionClosed: (key, cleanup, connectionId) =>
-        this.registerSubscriptionCleanup(key, cleanup, connectionId),
-      getStore: () => this.requireStore()
-    })
+    getBrowserCommands: () => this.browserCommands
   })
 
   // Tests and diagnostics replace screencast startup; other edge methods stay pre-bound.

@@ -2,7 +2,7 @@ import type { PluginThemeBackground } from '../../../../shared/plugins/artifacts
 import { PLUGIN_THEME_VIDEO_RULE } from '../../../../shared/plugins/media/plugin-theme-video-rules'
 
 const LAYER_CLASS = 'theme-background-video'
-const OVERLAY_ATTRIBUTES = ['data-modal-overlay-open', 'data-onboarding-overlay-open']
+const OVERLAY_ATTRIBUTES = ['data-modal-overlay-open']
 
 type VideoLayer = { layer: HTMLDivElement; video: HTMLVideoElement; observer: MutationObserver }
 

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { StepBadge, type StepState } from '../setup-guide/SetupStepBadge'
+import { StepBadge, type StepState } from '../SetupStepBadge'
 import { cn } from '@/lib/class-names'
 
 type TaskSourceStepRowProps = {

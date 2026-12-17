@@ -73,9 +73,6 @@ function resolveTabTitle(
   if (tab.kind === 'agent-session') {
     return { title: custom || factLabel || 'Chat' }
   }
-  if (tab.kind === 'simulator') {
-    return { title: custom || factLabel || 'Mobile Emulator' }
-  }
   const file = editorTabFile(workspace, tab.entityId)
   const relativePath = file?.relativePath || file?.filePath
   const title =

@@ -10,7 +10,7 @@ import {
 import { isBlankBrowserUrl } from '@/lib/browser/palette/browser-palette-search'
 import { forwardedUrlForRemoteUrl } from '@/lib/workspace-ports/workspace-port-urls'
 import type { PortForwardEntry } from '../../../../../shared/remote-runtime/ssh/ssh-types'
-import { browserFileUrlToAbsolutePath } from './browser-artifact-upload'
+import { browserFileUrlToAbsolutePath } from './browser-file-url'
 import type { BrowserTabPageState } from './browser-page-types'
 
 /** A blank tab shows an empty bar, so typing never merges into placeholder text. */

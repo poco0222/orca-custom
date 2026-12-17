@@ -134,7 +134,6 @@ export function senderVisibility(
 const OPENS: ReadonlySet<WindowLayoutCommand['type']> = new Set([
   'createTerminalTab',
   'openEditorTab',
-  'openSimulatorTab',
   'openBrowserTab',
   'openAgentSessionTab',
   'openRoomTab'

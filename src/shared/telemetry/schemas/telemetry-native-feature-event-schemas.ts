@@ -1,16 +1,7 @@
 import { z } from 'zod'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
-import { FEATURE_WALL_MAX_DWELL_MS } from '../../feature-education/explore/feature-wall-telemetry'
 import { nthRepoAddedSchema } from './telemetry-app-event-schemas'
-import {
-  agentKindSchema,
-  featureWallExitActionSchema,
-  featureWallOpenSourceSchema,
-  featureWallTileIdSchema,
-  featureWallTourDepthStepSchema,
-  featureWallWorkflowIdSchema,
-  optInViaSchema
-} from './telemetry-property-schemas'
+import { agentKindSchema, optInViaSchema } from './telemetry-property-schemas'
 
 export const nativeChatViewModeSchema = lazyZodSchema(() => z.enum(['terminal', 'chat']))
 export const nativeChatToggledSchema = lazyZodSchema(() =>
@@ -171,69 +162,6 @@ export const agentDefaultSurfaceChangedSchema = lazyZodSchema(() =>
       source: z.enum(['launch_card', 'settings']),
       launch_tip_shown: z.boolean().optional(),
       nth_repo_added: nthRepoAddedSchema
-    })
-    .strict()
-)
-
-export const featureWallOpenedSchema = lazyZodSchema(() =>
-  z
-    .object({
-      source: featureWallOpenSourceSchema
-    })
-    .strict()
-)
-export const featureWallClosedSchema = lazyZodSchema(() =>
-  z
-    .object({
-      dwell_ms: z.number().int().min(0).max(FEATURE_WALL_MAX_DWELL_MS),
-      source: featureWallOpenSourceSchema.optional(),
-      exit_action: featureWallExitActionSchema.optional(),
-      furthest_step: featureWallTourDepthStepSchema.optional(),
-      last_group_id: featureWallWorkflowIdSchema.optional(),
-      visited_workflow_count: z.number().int().min(0).max(5).optional(),
-      visited_substep_count: z.number().int().min(0).max(9).optional(),
-      completed_workflow_count: z.number().int().min(0).max(5).optional(),
-      completed_substep_count: z.number().int().min(0).max(9).optional()
-    })
-    .strict()
-)
-export const featureWallTileFocusedSchema = lazyZodSchema(() =>
-  z
-    .object({
-      tile_id: featureWallTileIdSchema
-    })
-    .strict()
-)
-export const featureWallTileClickedSchema = lazyZodSchema(() =>
-  z
-    .object({
-      tile_id: featureWallTileIdSchema
-    })
-    .strict()
-)
-export const featureWallGroupSelectedSchema = lazyZodSchema(() =>
-  z
-    .object({
-      group_id: featureWallWorkflowIdSchema,
-      source: featureWallOpenSourceSchema
-    })
-    .strict()
-)
-export const featureWallFeatureSelectedSchema = lazyZodSchema(() =>
-  z
-    .object({
-      group_id: featureWallWorkflowIdSchema,
-      tile_id: featureWallTileIdSchema,
-      source: featureWallOpenSourceSchema
-    })
-    .strict()
-)
-export const featureWallDocsClickedSchema = lazyZodSchema(() =>
-  z
-    .object({
-      group_id: featureWallWorkflowIdSchema,
-      tile_id: featureWallTileIdSchema,
-      source: featureWallOpenSourceSchema
     })
     .strict()
 )

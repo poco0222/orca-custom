@@ -6,7 +6,6 @@ import { cn } from '@/lib/class-names'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { formatOptionalPrimaryShortcutLabel } from '@/lib/keyboard/useShortcutLabel'
 import { useTranslate } from '@/i18n/use-translate'
-import { openWorkspaceCreationComposerWithTourHandoff } from '../../contextual-tours/workspace-creation-tour-handoff'
 import {
   openProjectWindowCreateComposer,
   openWorkspaceWindowCreateComposer
@@ -80,7 +79,7 @@ function NewWorkspaceButton({
     if (windowScoped && openWorkspaceWindowCreateComposer('sidebar')) {
       return
     }
-    openWorkspaceCreationComposerWithTourHandoff()
+    appStoreActions.openModal('new-workspace-composer', { telemetrySource: 'sidebar' })
   }, [projectScoped, windowScoped])
 
   return (
@@ -93,7 +92,6 @@ function NewWorkspaceButton({
           className="text-muted-foreground"
           aria-label={label}
           data-workspace-board-preserve-open={preserveWorkspaceBoardOpen ? '' : undefined}
-          data-contextual-tour-target="workspace-create-control"
           onClick={handleCreateWorkspace}
         >
           <Plus className="size-3.5" strokeWidth={2.25} />

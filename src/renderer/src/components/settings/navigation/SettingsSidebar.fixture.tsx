@@ -14,7 +14,6 @@ import {
 } from 'lucide-react'
 import { getDefaultSettings } from '../../../../../shared/orca-profiles/constants'
 import { defineFixture } from '../../../component-fixtures/component-fixture'
-import type { SettingsSetupGuideProgress } from '../setup-guide/settings-setup-guide-progress'
 import { i18n } from '../../../i18n/i18n'
 import { SettingsHeader } from './SettingsHeader'
 import { SettingsSidebar } from './SettingsSidebar'
@@ -106,14 +105,12 @@ function SidebarShell({
   height = 460,
   emptyProjects = false,
   narrow = false,
-  activeSectionId = 'agents',
-  setupGuideProgress
+  activeSectionId = 'agents'
 }: {
   height?: number
   emptyProjects?: boolean
   narrow?: boolean
   activeSectionId?: string
-  setupGuideProgress?: SettingsSetupGuideProgress
 }): React.JSX.Element {
   return (
     <div
@@ -131,7 +128,6 @@ function SidebarShell({
           }
           searchCandidates={MOCK_SEARCH_CANDIDATES}
           searchAutoFocus={false}
-          setupGuideProgress={setupGuideProgress}
           onBack={() => {}}
           onSelectSection={() => {}}
           onOpenSearchResult={() => {}}
@@ -143,13 +139,6 @@ function SidebarShell({
       </div>
     </div>
   )
-}
-
-const MOCK_ONBOARDING_PROGRESS: SettingsSetupGuideProgress = {
-  ready: true,
-  doneCount: 2,
-  total: 5,
-  firstIncompleteStepId: null
 }
 
 const DEFAULT_SETTINGS = getDefaultSettings('/tmp/mock-home')
@@ -215,54 +204,6 @@ export const scrolled = defineFixture({
     const topAfter = scroller.getBoundingClientRect().top
     if (Math.abs(topAfter - topBefore) > 0.1) {
       throw new Error(`Layout shift on scroll: ${topBefore} -> ${topAfter}`)
-    }
-  }
-})
-
-export const onboardingRest = defineFixture({
-  width: 520,
-  render: () => <SidebarShell setupGuideProgress={MOCK_ONBOARDING_PROGRESS} />,
-  interact: async (frame) => {
-    await i18n.changeLanguage('en')
-    await new Promise((resolve) => requestAnimationFrame(resolve))
-    const onboardingBtn = Array.from(frame.querySelectorAll('aside button')).find((btn) =>
-      btn.textContent?.includes('Onboarding checklist')
-    )
-    if (!onboardingBtn) {
-      throw new Error('Onboarding checklist row did not render')
-    }
-    const asideLeft = frame.querySelector('aside')!.getBoundingClientRect().left
-    const ring = onboardingBtn.querySelector('svg') ?? onboardingBtn.firstElementChild
-    const label = onboardingBtn.querySelector('span.truncate')
-    if (ring && Math.abs(ring.getBoundingClientRect().left - asideLeft - 24) > 1) {
-      throw new Error(
-        `Onboarding icon rail mismatch: ${ring.getBoundingClientRect().left - asideLeft}`
-      )
-    }
-    if (label && Math.abs(label.getBoundingClientRect().left - asideLeft - 48) > 1) {
-      throw new Error(
-        `Onboarding label rail mismatch: ${label.getBoundingClientRect().left - asideLeft}`
-      )
-    }
-  }
-})
-
-export const onboardingScrolled = defineFixture({
-  width: 520,
-  render: () => <SidebarShell setupGuideProgress={MOCK_ONBOARDING_PROGRESS} />,
-  interact: async (frame) => {
-    await i18n.changeLanguage('en')
-    await new Promise((resolve) => requestAnimationFrame(resolve))
-    const scroller = frame.querySelector<HTMLDivElement>('aside .overflow-y-auto')
-    if (scroller) {
-      const topBefore = scroller.getBoundingClientRect().top
-      scroller.scrollTop = 64
-      scroller.dispatchEvent(new Event('scroll', { bubbles: false }))
-      await new Promise((resolve) => requestAnimationFrame(resolve))
-      const topAfter = scroller.getBoundingClientRect().top
-      if (Math.abs(topAfter - topBefore) > 0.1) {
-        throw new Error(`Onboarding layout shift on scroll: ${topBefore} -> ${topAfter}`)
-      }
     }
   }
 })

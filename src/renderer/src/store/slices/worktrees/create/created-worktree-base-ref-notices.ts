@@ -7,7 +7,6 @@ import type { AppState } from '@/store/types'
 import { showLocalBaseRefUpdateSuggestionToast } from '@/components/sidebar/workspace-creation/base-ref-update/local-base-ref-suggestion-toast'
 import { requestWorktreeBaseFallbackNotice } from '@/components/sidebar/workspace-creation/base-ref-update/worktree-base-fallback-notice'
 import { showLocalBaseRefRefreshToast } from './local-base-ref-refresh-toast'
-import { selectOnboardingSettled } from '@/store/onboarding/onboarding-settled-gate'
 
 type SettingsWriter = {
   updateSettings: (updates: Partial<GlobalSettings>) => Promise<void>
@@ -44,7 +43,6 @@ export function showCreatedWorktreeBaseRefNotices(
     | 'openSettingsPage'
     | 'openSettingsTarget'
     | 'persistedUIReady'
-    | 'onboardingSettled'
     | 'localBaseRefSuggestionFirstSkipped'
     | 'markLocalBaseRefSuggestionFirstSkipped'
   >
@@ -75,13 +73,12 @@ export function showCreatedWorktreeBaseRefNotices(
   })
 }
 
-/** New users first see this prompt the second time local main is behind, and only after onboarding settles. */
+/** New users first see this prompt the second time local main is behind, once UI state is loaded. */
 function shouldShowLocalBaseRefSuggestion(
   result: CreatedWorktreeResult,
   state: Pick<
     AppState,
     | 'persistedUIReady'
-    | 'onboardingSettled'
     | 'localBaseRefSuggestionFirstSkipped'
     | 'markLocalBaseRefSuggestionFirstSkipped'
   >
@@ -89,7 +86,7 @@ function shouldShowLocalBaseRefSuggestion(
   if (!result.localBaseRefUpdateSuggestion) {
     return true
   }
-  if (!selectOnboardingSettled(state)) {
+  if (!state.persistedUIReady) {
     return false
   }
   if (!state.localBaseRefSuggestionFirstSkipped) {

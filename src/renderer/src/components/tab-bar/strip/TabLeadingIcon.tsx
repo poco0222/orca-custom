@@ -35,7 +35,7 @@ export type TabLeadingIconSpec =
       customEditorIconUrl?: string
     }
 
-/** Shared editor/simulator/mode icon chain for tabs, drag previews, and hover cards. */
+/** Shared editor/mode icon chain for tabs, drag previews, and hover cards. */
 export function EditorFileTabIcon({
   file,
   customEditorIconUrl,
@@ -45,7 +45,6 @@ export function EditorFileTabIcon({
   customEditorIconUrl?: string
   className: string
 }): React.JSX.Element {
-  // Why: simulator tabs reuse this chrome with a synthetic path an icon theme would map to its file icon.
   const ModeIcon = getEditorFileTabModeIcon(file)
   return (
     <PluginContributionIcon
@@ -146,13 +145,13 @@ export function resolveTabDragLeadingIconSpec(drag: TabDragItemData): TabLeading
       agentDrivingLabel: ''
     }
   }
-  if (drag.tabType === 'editor' || drag.tabType === 'simulator') {
+  if (drag.tabType === 'editor') {
     return {
       kind: 'editor',
       file: {
         filePath: drag.iconPath ?? drag.label,
         mode: 'edit',
-        language: drag.tabType === 'simulator' ? 'simulator' : 'plaintext'
+        language: 'plaintext'
       }
     }
   }

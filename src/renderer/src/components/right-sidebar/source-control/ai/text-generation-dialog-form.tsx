@@ -16,7 +16,7 @@ import { AgentLaunchPicker } from '@/components/agent/AgentLaunchPicker'
 import {
   buildCommitMessageBaseEntries,
   useCommitMessagePickerDetection
-} from '@/components/feature-wall/commit-pr-settings/ai-commit-pr-picker'
+} from '@/components/source-control-agent-picker/ai-commit-pr-picker'
 import { getRepoExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import { planSourceControlTextGeneration } from '@/lib/source-control/ai/source-control-generation-plan'
 import {

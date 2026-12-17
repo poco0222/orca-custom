@@ -20,10 +20,26 @@ export function omitUndefinedValues<TValue extends Record<string, unknown>>(valu
   ) as TValue
 }
 
-/** A client from a reverted build may still send groupByHost; drop it so strict ui.set keeps the rest. */
+const retiredUiUpdateKeys = [
+  'groupByHost',
+  'setupGuideSidebarDismissed',
+  'setupGuideBrowserMilestoneMigrated',
+  'setupGuideBrowserMilestoneLegacyComplete',
+  'mobileEmulatorTabIntroDismissed',
+  'mobileEmulatorAgentSetupDismissed',
+  'contextualToursSeenIds',
+  'contextualToursAutoEligible'
+]
+
+/** Older clients send retired keys alongside valid changes in the same strict ui.set batch. */
 export function dropRetiredUiUpdateKeys(value: unknown): unknown {
-  if (typeof value !== 'object' || value === null || !('groupByHost' in value)) {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
     return value
   }
-  return Object.fromEntries(Object.entries(value).filter(([key]) => key !== 'groupByHost'))
+  if (!retiredUiUpdateKeys.some((key) => Object.hasOwn(value, key))) {
+    return value
+  }
+  return Object.fromEntries(
+    Object.entries(value).filter(([key]) => !retiredUiUpdateKeys.includes(key))
+  )
 }

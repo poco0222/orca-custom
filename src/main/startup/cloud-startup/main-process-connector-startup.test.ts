@@ -72,7 +72,6 @@ vi.mock('../main-process-state', () => ({
         stopRestoredMailRedrive: () => {},
         getOffscreenBrowserBackend: () => null,
         getAgentBrowserBridge: () => null,
-        getEmulatorBridge: () => null,
         disposeSkillUploadSessions: async () => {},
         getRuntimeId: () => null,
         closeNotificationDismissals: async () => {},

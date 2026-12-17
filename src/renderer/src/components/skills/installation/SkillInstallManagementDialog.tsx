@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Dialog } from '@/components/ui/dialog'
-import { useAppStore } from '@/store/index'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type {
   ManagedSkillInstall,
@@ -359,10 +358,6 @@ export function SkillInstallManagementDialog({
         onInstall={(discardLocal) => void installVersion(discardLocal)}
         onOpenChange={(group, next) => (next ? void selectInstall(group) : collapse())}
         onRemove={(discardLocal) => void remove(discardLocal)}
-        onSendToMachine={(shareId) => {
-          close()
-          useAppStore.getState().openSkillShare(shareId)
-        }}
         onVersionChange={setVersionId}
       />
     </Dialog>

@@ -154,13 +154,11 @@ export function BrowserAnnotateToolMenuItems({
 export function BrowserAnnotateToolButton({
   tools,
   markup,
-  notes,
-  showTourAnchors
+  notes
 }: {
   tools: BrowserChromeElementTools
   markup: BrowserChromeMarkupTool
   notes?: BrowserChromeNoteActions | null
-  showTourAnchors: boolean
 }): React.JSX.Element {
   const t = useTranslate()
   const [menuOpen, setMenuOpen] = useState(false)
@@ -213,9 +211,6 @@ export function BrowserAnnotateToolButton({
           'flex shrink-0 rounded-md',
           showHint && 'ring-2 ring-ring/45 ring-offset-1 ring-offset-background'
         )}
-        {...(showTourAnchors
-          ? { 'data-contextual-tour-target': 'browser-annotation-control' }
-          : {})}
       >
         <DropdownMenu modal={false} open={menuOpen} onOpenChange={setMenuOpen}>
           {/* Why: suppress the tooltip while the menu is open — both anchor below the button and would overlap. */}

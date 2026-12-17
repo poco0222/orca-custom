@@ -1,7 +1,6 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import type { BrowserExtensionInstallPromptRequest } from '../../../../../shared/browser/extensions/browser-extension-webstore'
-import { appStoreActions } from '@/store/actions'
 
 const BrowserExtensionInstallDialogSurface = lazy(() =>
   import('./browser-extension-install-dialog-surface').then((module) => ({
@@ -15,8 +14,6 @@ export function BrowserExtensionInstallDialog(): React.JSX.Element | null {
   const [respondingRequestId, setRespondingRequestId] = useState<string | null>(null)
   const [hasOpened, setHasOpened] = useState(false)
   const requestsRef = useRef(requests)
-  const setContextualToursBlockingSurfaceVisible =
-    appStoreActions.setContextualToursBlockingSurfaceVisible
   const activeRequest = requests[0] ?? null
 
   useEffect(() => {
@@ -46,11 +43,6 @@ export function BrowserExtensionInstallDialog(): React.JSX.Element | null {
       }
     }
   }, [removeRequest])
-
-  useEffect(() => {
-    setContextualToursBlockingSurfaceVisible(activeRequest !== null)
-    return () => setContextualToursBlockingSurfaceVisible(false)
-  }, [activeRequest, setContextualToursBlockingSurfaceVisible])
 
   const respond = useCallback(
     (accepted: boolean) => {

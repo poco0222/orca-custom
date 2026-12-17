@@ -45,7 +45,6 @@ export function useAutomationsListChrome(controller: AutomationsPageController) 
           key: 'runs',
           label: t('auto.components.automations.AutomationListToolbar.runs', 'Runs'),
           current: current === 'runs',
-          itemProps: { 'data-contextual-tour-target': 'automations-runs' },
           onSelect: () => {
             hostCatalog.selectHost({ kind: 'all' })
             navigation.showRuns()

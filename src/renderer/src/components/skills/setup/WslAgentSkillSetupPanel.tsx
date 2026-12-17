@@ -6,7 +6,7 @@ import { Loader2, RefreshCw, Terminal } from 'lucide-react'
 import { toast } from 'sonner'
 import { IntegrationStatusPill } from '../../integrations/presentation/integration-status-pill'
 import { SkillFreshnessStatusPill } from '../freshness/SkillFreshnessStatusPill'
-import { OnboardingInlineCommandTerminal } from '../../onboarding/OnboardingInlineCommandTerminal'
+import { InlineCommandTerminal } from '@/components/setup-terminal/InlineCommandTerminal'
 import { AgentSkillSetupFailureNotice } from './AgentSkillSetupFailureNotice'
 import {
   createTerminalSnapshot,
@@ -385,7 +385,7 @@ export function WslAgentSkillSetupPanel({
           )}
         >
           <SkillSetupCommand command={openTerminalCommand} onCopy={copyActiveCommand} />
-          <OnboardingInlineCommandTerminal
+          <InlineCommandTerminal
             key={terminalAttempt}
             worktreeId={terminalWorktreeId}
             command={openTerminalCommand}

@@ -5,7 +5,6 @@ import type { AddRepoDefaultCheckoutHandoffSource } from '../../../../../../shar
 import type { EventProps } from '../../../../../../shared/telemetry/telemetry-event-classification'
 import type { DetectedWorktreeListResult, Worktree } from '../../../../../../shared/worktree/types'
 import { relativePathInsideRoot } from '../../../../../../shared/file-access/cross-platform-path'
-import { markOnboardingProjectAdded } from '@/components/onboarding/onboarding-project-checklist'
 import { finalizeImportedRepoAfterSkip } from './add-repo-skip-finalization'
 import {
   parseExecutionHostId,
@@ -192,7 +191,6 @@ export async function finishProjectAddWithDefaultCheckout({
   closeModal: () => void
   executionHostId?: ExecutionHostId
 }): Promise<void> {
-  await markOnboardingProjectAdded('addedRepo')
   closeModal()
   await openProjectDefaultCheckout({
     repoId,

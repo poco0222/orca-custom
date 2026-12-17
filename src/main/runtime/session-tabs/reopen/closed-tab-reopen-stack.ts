@@ -63,7 +63,7 @@ function isEditorKind(kind: LayoutTab['kind']): kind is ClosedTabEditorKind {
   return EDITOR_KINDS.has(kind)
 }
 
-/** A closing tab's reopen record, or null for tabs that do not reopen (chats, simulators, rooms, previews). */
+/** A closing tab's reopen record, or null for tabs that do not reopen (chats, rooms, previews). */
 export function closedTabRecordOf(
   workspace: WorkspaceLayout,
   tabId: string,

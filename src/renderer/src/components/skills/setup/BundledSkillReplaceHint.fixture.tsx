@@ -8,7 +8,6 @@ import { Button } from '@/components/ui/button'
 import { useIntlLocale } from '@/i18n/use-translate'
 import type { BuiltInUiLanguage } from '../../../../../shared/i18n/ui-language'
 import { pinFixtureLanguage, waitForFixtureLanguage } from '../skill-fixture-language'
-import { BrowserAction } from '../../feature-wall/setup/browser/FeatureWallBrowserAction'
 import { BundledSkillInstallStatus } from './BundledSkillInstallStatus'
 import { BundledSkillReplaceHint } from './BundledSkillReplaceHint'
 import { bundledSkillSetupAttentionMessage } from './bundled-skill-setup-result-copy'
@@ -137,24 +136,6 @@ export const replacedResult = replacedStatus({ kind: 'local' })
 
 /** Settings after Replace on a paired server: the exact backup with Copy path. */
 export const replacedResultRemote = replacedStatus(REMOTE)
-
-export const featureWallReplace = defineFixture({
-  width: 420,
-  store: { runtimeEnvironmentCatalogSettled: true },
-  setup: () => {
-    const { bundledPlan } = window.api.skills
-    window.api.skills.bundledPlan = async () => {
-      window.api.skills.bundledPlan = bundledPlan
-      return seededPlan('orca-cli', true)
-    }
-  },
-  render: () => (
-    <div className="flex h-24 items-end p-3">
-      <BrowserAction done />
-    </div>
-  ),
-  interact: openReplaceTooltip
-})
 
 // Why remount per locale: the message is memoized without the language, so a line first rendered
 // before the pinned language applied would keep the earlier one.

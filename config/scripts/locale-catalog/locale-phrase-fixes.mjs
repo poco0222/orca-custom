@@ -173,7 +173,6 @@ export const LOCALE_PHRASE_FIXES = {
     { pattern: /嗓音/g, replacement: '语音', whenEnIncludes: 'Voice' },
     { pattern: /电脑使用/g, replacement: '计算机控制', whenEnIncludes: 'Computer Use' },
     { pattern: /快捷方式/g, replacement: '快捷键', whenEnIncludes: 'Shortcuts' },
-    { pattern: /入职清单/g, replacement: '入门清单', whenEnIncludes: 'Onboarding checklist' },
     {
       pattern: /发射(?:代理|智能体)/g,
       replacement: '启动智能体',

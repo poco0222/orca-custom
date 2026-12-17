@@ -41,7 +41,7 @@ export function drawnTabHolds(worktreeId: string, command: WindowLayoutCommand):
     case 'createEmptyGroup':
     case 'closeEmptyGroup':
       return [{ workspace: worktreeId, ids: [command.groupId], groupLayout: true }]
-    // Pane commands hold their drawn tree; records are not frame-drawn. Editor/browser/chat/simulator opens and page changes send before drawing.
+    // Pane commands hold their drawn tree; records are not frame-drawn. Editor/browser/chat opens and page changes send before drawing.
     // Renames, tab moves, and group splits are main-first: the window draws them from main's frame.
     case 'renameTab':
     case 'moveTab':
@@ -53,7 +53,6 @@ export function drawnTabHolds(worktreeId: string, command: WindowLayoutCommand):
     case 'replaceTabContent':
     case 'setBrowserTabProfile':
     case 'openAgentSessionTab':
-    case 'openSimulatorTab':
     case 'openRoomTab':
     case 'openEditorTab':
     case 'promotePreviewTab':

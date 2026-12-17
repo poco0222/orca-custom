@@ -28,7 +28,6 @@ export const HOST_OPERATION_OWNERSHIP = {
   connector: 'host',
   desktopBrowserBridge: 'host',
   diagnostics: 'host',
-  emulator: 'host',
   files: 'host',
   folderWorkspace: 'host',
   git: 'host',

@@ -64,7 +64,7 @@ export function routeJumpPaletteItemToOwner(
       'cmd-j-browser-page-open'
     )
   }
-  if (item.type === 'simulator-tab' || item.type === 'workspace-tab') {
+  if (item.type === 'workspace-tab') {
     return routeJumpTabToOwner(
       item.result.worktreeId,
       item.result.executionHostId,

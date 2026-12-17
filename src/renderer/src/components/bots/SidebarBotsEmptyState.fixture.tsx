@@ -12,7 +12,7 @@ function Card({ width, zoom = 1 }: { width: number; zoom?: number }) {
   )
 }
 
-const firstRunStore = { persistedUIReady: true, onboardingSettled: false }
+const firstRunStore = { persistedUIReady: true }
 
 export const empty = defineFixture({ store: firstRunStore, render: () => <Card width={260} /> })
 export const narrow = defineFixture({ store: firstRunStore, render: () => <Card width={220} /> })

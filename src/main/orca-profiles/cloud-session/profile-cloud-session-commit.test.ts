@@ -8,38 +8,34 @@ import type { OrcaCloudSessionExchangeResponse } from './profile-cloud-session-e
 import type { ActiveOrcaProfileState } from '../profile-index-store'
 import { refreshOrcaCloudCapabilities } from '../cloud-auth/profile-cloud-client'
 import type * as ProfileCloudClient from '../cloud-auth/profile-cloud-client'
-import type * as ArtifactCloudCleanup from '../cloud-auth/profile-artifact-cloud-cleanup'
+import type * as ProfileIndexStore from '../profile-index-store'
 
-const { client, cleanup } = vi.hoisted(() => ({
+const { client, indexFault } = vi.hoisted(() => ({
   client: {
     revokeOrcaCloudSession: vi.fn(
       async (_config: unknown, _session: { refreshToken: string }) => {}
     )
   },
-  // Linking writes the profile index between these two cleanup steps.
-  cleanup: { failBeforeIndex: false, failAfterIndex: false }
+  indexFault: { failBeforeIndex: false, failAfterIndex: false }
 }))
 
 vi.mock('../cloud-auth/profile-cloud-client', async (importOriginal) => ({
   ...(await importOriginal<typeof ProfileCloudClient>()),
   revokeOrcaCloudSession: client.revokeOrcaCloudSession
 }))
-vi.mock('../cloud-auth/profile-artifact-cloud-cleanup', async (importOriginal) => {
-  const real = await importOriginal<typeof ArtifactCloudCleanup>()
+vi.mock('../profile-index-store', async (importOriginal) => {
+  const real = await importOriginal<typeof ProfileIndexStore>()
   const failing = (when: 'failBeforeIndex' | 'failAfterIndex') => () => {
-    if (cleanup[when]) {
+    if (indexFault[when]) {
       throw Object.assign(new Error('EIO: i/o error'), { code: 'EIO' })
     }
   }
   return {
     ...real,
-    prepareArtifactCloudCleanup: (...args: Parameters<typeof real.prepareArtifactCloudCleanup>) => {
+    writeProfileIndex: (...args: Parameters<typeof real.writeProfileIndex>) => {
       failing('failBeforeIndex')()
-      real.prepareArtifactCloudCleanup(...args)
-    },
-    commitArtifactCloudCleanup: (...args: Parameters<typeof real.commitArtifactCloudCleanup>) => {
+      real.writeProfileIndex(...args)
       failing('failAfterIndex')()
-      real.commitArtifactCloudCleanup(...args)
     }
   }
 })
@@ -139,8 +135,8 @@ describe('commitExchangedCloudSession', () => {
     installSealing({ kind: 'os-keychain' })
     client.revokeOrcaCloudSession.mockReset()
     client.revokeOrcaCloudSession.mockResolvedValue(undefined)
-    cleanup.failBeforeIndex = false
-    cleanup.failAfterIndex = false
+    indexFault.failBeforeIndex = false
+    indexFault.failAfterIndex = false
     profileId = ensureActiveOrcaProfile(userDataPath).profile.id
     signInAs(exchangeFor('user-a', 'a-token'))
   })
@@ -341,7 +337,7 @@ describe('commitExchangedCloudSession', () => {
   })
 
   it('keeps the old account and revokes the new session when linking fails before the index changes', async () => {
-    cleanup.failBeforeIndex = true
+    indexFault.failBeforeIndex = true
 
     await expect(commit(exchangeFor('user-b', 'b-token'))).resolves.toEqual({
       status: 'refused',
@@ -354,7 +350,7 @@ describe('commitExchangedCloudSession', () => {
   })
 
   it('finishes the change when linking fails after the index names the new account', async () => {
-    cleanup.failAfterIndex = true
+    indexFault.failAfterIndex = true
     vi.spyOn(console, 'warn').mockImplementation(() => {})
 
     await expect(commit(exchangeFor('user-b', 'b-token'))).resolves.toMatchObject({
@@ -381,7 +377,7 @@ describe('commitExchangedCloudSession', () => {
       organizations: [],
       capabilities: legacy.capabilities
     })
-    cleanup.failBeforeIndex = true
+    indexFault.failBeforeIndex = true
 
     await expect(commit(exchangeFor('user-b', 'b-token'))).resolves.toMatchObject({
       status: 'refused'

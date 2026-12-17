@@ -131,12 +131,7 @@ export function renderFloatingTerminalPanelSurface(
               />
             </div>
 
-            <div
-              className="relative min-h-0 flex-1 overflow-hidden bg-app-canvas"
-              data-contextual-tour-target={
-                surface.kind === 'workspace' ? 'floating-workspace-surface' : undefined
-              }
-            >
+            <div className="relative min-h-0 flex-1 overflow-hidden bg-app-canvas">
               {/* Unresolvable stale tabs need the empty-state actions instead of a blank body. */}
               {surface.kind === 'workspace' ? (
                 // The tree needs a flex host owning its rect; reserve a 4px east resize lane when unmaximized so xterm's scrollbar stays uncovered.
@@ -167,7 +162,6 @@ export function renderFloatingTerminalPanelSurface(
                     backgroundMountTabIds={null}
                     activationDeferredMountTabIds={null}
                     mountRetainedBrowserOverlay={true}
-                    mountEmulatorOverlay={true}
                     // Why: the active workspace's listener owns the chord while the panel overlays it.
                     ownsNativeChatToggleShortcut={false}
                   />

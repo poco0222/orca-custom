@@ -2,7 +2,6 @@ import type { ExecutionHostId } from '../../../../../../shared/execution-host/ex
 import type { CompleteGitRepoAdd } from '../completion/use-complete-git-repo-add'
 import type { AddRepoDialogEntryRequest } from '../dialog/add-repo-dialog-types'
 import { useMemo } from 'react'
-import { markOnboardingProjectAdded } from '@/components/onboarding/onboarding-project-checklist'
 import { appStoreActions } from '@/store/actions'
 
 /** Nest Add Project in a host surface rather than replacing the store modal. */
@@ -43,7 +42,6 @@ export function useAddRepoHostedController(hosted: AddRepoDialogHostedController
     () =>
       hostedOnOpenChange && hostedOnProjectAdded
         ? async (repoId, _source, _executionHostId, outcome): Promise<void> => {
-            await markOnboardingProjectAdded('addedRepo')
             hostedOnOpenChange(false)
             if (
               outcome?.importedProjectGroupId &&
