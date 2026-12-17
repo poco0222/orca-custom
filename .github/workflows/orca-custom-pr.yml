@@ -16,7 +16,7 @@ env:
 
 jobs:
   checks:
-    runs-on: ubuntu-latest
+    runs-on: macos-15
     timeout-minutes: 45
     env:
       PR_BASE: ${{ github.event.pull_request.base.sha }}
@@ -62,6 +62,6 @@ jobs:
     timeout-minutes: 3
     needs: [checks, update]
     if: always()
-    runs-on: ubuntu-latest
+    runs-on: macos-15
     steps:
       - run: test "${{ needs.checks.result }}" = success && test "${{ needs.update.result }}" = success
