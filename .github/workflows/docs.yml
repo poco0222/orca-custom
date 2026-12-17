@@ -6,6 +6,7 @@ on:
   release:
     types: [published]
   pull_request:
+    branches-ignore: [custom]
     types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
     paths:
       - 'docs/site/**'

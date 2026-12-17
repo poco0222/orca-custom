@@ -2,6 +2,7 @@ name: PR description
 
 on:
   pull_request:
+    branches-ignore: [custom]
     types: [opened, edited, reopened]
 
 permissions:

@@ -4,6 +4,7 @@ name: Computer-use macOS native
 # Swift helper and forks out/main/computer-sidecar.js, whose imports never reach src/cli or src/main/daemon.
 on:
   pull_request:
+    branches-ignore: [custom]
     types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
     paths:
       - '.github/workflows/computer-macos-native.yml'

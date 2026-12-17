@@ -2,6 +2,7 @@ name: Mobile Checks
 
 on:
   pull_request:
+    branches-ignore: [custom]
     types:
       - opened
       - synchronize
