@@ -4,8 +4,11 @@ import type {
   ClaudeSignInRequest
 } from '../../shared/agent-accounts/managed-account-types'
 import { ClaudeAccountRegistration } from './sign-in/claude-account-registration'
-import { claudeStateFileAsync, readClaudeFolderLoginAsync } from './sign-in/claude-account-folder'
-import { withClaudeSystemDefaultSignInStatus } from './selection/claude-system-default-sign-in'
+
+import {
+  warmClaudeLogins,
+  withClaudeSystemDefaultSignInStatus
+} from './selection/claude-system-default-sign-in'
 import {
   ClaudeAccountSelection,
   type ClaudeAccountRuntime,
@@ -31,6 +34,7 @@ type ClaudeAccountServiceStore = Omit<ClaudeAccountStore, 'getSettings'> & {
   getSettings: () => ClaudeAccountSettings & NetworkProxySettings
 }
 
+import { workSlot, slotState, selectSlot, assertClaudeMutable } from './runtime-auth/primary-claude'
 export class ClaudeAccountService {
   private readonly mutations: HostAccountMutationQueue
   readonly accountMutationIdle = () => this.mutations.idle()
@@ -92,25 +96,17 @@ export class ClaudeAccountService {
   }
 
   listAccounts(): ClaudeRateLimitAccountsState {
-    return this.selection.list()
+    return workSlot() ? slotState() : this.selection.list()
   }
 
   /** `listAccounts` after reading, off main's thread, the state files it reads for each host
    *  account and System default: they share readClaudeFolderLogin's per-file cache, so its sync
    *  reads only stat them. A file it reads that this misses is still read, synchronously. */
   async listAccountsAsync(): Promise<ClaudeRateLimitAccountsState> {
-    const { router } = this.runtimeAuth
-    await Promise.allSettled([
-      ...this.store
-        .getSettings()
-        .claudeManagedAccounts.filter((account) => account.managedAuthRuntime !== 'wsl')
-        .map(async (account) =>
-          readClaudeFolderLoginAsync(
-            await claudeStateFileAsync(router.accountHome(account.id), router.userHome)
-          )
-        ),
-      router.systemDefaultLoginAsync()
-    ])
+    if (workSlot()) {
+      return slotState()
+    }
+    await warmClaudeLogins(this.runtimeAuth, this.store)
     return this.withSystemDefaultSignInStatus(this.selection.list())
   }
 
@@ -123,6 +119,7 @@ export class ClaudeAccountService {
     target: ClaudeAccountSelectionTarget = {},
     copyLink = false
   ): Promise<ClaudeRateLimitAccountsState> {
+    assertClaudeMutable()
     return this.signInHidden({ runtime: target.runtime, wslDistro: target.wslDistro }, copyLink)
   }
 
@@ -130,6 +127,7 @@ export class ClaudeAccountService {
     accountId: string,
     copyLink = false
   ): Promise<ClaudeRateLimitAccountsState> {
+    assertClaudeMutable()
     return this.signInHidden({ accountId }, copyLink)
   }
 
@@ -144,6 +142,7 @@ export class ClaudeAccountService {
     channel: HostAccountSignInChannel,
     accountId?: string
   ): Promise<ClaudeRateLimitAccountsState> {
+    assertClaudeMutable()
     this.supersedePendingLogin()
     return this.mutateAccounts(() =>
       this.registration.signIn(accountId ? { accountId } : { runtime: 'host' }, (folder) =>
@@ -168,12 +167,14 @@ export class ClaudeAccountService {
   }
 
   beginSignIn(request: ClaudeSignInRequest = {}): Promise<ClaudeAccountSignIn> {
+    assertClaudeMutable()
     return this.serializeMutation(() => this.registration.begin(request))
   }
 
   finishSignIn(
     signIn: Omit<ClaudeAccountSignIn, 'configDir'>
   ): Promise<ClaudeRateLimitAccountsState> {
+    assertClaudeMutable()
     return this.mutateAccounts(() => this.registration.finish(signIn))
   }
 
@@ -183,6 +184,7 @@ export class ClaudeAccountService {
   }
 
   removeAccount(accountId: string): Promise<ClaudeRateLimitAccountsState> {
+    assertClaudeMutable()
     this.supersedePendingLogin()
     return this.mutateAccounts(() => this.trackSelection(() => this.selection.remove(accountId)))
   }
@@ -190,6 +192,7 @@ export class ClaudeAccountService {
   // Outside the mutation queue: a pending sign-in can hold it for minutes, and this
   // synchronous write touches no state a queued account change reads.
   renameAccount(accountId: string, displayName: string | null): ClaudeRateLimitAccountsState {
+    assertClaudeMutable()
     const before = this.store.getSettings().managedAccountDisplayNames
     const state = this.selection.rename(accountId, displayName)
     // Account streams otherwise republish only on usage changes; an unchanged name writes nothing.
@@ -210,14 +213,16 @@ export class ClaudeAccountService {
   }
 
   selectAccount(accountId: string | null): Promise<ClaudeRateLimitAccountsState> {
-    this.supersedePendingLogin()
-    return this.mutateAccounts(() => this.trackSelection(() => this.selection.select(accountId)))
+    return this.selectAccountForTarget(accountId)
   }
 
   selectAccountForTarget(
     accountId: string | null,
     target?: ClaudeAccountSelectionTarget
   ): Promise<ClaudeRateLimitAccountsState> {
+    if (workSlot() && target?.runtime !== 'wsl') {
+      return this.serializeMutation(() => selectSlot(accountId, this.renameListeners))
+    }
     this.supersedePendingLogin()
     return this.mutateAccounts(() =>
       this.trackSelection(() => this.selection.select(accountId, target))

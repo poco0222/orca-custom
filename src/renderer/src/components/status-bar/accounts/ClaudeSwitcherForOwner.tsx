@@ -120,6 +120,7 @@ export function ClaudeSwitcherForOwner({
     roster,
     activeRuntimeEnvironmentId
   )
+  const isolated = accountState.accounts.some((a) => a.id === 'orca-custom-work')
   const nativeChatPreview = chatAction !== undefined
 
   const handleOpenChange = useCallback(
@@ -173,7 +174,10 @@ export function ClaudeSwitcherForOwner({
             await fetchSettings()
           }
           const nextActiveAccountId = getClaudeStatusActiveId(next, target)
-          if (runningSessions || (!chatAction && previousActiveAccountId !== nextActiveAccountId)) {
+          if (
+            !isolated &&
+            (runningSessions || (!chatAction && previousActiveAccountId !== nextActiveAccountId))
+          ) {
             void handleRunningClaudeSessionsAfterSwitch({
               owner: runtimeTarget,
               target,
@@ -244,7 +248,7 @@ export function ClaudeSwitcherForOwner({
     hostLabel: providerAccountHostLabel,
     menuOpen: open,
     asSubmenu,
-    disabled: Boolean(chatAction),
+    disabled: Boolean(chatAction) || isolated,
     isWsl: wslHostDistro !== null || selectedGroup?.runtimeTarget.runtime === 'wsl',
     needsSignIn: Boolean(activeTarget?.needsSignIn),
     activeAccountLabel: rosterKnown ? activeTarget?.label : undefined,
@@ -259,7 +263,7 @@ export function ClaudeSwitcherForOwner({
     signedInClaudeAccountCount(roster),
     isSwitching
   )
-  if (chatAction && ownerUsage.remoteUnreachable) {
+  if (chatAction && (isolated || ownerUsage.remoteUnreachable)) {
     return null
   }
   if (accountControl?.add) {
@@ -284,7 +288,9 @@ export function ClaudeSwitcherForOwner({
     'Updates when Claude runs'
   )
   // Why: `claude` and the rows come from the same owner snapshot, so its active row is the reading's account.
-  const liveActiveUsage = chatAction ? null : claude
+  const live = chatAction ? null : claude
+  const selectedUsage = rows.find((r) => r.target.active)?.inactiveUsage?.rateLimits ?? null
+  const remote = hasActiveRuntimeEnvironment
   const renderRow = ({
     target,
     inactiveUsage,
@@ -335,13 +341,13 @@ export function ClaudeSwitcherForOwner({
     >
       {target.needsSignIn && !target.usableAccountId
         ? null
-        : renderClaudeRowUsage(target, inactiveUsage, liveActiveUsage, hasActiveRuntimeEnvironment)}
+        : renderClaudeRowUsage(target, inactiveUsage, live, remote, isolated)}
     </AccountSwitchRowItem>
   )
 
   return (
     <ProviderDetailsMenu
-      provider={claude}
+      provider={isolated && activeTarget?.id ? selectedUsage : claude}
       iconOnly={iconOnly}
       asSubmenu={asSubmenu}
       triggerContent={
@@ -358,7 +364,7 @@ export function ClaudeSwitcherForOwner({
       accountStatus={
         claudeAccountCardSignIn({
           claude,
-          target: panelShowsActiveAccount ? activeTarget : undefined,
+          target: panelShowsActiveAccount && !isolated ? activeTarget : undefined,
           signingInId,
           disabled: isSwitching,
           onSignIn: (accountId) => {

@@ -35,6 +35,7 @@ export const WorkerStartParams = lazyZodSchema(() =>
       setup: z.enum(['run', 'skip', 'inherit']).optional(),
       terminal: OptionalString,
       agent: OptionalString,
+      claudeEnvironment: z.enum(['ny', 'work']).optional(),
       model: OptionalWorkerLaunchPreference,
       effort: OptionalWorkerLaunchPreference,
       retryOf: OptionalString,
@@ -72,6 +73,13 @@ export const WorkerStartParams = lazyZodSchema(() =>
         })
       }
       // spec creates a new Task, so retryOf cannot refer to a prior Dispatch for it.
+      if (params.claudeEnvironment && (params.on || params.terminal || params.agent !== 'claude')) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['claudeEnvironment'],
+          message: '--claude-environment requires a new local Claude worker'
+        })
+      }
       if (params.retryOf && params.spec) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,

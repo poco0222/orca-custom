@@ -1,3 +1,6 @@
+import type { ClaudeAccountRuntime, ClaudeAccountStore } from './claude-account-selection'
+import type { ClaudeRuntimeAuthService } from '../runtime-auth-service'
+import { claudeStateFileAsync, readClaudeFolderLoginAsync } from '../sign-in/claude-account-folder'
 import { readFile, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import type {
@@ -18,7 +21,6 @@ import {
 import { resolveLoginShellEnvironment } from '../../startup/shell-environment/login-shell-environment'
 import { readUserClaudeConfigDir } from '../profiles/claude-profile-paths'
 import { getClaudeProfileRouter } from '../profiles/routing/claude-profile-installed-router'
-import { claudeStateFileAsync } from '../sign-in/claude-account-folder'
 
 const CACHE_LIMIT = 16
 const parsedCredentialsCache = new Map<
@@ -251,4 +253,24 @@ export async function withClaudeSystemDefaultSignInStatus(
   } catch {
     return state
   }
+}
+
+export async function warmClaudeLogins(
+  runtimeAuth: ClaudeAccountRuntime & {
+    router: Pick<ClaudeRuntimeAuthService['router'], 'userHome' | 'systemDefaultLoginAsync'>
+  },
+  store: ClaudeAccountStore
+) {
+  const { router } = runtimeAuth
+  await Promise.allSettled([
+    ...store
+      .getSettings()
+      .claudeManagedAccounts.filter((account) => account.managedAuthRuntime !== 'wsl')
+      .map(async (account) =>
+        readClaudeFolderLoginAsync(
+          await claudeStateFileAsync(router.accountHome(account.id), router.userHome)
+        )
+      ),
+    router.systemDefaultLoginAsync()
+  ])
 }

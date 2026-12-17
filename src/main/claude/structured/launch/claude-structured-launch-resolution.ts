@@ -113,6 +113,7 @@ export async function resolveClaudeStructuredInvocation(
   return { command: sources.command, prefixArgs: sources.prefixArgs, env, account: auth.account }
 }
 
+import { inClaudeHome } from '../../../claude-accounts/runtime-auth/primary-claude'
 export function claudeStructuredLaunchPart(
   deps: ClaudeStructuredLaunchPartDeps
 ): StructuredAgentLaunchPartResolver<ClaudeStructuredLaunch> {
@@ -120,192 +121,194 @@ export function claudeStructuredLaunchPart(
     const { record } = basis
     const keptAccountHome = keptClaudeAgentAccountHome(record)
     const accountHome = keptAccountHome ?? requireLegacyAgentSessionAccountHome(record.accountHome)
-    const router = getClaudeProfileRouter()
-    const active = activeProviderContext(record)
-    const head = active.head?.handle ?? null
-    if (
-      head &&
-      (!identity.providerHandle ||
-        agentSessionProviderHandleRoot(identity.providerHandle) !==
-          agentSessionProviderHandleRoot(head))
-    ) {
-      throw new Error('claude durable resume identity changed before spawn')
-    }
-    const fork = pendingAgentSessionRewindFork(record.rewind, head?.nativeId)
-    const providerSessionId = fork
-      ? fork.sessionId
-      : head
-        ? head.nativeId
-        : claudeSessionIdForOrcaSession(
-            identity.sessionId,
-            active.pendingClear ? record.providerContextBoundary?.operationId : undefined
-          )
-    const continuesChain = head?.nativeId === providerSessionId
-    const cwd = await basis.launchDirectory()
-    const envDeps: ClaudeEnvDeps & Pick<ClaudeStructuredLaunchPartDeps, 'resolveAuthPolicy'> = {
-      ...(deps.resolveCommand ? { resolveCommand: deps.resolveCommand } : {}),
-      resolveEnv: () => basis.launchEnv(),
-      resolveInheritedEnv: basis.baseEnvironment,
-      refreshEnvironmentAfterMiss: basis.refreshAfterMissingProgram,
-      resolveWorkingDirectory: () => cwd,
-      resolveAuthPolicy: deps.resolveAuthPolicy
-    }
-    const sources = await resolveClaudeChildEnvSources(envDeps)
-    const followDesktopSelection =
-      !keptAccountHome && (await followsDesktopClaudeSelection(sources.overlay))
-    // Overlap the version probe with remaining launch preparation.
-    const probeEnv = await claudeProbeEnvAsync(sources)
-    const probeLaunch = {
-      command: sources.command,
-      prefixArgs: sources.prefixArgs,
-      cwd,
-      env: await withClaudeLaunchAccountPin(
+    return inClaudeHome(accountHome.path, async () => {
+      const router = getClaudeProfileRouter()
+      const active = activeProviderContext(record)
+      const head = active.head?.handle ?? null
+      if (
+        head &&
+        (!identity.providerHandle ||
+          agentSessionProviderHandleRoot(identity.providerHandle) !==
+            agentSessionProviderHandleRoot(head))
+      ) {
+        throw new Error('claude durable resume identity changed before spawn')
+      }
+      const fork = pendingAgentSessionRewindFork(record.rewind, head?.nativeId)
+      const providerSessionId = fork
+        ? fork.sessionId
+        : head
+          ? head.nativeId
+          : claudeSessionIdForOrcaSession(
+              identity.sessionId,
+              active.pendingClear ? record.providerContextBoundary?.operationId : undefined
+            )
+      const continuesChain = head?.nativeId === providerSessionId
+      const cwd = await basis.launchDirectory()
+      const envDeps: ClaudeEnvDeps & Pick<ClaudeStructuredLaunchPartDeps, 'resolveAuthPolicy'> = {
+        ...(deps.resolveCommand ? { resolveCommand: deps.resolveCommand } : {}),
+        resolveEnv: () => basis.launchEnv(),
+        resolveInheritedEnv: basis.baseEnvironment,
+        refreshEnvironmentAfterMiss: basis.refreshAfterMissingProgram,
+        resolveWorkingDirectory: () => cwd,
+        resolveAuthPolicy: deps.resolveAuthPolicy
+      }
+      const sources = await resolveClaudeChildEnvSources(envDeps)
+      const followDesktopSelection =
+        !keptAccountHome && (await followsDesktopClaudeSelection(sources.overlay))
+      // Overlap the version probe with remaining launch preparation.
+      const probeEnv = await claudeProbeEnvAsync(sources)
+      const probeLaunch = {
+        command: sources.command,
+        prefixArgs: sources.prefixArgs,
+        cwd,
+        env: await withClaudeLaunchAccountPin(
+          router,
+          probeEnv,
+          accountHome.path,
+          followDesktopSelection
+        )
+      }
+      const launchFlags = resolveClaudeLaunchFlags(
+        { ...deps, prepareVisuals: basis.visuals },
+        record.sessionId,
+        probeLaunch
+      )
+      const launchArgs = await deps.resolveLaunchArgs()
+      const flags = await launchFlags
+      const { thinkingDisplayArgs, visuals, promptSuggestions, refused } = flags
+      noteClaudeMcpConfigRefused(refused.mcpConfig)
+      // Refused, Orca's servers go nowhere this launch, so no list edit is this chat's.
+      noteSessionIgnoresHostMcp(basis.record.sessionId, refused.mcpConfig)
+      const linked = await basis.linkedSkills()
+      const discovery = claudeDiscoveryOptions({
+        configuredArgs: launchArgs,
+        ...(deps.attachmentDirectory ? { attachmentDirectory: deps.attachmentDirectory } : {}),
+        visuals: visuals && {
+          pluginDir: visuals.pluginDir,
+          scratchDirectory: visuals.visuals.folder
+        },
+        linkedRoot: linked.root
+      })
+      const permission = claudeStructuredPermissionOptions(basis.permissionMode ?? 'ask')
+      // --resume fails without a transcript; --session-id collides with an existing one.
+      const leafUuid = head && continuesChain ? claudeProviderHandleLeafUuid(head) : null
+      const { hasTranscript } = deps
+      const launchedHome = claudeLastLaunchedHome(record)
+      const resumeCheck = {
         router,
-        probeEnv,
+        recordHome: accountHome.path,
+        ...(launchedHome ? { launchedHome } : {}),
+        cwd,
+        hasTranscript,
+        followDesktopSelection
+      }
+      const resumes = async (claudeConfigDir: string): Promise<boolean> =>
+        (head !== null || active.pendingClear) &&
+        (await claudeLaunchResumesTranscript({
+          ...resumeCheck,
+          leafUuid,
+          providerSessionId,
+          claudeConfigDir,
+          ephemeral: basis.readOnly !== null
+        }))
+      // Fixed homes can be checked before the final account-routing recheck.
+      const resumedWithoutRouter =
+        router || followDesktopSelection ? undefined : await resumes(accountHome.path)
+      // Resolve auth after awaited launch preparation; account routing is rechecked below.
+      // Claude's agent runs under the terminal daemon wherever it can.
+      const tools = await basis.toolServers(true)
+      const {
+        command,
+        prefixArgs,
+        env: baseEnv
+      } = await resolveClaudeStructuredInvocation(
+        envDeps,
+        (base) =>
+          withNativeChatVisualsEnv(
+            {
+              ...withClaudeArtifactChoice(base, sources.overlay, deps.artifactTool?.() ?? false),
+              // The turn translator relies on Claude's authoritative idle frame when no result arrives.
+              [CLAUDE_SESSION_STATE_EVENTS_ENV]: '1',
+              CLAUDE_CODE_ENABLE_BG_SHELL_PRESSURE_REAP:
+                base.CLAUDE_CODE_ENABLE_BG_SHELL_PRESSURE_REAP ?? '1'
+            },
+            visuals?.visuals ?? null
+          ),
+        sources,
+        { runtimeOnPath: false }
+      )
+      const accountRecipe = await prepareClaudeLaunchAccount(
+        router,
+        baseEnv,
         accountHome.path,
         followDesktopSelection
       )
-    }
-    const launchFlags = resolveClaudeLaunchFlags(
-      { ...deps, prepareVisuals: basis.visuals },
-      record.sessionId,
-      probeLaunch
-    )
-    const launchArgs = await deps.resolveLaunchArgs()
-    const flags = await launchFlags
-    const { thinkingDisplayArgs, visuals, promptSuggestions, refused } = flags
-    noteClaudeMcpConfigRefused(refused.mcpConfig)
-    // Refused, Orca's servers go nowhere this launch, so no list edit is this chat's.
-    noteSessionIgnoresHostMcp(basis.record.sessionId, refused.mcpConfig)
-    const linked = await basis.linkedSkills()
-    const discovery = claudeDiscoveryOptions({
-      configuredArgs: launchArgs,
-      ...(deps.attachmentDirectory ? { attachmentDirectory: deps.attachmentDirectory } : {}),
-      visuals: visuals && {
-        pluginDir: visuals.pluginDir,
-        scratchDirectory: visuals.visuals.folder
-      },
-      linkedRoot: linked.root
-    })
-    const permission = claudeStructuredPermissionOptions(basis.permissionMode ?? 'ask')
-    // --resume fails without a transcript; --session-id collides with an existing one.
-    const leafUuid = head && continuesChain ? claudeProviderHandleLeafUuid(head) : null
-    const { hasTranscript } = deps
-    const launchedHome = claudeLastLaunchedHome(record)
-    const resumeCheck = {
-      router,
-      recordHome: accountHome.path,
-      ...(launchedHome ? { launchedHome } : {}),
-      cwd,
-      hasTranscript,
-      followDesktopSelection
-    }
-    const resumes = async (claudeConfigDir: string): Promise<boolean> =>
-      (head !== null || active.pendingClear) &&
-      (await claudeLaunchResumesTranscript({
-        ...resumeCheck,
-        leafUuid,
-        providerSessionId,
-        claudeConfigDir,
-        ephemeral: basis.readOnly !== null
-      }))
-    // Fixed homes can be checked before the final account-routing recheck.
-    const resumedWithoutRouter =
-      router || followDesktopSelection ? undefined : await resumes(accountHome.path)
-    // Resolve auth after awaited launch preparation; account routing is rechecked below.
-    // Claude's agent runs under the terminal daemon wherever it can.
-    const tools = await basis.toolServers(true)
-    const {
-      command,
-      prefixArgs,
-      env: baseEnv
-    } = await resolveClaudeStructuredInvocation(
-      envDeps,
-      (base) =>
-        withNativeChatVisualsEnv(
-          {
-            ...withClaudeArtifactChoice(base, sources.overlay, deps.artifactTool?.() ?? false),
-            // The turn translator relies on Claude's authoritative idle frame when no result arrives.
-            [CLAUDE_SESSION_STATE_EVENTS_ENV]: '1',
-            CLAUDE_CODE_ENABLE_BG_SHELL_PRESSURE_REAP:
-              base.CLAUDE_CODE_ENABLE_BG_SHELL_PRESSURE_REAP ?? '1'
+      const launchHome = accountRecipe.home
+      // Read the config of the account directory the spawn pins, as session acquisition does.
+      const launchEnv = { ...baseEnv, ...claudeConfigDirEnvPatch(launchHome, { env: baseEnv }) }
+      const chromeArgs = await claudeInChromeDefaultArgs(launchEnv, [...prefixArgs, ...launchArgs])
+      const resumesTranscript = resumedWithoutRouter ?? (await resumes(launchHome))
+      if (fork?.throughEntryId && !resumesTranscript) {
+        // Fork sources must pass the same account-history check as resumes.
+        await claudeLaunchResumesTranscript({
+          ...resumeCheck,
+          leafUuid: fork.throughEntryId,
+          providerSessionId: fork.sourceSessionId,
+          claudeConfigDir: launchHome
+        })
+      }
+      // Refused, no host server reaches Claude, so none is recorded as Orca's or leaks its token.
+      const offered = refused.mcpConfig ? tools.beside(tools.hostNames).tools : tools
+      // The host list's servers the launch account's own Claude config doesn't already name.
+      const delivered = await deliverHostMcpServers(record.sessionId, 'Claude Code', offered, () =>
+        claudeOwnServerNames(launchEnv.CLAUDE_CONFIG_DIR?.trim() || null, cwd)
+      )
+      void forgetClaudeNeedsAuth(launchHome, delivered.hostNames)
+      return {
+        launch: {
+          pathToClaudeCodeExecutable: command,
+          prefixArgs,
+          account: accountRecipe.route === 'managed' ? 'managed' : 'system',
+          accountRecipe,
+          options: {
+            ...CLAUDE_STRUCTURED_BASE_OPTIONS,
+            ...permission,
+            ...discovery,
+            ...(await claudeBotSessionOptions(basis, linked.projects, delivered, flags)),
+            ...(promptSuggestions ? { promptSuggestions } : {}),
+            extraArgs: {
+              ...discovery.extraArgs,
+              ...CLAUDE_STRUCTURED_BASE_OPTIONS.extraArgs,
+              ...permission.extraArgs,
+              ...thinkingDisplayArgs,
+              ...chromeArgs
+            },
+            // Claude owns where a resumed conversation continues; the stored leaf is Orca's bookkeeping.
+            ...(resumesTranscript
+              ? { resume: providerSessionId }
+              : { sessionId: providerSessionId, ...(fork ? claudeRewindForkOptions(fork) : {}) })
           },
-          visuals?.visuals ?? null
-        ),
-      sources,
-      { runtimeOnPath: false }
-    )
-    const accountRecipe = await prepareClaudeLaunchAccount(
-      router,
-      baseEnv,
-      accountHome.path,
-      followDesktopSelection
-    )
-    const launchHome = accountRecipe.home
-    // Read the config of the account directory the spawn pins, as session acquisition does.
-    const launchEnv = { ...baseEnv, ...claudeConfigDirEnvPatch(launchHome, { env: baseEnv }) }
-    const chromeArgs = await claudeInChromeDefaultArgs(launchEnv, [...prefixArgs, ...launchArgs])
-    const resumesTranscript = resumedWithoutRouter ?? (await resumes(launchHome))
-    if (fork?.throughEntryId && !resumesTranscript) {
-      // Fork sources must pass the same account-history check as resumes.
-      await claudeLaunchResumesTranscript({
-        ...resumeCheck,
-        leafUuid: fork.throughEntryId,
-        providerSessionId: fork.sourceSessionId,
-        claudeConfigDir: launchHome
-      })
-    }
-    // Refused, no host server reaches Claude, so none is recorded as Orca's or leaks its token.
-    const offered = refused.mcpConfig ? tools.beside(tools.hostNames).tools : tools
-    // The host list's servers the launch account's own Claude config doesn't already name.
-    const delivered = await deliverHostMcpServers(record.sessionId, 'Claude Code', offered, () =>
-      claudeOwnServerNames(launchEnv.CLAUDE_CONFIG_DIR?.trim() || null, cwd)
-    )
-    void forgetClaudeNeedsAuth(launchHome, delivered.hostNames)
-    return {
-      launch: {
-        pathToClaudeCodeExecutable: command,
-        prefixArgs,
-        account: accountRecipe.route === 'managed' ? 'managed' : 'system',
-        accountRecipe,
-        options: {
-          ...CLAUDE_STRUCTURED_BASE_OPTIONS,
-          ...permission,
-          ...discovery,
-          ...(await claudeBotSessionOptions(basis, linked.projects, delivered, flags)),
-          ...(promptSuggestions ? { promptSuggestions } : {}),
-          extraArgs: {
-            ...discovery.extraArgs,
-            ...CLAUDE_STRUCTURED_BASE_OPTIONS.extraArgs,
-            ...permission.extraArgs,
-            ...thinkingDisplayArgs,
-            ...chromeArgs
-          },
-          // Claude owns where a resumed conversation continues; the stored leaf is Orca's bookkeeping.
-          ...(resumesTranscript
-            ? { resume: providerSessionId }
-            : { sessionId: providerSessionId, ...(fork ? claudeRewindForkOptions(fork) : {}) })
+          claudeConfigDir: launchHome,
+          providerSessionId,
+          resumeLeafUuid: resumesTranscript ? leafUuid : null,
+          resumesTranscript,
+          cliFlag: async (flag, ...budget) =>
+            deps.cliFlags ? deps.cliFlags.check(flag, probeLaunch, ...budget) : 'unknown',
+          continuesChain,
+          readOnly: basis.readOnly,
+          // A token this app's tool relay issued for this run ends with it, so the agent does too.
+          ...(delivered.appBound ? { appBoundGrants: true as const } : {}),
+          ...(sources.configuredProgram ? { configuredProgram: sources.configuredProgram } : {}),
+          ...(fork && head && !continuesChain
+            ? { forkedFromKey: agentSessionProviderHandleKey(head) }
+            : {})
         },
-        claudeConfigDir: launchHome,
-        providerSessionId,
-        resumeLeafUuid: resumesTranscript ? leafUuid : null,
-        resumesTranscript,
-        cliFlag: async (flag, ...budget) =>
-          deps.cliFlags ? deps.cliFlags.check(flag, probeLaunch, ...budget) : 'unknown',
-        continuesChain,
-        readOnly: basis.readOnly,
-        // A token this app's tool relay issued for this run ends with it, so the agent does too.
-        ...(delivered.appBound ? { appBoundGrants: true as const } : {}),
-        ...(sources.configuredProgram ? { configuredProgram: sources.configuredProgram } : {}),
-        ...(fork && head && !continuesChain
-          ? { forkedFromKey: agentSessionProviderHandleKey(head) }
-          : {})
-      },
-      env: withSessionMcpToolsEnv(baseEnv, delivered),
-      inheritedEnvToDelete: refused.envToDelete,
-      // The agent runtime follows Orca's CLI directory on PATH so another orca cannot shadow it.
-      cliRuntimeCommand: command
-    }
+        env: withSessionMcpToolsEnv(baseEnv, delivered),
+        inheritedEnvToDelete: refused.envToDelete,
+        // The agent runtime follows Orca's CLI directory on PATH so another orca cannot shadow it.
+        cliRuntimeCommand: command
+      }
+    })
   }
 }
 

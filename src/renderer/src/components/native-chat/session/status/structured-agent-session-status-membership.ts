@@ -21,6 +21,8 @@ export type ProjectionInput = {
   failedAt: number | null
   sleptAt: number | null | undefined
   directory: string | undefined
+  /** Async question rows this window's own answer, not yet delivered, already answers. */
+  answersInFlight: ReadonlySet<string> | undefined
 }
 export type Member = {
   paneKey: string
@@ -56,6 +58,7 @@ export function sameCapturedInput(
     previous.summary === next.summary &&
     previous.observation === next.observation &&
     previous.failedAt === next.failedAt &&
+    previous.answersInFlight === next.answersInFlight &&
     previous.sleptAt === next.sleptAt &&
     previous.directory === next.directory
   )
@@ -70,7 +73,8 @@ export function sameStatusInput(
     sameSemanticTab(previous.tab, next.tab) &&
     previous.summary === next.summary &&
     previous.observation === next.observation &&
-    previous.failedAt === next.failedAt
+    previous.failedAt === next.failedAt &&
+    previous.answersInFlight === next.answersInFlight
   )
 }
 

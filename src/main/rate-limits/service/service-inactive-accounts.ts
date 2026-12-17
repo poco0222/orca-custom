@@ -1,3 +1,6 @@
+import { providerDisabledUsageSnapshot } from './disabled-usage-snapshot'
+import { workSlot, WORK_ID } from '../../claude-accounts/runtime-auth/primary-claude'
+import { hasClaudeSlotRoom } from '../providers/claude/claude-slot-room'
 import { RateLimitServicePolling } from './service-polling'
 import {
   INACTIVE_CODEX_PROBE_STAGGER_MS,
@@ -11,7 +14,93 @@ import { delayUnlessAborted } from '../../../shared/concurrency/abort-aware-dela
 import type { ProviderRateLimits } from '../../../shared/agent-usage/rate-limits/rate-limit-types'
 
 export abstract class RateLimitServiceInactiveAccounts extends RateLimitServicePolling {
-  protected abstract claudeReadsByHome(): Map<string, Promise<ProviderRateLimits>>
+  workUsageScope(path: string) {
+    return {
+      scope: path,
+      account: {
+        key: path,
+        read: () => this.customClaudeReading(true) ?? null,
+        refresh: () => {
+          if (!this.isClaudeOAuthUsageEnabled() || this.publicationStopped) {
+            return false
+          }
+          void this.customClaudeRoom(true, true).catch(() => false)
+          return true
+        }
+      }
+    }
+  }
+  private customClaudeReading(work: boolean) {
+    if (work) {
+      return this.inactiveClaudeCache.get(WORK_ID)
+    }
+    return this.state.claude === providerDisabledUsageSnapshot('claude')
+      ? this.providerUsageGate.peekSuspendedReading('claude')
+      : this.state.claude
+  }
+  async customClaudeRoom(work: boolean, refresh: boolean) {
+    const enabled = () =>
+      !!workSlot() && this.isClaudeOAuthUsageEnabled() && !this.publicationStopped
+    const pending = () => (work ? !!this.inactiveClaudeActivePass : this.isFetching)
+    const read = () => this.customClaudeReading(work)
+    const room = () => enabled() && !pending() && hasClaudeSlotRoom(read(), work, Date.now())
+    if (!refresh || !enabled() || room()) {
+      return room()
+    }
+    const previous = read()
+    const update = async () => {
+      if (pending()) {
+        await (work ? this.inactiveClaudeActivePass?.promise : this.waitForFetchIdle())
+      }
+      if (!enabled() || pending() || read() !== previous) {
+        return room()
+      }
+      if (work) {
+        await this.pollClaudeWork(true, true)
+      } else if (
+        !this.isRetryAfterActive(previous ?? null) &&
+        (previous?.status !== 'error' || this.failureRetryDue('claude', Date.now()))
+      ) {
+        this.lastActiveFailureRetryAtByProvider.claude = Date.now()
+        await this.fetchClaudeOnly({ allowDisabled: true })
+      }
+      return room()
+    }
+    let timer: ReturnType<typeof setTimeout> | undefined
+    try {
+      return await Promise.race([
+        update(),
+        new Promise<boolean>((resolve) => {
+          timer = setTimeout(() => resolve(false), work ? 42000 : 15000)
+        })
+      ])
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+  private lastWorkPoll = 0
+  protected override pollClaudeWork = async (manual = false, preview = false) => {
+    if (!workSlot() || !this.isClaudeOAuthUsageEnabled() || this.publicationStopped) {
+      return
+    }
+    const reading = this.inactiveClaudeCache.get(WORK_ID)
+    if (
+      this.isRetryAfterActive(reading ?? null) ||
+      (!manual && reading && Date.now() - this.lastWorkPoll < 300000)
+    ) {
+      return
+    }
+    this.lastWorkPoll = Date.now()
+    await this.fetchInactiveClaudeAccountsOnOpen(preview, manual)
+  }
+  /** Unselected accounts on the selected login's home (System default, legacy accounts) reuse its reading. */
+  protected claudeReadsByHome(): Map<string, Promise<ProviderRateLimits>> {
+    const active = this.state.claude
+    const home = this.usageReadingAccounts.claude?.home
+    // Why idle only: a running refresh keeps the old reading in state until it lands.
+    const settled = active?.status === 'ok' || active?.status === 'error'
+    return new Map(!this.isFetching && home && settled ? [[home, Promise.resolve(active)]] : [])
+  }
 
   async fetchInactiveClaudeAccountsOnOpen(nativeChatPreview = false, force = false): Promise<void> {
     await runInactiveClaudeAccountsCoordinator(

@@ -62,7 +62,9 @@ export const CONSUMERS = new Map([
         'withBotSessions',
         // Read only the named sessions' members, never a tab map.
         'subscribeHostGroupStatus',
-        'sessionMembers'
+        'sessionMembers',
+        // One pane's own answers in flight, by key, never a tab map.
+        'asyncAnswersInFlight'
       ])
     }
   ],

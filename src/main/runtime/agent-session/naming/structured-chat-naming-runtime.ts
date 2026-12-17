@@ -177,40 +177,52 @@ export function structuredChatNamingDeps(
         logger.warn(settings.error, log)
         return { error: settings.error }
       }
-      const target = useChatAgent
-        ? await chatNamingAgentTarget(
-            record,
-            workspace.path,
-            runtime.resolveNamingEnvironment,
-            current
-          )
-        : await resolveGenerationTarget(
-            { worktreeId: record.location.workspaceId, cwd: workspace.path },
-            settings.params.agentId,
-            // WSL sessions returned above; a host session names on the host, with the host account.
-            {
-              getAgentEnvResolvers: runtime.getAgentEnvResolvers,
-              getGenerationRuntime: () => ({ kind: 'host' })
+      const generate = async () => {
+        const target = useChatAgent
+          ? await chatNamingAgentTarget(
+              record,
+              workspace.path,
+              runtime.resolveNamingEnvironment,
+              current
+            )
+          : await resolveGenerationTarget(
+              { worktreeId: record.location.workspaceId, cwd: workspace.path },
+              settings.params.agentId,
+              // WSL sessions returned above; a host session names on the host, with the host account.
+              {
+                getAgentEnvResolvers: runtime.getAgentEnvResolvers,
+                getGenerationRuntime: () => ({ kind: 'host' })
+              }
+            )
+        if (!target) {
+          const failure = chatNamingFailure('noAgentAvailable')
+          logger.warn(failure.error, log)
+          return failure
+        }
+        const result = await generateConversationNameFromContext(
+          { firstPrompt },
+          settings.params,
+          target,
+          shouldExecute
+        )
+        if (result.success) {
+          return { name: result.name }
+        }
+        logger.warn(result.error, log)
+        return result.canceled
+          ? null
+          : {
+              error: result.error,
+              errorCode: result.errorCode,
+              failureOutput: result.failureOutput
             }
-          )
-      if (!target) {
-        const failure = chatNamingFailure('noAgentAvailable')
-        logger.warn(failure.error, log)
-        return failure
       }
-      const result = await generateConversationNameFromContext(
-        { firstPrompt },
-        settings.params,
-        target,
-        shouldExecute
-      )
-      if (result.success) {
-        return { name: result.name }
+      if (useChatAgent && record.provider === 'claude' && 'path' in record.accountHome) {
+        const { inClaudeHome } =
+          await import('../../../claude-accounts/runtime-auth/primary-claude')
+        return inClaudeHome(record.accountHome.path, generate)
       }
-      logger.warn(result.error, log)
-      return result.canceled
-        ? null
-        : { error: result.error, errorCode: result.errorCode, failureOutput: result.failureOutput }
+      return generate()
     },
     onNamed: (workspaceId, sessionId) => {
       try {

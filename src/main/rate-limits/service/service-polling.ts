@@ -53,7 +53,7 @@ export abstract class RateLimitServicePolling extends RateLimitServiceFetchQueue
           streaks: this.activeFailureStreakByProvider,
           lastRetryAt: this.lastActiveFailureRetryAtByProvider
         }),
-      onRegularPoll: () => this.fetchAll(),
+      onRegularPoll: () => this.fetchAll().then(this.pollClaudeWork),
       onFailureRetry: () => this.runScheduledFailureRetries(),
       resync: () => this.syncPollTimer()
     })
@@ -306,7 +306,8 @@ export abstract class RateLimitServicePolling extends RateLimitServiceFetchQueue
     if (isAllowed()) {
       await this.refreshChangedCredentialProviders(isAllowed)
       if (!this.publicationStopped && isAllowed()) {
-        await this.runActiveWindowRefreshPlan(this.getActiveWindowRefreshPlan(Date.now()))
+        const plan = this.getActiveWindowRefreshPlan(Date.now())
+        await Promise.all([this.runActiveWindowRefreshPlan(plan), this.pollClaudeWork?.()])
       }
     }
   }

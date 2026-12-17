@@ -1,5 +1,6 @@
 // Keep Electron imports out: both desktop and orcad bundle these account services.
 import { setAntigravityAccountSwitchingEnabled } from '../../antigravity/native-account-host'
+import { workSlot, WORK_ID } from '../../claude-accounts/runtime-auth/primary-claude'
 import { getClaudeAgentViewService } from '../../claude/agent-view/agent-view-service'
 import type { Store } from '../../persistence/loading-store/store'
 import { RateLimitService } from '../../rate-limits/service/rate-limit-service'
@@ -198,6 +199,9 @@ export function createProviderAccountServices(
     claudeRuntimeAuth.prepareForRateLimitFetch(target)
   )
   rateLimits.setSelectedHostClaudeAccountIdResolver(() => {
+    if (workSlot()) {
+      return null
+    }
     const settings = store.getSettings()
     return (
       settings.activeClaudeManagedAccountIdsByRuntime?.host ??
@@ -253,6 +257,9 @@ export function createProviderAccountServices(
   installStatusBarUsagePolicySync(store, rateLimits, options.statusBarVisibility)
   rateLimits.setNetworkProxySettingsResolver(() => store.getSettings())
   rateLimits.setInactiveClaudeAccountsResolver(() => {
+    if (workSlot()) {
+      return [{ id: WORK_ID }]
+    }
     const settings = store.getSettings()
     const selection = normalizeClaudeRuntimeSelection(settings)
     const activeIds = new Set([selection.host, ...Object.values(selection.wsl)].filter(Boolean))

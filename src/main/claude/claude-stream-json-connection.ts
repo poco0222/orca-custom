@@ -5,9 +5,7 @@ import type { ProviderProcessSpawner } from '../provider-process/provider-proces
 import type * as ClaudeAgentSdk from '@anthropic-ai/claude-agent-sdk'
 import type { CanUseTool, OnUserDialog, SDKUserMessage } from '@anthropic-ai/claude-agent-sdk'
 import { spawnProcess } from '@orca/process-host'
-import { buildClaudeChildProcessEnv } from './child-process/claude-child-process-environment'
-import { withoutInheritedClaudeConfigDir } from './structured/launch/claude-config-dir-pin'
-import { withoutRejectedClaudeApiKey } from './configuration/claude-rejected-api-key'
+import { buildClaudeStreamEnv } from './child-process/claude-child-process-environment'
 import {
   createClaudeControlSurface,
   type ClaudeControlSurface
@@ -108,11 +106,7 @@ export async function openClaudeStreamJsonConnection(
   const startup = claudeStartupAnswerObservation(handlers.onStdout)
   const spawner = createClaudeCodeProcessSpawn(spawnImpl, process.platform, launch, startup.feed)
   // Always supply scrubbed env to prevent ambient auth leaks; only launch.env may pin CLAUDE_CONFIG_DIR.
-  const inheritedEnv = withoutInheritedClaudeConfigDir(process.env)
-  const env = await withoutRejectedClaudeApiKey(
-    buildClaudeChildProcessEnv(launch.env, { inheritedEnv, envToDelete: launch.envToDelete })
-  )
-  await launch.beforeSpawn?.(launch.cwd, env)
+  const env = await buildClaudeStreamEnv(launch)
   const inbox = createClaudeUserMessageQueue()
   const session = (queryImpl ?? query)({
     prompt: inbox.messages,

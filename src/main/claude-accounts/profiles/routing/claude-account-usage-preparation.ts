@@ -1,3 +1,4 @@
+import { workSlot, checkedClaudeSlot, WORK_ID } from '../../runtime-auth/primary-claude'
 import type { ClaudeProfileRouter } from './claude-profile-router'
 import type { ClaudeEnvPatch } from '../../runtime-auth/environment'
 import type { ClaudeRuntimeAuthPreparation } from '../../runtime-auth/runtime-auth-types'
@@ -13,6 +14,17 @@ export function claudeAccountUsagePreparation(
   router: Pick<ClaudeProfileRouter, 'coveredBySystemDefault' | 'systemDefaultHome' | 'accountHome'>,
   accountId: string
 ): ClaudeRuntimeAuthPreparation {
+  const work = workSlot()
+  if (work && accountId === WORK_ID) {
+    const { dir } = checkedClaudeSlot(work.dir)
+    return {
+      configDir: dir,
+      envPatch: { CLAUDE_CONFIG_DIR: dir },
+      runtime: 'host',
+      provenance: `profile:${WORK_ID}`,
+      readingAccount: { accountId, runtime: 'host', wslDistro: null }
+    }
+  }
   if (
     accountId === HOST_SYSTEM_DEFAULT_USAGE_IDS.claude ||
     router.coveredBySystemDefault(accountId)

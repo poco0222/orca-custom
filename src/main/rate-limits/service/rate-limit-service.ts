@@ -256,6 +256,7 @@ export class RateLimitService extends RateLimitServiceTargetUsageRead {
     this.pollScheduler.start()
     if (options.fetchImmediately !== false) {
       this.clearDeferredStartupRefresh()
+      void this.pollClaudeWork().catch(() => {})
       void this.fetchAll()
     } else {
       if (this.mainWindow || this.usageViewers > 0) {

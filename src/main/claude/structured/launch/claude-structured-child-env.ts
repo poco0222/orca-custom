@@ -1,5 +1,7 @@
 import {
   primaryClaudeDir,
+  workSlot,
+  validateClaudeSlot,
   pinClaudeEnv
 } from '../../../claude-accounts/runtime-auth/primary-claude'
 import { withOrcaClaudeChatEntrypoint } from '../../../../shared/agent-launch/startup/claude-chat-entrypoint'
@@ -89,6 +91,9 @@ async function readClaudeChildEnvSources(deps: ClaudeEnvDeps): Promise<ClaudeChi
     pathEnv: effectiveEnv.PATH ?? effectiveEnv.Path ?? null,
     homePath: effectiveEnv.HOME ?? effectiveEnv.USERPROFILE,
     ...(signal ? { signal } : {})
+  }
+  if (workSlot()) {
+    await validateClaudeSlot(primaryClaudeDir() ?? '')
   }
   const invocation =
     !primaryClaudeDir() && deps.resolveCommand

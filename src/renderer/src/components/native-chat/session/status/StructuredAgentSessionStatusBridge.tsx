@@ -1,6 +1,7 @@
 import { createStructuredSessionStatusBurst } from './structured-agent-session-status-burst'
 import { useEffect } from 'react'
 import { projectStatus } from './structured-agent-session-status-projection'
+import { asyncAnswersInFlight } from './structured-agent-session-answers-in-flight'
 import { getStructuredAgentSessionLaunchLifecycle } from '@/lib/agent-session/launch/structured-agent-session-launch-registry'
 import { subscribeStructuredAgentLaunchStatus } from '@/lib/agent-session/launch/structured-agent-session-launch-state-store'
 import { getStructuredAgentSessionLaunchFailedAt } from '@/lib/agent-session/launch/structured-agent-session-launch-failed-at'
@@ -221,7 +222,8 @@ function installStatusProjection(): () => void {
             ? (getStructuredAgentSessionLaunchFailedAt(tab.entityId) ?? tab.createdAt)
             : null,
         sleptAt: group ? group.feed.getSessionSleepState(tab.entityId) : null,
-        directory: summary?.launchDirectory
+        directory: summary?.launchDirectory,
+        answersInFlight: asyncAnswersInFlight.read(member.paneKey)
       }
       // Launch ticks and full host ticks carry every member; skip the unchanged ones.
       if (!sameCapturedInput(burst.peek(member) ?? member.captured, input)) {

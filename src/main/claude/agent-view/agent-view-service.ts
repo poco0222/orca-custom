@@ -1,4 +1,8 @@
-import { primaryClaudeDir } from '../../claude-accounts/runtime-auth/primary-claude'
+import {
+  primaryClaudeDir,
+  workSlot,
+  validateClaudeSlot
+} from '../../claude-accounts/runtime-auth/primary-claude'
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { getAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
@@ -114,6 +118,9 @@ export class ClaudeAgentViewService {
   }
 
   prepareProfile(configDir: string): Promise<void> {
+    if (workSlot() && configDir === workSlot()?.dir) {
+      return validateClaudeSlot(configDir).then(() => undefined)
+    }
     const dir = resolve(primaryClaudeDir() ?? configDir)
     if (this.configs.has(dir)) {
       return this.tail
@@ -150,6 +157,10 @@ export class ClaudeAgentViewService {
   }
 
   read(configDir = this.defaultConfig): { pluginDir: string; configDir: string } | undefined {
+    // The Work launcher strips plugin injection. Never substitute NY's plugin root.
+    if (workSlot() && configDir === workSlot()?.dir) {
+      return undefined
+    }
     configDir = primaryClaudeDir() ?? configDir
     return this.pluginRoot && this.configs.has(resolve(configDir))
       ? { pluginDir: this.pluginRoot, configDir }

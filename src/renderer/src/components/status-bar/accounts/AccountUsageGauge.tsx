@@ -225,10 +225,11 @@ export function renderClaudeRowUsage(
   target: ClaudeStatusSwitchTarget,
   inactive: { isFetching: boolean; rateLimits: ProviderRateLimits | null } | undefined,
   liveActive: ProviderRateLimits | null,
-  hasRemote: boolean
+  hasRemote: boolean,
+  isolated = false
 ): React.ReactNode {
   const active =
-    target.active &&
+    (isolated ? target.id === null : target.active) &&
     !target.needsSignIn &&
     liveActive &&
     matchesClaudeReadingAccount(target, liveActive)

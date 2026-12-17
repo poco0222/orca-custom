@@ -172,6 +172,12 @@ export function handBack(
 ): void {
   try {
     if (entry.callerKeepsText) {
+      // Its text stays with the caller; a refusal still says why when the caller asked.
+      if (entry.noticeWhenReturned && notice?.length) {
+        publishStructuredAgentSessionSends(entry.sessionId, {
+          notice: agentSessionWriteNoticeText(notice)
+        })
+      }
       return
     }
     const parts: readonly AgentSessionWriteNoticePart[] | null = returnToComposer(

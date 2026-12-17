@@ -18,15 +18,6 @@ import type {
 } from '../../../shared/agent-usage/rate-limits/rate-limit-types'
 
 export abstract class RateLimitServiceAccountRefresh extends RateLimitServiceCursorRefresh {
-  /** Unselected accounts on the selected login's home (System default, legacy accounts) reuse its reading. */
-  protected claudeReadsByHome(): Map<string, Promise<ProviderRateLimits>> {
-    const active = this.state.claude
-    const home = this.usageReadingAccounts.claude?.home
-    // Why idle only: a running refresh keeps the old reading in state until it lands.
-    const settled = active?.status === 'ok' || active?.status === 'error'
-    return new Map(!this.isFetching && home && settled ? [[home, Promise.resolve(active)]] : [])
-  }
-
   async refresh(
     displayedAccounts: readonly RuntimeTargetUsageProvider[] = []
   ): Promise<RateLimitState> {
@@ -36,6 +27,7 @@ export abstract class RateLimitServiceAccountRefresh extends RateLimitServiceCur
     const refreshCodex =
       displayedAccounts.includes('codex') && !this.isProviderUsageEnabled('codex')
     await Promise.all([
+      this.pollClaudeWork(true),
       this.fetchAll({ force: true }),
       refreshClaude && this.fetchClaudeOnly({ force: true, allowDisabled: true }),
       refreshCodex && this.fetchCodexOnly({ force: true, allowDisabled: true })
@@ -334,7 +326,10 @@ export abstract class RateLimitServiceAccountRefresh extends RateLimitServiceCur
       ...this.state,
       claude: this.withFetchingStatus(targetChanged ? null : this.state.claude, 'claude')
     })
-    await this.fetchClaudeOnly({ force: true, allowDisabled: explicit })
+    await Promise.all([
+      this.pollClaudeWork(true),
+      this.fetchClaudeOnly({ force: true, allowDisabled: explicit })
+    ])
     return this.getState()
   }
 }

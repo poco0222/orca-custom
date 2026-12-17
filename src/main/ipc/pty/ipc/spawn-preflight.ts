@@ -1,4 +1,5 @@
-import { withClaudeProfileTerminalEnv } from '../../../claude-accounts/profiles/routing/claude-profile-installed-router'
+import { workSlot, WORK_ID } from '../../../claude-accounts/runtime-auth/primary-claude'
+import { prepareClaudeTerminalEnv } from '../../../claude-accounts/profiles/routing/claude-profile-installed-router'
 import { mintPtySessionId } from '../../../daemon/sessions/pty-session-id'
 import { LocalPtyProvider } from '../../../providers/local-pty/local-pty-provider'
 import {
@@ -118,10 +119,24 @@ export async function preparePtyIpcSpawnPreflight(ctx: PtyIpcSpawnState): Promis
   ctx.wslHoldReadAnchor = target.wslHoldReadAnchor
   ctx.codexSelectionTarget = target.codexSelectionTarget
   ctx.spawnTiming.mark('preflight')
-  args.env = withClaudeProfileTerminalEnv(args.env, ctx.codexSelectionTarget)
+  if (!args.connectionId) {
+    args.env = await prepareClaudeTerminalEnv(
+      args.env,
+      ctx.codexSelectionTarget,
+      ctx.isClaudeLaunch
+    )
+  }
   ctx.claudeAuth =
     ctx.isClaudeLaunch && ctx.deps.prepareClaudeAuth
-      ? await ctx.deps.prepareClaudeAuth(ctx.codexSelectionTarget)
+      ? !args.connectionId &&
+        workSlot() &&
+        args.env?.ORCA_CLAUDE_USER_CONFIG_DIR === workSlot()?.dir
+        ? {
+            configDir: workSlot()!.dir,
+            envPatch: { CLAUDE_CONFIG_DIR: workSlot()!.dir },
+            provenance: `profile:${WORK_ID}`
+          }
+        : await ctx.deps.prepareClaudeAuth(ctx.codexSelectionTarget)
       : null
   ctx.spawnTiming.mark('auth')
 }

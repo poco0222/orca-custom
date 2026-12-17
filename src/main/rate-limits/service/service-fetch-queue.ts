@@ -40,6 +40,7 @@ export abstract class RateLimitServiceFetchQueue extends RateLimitServiceExplici
 
   protected onFetchQueueSettled(): void {}
 
+  protected pollClaudeWork?: () => Promise<void>
   protected async fetchAll(options?: { force?: boolean; startedAt?: number }): Promise<void> {
     // Antigravity runs on its own lane so slow `agy` CLI probes never serialize other providers.
     // A busy shared lane makes every focus event plan a full fetch; don't spawn agy for each one.

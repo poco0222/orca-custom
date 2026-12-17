@@ -106,6 +106,21 @@ function ClaudeAccounts({
     claudeAccounts.accounts.some(
       (account) => account.email.toLowerCase() === systemDefaultEmail.toLowerCase()
     )
+  if (claudeAccounts.accounts.some((account) => account.id === 'orca-custom-work')) {
+    return (
+      <AccountProvider
+        id="accounts-claude"
+        name={name}
+        count={2}
+        current={claudeAccounts.activeAccountId ? 'Work' : 'NY'}
+        limits={null}
+        matches={match('NY', 'Work')}
+        title={name}
+      >
+        <span>{['NY', 'Work'].join(' · ')}</span>
+      </AccountProvider>
+    )
+  }
   const systemLabel = t('auto.components.settings.AccountsPane.f2a265f8c7', 'System default')
   const showSystem = match(systemLabel, systemDefaultEmail)
   return (

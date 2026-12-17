@@ -1,4 +1,5 @@
 import {
+  inClaudeHome,
   primaryClaudeDir,
   primaryClaudeLauncher
 } from '../../claude-accounts/runtime-auth/primary-claude'
@@ -37,77 +38,80 @@ export function claudeNamingInvocation(
   resolveArgs: () => Promise<string[]> | string[],
   resolveCommand?: ClaudeEnvDeps['resolveCommand']
 ): (record: AgentSessionRecord) => Promise<ClaudeNamingInputs> {
-  return (record) => {
-    const configured = sources.resolveCommandSettings?.()
-    const settings = configured ? structuredClone(configured) : undefined
-    const overlay = { ...sources.resolveAgentLaunchEnv?.('claude') }
-    const args = Promise.resolve(resolveArgs()).then((value) => claudeStructuredLaunchArgs(value))
-    const inherited = sources.resolveBaseEnvironment().then((value) => ({ ...value }))
-    const pinned = agentSessionPinnedLaunchDirectory(record)
-    const directory = pinned
-      ? Promise.resolve(pinned)
-      : sources.resolveWorkspacePath(record.location.workspaceId)
-    const router = getClaudeProfileRouter()
-    const policy = router?.preparation()
-    const systemHome = router?.systemDefaultHome()
-    const savedHome = requireLegacyAgentSessionAccountHome(record.accountHome).path
-    return (async () => {
-      const [cwd, baseEnv, configuredArgs] = await Promise.all([directory, inherited, args])
-      const resolved = await resolveClaudeChildEnvSources({
-        resolveEnv: () => overlay,
-        resolveInheritedEnv: () => Promise.resolve(baseEnv),
-        resolveWorkingDirectory: () => cwd,
-        ...(settings
-          ? {
-              resolveCommand: (options) =>
-                resolveStructuredAgentCommand('claude', settings, options)
-            }
-          : resolveCommand
-            ? { resolveCommand }
-            : {})
-      })
-      const env = claudeChildEnv(resolved, undefined, { runtimeOnPath: false })
-      const home =
-        primaryClaudeDir() ??
-        (policy
-          ? policy.provenance === 'system'
-            ? env.CLAUDE_CONFIG_DIR?.trim() || systemHome || policy.configDir
-            : policy.configDir
-          : savedHome)
-      if (policy) {
-        applyClaudeEnvPatch(env, policy.envPatch)
-      }
-      Object.assign(env, claudeConfigDirEnvPatch(home, { env }))
-      return {
-        command: resolved.command,
-        cwd,
-        home: resolve(cwd, home),
-        env,
-        extraArgs: configuredArgs.extraArgs
-      }
-    })()
-  }
+  return (record) =>
+    inClaudeHome(requireLegacyAgentSessionAccountHome(record.accountHome).path, () => {
+      const configured = sources.resolveCommandSettings?.()
+      const settings = configured ? structuredClone(configured) : undefined
+      const overlay = { ...sources.resolveAgentLaunchEnv?.('claude') }
+      const args = Promise.resolve(resolveArgs()).then((value) => claudeStructuredLaunchArgs(value))
+      const inherited = sources.resolveBaseEnvironment().then((value) => ({ ...value }))
+      const pinned = agentSessionPinnedLaunchDirectory(record)
+      const directory = pinned
+        ? Promise.resolve(pinned)
+        : sources.resolveWorkspacePath(record.location.workspaceId)
+      const router = getClaudeProfileRouter()
+      const policy = router?.preparation()
+      const systemHome = router?.systemDefaultHome()
+      const savedHome = requireLegacyAgentSessionAccountHome(record.accountHome).path
+      return (async () => {
+        const [cwd, baseEnv, configuredArgs] = await Promise.all([directory, inherited, args])
+        const resolved = await resolveClaudeChildEnvSources({
+          resolveEnv: () => overlay,
+          resolveInheritedEnv: () => Promise.resolve(baseEnv),
+          resolveWorkingDirectory: () => cwd,
+          ...(settings
+            ? {
+                resolveCommand: (options) =>
+                  resolveStructuredAgentCommand('claude', settings, options)
+              }
+            : resolveCommand
+              ? { resolveCommand }
+              : {})
+        })
+        const env = claudeChildEnv(resolved, undefined, { runtimeOnPath: false })
+        const home =
+          primaryClaudeDir() ??
+          (policy
+            ? policy.provenance === 'system'
+              ? env.CLAUDE_CONFIG_DIR?.trim() || systemHome || policy.configDir
+              : policy.configDir
+            : savedHome)
+        if (policy) {
+          applyClaudeEnvPatch(env, policy.envPatch)
+        }
+        Object.assign(env, claudeConfigDirEnvPatch(home, { env }))
+        return {
+          command: resolved.command,
+          cwd,
+          home: resolve(cwd, home),
+          env,
+          extraArgs: configuredArgs.extraArgs
+        }
+      })()
+    })
 }
 
 /** Owned contexts always use their actual launch, including its account and configured args. */
 export function claudeNamingLaunchInputs(launch: ClaudeStructuredLaunch): ClaudeNamingInputs {
-  const env = buildClaudeChildProcessEnv(
-    {
-      ...launch.env,
-      ...claudeConfigDirEnvPatch(launch.claudeConfigDir, { env: launch.env })
-    },
-    {
-      inheritedEnv: withoutInheritedClaudeConfigDir(process.env)
+  return inClaudeHome(launch.claudeConfigDir, () => {
+    const env = buildClaudeChildProcessEnv(
+      {
+        ...launch.env,
+        ...claudeConfigDirEnvPatch(launch.claudeConfigDir, { env: launch.env })
+      },
+      {
+        inheritedEnv: withoutInheritedClaudeConfigDir(process.env)
+      }
+    )
+    for (const key of launch.envToDelete ?? []) {
+      delete env[key]
     }
-  )
-  for (const key of launch.envToDelete ?? []) {
-    delete env[key]
-  }
-  return {
-    command: primaryClaudeLauncher() ?? launch.pathToClaudeCodeExecutable,
-    cwd: launch.cwd,
-    home: primaryClaudeDir() ?? resolve(launch.cwd, launch.claudeConfigDir),
-    env,
-    extraArgs: { ...launch.options.extraArgs }
-  }
+    return {
+      command: primaryClaudeLauncher() ?? launch.pathToClaudeCodeExecutable,
+      cwd: launch.cwd,
+      home: primaryClaudeDir() ?? resolve(launch.cwd, launch.claudeConfigDir),
+      env,
+      extraArgs: { ...launch.options.extraArgs }
+    }
+  })
 }

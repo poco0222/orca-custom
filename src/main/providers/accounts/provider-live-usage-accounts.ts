@@ -29,6 +29,7 @@ export function liveUsageHomeKey(home: string): string | undefined {
     : undefined
 }
 
+import { workSlot, WORK_ID } from '../../claude-accounts/runtime-auth/primary-claude'
 export function providerLiveUsageAccounts(
   readSettings: () => GlobalSettings
 ): LiveUsageAccountResolver {
@@ -53,6 +54,22 @@ export function providerLiveUsageAccounts(
     }
   }
   return (provider, home) => {
+    const work = workSlot()
+    if (provider === 'claude' && work) {
+      const key = liveUsageHomeKey(home)
+      const isWork = key === liveUsageHomeKey(work.dir)
+      if (
+        !key ||
+        (!isWork && key !== liveUsageHomeKey(Reflect.get(process, 'orcaCustomClaudeDir')))
+      ) {
+        return undefined
+      }
+      return {
+        account: { accountId: isWork ? WORK_ID : null, runtime: 'host', wslDistro: null },
+        selectedOnHost: !isWork,
+        credentialRevision: 0
+      }
+    }
     const current = readSettings()
     const currentRouter = getClaudeProfileRouter()
     if (settings !== current || router !== currentRouter) {

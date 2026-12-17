@@ -1,3 +1,4 @@
+import { workSlot, WORK_ID } from '../../../claude-accounts/runtime-auth/primary-claude'
 import type { ClaudeStreamJsonConnectionHandlers } from '../../claude-stream-json-connection'
 import type { StructuredAgentSessionAcquireInput } from '../../../native-chat/agent-session-wire/providers/structured-agent-session-adapter'
 import type { ClaudeStatusLineWindow } from '../../../../shared/agent-usage/rate-limits/claude-statusline-rate-limits'
@@ -84,10 +85,16 @@ export function withClaudeAcquisitionUsage<T extends ClaudeStructuredLaunch>(
     return launch
   }
   const recipe = launch.accountRecipe
-  if (recipe?.route !== 'managed') {
+  const slotId =
+    recipe?.route === 'managed'
+      ? recipe.accountId
+      : recipe && workSlot()?.dir === recipe.home
+        ? WORK_ID
+        : undefined
+  if (!recipe || !slotId) {
     return launch
   }
-  const report = bind(recipe.home, recipe.accountId)
+  const report = bind(recipe.home, slotId)
   if (!report) {
     return launch
   }
