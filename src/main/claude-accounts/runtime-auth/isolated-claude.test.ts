@@ -1,6 +1,6 @@
 import { prepareClaudeTerminalEnv } from '../profiles/routing/claude-profile-installed-router'
 import { withClaudeConfigDirEnv } from '../../claude/structured/launch/claude-config-dir-pin'
-import { it, expect } from 'vitest'
+import { it, expect, vi } from 'vitest'
 import { mkdirSync, mkdtempSync, realpathSync, writeFileSync, rmSync, symlinkSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -114,7 +114,7 @@ it('rejects unknown, unattributed, expired or exhausted destinations', () => {
 
 it('waits for the in-flight Work reading, refreshes expired windows and respects backoff', async () => {
   const { RateLimitService } = await import('../../rate-limits/service/rate-limit-service')
-  const now = Date.now()
+  const now = 1_800_000_000_000
   const window = {
     usedPercent: 15,
     windowMinutes: 300,
@@ -158,6 +158,7 @@ it('waits for the in-flight Work reading, refreshes expired windows and respects
   const service = new Fixture()
   Reflect.set(process, 'orcaCustomClaudeWork', { dir: '/work', launcher: '/entry' })
   try {
+    vi.useFakeTimers({ toFake: ['Date'], now })
     service.put({ ...reading, session: { ...window, resetsAt: now - 1 } })
     expect(await service.customClaudeRoom(true, true)).toBe(true)
     expect(service.calls).toBe(1)
@@ -175,6 +176,7 @@ it('waits for the in-flight Work reading, refreshes expired windows and respects
     expect(await service.customClaudeRoom(true, true)).toBe(true)
     expect(service.calls).toBe(2)
   } finally {
+    vi.useRealTimers()
     Reflect.deleteProperty(process, 'orcaCustomClaudeWork')
   }
 })
