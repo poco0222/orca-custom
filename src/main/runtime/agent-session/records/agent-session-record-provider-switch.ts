@@ -27,6 +27,7 @@ export type AgentSessionProviderSwitchCommit = {
   divider?: AgentSessionHarnessSwitchRow
   /** Restore the original provider's native handle chain when switching back before sending. */
   restorePrevious?: boolean
+  rollbackIsolated?: AgentSessionRecord
   /** Operation ID for the fresh provider context boundary minted on a non-restore switch. */
   switchBoundaryOperationId?: string
   now: number
@@ -100,6 +101,24 @@ export function commitAgentSessionProviderSwitch(
     commit.options && Object.keys(commit.options).length > 0 ? { ...commit.options } : undefined
   const nextFence = nextAgentSessionFence(record.lease)
   const nextLease = { ...record.lease, runtimeFence: nextFence, provenHandleLinkId: null }
+  const original = commit.rollbackIsolated
+  if (original) {
+    if (
+      original.sessionId !== record.sessionId ||
+      original.provider !== 'claude' ||
+      record.provider !== 'claude' ||
+      !canRestorePreviousProviderHandleChain(record, 'claude', original.accountHome) ||
+      record.lease.runtimeFence !== nextAgentSessionFence(original.lease)
+    ) {
+      throw agentSessionRefusalError('agent_session_ownership_unknown', { reason: 'leaseMoved' })
+    }
+    return {
+      ...original,
+      usageLimitContinueCancel: record.usageLimitContinueCancel,
+      lease: { ...original.lease, runtimeFence: nextFence },
+      updatedAt: commit.now
+    }
+  }
   const divider = commit.divider ? { providerSwitchDivider: commit.divider } : {}
   if (
     commit.restorePrevious &&

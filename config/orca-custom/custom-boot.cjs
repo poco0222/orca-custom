@@ -198,6 +198,12 @@ function boot() {
       throw new Error('Unsafe dedicated Claude launcher')
     }
     Object.defineProperty(process, 'orcaCustomClaudeLauncher', { value: claudeLauncher })
+    Object.defineProperty(process, 'orcaCustomClaudeWork', {
+      value: Object.freeze({
+        dir: join(home, '.claude-asvm-work'),
+        launcher: join(home, 'DevTools/tools/claude-env-kit/hosts/work/bin/claude-work')
+      })
+    })
     // A main-process override only. Shells and other providers must not inherit this account.
     Object.defineProperty(process, 'orcaCustomClaudeDir', { value: claudeConfigDir })
   }

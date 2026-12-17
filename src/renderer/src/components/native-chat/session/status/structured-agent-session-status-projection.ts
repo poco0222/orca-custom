@@ -28,6 +28,7 @@ import {
 import { agentMainAgentVerdict } from '../../../../../../shared/agent-status/lifecycle/agent-main-agent-verdict'
 import type { AgentStatusBatchTransaction } from '@/store/slices/agent-status/contracts/agent-status-contract'
 import type { StructuredTab } from './structured-agent-session-tabs'
+import { asyncAnswersInFlight } from './structured-agent-session-answers-in-flight'
 import { chatPaneKey } from '../../../../../../shared/agent-session/view/structured-agent-session-projection'
 import type { AgentMainAgentStatus } from '../../../../../../shared/agent-status/lifecycle/main-agent-status'
 import type {
@@ -113,6 +114,20 @@ function keptRowStateStartedAt(
   return keeps ? current.stateStartedAt : undefined
 }
 
+/** The host waits on an async question until the person's answer is delivered, which can take a
+ *  turn. An answer this window already sent for that question reads as work, not as a question. */
+function summaryWithAnswerInFlight(
+  summary: AgentSessionStatusSummary,
+  answersInFlight: ReadonlySet<string> | undefined
+): AgentSessionStatusSummary {
+  const awaited = summary.awaitsAnswer ? summary.awaitsQuestion?.itemId : undefined
+  if (!awaited || !answersInFlight?.has(awaited) || summary.status === 'attention') {
+    return summary
+  }
+  const { awaitsAnswer: _awaitsAnswer, turnOutcome: _turnOutcome, ...rest } = summary
+  return { ...rest, status: 'working' }
+}
+
 /** Shared summary-to-status mapping used by both the live status bridge and popped-out bot feed readers. */
 export function projectStructuredSessionSummaryFields(
   summary: AgentSessionStatusSummary,
@@ -182,7 +197,7 @@ export function projectStatus(
   }
   const current = store.agentStatusByPaneKey.get(paneKey)
   const desired = projectStructuredSessionSummaryFields(
-    summary,
+    summaryWithAnswerInFlight(summary, asyncAnswersInFlight.read(paneKey)),
     tab.agentSessionAgent,
     observation,
     current?.mainAgent

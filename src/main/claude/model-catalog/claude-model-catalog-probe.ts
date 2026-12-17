@@ -17,8 +17,7 @@ import { readClaudeCatalogObservation } from './claude-model-catalog-observation
 import { readClaudeControlResponses } from '../sdk-transport/claude-control-responses'
 import { claudeStructuredLaunchArgs } from '../structured/launch/claude-structured-launch-args'
 import { AgentModelCatalogUnavailableError } from '../../native-chat/agent-model-catalog/agent-model-catalog-unavailable'
-import { AgentModelCatalogListingStoppedError } from '../../native-chat/agent-model-catalog/agent-model-catalog-failures'
-import { claudeLoginRenewalDue } from '../../claude-accounts/runtime-auth/claude-login-renewal-due'
+import { skipWhileLoginRenewalDue } from '../../claude-accounts/runtime-auth/claude-login-renewal-due'
 import { claudeConfigDirEnvPatch } from '../structured/launch/claude-config-dir-pin'
 import {
   envWithPathRelativeTo,
@@ -54,17 +53,8 @@ export type ClaudeModelCatalogProbeDeps = ClaudeEnvDeps &
     runListing?: typeof runAgentModelCatalogListing
   }
 
-// Keep the saved list instead: a listing renewing the login can exit before saving it.
-async function skipWhileLoginRenewalDue(
-  env: NodeJS.ProcessEnv,
-  signal?: AbortSignal
-): Promise<void> {
-  if (await claudeLoginRenewalDue(env, undefined, signal)) {
-    throw new AgentModelCatalogListingStoppedError('Claude login renewal is due')
-  }
-}
-
 // Use the session's binary, environment and account for one-shot control requests.
+import { inClaudeHome } from '../../claude-accounts/runtime-auth/primary-claude'
 export async function runClaudeListing(
   deps: ClaudeModelCatalogProbeDeps,
   request: {
@@ -78,60 +68,62 @@ export async function runClaudeListing(
     discovery?: (launch: ClaudeCliLaunch) => Promise<readonly string[]>
   }
 ): Promise<string> {
-  // Explicitly pinning the default directory changes the CLI's Keychain identity.
-  const { command, prefixArgs, env } = await waitForPromiseWithSignal(
-    resolveClaudeStructuredInvocation({ ...deps, signal: request.signal }, (base) => ({
-      ...base,
-      ...claudeConfigDirEnvPatch(request.accountHomePath, { env: base })
-    })),
-    request.signal
-  )
-  const discoveryArgs = request.discovery
-    ? await waitForPromiseWithSignal(
-        request.discovery({ command, prefixArgs, cwd: request.cwd ?? process.cwd(), env }),
-        request.signal
-      )
-    : []
-  await skipWhileLoginRenewalDue(env, request.signal)
-  const run = (args: readonly string[]) => {
-    request.signal?.throwIfAborted()
-    if (request.isCurrent && !request.isCurrent()) {
-      throw new Error('Listing context retired')
-    }
-    return (deps.runListing ?? runAgentModelCatalogListing)(
-      {
-        command,
-        args: [...prefixArgs, ...args],
-        stdin: request.stdin,
-        ...(request.cwd ? { cwd: request.cwd } : {})
-      },
-      {
-        site: request.site,
-        inheritedEnv: withOrcaClaudeChatEntrypoint(env, process.platform),
-        signal: request.signal
-      }
+  return inClaudeHome(request.accountHomePath, async () => {
+    // Explicitly pinning the default directory changes the CLI's Keychain identity.
+    const { command, prefixArgs, env } = await waitForPromiseWithSignal(
+      resolveClaudeStructuredInvocation({ ...deps, signal: request.signal }, (base) => ({
+        ...base,
+        ...claudeConfigDirEnvPatch(request.accountHomePath, { env: base })
+      })),
+      request.signal
     )
-  }
-  const result = await runClaudeBackgroundAttempts({
-    agentId: 'claude',
-    run: (strictMcp) =>
-      run([...buildClaudeModelListArgs(strictMcp, discoveryArgs), ...discoveryArgs]).catch(
-        (error: unknown) => {
-          if (error instanceof AgentModelCatalogProbeError) {
-            return error
-          }
-          throw error
+    const discoveryArgs = request.discovery
+      ? await waitForPromiseWithSignal(
+          request.discovery({ command, prefixArgs, cwd: request.cwd ?? process.cwd(), env }),
+          request.signal
+        )
+      : []
+    await skipWhileLoginRenewalDue(env, request.signal)
+    const run = (args: readonly string[]) => {
+      request.signal?.throwIfAborted()
+      if (request.isCurrent && !request.isCurrent()) {
+        throw new Error('Listing context retired')
+      }
+      return (deps.runListing ?? runAgentModelCatalogListing)(
+        {
+          command,
+          args: [...prefixArgs, ...args],
+          stdin: request.stdin,
+          ...(request.cwd ? { cwd: request.cwd } : {})
+        },
+        {
+          site: request.site,
+          inheritedEnv: withOrcaClaudeChatEntrypoint(env, process.platform),
+          signal: request.signal
         }
-      ),
-    failedExit: (outcome) =>
-      outcome instanceof AgentModelCatalogProbeError && outcome.reason === 'exit'
-        ? outcome.failedExit
-        : undefined
+      )
+    }
+    const result = await runClaudeBackgroundAttempts({
+      agentId: 'claude',
+      run: (strictMcp) =>
+        run([...buildClaudeModelListArgs(strictMcp, discoveryArgs), ...discoveryArgs]).catch(
+          (error: unknown) => {
+            if (error instanceof AgentModelCatalogProbeError) {
+              return error
+            }
+            throw error
+          }
+        ),
+      failedExit: (outcome) =>
+        outcome instanceof AgentModelCatalogProbeError && outcome.reason === 'exit'
+          ? outcome.failedExit
+          : undefined
+    })
+    if (result instanceof AgentModelCatalogProbeError) {
+      throw result
+    }
+    return result
   })
-  if (result instanceof AgentModelCatalogProbeError) {
-    throw result
-  }
-  return result
 }
 
 // List models and settings with the same resolved executable, environment and account as sessions.
@@ -144,155 +136,156 @@ export function createClaudeModelCatalogProbe(
     lookup: AgentModelCatalogLookup = 'recover',
     operation?: StructuredAgentResolutionOperation,
     launchDirectory = cwd
-  ) => {
-    assertStructuredAgentResolutionCurrent(operation)
-    const configuredArgs = claudeStructuredLaunchArgs(
-      cwd ? ((await deps.resolveLaunchArgs?.()) ?? []) : []
-    )
-    assertStructuredAgentResolutionCurrent(operation)
-    const userArgs = [
-      ...Object.entries(configuredArgs.extraArgs).flatMap(([key, value]) =>
-        value === null ? [`--${key}`] : [`--${key}`, value]
-      ),
-      ...configuredArgs.additionalDirectories.flatMap((directory) => ['--add-dir', directory])
-    ]
-    const argsFor = (strictMcp: boolean, sources: readonly string[]) => [
-      ...buildClaudeModelListArgs(strictMcp, userArgs),
-      ...(cwd ? ['--setting-sources', sources.join(',')] : []),
-      ...userArgs
-    ]
-    const launchDeps = {
-      ...deps,
-      operation,
-      ...(lookup !== 'recover'
-        ? { resolveInheritedEnv: deps.resolveSavedEnvironment ?? deps.resolveInheritedEnv }
-        : {}),
-      ...(lookup === 'recover' ? {} : { refreshEnvironmentAfterMiss: undefined }),
-      ...(launchDirectory ? { resolveWorkingDirectory: () => launchDirectory } : {})
-    }
-    const sources = await resolveClaudeChildEnvSources(launchDeps)
-    assertStructuredAgentResolutionCurrent(operation)
-    const configDir = requireLegacyAgentSessionAccountHome(accountHome).path
-    const { command, prefixArgs, env, account } = await resolveClaudeStructuredInvocation(
-      launchDeps,
-      (base) => ({ ...base, ...claudeConfigDirEnvPatch(configDir, { env: base }) }),
-      sources
-    )
-    assertStructuredAgentResolutionCurrent(operation)
-    // A command line that may name files relative to the chat's folder runs there, reading only
-    // user settings so the project's settings never narrow the account's list.
-    const listIn = catalogListingDirectory(
-      command,
-      [...prefixArgs, ...userArgs],
-      cwd,
-      launchDirectory
-    )
-    const settingSources = listIn === cwd ? CLAUDE_DEFAULT_SETTING_SOURCES : ['user']
-    const args = argsFor(true, settingSources)
-    return {
-      inputStamp: await claudeModelCatalogInputStamp({
-        command,
-        prefixArgs,
-        cwd: listIn ?? process.cwd(),
-        env: launchDirectory ? envWithPathRelativeTo(env, launchDirectory) : env,
-        configDir,
-        settings: configuredArgs.extraArgs.settings
-      }),
-      identity: {
-        command,
-        prefixArgs,
-        args,
-        cwd: listIn,
-        overlay: Object.entries(sources.overlay ?? {}).sort()
-      },
-      run: async (
-        signal?: AbortSignal,
-        runOperation = operation,
-        _selectedModels?: readonly string[],
-        publish?: AgentModelCatalogProgress
-      ): Promise<AgentModelCatalogSuccess> => {
-        assertStructuredAgentResolutionCurrent(runOperation)
-        signal?.throwIfAborted()
-        await skipWhileLoginRenewalDue(env, signal)
-        const outcome = await runClaudeBackgroundAttempts({
-          agentId: 'claude',
-          run: (strictMcp) => {
-            assertStructuredAgentResolutionCurrent(runOperation)
-            signal?.throwIfAborted()
-            const requests = [
-              'orca-model-discovery',
-              'orca-model-settings',
-              'orca-signin-discovery'
-            ]
-            const settled = new Set<string>()
-            const replies = new Map<string, unknown>()
-            let incomplete: string[] = []
-            return (deps.runListing ?? runAgentModelCatalogListing)(
-              {
-                command,
-                args: [...prefixArgs, ...argsFor(strictMcp, settingSources)],
-                ...(listIn ? { cwd: listIn } : {}),
-                stdin: `${CLAUDE_MODEL_LIST_STDIN}${JSON.stringify({ type: 'control_request', request_id: 'orca-model-settings', request: { subtype: 'get_settings' } })}\n${JSON.stringify({ type: 'control_request', request_id: 'orca-signin-discovery', request: { subtype: 'initialize' } })}\n`
-              },
-              {
-                site: 'claude-model-catalog-probe',
-                // The listing runs from the account folder; relative PATH entries still mean the chat's.
-                inheritedEnv: withOrcaClaudeChatEntrypoint(
-                  launchDirectory ? envWithPathRelativeTo(env, launchDirectory) : env,
-                  process.platform
-                ),
-                signal,
-                timeoutMs: null,
-                onOutput: (chunk) => {
-                  const lines = chunk.split('\n')
-                  incomplete.push(lines[0])
-                  if (lines.length === 1) {
-                    return
-                  }
-                  const stdout = [incomplete.join(''), ...lines.slice(1, -1)].join('\n')
-                  incomplete = [lines.at(-1)!]
-                  const previous = settled.size
-                  for (const [id, value] of readClaudeControlResponses(stdout, (id) => {
-                    if (requests.includes(id)) {
-                      settled.add(id)
-                    }
-                  })) {
-                    if (requests.includes(id)) {
-                      replies.set(id, value)
-                    }
-                  }
-                  if (
-                    settled.size > previous &&
-                    listedModels(replies.get('orca-model-discovery')).length > 0
-                  ) {
-                    const observation = readClaudeCatalogObservation(replies, env, account)
-                    publish?.(observation, observation.accountKnown)
-                  }
-                },
-                completeOutput: () => requests.every((id) => settled.has(id))
-              }
-            ).catch((error: unknown) => {
-              if (error instanceof AgentModelCatalogProbeError) {
-                return error
-              }
-              throw error
-            })
-          },
-          failedExit: (outcome) =>
-            outcome instanceof AgentModelCatalogProbeError && outcome.reason === 'exit'
-              ? outcome.failedExit
-              : undefined
-        })
-        if (outcome instanceof AgentModelCatalogProbeError) {
-          if (outcome.executableMissing) {
-            throw new AgentModelCatalogUnavailableError({ reason: 'cliMissing' })
-          }
-          throw outcome
-        }
-        return readClaudeCatalogObservation(readClaudeControlResponses(outcome), env, account)
+  ) =>
+    inClaudeHome(requireLegacyAgentSessionAccountHome(accountHome).path, async () => {
+      assertStructuredAgentResolutionCurrent(operation)
+      const configuredArgs = claudeStructuredLaunchArgs(
+        cwd ? ((await deps.resolveLaunchArgs?.()) ?? []) : []
+      )
+      assertStructuredAgentResolutionCurrent(operation)
+      const userArgs = [
+        ...Object.entries(configuredArgs.extraArgs).flatMap(([key, value]) =>
+          value === null ? [`--${key}`] : [`--${key}`, value]
+        ),
+        ...configuredArgs.additionalDirectories.flatMap((directory) => ['--add-dir', directory])
+      ]
+      const argsFor = (strictMcp: boolean, sources: readonly string[]) => [
+        ...buildClaudeModelListArgs(strictMcp, userArgs),
+        ...(cwd ? ['--setting-sources', sources.join(',')] : []),
+        ...userArgs
+      ]
+      const launchDeps = {
+        ...deps,
+        operation,
+        ...(lookup !== 'recover'
+          ? { resolveInheritedEnv: deps.resolveSavedEnvironment ?? deps.resolveInheritedEnv }
+          : {}),
+        ...(lookup === 'recover' ? {} : { refreshEnvironmentAfterMiss: undefined }),
+        ...(launchDirectory ? { resolveWorkingDirectory: () => launchDirectory } : {})
       }
-    }
-  }
+      const sources = await resolveClaudeChildEnvSources(launchDeps)
+      assertStructuredAgentResolutionCurrent(operation)
+      const configDir = requireLegacyAgentSessionAccountHome(accountHome).path
+      const { command, prefixArgs, env, account } = await resolveClaudeStructuredInvocation(
+        launchDeps,
+        (base) => ({ ...base, ...claudeConfigDirEnvPatch(configDir, { env: base }) }),
+        sources
+      )
+      assertStructuredAgentResolutionCurrent(operation)
+      // A command line that may name files relative to the chat's folder runs there, reading only
+      // user settings so the project's settings never narrow the account's list.
+      const listIn = catalogListingDirectory(
+        command,
+        [...prefixArgs, ...userArgs],
+        cwd,
+        launchDirectory
+      )
+      const settingSources = listIn === cwd ? CLAUDE_DEFAULT_SETTING_SOURCES : ['user']
+      const args = argsFor(true, settingSources)
+      return {
+        inputStamp: await claudeModelCatalogInputStamp({
+          command,
+          prefixArgs,
+          cwd: listIn ?? process.cwd(),
+          env: launchDirectory ? envWithPathRelativeTo(env, launchDirectory) : env,
+          configDir,
+          settings: configuredArgs.extraArgs.settings
+        }),
+        identity: {
+          command,
+          prefixArgs,
+          args,
+          cwd: listIn,
+          overlay: Object.entries(sources.overlay ?? {}).sort()
+        },
+        run: async (
+          signal?: AbortSignal,
+          runOperation = operation,
+          _selectedModels?: readonly string[],
+          publish?: AgentModelCatalogProgress
+        ): Promise<AgentModelCatalogSuccess> => {
+          assertStructuredAgentResolutionCurrent(runOperation)
+          signal?.throwIfAborted()
+          await skipWhileLoginRenewalDue(env, signal)
+          const outcome = await runClaudeBackgroundAttempts({
+            agentId: 'claude',
+            run: (strictMcp) => {
+              assertStructuredAgentResolutionCurrent(runOperation)
+              signal?.throwIfAborted()
+              const requests = [
+                'orca-model-discovery',
+                'orca-model-settings',
+                'orca-signin-discovery'
+              ]
+              const settled = new Set<string>()
+              const replies = new Map<string, unknown>()
+              let incomplete: string[] = []
+              return (deps.runListing ?? runAgentModelCatalogListing)(
+                {
+                  command,
+                  args: [...prefixArgs, ...argsFor(strictMcp, settingSources)],
+                  ...(listIn ? { cwd: listIn } : {}),
+                  stdin: `${CLAUDE_MODEL_LIST_STDIN}${JSON.stringify({ type: 'control_request', request_id: 'orca-model-settings', request: { subtype: 'get_settings' } })}\n${JSON.stringify({ type: 'control_request', request_id: 'orca-signin-discovery', request: { subtype: 'initialize' } })}\n`
+                },
+                {
+                  site: 'claude-model-catalog-probe',
+                  // The listing runs from the account folder; relative PATH entries still mean the chat's.
+                  inheritedEnv: withOrcaClaudeChatEntrypoint(
+                    launchDirectory ? envWithPathRelativeTo(env, launchDirectory) : env,
+                    process.platform
+                  ),
+                  signal,
+                  timeoutMs: null,
+                  onOutput: (chunk) => {
+                    const lines = chunk.split('\n')
+                    incomplete.push(lines[0])
+                    if (lines.length === 1) {
+                      return
+                    }
+                    const stdout = [incomplete.join(''), ...lines.slice(1, -1)].join('\n')
+                    incomplete = [lines.at(-1)!]
+                    const previous = settled.size
+                    for (const [id, value] of readClaudeControlResponses(stdout, (id) => {
+                      if (requests.includes(id)) {
+                        settled.add(id)
+                      }
+                    })) {
+                      if (requests.includes(id)) {
+                        replies.set(id, value)
+                      }
+                    }
+                    if (
+                      settled.size > previous &&
+                      listedModels(replies.get('orca-model-discovery')).length > 0
+                    ) {
+                      const observation = readClaudeCatalogObservation(replies, env, account)
+                      publish?.(observation, observation.accountKnown)
+                    }
+                  },
+                  completeOutput: () => requests.every((id) => settled.has(id))
+                }
+              ).catch((error: unknown) => {
+                if (error instanceof AgentModelCatalogProbeError) {
+                  return error
+                }
+                throw error
+              })
+            },
+            failedExit: (outcome) =>
+              outcome instanceof AgentModelCatalogProbeError && outcome.reason === 'exit'
+                ? outcome.failedExit
+                : undefined
+          })
+          if (outcome instanceof AgentModelCatalogProbeError) {
+            if (outcome.executableMissing) {
+              throw new AgentModelCatalogUnavailableError({ reason: 'cliMissing' })
+            }
+            throw outcome
+          }
+          return readClaudeCatalogObservation(readClaudeControlResponses(outcome), env, account)
+        }
+      }
+    })
   return Object.assign<
     AgentModelCatalogProbe,
     Pick<AgentModelCatalogProbe, 'resolve' | 'resolveLegacy'>

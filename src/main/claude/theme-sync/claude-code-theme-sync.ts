@@ -1,4 +1,8 @@
-import { primaryClaudeDir } from '../../claude-accounts/runtime-auth/primary-claude'
+import {
+  primaryClaudeDir,
+  workSlot,
+  validateClaudeSlot
+} from '../../claude-accounts/runtime-auth/primary-claude'
 import { randomUUID } from 'node:crypto'
 import { mkdir, readFile, realpath, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
@@ -214,7 +218,16 @@ async function restoreConfigDir(
 async function claudeConfigDirs(userDataPath: string): Promise<string[]> {
   const isolated = primaryClaudeDir()
   if (isolated) {
-    return [isolated]
+    const work = workSlot()
+    return work
+      ? [
+          Reflect.get(process, 'orcaCustomClaudeDir'),
+          ...(await validateClaudeSlot(work.dir).then(
+            (slot) => [slot.dir],
+            () => []
+          ))
+        ]
+      : [isolated]
   }
   const router = getClaudeProfileRouter()
   return [

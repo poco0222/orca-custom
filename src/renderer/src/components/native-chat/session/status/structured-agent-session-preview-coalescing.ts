@@ -1,3 +1,4 @@
+import { asyncAnswersInFlight } from './structured-agent-session-answers-in-flight'
 import type { AgentSessionStatusSummary } from '../../../../../../shared/agent-session/agent-session-wire'
 import { useAppStore } from '@/store'
 import { selectFrontTab } from '@/store/slices/tabs/active-tab-selection'
@@ -134,8 +135,16 @@ export function subscribeHostGroupStatus(
     group.owed.forEach((member) => selected.add(member))
     onChange(selected)
   })
+  // The chat's own answer in flight changes what its row shows before the host says so.
+  const stopAnswers = asyncAnswersInFlight.subscribe((paneKey) => {
+    const selected = new Set([...group.members].filter((member) => member.paneKey === paneKey))
+    if (selected.size > 0) {
+      onChange(selected)
+    }
+  })
   return () => {
     previews.dispose()
     stopFeed()
+    stopAnswers()
   }
 }

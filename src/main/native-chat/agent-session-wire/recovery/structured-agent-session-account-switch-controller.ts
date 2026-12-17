@@ -1,3 +1,4 @@
+import { switchIsolatedClaude } from './isolated-claude-switch'
 import { isDeepStrictEqual } from 'node:util'
 import type { StructuredAgentSessionMutationContext } from '../operations/structured-agent-session-mutation-context'
 import type { StructuredAgentSessionHost } from '../host/structured-agent-session-host'
@@ -196,6 +197,46 @@ export function createAccountSwitchController(
             })
           if (!adapter.idle()) {
             candidateKeys.forEach((key) => deferredKeys.add(key))
+            continue
+          }
+          if (adapter.isolatedClaudeRoom) {
+            let any = false
+            for (const entry of candidates) {
+              const enabled = () =>
+                active() &&
+                entry.cut.turnEndedAt > adapter.after() &&
+                !verdicts.cancelling(entry.id, entry.cut) &&
+                !auto?.isWorkspaceAsleep(entry.record!.location.workspaceId) &&
+                !auto?.isSupersededRun?.(entry.id, entry.cut.turnEndedAt)
+              const moved = await switchIsolatedClaude(
+                context,
+                entry,
+                commitAtCut,
+                adapter.isolatedClaudeRoom,
+                readLoadedCut,
+                enabled
+              ).catch(() => {
+                warn(new Error('Claude continuation paused'))
+                return false
+              })
+              any ||= moved
+              movedAny ||= moved
+              verdicts.recordCandidates(
+                [entry],
+                moved ? entry : undefined,
+                isMovedBySwitch,
+                processedKeys,
+                released
+              )
+              if (moved) {
+                verdicts.confirmContinued(entry.id, entry.cut)
+              }
+            }
+            if (!any) {
+              skipped.set(provider, { stamp, until: now + FAILURE_SKIP_MS })
+            } else {
+              skipped.delete(provider)
+            }
             continue
           }
           let failed = false

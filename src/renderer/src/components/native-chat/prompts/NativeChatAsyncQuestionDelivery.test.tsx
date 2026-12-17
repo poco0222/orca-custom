@@ -24,6 +24,12 @@ import {
   releaseNativeChatViewTabs
 } from '../pane/ownership/native-chat-view-memory'
 import { NativeChatStructuredAsyncQuestion } from './NativeChatStructuredAsyncQuestion'
+import { makeStructuredChatTab } from '@/store/slices/tabs/tab-group.test-fixture'
+import { isStructuredTab } from '../../../../../shared/agent-session/view/structured-agent-session-tab'
+import { chatPaneKey } from '../../../../../shared/agent-session/view/structured-agent-session-projection'
+import type { AgentSessionStatusSummary } from '../../../../../shared/agent-session/agent-session-wire'
+import { projectStatus } from '../session/status/structured-agent-session-status-projection'
+import type { StructuredTab } from '../session/status/structured-agent-session-tabs'
 
 // From the agent's question row to the card through the chat's real projection, so each answer
 // path is read the way the chat reads it: sent, steered into a running turn, delivered or refused.
@@ -122,6 +128,7 @@ type ChatState = {
   queuedCards?: Pick<QueuedMessageCard, 'messageId' | 'text' | 'hold'>[]
   submissions?: AgentJournalSubmission[]
   skip?: StructuredAgentSessionAsyncQuestionSkip
+  paneKey?: string
 }
 
 function chat(
@@ -134,7 +141,7 @@ function chat(
     <TooltipProvider>
       <NativeChatViewTabContext value={TAB}>
         <NativeChatStructuredAsyncQuestion
-          paneKey="pane"
+          paneKey={state.paneKey ?? 'pane'}
           sourceKey="source"
           sourceScope="scope"
           session={{ messages, readPhase: 'ready' }}
@@ -380,4 +387,125 @@ it('keeps a steer refused at handoff closed while its returned card holds it, th
   view.rerender(chat(transcript([ask], [], refused), send, { submissions: refused }))
   expect(card()!.textContent).toContain(PAUSE)
   expect(sending()).toBe(false)
+})
+
+// The sidebar row and tab badge read the host's status, which waits until an answer is delivered;
+// the chat's own answer in flight must not leave them asking for it, nor hide what comes next.
+const statusChatTab = makeStructuredChatTab({
+  id: TAB.tabId,
+  entityId: 'codex-session',
+  worktreeId: TAB.worktreeId,
+  agentSessionAgent: 'codex',
+  label: 'Codex'
+})
+if (!isStructuredTab(statusChatTab)) {
+  throw new Error('fixture is not a chat tab')
+}
+const statusTab: StructuredTab = statusChatTab
+const statusPane = chatPaneKey(statusTab.entityId)
+
+function hostStatus(
+  status: 'working' | 'idle' | 'attention',
+  awaits?: AgentJournalRenderItem
+): AgentSessionStatusSummary {
+  return {
+    sessionId: statusTab.entityId,
+    workspaceId: statusTab.worktreeId,
+    agent: 'codex',
+    status,
+    latestPrompt: 'tidy the repo',
+    updatedAt: 1_000,
+    ...(status === 'idle' ? { turnOutcome: 'success' as const } : {}),
+    ...(awaits
+      ? { awaitsAnswer: true as const, awaitsQuestion: { itemId: awaits.itemId, text: PAUSE } }
+      : {})
+  }
+}
+
+function rowState(summary: AgentSessionStatusSummary): string | undefined {
+  useAppStore
+    .getState()
+    .transactAgentStatuses((transaction) =>
+      projectStatus(transaction, statusTab, summary, 'live', null)
+    )
+  return useAppStore.getState().agentStatusByPaneKey.get(statusPane)?.state
+}
+
+function statusChat(
+  messages: NativeChatMessage[],
+  send: NativeChatStructuredComposerTransport['send'],
+  state: ChatState = {}
+): React.JSX.Element {
+  return chat(messages, send, { working: true, ...state, paneKey: statusPane })
+}
+
+function resetStatusRow(): void {
+  useAppStore.setState({ unifiedTabsByWorktree: { [TAB.worktreeId]: [statusTab] } })
+  useAppStore.getState().transactAgentStatuses((transaction) => {
+    transaction.getState().removeAgentStatus(statusPane)
+  })
+}
+
+it('stops asking in the sidebar once an answer is on its way, until it is delivered', async () => {
+  resetStatusRow()
+  const ask = askRow([{ title: PAUSE }])
+  const { send, settle, sentText } = sender()
+  const view = render(statusChat(transcript([ask]), send))
+  expect(rowState(hostStatus('working', ask))).toBe('waiting')
+  typeAnswer('ok to overlap')
+  submit()
+  // Before the host records it, the local bubble already stands for the answer.
+  expect(rowState(hostStatus('working', ask))).toBe('working')
+  await settle('recorded')
+  const text = sentText()
+  view.rerender(statusChat(transcript([ask], steering('answer-1', text)), send))
+  expect(rowState(hostStatus('working', ask))).toBe('working')
+  // The turn ends before taking it in; the host still waits until the next turn delivers it.
+  const queued = [{ messageId: 'answer-1', text, hold: 'turn' as const }]
+  view.rerender(statusChat(transcript([ask]), send, { working: false, queuedCards: queued }))
+  expect(rowState(hostStatus('idle', ask))).toBe('working')
+  const sent = deliveredRow('answer-1-sent', text)
+  view.rerender(
+    statusChat(transcript([ask, sent], [], [handedOff('answer-1', 'accepted')]), send, {
+      submissions: [handedOff('answer-1', 'accepted')]
+    })
+  )
+  expect(rowState(hostStatus('working'))).toBe('working')
+})
+
+it('asks again in the sidebar when the answer is refused, and for a newer question or approval', async () => {
+  resetStatusRow()
+  const ask = askRow([{ title: PAUSE }])
+  const { send, settle, sentText } = sender()
+  const view = render(statusChat(transcript([ask]), send))
+  typeAnswer('ok to overlap')
+  submit()
+  expect(rowState(hostStatus('working', ask))).toBe('working')
+  await settle('returned')
+  view.rerender(statusChat(transcript([ask]), send))
+  expect(rowState(hostStatus('working', ask))).toBe('waiting')
+  submit()
+  await settle('recorded')
+  const text = sentText()
+  view.rerender(statusChat(transcript([ask], steering('answer-2', text)), send))
+  expect(rowState(hostStatus('working', ask))).toBe('working')
+  // Refused at handoff: its returned card holds the text, but the question is open again.
+  const refused = [handedOff('answer-2', 'rejected')]
+  const returned = [{ messageId: 'answer-2', text, hold: 'returned' as const }]
+  view.rerender(
+    statusChat(transcript([ask], [], refused), send, {
+      submissions: refused,
+      queuedCards: returned
+    })
+  )
+  expect(rowState(hostStatus('working', ask))).toBe('waiting')
+  // Answered again, then the agent asks something new: that one is not answered.
+  const next = askRow([{ title: SCOPE }])
+  view.rerender(statusChat(transcript([ask, next], steering('answer-3', text)), send))
+  expect(card()!.textContent).toContain(SCOPE)
+  expect(rowState(hostStatus('working', next))).toBe('waiting')
+  // A permission prompt still blocks, whatever answer is on its way.
+  view.rerender(statusChat(transcript([ask], steering('answer-3', text)), send))
+  expect(rowState(hostStatus('working', ask))).toBe('working')
+  expect(rowState(hostStatus('attention', ask))).toBe('blocked')
 })

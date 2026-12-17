@@ -13,17 +13,48 @@ import {
 } from '../pane/ownership/native-chat-view-memory'
 import {
   aggregateAsyncQuestions,
+  asyncQuestionOccurrenceId,
   newestShownAsyncQuestionRow,
-  scanPendingAsks
+  type AsyncQuestionContributor
 } from '../../../../../shared/native-chat/input/native-chat-ask'
 import type { NativeChatMessage } from '../../../../../shared/native-chat/native-chat-types'
 import { nativeChatPromptDismissals as dismissals } from './native-chat-prompt-dismissals'
 import { shownStructuredAgentSessionAsyncQuestions } from '../../../../../shared/agent-session/view/structured-agent-session-async-questions'
 import type { StructuredAgentSessionAsyncQuestionSkip } from './use-structured-agent-session-async-question-skip'
 import { projectionBesideStreamedText } from '../../../../../shared/agent-session/view/structured-agent-session-streamed-text-rows'
-import { heldSteerQueuedCards } from '../../../../../shared/native-chat/input/questions/native-chat-ask-answer'
+import { scanPendingAsksWithAnsweredRows } from '../../../../../shared/native-chat/input/questions/native-chat-ask-answered-pending'
+import {
+  heldSteerQueuedCards,
+  quotedByQueuedAnswer
+} from '../../../../../shared/native-chat/input/questions/native-chat-ask-answer'
 
 const NO_HELD_STEERS: ReturnType<typeof heldSteerQueuedCards> = []
+const NO_ROWS: readonly string[] = []
+
+/** Rows of the shown (not dismissed) questions: those an answer still going to the agent quotes,
+ *  and the rest, which a send in flight answers. */
+function shownAsyncQuestionRows(
+  contributors: readonly AsyncQuestionContributor[],
+  sourceScope: string,
+  hidden: ReadonlySet<string>,
+  answeringTexts: readonly string[]
+): { quoted: readonly string[]; unquoted: readonly string[] } {
+  const quoted: string[] = []
+  const unquoted: string[] = []
+  for (const contributor of contributors) {
+    if (hidden.has(asyncQuestionOccurrenceId(sourceScope, contributor))) {
+      continue
+    }
+    const answered = contributor.questions.some((question) =>
+      quotedByQueuedAnswer(question, answeringTexts)
+    )
+    ;(answered ? quoted : unquoted).push(contributor.sourceRowId)
+  }
+  return {
+    quoted: quoted.length > 0 ? quoted : NO_ROWS,
+    unquoted: unquoted.length > 0 ? unquoted : NO_ROWS
+  }
+}
 
 // Skips a released view left behind, by tab, so closing the tab sweeps them; a rewind leaves old scopes, so few are kept.
 const KEPT_ASYNC_SCOPES_PER_TAB = 8
@@ -58,6 +89,7 @@ export function useNativeChatAsyncQuestions({
   messages,
   settled,
   queuedTexts,
+  answeringQueuedTexts,
   skip
 }: {
   paneKey: string
@@ -68,6 +100,8 @@ export function useNativeChatAsyncQuestions({
   settled: boolean
   /** Texts waiting in the chat's queue; one quoting a question holds it as answered. */
   queuedTexts?: readonly string[]
+  /** Those of `queuedTexts` still headed to the agent: not paused, not returned. */
+  answeringQueuedTexts?: readonly string[]
   /** The host's saved Skip, on a host that keeps one for every device. */
   skip?: StructuredAgentSessionAsyncQuestionSkip
 }) {
@@ -99,7 +133,10 @@ export function useNativeChatAsyncQuestions({
   const hidden = useSyncExternalStore(dismissals.subscribe, () => dismissals.readAsync(scopeKey))
   // Asks are tool calls and answers are sends, so a streamed reply's text revision keeps the scan.
   const structure = projectionBesideStreamedText(messages)
-  const scan = useMemo(() => (settled ? scanPendingAsks(structure) : null), [structure, settled])
+  const scan = useMemo(
+    () => (settled ? scanPendingAsksWithAnsweredRows(structure) : null),
+    [structure, settled]
+  )
   // A steer the host still holds stands for its queue card: it holds the questions it quotes, one
   // shown from the host's waiting state included, and its answer stays queued until handed off.
   const heldSteers = useMemo(() => {
@@ -131,6 +168,22 @@ export function useNativeChatAsyncQuestions({
     () => aggregateAsyncQuestions(contributors, sourceScope, hidden, answerTexts),
     [contributors, sourceScope, hidden, answerTexts]
   )
+  const shownRows = useMemo(
+    () =>
+      shownAsyncQuestionRows(contributors, sourceScope, hidden, [
+        ...(answeringQueuedTexts ?? []),
+        ...heldSteers.map((card) => card.text)
+      ]),
+    [contributors, sourceScope, hidden, answeringQueuedTexts, heldSteers]
+  )
+  const answeredPendingRows = scan?.answeredPendingRows
+  const answeredRows = useMemo(
+    () =>
+      answeredPendingRows?.length
+        ? [...answeredPendingRows, ...shownRows.quoted]
+        : shownRows.quoted,
+    [answeredPendingRows, shownRows]
+  )
   const save = skip?.save
   const dismiss = useCallback(() => {
     if (active.current !== owner) {
@@ -147,6 +200,8 @@ export function useNativeChatAsyncQuestions({
   return {
     prompt,
     answerPending: scan?.answerPending === true,
+    answeredRows,
+    unansweredRows: shownRows.unquoted,
     heldSteers,
     blocking: scan?.blocking ?? null,
     dismiss,

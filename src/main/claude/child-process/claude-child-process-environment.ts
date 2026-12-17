@@ -1,4 +1,13 @@
-import { pinClaudeEnv } from '../../claude-accounts/runtime-auth/primary-claude'
+import {
+  workSlot,
+  validateClaudeSlot,
+  pinClaudeEnv,
+  inClaudeHome
+} from '../../claude-accounts/runtime-auth/primary-claude'
+import type { ClaudeStreamJsonLaunch } from '../claude-stream-json-connection'
+import { withoutRejectedClaudeApiKey } from '../configuration/claude-rejected-api-key'
+import { withoutInheritedClaudeConfigDir } from '../structured/launch/claude-config-dir-pin'
+
 import {
   CLAUDE_AUTH_ENV_VARS,
   applyClaudeEnvPatch
@@ -81,4 +90,26 @@ export function buildClaudeChildProcessEnv(
     delete configured[key]
   }
   return pinClaudeEnv(configured)
+}
+
+export async function buildClaudeStreamEnv(launch: ClaudeStreamJsonLaunch) {
+  const home = launch.env?.CLAUDE_CONFIG_DIR ?? ''
+  if (
+    workSlot() &&
+    (await validateClaudeSlot(home)).launcher !== launch.pathToClaudeCodeExecutable
+  ) {
+    throw new Error('Claude launch mismatch')
+  }
+  return inClaudeHome(home, async () => {
+    const inheritedEnv = withoutInheritedClaudeConfigDir(process.env)
+    const env = await withoutRejectedClaudeApiKey(
+      buildClaudeChildProcessEnv(launch.env, { inheritedEnv, envToDelete: launch.envToDelete })
+    )
+    await launch.beforeSpawn?.(launch.cwd, env)
+
+    if (workSlot() && env.CLAUDE_CONFIG_DIR !== home) {
+      throw new Error('Claude launch mismatch')
+    }
+    return env
+  })
 }

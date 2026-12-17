@@ -158,7 +158,11 @@ export function buildAgentResumeStartupPlan(args: {
     args.shell
   )
   const resumeCommand = `${claudeResumeFolderPrefix(primary ? undefined : args.claudeResumeFolder, shell, args.typedLineShell)}${agentLaunch}`
-  const env = suppression.env ? { ...args.agentEnv, ...suppression.env } : args.agentEnv
+  const env = primary
+    ? { ...args.agentEnv, ...suppression.env, ORCA_CUSTOM_CLAUDE_TRANSCRIPT: transcriptPath ?? '' }
+    : suppression.env
+      ? { ...args.agentEnv, ...suppression.env }
+      : args.agentEnv
   const agentCwd = args.providerSession.cwd
   const launchCommand =
     agentCwd && args.launchCwd && !args.resumeInLaunchCwd && !isSameFolder(agentCwd, args.launchCwd)

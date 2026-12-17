@@ -18,6 +18,7 @@ import type {
 import { onwardAdapterMethods } from '../../../providers/accounts/automatic-switch-onward'
 import { createOtherSavedAccountCheck } from '../../../providers/accounts/other-saved-account'
 import type { AntigravityAccountSelectResult } from '../../../../shared/agent-accounts/antigravity/antigravity-account-types'
+import { workSlot } from '../../../claude-accounts/runtime-auth/primary-claude'
 import type { RateLimitService } from '../../../rate-limits/service/rate-limit-service'
 import type { RuntimeAccountController } from '../environment/runtime-account-controller'
 import { resolveHostStructuredAgentLaunchEnvironment } from '../launch/structured-agent-launch-support'
@@ -81,7 +82,9 @@ export function createHostAutomaticSwitchAdapters(
 ): ReadonlyMap<AutomaticSwitchProvider, AutomaticSwitchAdapter> {
   const transcripts = new WeakMap<AgentSessionRecord, RecoveryContextCache>()
   const paneMover = deps.paneMover ?? new AutomaticPaneMover(deps.paneMove)
-  const claudeTerminal = createClaudeAutomaticTerminalAdapter(deps.terminalRuntime)
+  const claudeTerminal = workSlot()
+    ? undefined
+    : createClaudeAutomaticTerminalAdapter(deps.terminalRuntime)
   const codexTerminal = createCodexAutomaticTerminalAdapter(deps.terminalRuntime)
   const agyTerminal = createAntigravityAutomaticTerminalAdapter(deps.terminalRuntime)
 
@@ -98,7 +101,14 @@ export function createHostAutomaticSwitchAdapters(
       after: () => automaticAccountSwitchAfter(deps.settings(), provider),
       idle: () => deps.hostAccountSelection(provider)?.accountMutationIdle() ?? true,
       stateKey: (now) => deps.stateKey(provider, now),
-      hasOtherAccount: () => otherSavedAccount(deps.settings()),
+      hasOtherAccount: () =>
+        (provider === 'claude' && !!workSlot()) || otherSavedAccount(deps.settings()),
+      ...(provider === 'claude' && workSlot()
+        ? {
+            isolatedClaudeRoom: async (work: boolean, refresh: boolean) =>
+              deps.usageRateLimits()?.customClaudeRoom(work, refresh) ?? false
+          }
+        : {}),
       ...onwardAdapterMethods(provider, deps.settings),
       ...(terminal ? { terminal } : {}),
       ...(provider === 'codex'
@@ -117,6 +127,9 @@ export function createHostAutomaticSwitchAdapters(
           }
         : {}),
       switch: async (input) => {
+        if (provider === 'claude' && workSlot()) {
+          return
+        }
         if (inFlightSwitch) {
           await withTimeoutResult(inFlightSwitch, 15_000)
           return

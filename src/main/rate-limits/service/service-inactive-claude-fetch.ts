@@ -69,6 +69,7 @@ export async function runInactiveClaudeAccountsCoordinator(
   const active = host.getActivePass()
   if (active) {
     if (!force) {
+      await active.promise
       return
     }
     const existingQueued = host.takeQueuedForce()
@@ -167,7 +168,11 @@ export async function runInactiveClaudeAccountsPass(
   host.pruneState()
   const accounts = host
     .resolveAccounts()
-    .filter((account) => force || !host.isRetryAfterActive(host.cache.get(account.id) ?? null))
+    .filter(
+      (account) =>
+        (force && account.id !== 'orca-custom-work') ||
+        !host.isRetryAfterActive(host.cache.get(account.id) ?? null)
+    )
   if (accounts.length === 0) {
     return
   }
@@ -210,7 +215,7 @@ export async function runInactiveClaudeAccountsPass(
           networkProxySettings: host.networkProxySettings(),
           readsByHome,
           rejectedTokensByHome: host.rejectedTokens,
-          ignoreRejectedTokenHold: force,
+          ignoreRejectedTokenHold: force && account.id !== 'orca-custom-work',
           signal
         })
         if (isCancelled()) {
@@ -225,6 +230,9 @@ export async function runInactiveClaudeAccountsPass(
           host.cache.delete(account.id)
         }
       } catch {
+        if (account.id === 'orca-custom-work' && !isCancelled()) {
+          host.cache.delete(account.id)
+        }
         // Isolate each account's Keychain/network failure so siblings continue.
       }
       host.fetching.delete(account.id)

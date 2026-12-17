@@ -3,7 +3,7 @@ import { structuredAgentSessionHostKey } from '../../../runtime/native-chat/host
 import type { NativeChatStructuredViewProps } from '../native-chat-view-types'
 import type { useStructuredAgentSession } from '../session/structured/use-structured-agent-session'
 import { nativeChatAskDismissKey } from '../../../../../shared/native-chat/input/questions/native-chat-ask-dismiss-key'
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   KEPT_PROMPT_VIEWS,
   useNativeChatViewState
@@ -26,8 +26,11 @@ import {
 } from './use-structured-agent-session-async-question-skip'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { chatPaneKey } from '../../../../../shared/agent-session/view/structured-agent-session-projection'
+import { asyncAnswersInFlight } from '../session/status/structured-agent-session-answers-in-flight'
 
 const NO_SUBMISSIONS: readonly AgentJournalSubmission[] = []
+// Paused or returned, a queued answer is not on its way: its question still asks.
+const ANSWERING_HOLDS: ReadonlySet<QueuedMessageCard['hold']> = new Set(['turn', 'sending'])
 
 const useNativeChatAnswerGivenBack = createNativeChatAnswerGivenBackHook({ useEffect, useMemo })
 
@@ -69,16 +72,22 @@ export function NativeChatStructuredAsyncQuestion({
     KEPT_PROMPT_VIEWS
   )
   const queuedTexts = useMemo(() => queuedCards?.map((card) => card.text), [queuedCards])
-  const { prompt, dismiss, ownerKey, answerPending, heldSteers } = useNativeChatAsyncQuestions({
-    paneKey,
-    sourceKey,
-    sourceScope,
-    viewKey: paneKey,
-    messages: session.messages,
-    settled: session.readPhase === 'ready' && !blocked,
-    queuedTexts,
-    skip
-  })
+  const answeringQueuedTexts = useMemo(
+    () => queuedCards?.filter((card) => ANSWERING_HOLDS.has(card.hold)).map((card) => card.text),
+    [queuedCards]
+  )
+  const { prompt, dismiss, ownerKey, answerPending, heldSteers, answeredRows, unansweredRows } =
+    useNativeChatAsyncQuestions({
+      paneKey,
+      sourceKey,
+      sourceScope,
+      viewKey: paneKey,
+      messages: session.messages,
+      settled: session.readPhase === 'ready' && !blocked,
+      queuedTexts,
+      answeringQueuedTexts,
+      skip
+    })
   // A held steer is its queue card: withdrawn before its handoff, it gives its answer back.
   const answerCards = useMemo(
     () => (heldSteers.length > 0 ? [...(queuedCards ?? []), ...heldSteers] : queuedCards),
@@ -89,21 +98,34 @@ export function NativeChatStructuredAsyncQuestion({
     queuedCards: answerCards,
     working
   })
-  if (!prompt) {
+  const promptKey = prompt ? JSON.stringify([ownerKey, nativeChatAskDismissKey(prompt)]) : null
+  const submitting =
+    prompt !== null && (answerPending || (operation?.promptKey === promptKey && !givenBack))
+  // The sidebar and tab read the host, which waits until delivery: tell them what is already answered.
+  const [statusOwner] = useState(() => ({}))
+  const inFlightRows = submitting ? [...answeredRows, ...unansweredRows] : answeredRows
+  useEffect(() => {
+    asyncAnswersInFlight.publish(paneKey, statusOwner, inFlightRows)
+  })
+  useEffect(
+    () => () => asyncAnswersInFlight.publish(paneKey, statusOwner, []),
+    [paneKey, statusOwner]
+  )
+  if (!prompt || promptKey === null) {
     return null
   }
-  const promptKey = JSON.stringify([ownerKey, nativeChatAskDismissKey(prompt)])
   return (
     <NativeChatQuestionCard
       key={promptKey}
       prompt={prompt}
       memoryKey={`async-question:${promptKey}`}
-      isSubmitting={answerPending || (operation?.promptKey === promptKey && !givenBack)}
+      isSubmitting={submitting}
       onAnswer={(selections) => {
         const current: PromptAnswerOperation = { promptKey, inFlight: true }
         const sent = send(formatAskAnswer(prompt, selections), [], {
           ...nativeChatAnswerSendIntent(sendFollowUp),
           callerKeepsText: true,
+          noticeWhenReturned: true,
           onCreated: (id) => {
             current.clientMessageId = id
           },

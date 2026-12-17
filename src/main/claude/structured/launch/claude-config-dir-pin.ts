@@ -1,4 +1,8 @@
-import { primaryClaudeDir } from '../../../claude-accounts/runtime-auth/primary-claude'
+import {
+  primaryClaudeDir,
+  workSlot,
+  checkedClaudeSlot
+} from '../../../claude-accounts/runtime-auth/primary-claude'
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 import {
@@ -46,7 +50,7 @@ export function claudeConfigDirEnvPatch(
   accountHome: string,
   options: { env?: NodeJS.ProcessEnv; platform?: NodeJS.Platform } = {}
 ): { CLAUDE_CONFIG_DIR?: string } {
-  const isolated = primaryClaudeDir()
+  const isolated = workSlot() ? checkedClaudeSlot(accountHome).dir : primaryClaudeDir()
   if (isolated) {
     return { CLAUDE_CONFIG_DIR: isolated }
   }

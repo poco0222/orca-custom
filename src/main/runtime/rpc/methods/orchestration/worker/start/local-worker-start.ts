@@ -1,3 +1,4 @@
+import { withDispatchSlot } from '../../../../../../claude-accounts/runtime-auth/primary-claude'
 import { createLocalWorkerStartDispatch } from './local-worker-start-dispatch'
 import type { RpcCallerScope } from '../../../../callers/rpc-caller-scope'
 import { resolveLocalWorkerStartLaunch } from './launch/worker-opencode-model-preflight'
@@ -51,7 +52,7 @@ import {
 import { rebindReusedStructuredWorker } from '../../structured-workers/orchestration-structured-worker-session'
 import { placedWorkerParty, type WorkerFollowUp } from '../follow-up/worker-follow-up-placement'
 
-export async function startLocalWorker(args: {
+type LocalStart = {
   params: WorkerStartInput
   runtime: OrcaRuntimeService
   db: OrchestrationDb
@@ -72,7 +73,10 @@ export async function startLocalWorker(args: {
   /** Set when a worker starts its own helper; the helper reports to this Dispatch. */
   helperCreator?: DispatchContextRow
   followUp?: WorkerFollowUp
-}): Promise<unknown> {
+}
+export const startLocalWorker = (args: LocalStart) =>
+  withDispatchSlot(args.params.claudeEnvironment === 'work', () => startBoundWorker(args))
+async function startBoundWorker(args: LocalStart): Promise<unknown> {
   const { runtime, db, coordinator, callerSession, orchestrationMutation, followUp } = args
   const recordStart = prepareWorkerStartCard(runtime, callerSession)
   // `--terminal` names a party: a chat by its `/clear` root address, as its Dispatch does.

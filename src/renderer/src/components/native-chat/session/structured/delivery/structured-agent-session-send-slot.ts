@@ -51,6 +51,8 @@ export type StructuredAgentSessionSendInput = {
   targetSelection?: StructuredAgentSessionTargetSelection
   /** The caller keeps the text if it comes back, instead of the chat's composer. */
   callerKeepsText?: true
+  /** With `callerKeepsText`: a refusal still says in the chat why it was not sent. */
+  noticeWhenReturned?: true
   usageLimitContinuationOfTurnItemId?: string
   /** Skills picked from the menu, by file; only to a host that takes them. */
   skills?: readonly AgentJournalSkillRef[]
@@ -69,6 +71,7 @@ export type StructuredAgentSessionSendInput = {
 export type StructuredAgentSessionSendRequest = Pick<
   StructuredAgentSessionSendInput,
   | 'callerKeepsText'
+  | 'noticeWhenReturned'
   | 'usageLimitContinuationOfTurnItemId'
   | 'skills'
   | 'onCreated'
@@ -133,6 +136,7 @@ export function takeStructuredAgentSessionSendSlot(
       ? { usageLimitContinuationOfTurnItemId: input.usageLimitContinuationOfTurnItemId }
       : {}),
     ...(input.callerKeepsText ? { callerKeepsText: true as const } : {}),
+    ...(input.noticeWhenReturned ? { noticeWhenReturned: true as const } : {}),
     ...(input.replyCustody ? { replyCustody: input.replyCustody } : {}),
     ...(input.sentWhileStopping ? { sentWhileStopping: true as const } : {}),
     ...(attachments.some((attachment) => attachment.connectionId)
@@ -148,7 +152,7 @@ export function takeStructuredAgentSessionSendSlot(
   publishStructuredAgentSessionSends(input.sessionId, {
     entries: [...getStructuredAgentSessionPendingSends(input.sessionId), entry],
     // The notice explains text given back to this chat's composer; only its own sends replace it.
-    ...(input.callerKeepsText ? {} : { notice: null })
+    ...(input.callerKeepsText && !input.noticeWhenReturned ? {} : { notice: null })
   })
   return entry
 }

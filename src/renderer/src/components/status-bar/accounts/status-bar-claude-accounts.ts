@@ -130,7 +130,9 @@ export function buildClaudeStatusSwitchGroups(
       targets: [
         {
           id: null,
-          label: translate('auto.components.status.bar.StatusBar.c676918adc', 'System default'),
+          label: accountsForTarget.some((a) => a.id === 'orca-custom-work')
+            ? 'NY'
+            : translate('auto.components.status.bar.StatusBar.c676918adc', 'System default'),
           active: activeId === null,
           runtimeTarget: target
         },
@@ -290,7 +292,7 @@ export function resolveClaudeStatusAccountState(
   runtimeState: ClaudeRateLimitAccountsState,
   ownerEnvironmentId: string | null
 ): ClaudeRateLimitAccountsState {
-  if (ownerEnvironmentId) {
+  if (ownerEnvironmentId || runtimeState.accounts.some((a) => a.id === 'orca-custom-work')) {
     return runtimeState
   }
   return getClaudeStatusAccountsFromSettings(settings, runtimeState) ?? runtimeState

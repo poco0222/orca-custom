@@ -149,6 +149,7 @@ export async function commitProviderSwitchOnRecord(
     permissionMode?: string
     clientMessageId?: string
     typedBy?: AgentJournalMessageItem['typedBy']
+    isolated?: boolean
     source?: ProviderSwitchSource
   }
 ): Promise<AgentSessionRecord> {
@@ -159,6 +160,9 @@ export async function commitProviderSwitchOnRecord(
     session.journal,
     record.lease.runtimeFence
   )
+  if (target.isolated && (!hasHistory || record.providerHandoff)) {
+    throw new Error('Claude handoff unavailable')
+  }
   const previousHandoff = switchRecord.isProviderHandoffBoundaryIntact(record)
     ? record.providerHandoff
     : undefined
@@ -189,7 +193,7 @@ export async function commitProviderSwitchOnRecord(
       options: target.options,
       permissionMode: target.permissionMode,
       handoff,
-      ...(hasHistory
+      ...(hasHistory && !target.isolated
         ? {
             divider: {
               fromAgent: record.provider,
@@ -228,7 +232,7 @@ export async function commitProviderSwitchOnRecord(
     context.publish(sessionId, session.journal)
   }
   context.publishWorkChanged(sessionId)
-  if (context.deps.onProviderSwitched) {
+  if (!target.isolated && context.deps.onProviderSwitched) {
     try {
       const submitted =
         target.typedBy === undefined && target.clientMessageId

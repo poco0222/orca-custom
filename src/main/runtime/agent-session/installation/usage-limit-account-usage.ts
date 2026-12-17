@@ -25,6 +25,7 @@ import { agyUsageLimitAccounts } from '../../../antigravity/agy-usage-limit-acco
 import { restartIdleAgyChats } from '../../rpc/methods/accounts/antigravity-chat-backend'
 import type { StructuredAgentSessionHostDeps } from '../../../native-chat/agent-session-wire/host/structured-agent-session-host-types'
 
+import { workSlot } from '../../../claude-accounts/runtime-auth/primary-claude'
 type AccountUsageReader = NonNullable<
   NonNullable<StructuredAgentSessionHostDeps['usageLimitAutoContinue']>['accountUsage']
 >
@@ -72,16 +73,11 @@ type AccountSettings = Partial<
   >
 >
 
-/** A source replaced, never mutated, when it changes; its identity is its version. */
-type WitnessedSource =
-  | AccountSettings
-  | NonNullable<ReturnType<RateLimitService['usageReadingAccount']>>
-
 export type UsageLimitAccountSourceDeps = {
-  rateLimits: () => Pick<
-    RateLimitService,
-    'usageReadingAccount' | 'usageReading' | 'requestUsageReading'
-  > | null
+  rateLimits: () =>
+    | (Pick<RateLimitService, 'usageReadingAccount' | 'usageReading' | 'requestUsageReading'> &
+        Partial<Pick<RateLimitService, 'workUsageScope'>>)
+    | null
   /** Replaced, never mutated, on every write, so its identity names the settings it holds. */
   settings: () => AccountSettings
   /** The cached login-shell capture launches start from; never starts a shell. */
@@ -100,9 +96,9 @@ export function usageLimitAccountSources(deps: UsageLimitAccountSourceDeps): {
   accountWitness: (provider: string) => string
   accountUsage: AccountUsageReader
 } {
-  const ids = new WeakMap<WitnessedSource, number>()
+  const ids = new WeakMap<object, number>()
   let nextId = 0
-  const idOf = (source: WitnessedSource | null | undefined): number => {
+  const idOf = (source: object | null | undefined): number => {
     if (!source) {
       return 0
     }
@@ -127,6 +123,9 @@ export function usageLimitAccountSources(deps: UsageLimitAccountSourceDeps): {
         return undefined
       }
       const settings = deps.settings()
+      if (provider === 'claude' && workSlot()?.dir === path) {
+        return service.workUsageScope?.(path)
+      }
       const reading = service.usageReadingAccount(provider)
       const home = await canonicalHome(path)
       if (provider === 'claude') {

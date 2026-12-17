@@ -1,6 +1,8 @@
 import { access, constants } from 'node:fs/promises'
 import {
   primaryClaudeCommand,
+  selectedClaudeHome,
+  workSlot,
   primaryClaudeDir,
   pinClaudeEnv
 } from '../../../claude-accounts/runtime-auth/primary-claude'
@@ -215,16 +217,17 @@ export const STRUCTURED_AGENT_RUNTIME_CATALOG: readonly StructuredAgentRuntimeCa
       ...CLAUDE_CLI_CONVERSATIONS,
       supportsLocation: supportsClaudeStructuredLocation,
       // Without a router a launch keeps the record's home (resolveClaudeStructuredLaunchHome).
-      launchFollowsSelection: () => getClaudeProfileRouter() !== undefined,
+      launchFollowsSelection: () => !workSlot() && getClaudeProfileRouter() !== undefined,
       resolveAccountHome: async ({ launchEnv, location, purpose }, services) =>
         agentSessionAccountHome(
           CLAUDE_STRUCTURED_AGENT,
-          await resolveStructuredClaudeAccountHomePath({
-            launchEnv: location?.wslDistro ? launchEnv : pinClaudeEnv({ ...launchEnv }),
-            wslDistro: location?.wslDistro ?? null,
-            ...(purpose === 'launch' || purpose === 'identity' ? { purpose: 'identity' } : {}),
-            getClaudeConfigDirectory: services.getClaudeConfigDirectory
-          })
+          (!location?.wslDistro && workSlot() && selectedClaudeHome()) ||
+            (await resolveStructuredClaudeAccountHomePath({
+              launchEnv: location?.wslDistro ? launchEnv : pinClaudeEnv({ ...launchEnv }),
+              wslDistro: location?.wslDistro ?? null,
+              ...(purpose === 'launch' || purpose === 'identity' ? { purpose: 'identity' } : {}),
+              getClaudeConfigDirectory: services.getClaudeConfigDirectory
+            }))
         )
     }
   },

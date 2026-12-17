@@ -136,6 +136,31 @@ print(json.dumps({'port': ${fixture.port}, 'configDir': os.path.join(os.environ[
     )
     setMainHttpClient(electronHttpClient)
   })
+  it('requires a Work-only grant for the exact Work reading', async () => {
+    const dir = join(fixture.home, 'work')
+    const launcher = join(fixture.home, 'work-entry')
+    mkdirSync(dir, { mode: 0o700 })
+    writeFileSync(launcher, '', { mode: 0o700 })
+    const grant = join(fixture.home, 'claude-env')
+    const work = {
+      ...auth(dir, 'profile:orca-custom-work'),
+      readingAccount: { accountId: 'orca-custom-work', runtime: 'host' as const, wslDistro: null }
+    }
+    const query = () =>
+      fetchActiveClaudeRateLimits({ authPreparation: work, includeResetGrants: false })
+    Reflect.set(process, 'orcaCustomClaudeWork', { dir, launcher })
+    try {
+      expect(claudeUsageAccount({ ...work, configDir: fixture.primary })).toBeUndefined()
+      writeFileSync(grant, readFileSync(tool, 'utf8'), { mode: 0o700 })
+      expect((await query()).status).toBe('error')
+      writeFileSync(grant, readFileSync(tool, 'utf8').replace("'primary'", "'work'"))
+      const result = await query()
+      expect(result.status).toBe('ok')
+      expect(result.usageMetadata?.readingAccount).toEqual(work.readingAccount)
+    } finally {
+      Reflect.deleteProperty(process, 'orcaCustomClaudeWork')
+    }
+  })
   afterEach(() => {
     vi.useRealTimers()
     setMainHttpClient(null)
