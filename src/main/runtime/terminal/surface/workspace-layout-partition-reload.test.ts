@@ -1,3 +1,4 @@
+// @orca-isolated-worker Session patch cache assertions need a fresh module graph in the full suite.
 // Reloading only the written workspaces must give what a whole-partition load gives, or main publishes stale layout.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
