@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useRef, type RefObject } from 'react'
 import { useShallow } from '@/store/shallow'
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
-import { MATCH_TERMINAL_APP_THEME } from '../../../../shared/plugins/appearance/plugin-theme-settings'
+import { CUSTOM_BUILD } from '../../../../shared/custom-build'
+import {
+  isGlassTheme,
+  MATCH_TERMINAL_APP_THEME
+} from '../../../../shared/plugins/appearance/plugin-theme-settings'
 import type { PluginThemeRegistration } from '../../../../shared/plugins/artifacts/plugin-theme-artifact'
 import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
 import { usePluginThemeStore, usePluginThemes } from '../../store/plugins/appearance/plugin-themes'
@@ -83,7 +87,7 @@ export function useAppThemePaint(): AppThemePaintState {
   const appTheme = matchTerminal ? terminalTheme : pluginTheme
   // Why Match Terminal needn't wait: it derives from settings alone, not the plugin list.
   const pluginThemesLoaded = usePluginThemeStore((s) => s.loaded)
-  const ready = matchTerminal || pluginThemesLoaded
+  const ready = matchTerminal || (CUSTOM_BUILD && isGlassTheme(selected)) || pluginThemesLoaded
   const appPainted = useRef<Readonly<Record<string, string>>>({})
 
   useEffect(() => {
@@ -98,10 +102,11 @@ export function useAppThemePaint(): AppThemePaintState {
     // Why wait for the list: until it loads, the startup cache is still the right paint.
     // Why theme too: contrast is checked against the built-ins of the current mode.
     if (ready && theme) {
+      paintGlass(selected)
       appPainted.current = applyPluginAppTheme(appTheme)
       syncTitleBarOverlayColors()
     }
-  }, [appTheme, ready, theme, dark])
+  }, [appTheme, ready, theme, dark, selected])
 
   return {
     theme,
@@ -116,6 +121,19 @@ export function useAppThemePaint(): AppThemePaintState {
   }
 }
 
+function paintGlass(selected: unknown): void {
+  if (!CUSTOM_BUILD) {
+    return
+  }
+  const root = document.documentElement
+  if (isGlassTheme(selected)) {
+    root.dataset.glassTheme = selected
+  } else {
+    delete root.dataset.glassTheme
+  }
+  root.toggleAttribute('data-default-palette', selected == null)
+}
+
 /** First paint of a pop-out window: its mode, and its last app theme while settings still pick it.
  *  The cache lives in the window's own in-memory partition, so a first open shows built-ins until
  *  the theme list loads. */
@@ -125,6 +143,7 @@ export function applyStartupAppTheme(settings: GlobalSettings | null): void {
   const cached = readCachedPluginAppTheme()
   const requestedDark = resolveDocumentTheme(settings?.theme ?? 'system')
   const selected = requestedDark ? settings?.pluginAppThemeDark : settings?.pluginAppThemeLight
+  paintGlass(selected)
   if (
     cached &&
     cached.id === selected &&

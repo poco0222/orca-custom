@@ -1,3 +1,4 @@
+import { useGlassTheme } from '@/lib/glass-theme'
 import React from 'react'
 import { LoaderCircle } from 'lucide-react'
 
@@ -148,7 +149,8 @@ export function WorktreeCardSurface({ card }: { card: WorktreeCardController }):
     false
   )
   const pendingBrowserPrompt = useWorktreeHasHeldBrowserPrompt(worktree.id, sameNameSoleCandidate)
-  const { compactRootListExpanded } = useWorktreeAgentExpansionState(
+  const glass = useGlassTheme()
+  const { compactRootListExpanded, toggleCompactRootList } = useWorktreeAgentExpansionState(
     worktree.id,
     worktree.hostId,
     sameNameSoleCandidate && card.newCardStyleV2 && card.agentActivityDisplayMode === 'compact'
@@ -211,7 +213,32 @@ export function WorktreeCardSurface({ card }: { card: WorktreeCardController }):
       }
       data-worktree-lineage-drop-target={isLineageDropTarget || undefined}
       data-worktree-card-menu-open={card.detailsHoverControl.contextMenuOpen ? 'true' : undefined}
-      onClick={handleClick}
+      onClick={
+        glass && newCardStyleV2 && !isWindowMarker && !isDeleting && !affiliateListMode
+          ? (event) => {
+              const target = event.target
+              if (
+                target instanceof Element &&
+                event.currentTarget.contains(target) &&
+                !event.metaKey &&
+                !event.shiftKey &&
+                !event.ctrlKey &&
+                !event.altKey &&
+                !target.closest(
+                  'button,a,input,textarea,[role=button],[contenteditable=true],[data-workspace-agent-row]'
+                ) &&
+                event.currentTarget.querySelector('[data-worktree-agent-mark-stack]') &&
+                !window.getSelection()?.toString()
+              ) {
+                if (event.detail < 2) {
+                  toggleCompactRootList()
+                }
+              } else {
+                handleClick(event)
+              }
+            }
+          : handleClick
+      }
       onPointerDown={affiliateListMode ? undefined : handlePointerDown}
       onPointerEnter={affiliateListMode ? undefined : handlePointerEnter}
       onPointerLeave={affiliateListMode ? undefined : handlePointerLeave}

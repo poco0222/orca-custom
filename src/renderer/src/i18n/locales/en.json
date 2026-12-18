@@ -93,6 +93,10 @@
     "failed": "Failed to open the file."
   },
   "sidebar": {
+    "glassIris": "Iris",
+    "glassDusk": "Dusk",
+    "expandChildren": "Expand child agents · {{value0}}",
+    "nextAgentSignal": "Go to next agent · {{value0}}",
     "botsSplit": {
       "resize": "Resize bots and projects"
     },

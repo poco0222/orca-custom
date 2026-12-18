@@ -6,6 +6,7 @@ import anteUrl from '../../../../../shared/agent-icons/ante.png?url'
 import traeUrl from '../../../../../shared/agent-icons/trae.png?url'
 import primeAgentUrl from '../../../../../shared/agent-icons/prime-agent.png?url'
 import geminiUrl from '../../../../../shared/agent-icons/gemini.png?url'
+import { CUSTOM_BUILD } from '../../../../../shared/custom-build'
 import antigravityUrl from '../../../../../shared/agent-icons/antigravity.png?url'
 import gooseUrl from '../../../../../shared/agent-icons/goose.png?url'
 import ampUrl from '../../../../../shared/agent-icons/amp.png?url'
@@ -43,7 +44,7 @@ export const AGENT_FAVICON_ASSETS: Partial<Record<TuiAgent, string>> = {
   qoder: qoderUrl,
   'qoder-cn': qoderUrl,
   gemini: geminiUrl,
-  antigravity: antigravityUrl,
+  antigravity: CUSTOM_BUILD ? geminiUrl : antigravityUrl,
   goose: gooseUrl,
   amp: ampUrl,
   kiro: kiroUrl,

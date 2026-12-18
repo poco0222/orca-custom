@@ -11,7 +11,7 @@ export type SlotLineSignal = { kind: SlotLineKind; at: number | null; monitoring
 /** One right-hand slot: the first exception that applies, otherwise a time, or quiet. */
 export type SlotSignal =
   | { kind: 'needs'; count: number }
-  | { kind: 'failed' }
+  | { kind: 'failed'; count?: number }
   | { kind: 'unread'; at: number | null; manual: boolean }
   | { kind: 'working'; at: number | null; monitoring?: boolean }
   | { kind: 'offline' }
@@ -92,8 +92,9 @@ export function slotExceptionsFor(lines: readonly SlotLineSignal[]): SlotExcepti
   if (needs > 0) {
     exceptions.push({ kind: 'needs', count: needs })
   }
-  if (lines.some((line) => line.kind === 'failed')) {
-    exceptions.push({ kind: 'failed' })
+  const failed = lines.filter((line) => line.kind === 'failed').length
+  if (failed) {
+    exceptions.push(failed > 1 ? { kind: 'failed', count: failed } : { kind: 'failed' })
   }
   const unread = lines.filter((line) => line.kind === 'unread')
   if (unread.length > 0) {
@@ -113,6 +114,9 @@ export function slotExceptionsFor(lines: readonly SlotLineSignal[]): SlotExcepti
 function mergeSameKind(a: SlotException, b: SlotException): SlotException {
   if (a.kind === 'needs' && b.kind === 'needs') {
     return { kind: 'needs', count: a.count + b.count }
+  }
+  if (a.kind === 'failed' && b.kind === 'failed') {
+    return { kind: 'failed', count: (a.count ?? 1) + (b.count ?? 1) }
   }
   if (a.kind === 'working' && b.kind === 'working') {
     return {

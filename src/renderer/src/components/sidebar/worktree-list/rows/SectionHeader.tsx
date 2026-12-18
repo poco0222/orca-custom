@@ -1,10 +1,13 @@
+import type { SectionHeaderArgs } from './section-header-row-context'
+import { animateSectionToggle } from './animate-section-toggle'
 import {
   getRootProjectHeaderKey,
   getRootProjectHeaderOccurrenceKey
 } from '../drag/root-project-header-drop'
+import { ProjectAgentSignal } from './ProjectAgentSignal'
 import React from 'react'
 import { ProjectHeaderHostLabel, ProjectHeaderHostTooltip } from './ProjectHeaderHostLabel'
-import type { VirtualItem } from '@tanstack/react-virtual'
+
 import { cn } from '@/lib/class-names'
 import { RepoIconGlyph } from '@/components/repo/repo-icon'
 import { RepoMark } from '@/components/repo/RepoMark'
@@ -14,14 +17,13 @@ import '@/store/project-groups/project-group-owner-routing'
 import { getRepoExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import {
   getHeaderDragRepo,
-  isSingleHostProjectHeader,
-  type GroupHeaderRow
+  isSingleHostProjectHeader
 } from '../../../../../../shared/sidebar-list/row-types'
 import { PINNED_GROUP_KEY } from '../../../../../../shared/sidebar-list/sections/group-keys'
 import '../../workspace-status/presentation/workspace-status'
 import { getWorkspaceStatusFromGroupKey } from '../../../../../../shared/workspace/status/workspace-statuses'
 import { translateWorkspaceStatusHeaderLabel } from '../../workspace-status/presentation/workspace-board-status-label'
-import { getStickyHeaderRowProps, type StickyPushRange } from '../viewport/virtual-rows'
+import { getStickyHeaderRowProps } from '../viewport/virtual-rows'
 import { canCollapseSectionHeader, getSidebarHeaderVisual } from './header-visuals'
 import { resolveProjectGroupHeaderColor } from './project-header-color'
 import { ProjectHeaderActions } from './ProjectHeaderActions'
@@ -48,21 +50,11 @@ import { RepoHeaderMenuScope, RepoHeaderRepoButtons } from './repo-header-projec
 import { shouldIgnoreRepoHeaderToggle, toggleSectionHeaderCollapse } from './header-event-guards'
 import { SectionHeaderCollapseAffordance } from './SectionHeaderCollapseAffordance'
 import { getWorktreeOptionId } from './option-dom'
-import type { SectionHeaderRowContext } from './section-header-row-context'
+
 import type { Translate } from '@/i18n/use-translate'
 
 export function renderWorktreeSectionHeaderRow(
-  args: {
-    ctx: SectionHeaderRowContext
-    row: GroupHeaderRow
-    vItem: VirtualItem
-    isActiveStickyHeader: boolean
-    hasStickyHost: boolean
-    stickyPush: StickyPushRange | null
-    hasHeaderTopSpacing: boolean
-    collapsibleHeaderKeys: ReadonlySet<string>
-    measureVirtualRowElement: (element: HTMLDivElement | null) => void
-  },
+  args: SectionHeaderArgs,
   t?: Translate
 ): React.JSX.Element {
   const { ctx, row, vItem, isActiveStickyHeader } = args
@@ -159,8 +151,11 @@ export function renderWorktreeSectionHeaderRow(
   const collapseKey = row.collapseKey ?? row.key
   const isHeaderCollapsed = ctx.collapsedGroups.has(collapseKey)
   const canToggle = args.collapsibleHeaderKeys.has(collapseKey) || isHeaderCollapsed
-  const toggleHeader = (event: React.MouseEvent | React.KeyboardEvent): void =>
-    toggleSectionHeaderCollapse(event, { collapseKey, canToggle }, ctx)
+  const toggleHeader = (event: React.MouseEvent | React.KeyboardEvent): void => {
+    animateSectionToggle(event, isHeaderCollapsed, () =>
+      toggleSectionHeaderCollapse(event, { collapseKey, canToggle }, ctx)
+    )
+  }
   // Why: repo/project/status/pinned/other-windows share compact section chrome; flat "All" stays a simple label.
   const showHeaderCollapseAffordance = canCollapseSectionHeader(row, headerWorkspaceStatus !== null)
   const collapseAffordance = showHeaderCollapseAffordance ? (
@@ -366,6 +361,14 @@ export function renderWorktreeSectionHeaderRow(
               </div>
             </div>
 
+            {isRepoHeader && row.repo && !isPinnedHeader && (
+              <ProjectAgentSignal
+                repoId={row.repo.id}
+                hostId={row.hostId}
+                collapsed={isHeaderCollapsed}
+                expand={() => ctx.toggleGroupWithScrollAnchor(collapseKey)}
+              />
+            )}
             {isPinnedHeader ? null : (
               <ProjectHeaderActions>
                 {isProjectGroupHeader && !row.repo && projectGroupIdForHeader ? (

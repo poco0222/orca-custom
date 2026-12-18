@@ -79,6 +79,10 @@
     "failed": "無法開啟檔案。"
   },
   "sidebar": {
+    "glassIris": "鳶尾",
+    "glassDusk": "暮靄",
+    "expandChildren": "展開 {{value0}} 個子代理",
+    "nextAgentSignal": "定位下一項 · {{value0}}",
     "botsSplit": {
       "resize": "調整機器人與專案的大小"
     },

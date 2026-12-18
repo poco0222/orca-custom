@@ -25109,6 +25109,10 @@
     }
   },
   "sidebar": {
+    "glassIris": "鸢尾",
+    "glassDusk": "暮霭",
+    "expandChildren": "展开 {{value0}} 个子代理",
+    "nextAgentSignal": "定位下一项 · {{value0}}",
     "worktreeCardsIntroNotice": {
       "classicTitle": "试用极简卡片",
       "v1Title": "了解极简卡片",

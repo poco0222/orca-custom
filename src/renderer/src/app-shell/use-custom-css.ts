@@ -1,4 +1,5 @@
 import { CUSTOM_BUILD } from '../../../shared/custom-build'
+import '../assets/glass-themes.css'
 import { useEffect } from 'react'
 import type { CustomCssSnapshot } from '../../../shared/custom-css'
 import {
@@ -13,6 +14,8 @@ import { useAppStoreKey } from '@/store/use-app-store-keys'
 export function useCustomCss(): void {
   const enabled = useAppStoreKey('settings', (settings) => settings?.customCssEnabled === true)
 
+  useEffect(() => (CUSTOM_BUILD ? watchStudioPalette() : undefined), [])
+
   useEffect(() => {
     // Why: the paired web client cannot reach the host's profile folder.
     if (!CUSTOM_BUILD || !enabled || isWebClientLocation()) {
@@ -20,15 +23,15 @@ export function useCustomCss(): void {
     }
     let disposed = false
     let appliedCss: string | null = null
-    let stopPalette: (() => void) | undefined
+    const root = document.documentElement
     const apply = (snapshot: CustomCssSnapshot | undefined): void => {
       if (disposed || !snapshot || snapshot.css === appliedCss) {
         return
       }
       appliedCss = snapshot.css
-      stopPalette?.()
       applyCustomCssSheet(document, snapshot.css ? buildCustomCssSheet(snapshot.css) : null)
-      stopPalette = snapshot.css?.includes('--oc-tone') ? watchStudioPalette() : undefined
+      root.removeAttribute('data-studio-sheet')
+      root.toggleAttribute('data-studio-sheet', Boolean(snapshot.css?.includes('--oc-tone')))
     }
     let receivedChange = false
     const offChanged = window.api.customCss.onChanged((snapshot) => {
@@ -45,7 +48,7 @@ export function useCustomCss(): void {
     return () => {
       disposed = true
       offChanged()
-      stopPalette?.()
+      root.removeAttribute('data-studio-sheet')
       applyCustomCssSheet(document, null)
     }
   }, [enabled])
@@ -110,8 +113,7 @@ function glideSelection(old: Element): void {
   }
   const from = old.getBoundingClientRect()
   const to = next.getBoundingClientRect()
-  const dx = from.left - to.left
-  const dy = from.top - to.top
+  const [dx, dy] = [from.left - to.left, from.top - to.top]
   if (
     !to.width ||
     !from.width ||
@@ -119,6 +121,10 @@ function glideSelection(old: Element): void {
     Math.abs(dx) > group.clientWidth ||
     Math.abs(dy) > 110
   ) {
+    return
+  }
+  if (next.hasAttribute('data-glass-state') && (dx || Math.abs(dy) > 36)) {
+    next.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: 160, pseudoElement: '::after' })
     return
   }
   // The row's ::before draws parent/child connectors. Only move the decorative backplate.

@@ -4,7 +4,11 @@ import type { TerminalPluginPalette } from '../../terminal-themes/terminal-color
 export type CodeEditorThemeChoice = 'light' | 'dark' | `plugin:${string}`
 
 /** An app theme slot's source: a plugin theme's id, or colors derived from the active terminal theme. */
-export type AppThemeSlotSelection = `plugin:${string}` | 'match-terminal'
+export type AppThemeSlotSelection =
+  | `plugin:${string}`
+  | 'match-terminal'
+  | 'orca:iris'
+  | 'orca:dusk'
 
 /** Appearance choices that come from plugins. */
 export type PluginAppearanceSettings = {

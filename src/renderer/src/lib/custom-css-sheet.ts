@@ -1,3 +1,4 @@
+import { setGlassActive } from './glass-theme'
 import { fetchesCustomCssResource } from '../../../shared/custom-css'
 
 type CssRuleNode = { readonly cssText: string }
@@ -64,9 +65,24 @@ export function observeStudioPalette(
   const motion = matchMedia('(prefers-reduced-motion: no-preference)')
   const colors = matchMedia('(forced-colors: none) and (prefers-contrast: no-preference)')
   const sync = (): void => {
+    // Read the user's palette without our own tokens feeding back into detection.
+    const automatic =
+      root.hasAttribute('data-studio-sheet') && root.hasAttribute('data-default-palette')
+    root.removeAttribute('data-auto-iris')
+    if (automatic) {
+      const style = getComputedStyle(root)
+      const pair = ['--primary', '--sidebar-primary']
+        .map((name) => style.getPropertyValue(name).trim().toLowerCase())
+        .join(' ')
+      root.toggleAttribute(
+        'data-auto-iris',
+        pair === '#b1c3ff #4255ac' || pair === '#255bbc #315fbd'
+      )
+    }
     const enabled =
       colors.matches &&
       getComputedStyle(document.body).getPropertyValue('--oc-tone').trim() === 'studio'
+    setGlassActive(enabled && root.matches('[data-auto-iris], [data-glass-theme]'))
     const animate = motion.matches && !root.hasAttribute('data-reduce-effects')
     update(enabled ? (animate ? 'motion' : 'still') : 'off')
   }
@@ -76,6 +92,9 @@ export function observeStudioPalette(
       'class',
       'style',
       'data-plugin-app-theme',
+      'data-glass-theme',
+      'data-default-palette',
+      'data-studio-sheet',
       'data-reduce-effects',
       'data-theme-background',
       'data-window-material'
@@ -88,6 +107,7 @@ export function observeStudioPalette(
     theme.disconnect()
     motion.removeEventListener('change', sync)
     colors.removeEventListener('change', sync)
+    setGlassActive(false)
     update('off')
   }
 }
