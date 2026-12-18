@@ -7,6 +7,7 @@ import { callRuntimeRpc } from '../../rpc/calls/runtime-rpc-call'
 import { translate } from '@/i18n/i18n'
 import { readClaudeRunningSessionsPolicy } from '@/lib/provider-accounts/claude-account-switch-sessions'
 import { REMOTE_ACCOUNT_MUTATION_TIMEOUT_MS } from './runtime-provider-accounts-client'
+import { noteLocalClaudeSelection } from './isolated-claude-usage'
 
 export type ProviderAccountSelection = {
   accountId: string | null
@@ -38,7 +39,9 @@ export async function selectClaudeProviderAccount(
       { timeoutMs: REMOTE_ACCOUNT_MUTATION_TIMEOUT_MS }
     )
   }
-  return window.api.claudeAccounts.select(selection)
+  const result = await window.api.claudeAccounts.select(selection)
+  noteLocalClaudeSelection(result)
+  return result
 }
 
 export async function selectCodexProviderAccount(

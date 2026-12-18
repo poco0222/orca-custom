@@ -288,7 +288,8 @@ export function ClaudeSwitcherForOwner({
     'Updates when Claude runs'
   )
   // Why: `claude` and the rows come from the same owner snapshot, so its active row is the reading's account.
-  const live = chatAction ? null : claude
+  // Why owner's: isolated mode keeps NY in it while the bar's `claude` may be Work's reading.
+  const live = chatAction ? null : isolated ? ownerUsage.rateLimits.claude : claude
   const selectedUsage = rows.find((r) => r.target.active)?.inactiveUsage?.rateLimits ?? null
   const remote = hasActiveRuntimeEnvironment
   const renderRow = ({

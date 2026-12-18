@@ -24,6 +24,9 @@ import {
   nativeChatModelSearchText
 } from '../../../../../../../shared/native-chat/input/session-options/native-chat-model-search'
 
+// Custom: no Grok or Cursor subscription; keep a group only while it is the session's agent.
+const HIDDEN_MODEL_AGENTS = new Set(['grok', 'cursor'])
+
 export function GlassModelName({ agent, label }: { agent?: string | null; label: string }) {
   const t = useTranslate()
   const routed = agent === 'antigravity' && /claude|opus|sonnet|haiku/i.test(label)
@@ -68,22 +71,24 @@ export function NativeChatGlassModels({
   const search = t('components.native-chat.composer.searchModels', 'Search models…')
   const groups = useMemo(
     () =>
-      entries.map((entry) => ({
-        entry,
-        models: agentPickerModels(entry, 'chat').map((model) => ({
-          model,
-          text: nativeChatModelSearchText([
-            entry.agent,
-            entry.label,
-            entry.agent === 'antigravity' ? 'AG agy' : '',
-            ...(entry.aliases ?? []),
-            model.id,
-            model.label,
-            model.description ?? ''
-          ])
-        }))
-      })),
-    [entries]
+      entries
+        .filter((entry) => !HIDDEN_MODEL_AGENTS.has(entry.agent) || entry.agent === value?.agent)
+        .map((entry) => ({
+          entry,
+          models: agentPickerModels(entry, 'chat').map((model) => ({
+            model,
+            text: nativeChatModelSearchText([
+              entry.agent,
+              entry.label,
+              entry.agent === 'antigravity' ? 'AG agy' : '',
+              ...(entry.aliases ?? []),
+              model.id,
+              model.label,
+              model.description ?? ''
+            ])
+          }))
+        })),
+    [entries, value?.agent]
   )
   const matches = nativeChatModelSearchMatcher(query)
   const current = `${value?.agent}:${value?.choices.model}`
