@@ -1,3 +1,4 @@
+// @orca-isolated-worker The timer-count assertion needs a clean worker after other account service tests.
 import { EventEmitter } from 'node:events'
 import { resolve } from 'node:path'
 import type { BrowserWindow } from 'electron'
