@@ -13,6 +13,7 @@ import { callRuntimeRpc } from '../../rpc/calls/runtime-rpc-call'
 import { RuntimeRpcCallError } from '../../rpc/calls/runtime-rpc-result'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { translate } from '@/i18n/i18n'
+import { localClaudeListReader } from './isolated-claude-usage'
 
 // Mirrors OrcaRuntime.getAccountsSnapshot() / the accounts.subscribe payload.
 export type ProviderAccountsSnapshot = {
@@ -67,6 +68,7 @@ export function watchProviderAccounts(
 ): ProviderAccountsWatcher {
   if (target.kind === 'local') {
     let closed = false
+    const noteClaude = localClaudeListReader()
     void Promise.allSettled([
       window.api.claudeAccounts.list(),
       window.api.codexAccounts.list()
@@ -95,6 +97,9 @@ export function watchProviderAccounts(
       }
       if (codexError) {
         failedProviders.push('codex')
+      }
+      if (claudeResult.status === 'fulfilled') {
+        noteClaude(claudeResult.value)
       }
       handlers.onSnapshot({
         claude:
