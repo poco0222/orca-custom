@@ -1,3 +1,5 @@
+import type { VirtualItem } from '@tanstack/react-virtual'
+import type { StickyPushRange } from '../viewport/virtual-rows'
 import type React from 'react'
 import type { FolderWorkspacePathStatus } from '../../../../../../shared/folder-workspaces/folder-workspace-path-status'
 import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
@@ -6,7 +8,10 @@ import type {
   WorkspaceStatus,
   WorkspaceStatusDefinition
 } from '../../../../../../shared/worktree/types'
-import type { WorktreeGroupBy } from '../../../../../../shared/sidebar-list/row-types'
+import type {
+  WorktreeGroupBy,
+  GroupHeaderRow
+} from '../../../../../../shared/sidebar-list/row-types'
 import type { WorktreeSidebarHeaderDrag } from '../drag/use-header-drag'
 import type { ProjectHeaderHostContext } from './project-header-host-context'
 import type { RepoHeaderProjectActions } from './repo-header-project-actions'
@@ -37,4 +42,16 @@ export type SectionHeaderRowContext = {
   onWorkspacePinDragOver: (event: React.DragEvent) => void
   onWorkspacePinDragLeave: (event: React.DragEvent) => void
   onWorkspaceStatusDrop: (event: React.DragEvent, status: WorkspaceStatus) => void
+}
+
+export type SectionHeaderArgs = {
+  ctx: SectionHeaderRowContext
+  row: GroupHeaderRow
+  vItem: VirtualItem
+  isActiveStickyHeader: boolean
+  hasStickyHost: boolean
+  stickyPush: StickyPushRange | null
+  hasHeaderTopSpacing: boolean
+  collapsibleHeaderKeys: ReadonlySet<string>
+  measureVirtualRowElement: (element: HTMLDivElement | null) => void
 }

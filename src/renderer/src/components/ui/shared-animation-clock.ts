@@ -11,6 +11,7 @@ const DOT_WAVE_ANIMATION_NAME = 'worker-dock-dot-wave'
 
 const SHARED_CLOCK_ANIMATION_NAMES = new Set([
   SPINNER_ANIMATION_NAME,
+  'qt-arc-spin',
   PULSE_ANIMATION_NAME,
   SHIMMER_ANIMATION_NAME,
   DOT_WAVE_ANIMATION_NAME
@@ -97,7 +98,10 @@ function anchorToDocumentClock(event: React.AnimationEvent<HTMLElement>, name: s
 }
 
 export function handleSpinnerAnimationStart(event: React.AnimationEvent<HTMLElement>): void {
-  anchorToDocumentClock(event, SPINNER_ANIMATION_NAME)
+  anchorToDocumentClock(
+    event,
+    event.animationName === 'qt-arc-spin' ? 'qt-arc-spin' : SPINNER_ANIMATION_NAME
+  )
 }
 
 export function handlePulseAnimationStart(event: React.AnimationEvent<HTMLElement>): void {

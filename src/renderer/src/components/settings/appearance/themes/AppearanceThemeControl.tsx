@@ -1,8 +1,10 @@
+import { CUSTOM_BUILD } from '../../../../../../shared/custom-build'
 import type React from 'react'
 import { Loader2, Store, Zap } from 'lucide-react'
 import type { GlobalSettings } from '../../../../../../shared/settings/global-settings-types'
 import type { PluginThemeRegistration } from '../../../../../../shared/plugins/artifacts/plugin-theme-artifact'
 import {
+  isGlassTheme,
   editorThemeSlotUpdate,
   MATCH_TERMINAL_APP_THEME,
   pluginAppThemeSlotUpdate
@@ -180,7 +182,9 @@ export function AppearanceThemeSlotSelect({
   const selectedId = base === 'dark' ? settings.pluginAppThemeDark : settings.pluginAppThemeLight
   const active = themes.find((theme) => theme.id === selectedId)
   const value =
-    selectedId === MATCH_TERMINAL_APP_THEME ? MATCH_TERMINAL_APP_THEME : (active?.id ?? BUILT_IN)
+    selectedId === MATCH_TERMINAL_APP_THEME || (CUSTOM_BUILD && isGlassTheme(selectedId))
+      ? selectedId
+      : (active?.id ?? BUILT_IN)
   const terminal = active ? pluginTerminalFor(active, pluginTerminalThemes) : null
   const terminalInUse =
     terminal !== null && isPluginTerminalThemeSelected(settings, terminal, base === 'dark')
@@ -204,8 +208,8 @@ export function AppearanceThemeSlotSelect({
           updateSettings(
             pluginAppThemeSlotUpdate(
               base,
-              next === MATCH_TERMINAL_APP_THEME
-                ? MATCH_TERMINAL_APP_THEME
+              next === MATCH_TERMINAL_APP_THEME || (CUSTOM_BUILD && isGlassTheme(next))
+                ? next
                 : (themes.find((theme) => theme.id === next)?.id ?? null)
             )
           )
@@ -215,6 +219,12 @@ export function AppearanceThemeSlotSelect({
             key: BUILT_IN,
             options: [
               { value: BUILT_IN, label: builtInLabel(t) },
+              ...(CUSTOM_BUILD
+                ? [
+                    { value: 'orca:iris', label: t('sidebar.glassIris', 'Iris') },
+                    { value: 'orca:dusk', label: t('sidebar.glassDusk', 'Dusk') }
+                  ]
+                : []),
               {
                 value: MATCH_TERMINAL_APP_THEME,
                 label: t(

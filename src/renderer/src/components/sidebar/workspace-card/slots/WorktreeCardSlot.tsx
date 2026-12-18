@@ -1,3 +1,5 @@
+import { useGlassTheme } from '@/lib/glass-theme'
+import { GlassStatus } from '@/components/agent/status/GlassStatus'
 import React from 'react'
 import { CircleX } from 'lucide-react'
 import { useIntlLocale, useTranslate, type Translate } from '@/i18n/use-translate'
@@ -78,6 +80,11 @@ type PillSignal = Extract<SlotSignal, { kind: 'needs' } | { kind: 'failed' }>
 /** The loud statuses get a labelled pill, so a card that needs you is hard to miss. */
 export function WorktreeCardStatusPill({ signal }: { signal: PillSignal }): React.JSX.Element {
   const t = useTranslate()
+  if (useGlassTheme()) {
+    return (
+      <GlassStatus state={signal.kind === 'needs' ? 'waiting' : 'failed'} count={signal.count} />
+    )
+  }
   return (
     <span
       data-worktree-card-slot={signal.kind}
@@ -113,6 +120,7 @@ export function WorktreeCardTitlePills({
   resolveTargets: (kind: SlotException['kind']) => SlotTarget[]
 }): React.JSX.Element | null {
   const t = useTranslate()
+  const glass = useGlassTheme()
   const pills = exceptions.filter(
     (exception): exception is PillSignal =>
       exception.kind === 'needs' || exception.kind === 'failed'
@@ -122,7 +130,7 @@ export function WorktreeCardTitlePills({
   }
   return (
     <>
-      {pills.map((pill) => (
+      {(glass ? pills.slice(0, 1) : pills).map((pill) => (
         <SlotJumpTrigger
           key={pill.kind}
           label={slotLabel(pill, t) ?? ''}

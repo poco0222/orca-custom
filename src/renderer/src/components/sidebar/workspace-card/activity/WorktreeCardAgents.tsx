@@ -1,3 +1,4 @@
+import { useGlassTheme } from '@/lib/glass-theme'
 import type { BranchContext } from './worktree-agent-branch-context'
 import React, { useCallback, useLayoutEffect, useMemo, useRef } from 'react'
 import { useAppStore } from '@/store/index'
@@ -88,7 +89,8 @@ function WorktreeCardAgentsGate({
     }
     return undefined
   }, [compact, expansion.compactRootListExpanded])
-  if (foldedInNewStyle) {
+  const glass = useGlassTheme()
+  if (foldedInNewStyle && !glass) {
     return null
   }
   return (
@@ -167,6 +169,16 @@ function WorktreeCardAgentsBody({
       now
     ]
   )
+  const glass = useGlassTheme()
+  const foldable = (
+    <CompactAgentExpansion expanded={expansion.compactRootListExpanded}>
+      <AgentBranches
+        keysToRender={roots}
+        context={context}
+        timerActive={expansion.compactRootListExpanded}
+      />
+    </CompactAgentExpansion>
+  )
   const summary = !newCardStyle && compact && roots.length > 1 && !targets
   return (
     <div
@@ -194,14 +206,10 @@ function WorktreeCardAgentsBody({
             expanded={expansion.compactRootListExpanded}
             onToggle={expansion.toggleCompactRootList}
           />
-          <CompactAgentExpansion expanded={expansion.compactRootListExpanded}>
-            <AgentBranches
-              keysToRender={roots}
-              context={context}
-              timerActive={expansion.compactRootListExpanded}
-            />
-          </CompactAgentExpansion>
+          {foldable}
         </div>
+      ) : glass && compact && newCardStyle && !targets ? (
+        foldable
       ) : (
         <AgentBranches keysToRender={roots} context={context} timerActive />
       )}

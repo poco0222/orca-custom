@@ -1,3 +1,6 @@
+import { navigateAgent, GlassLane } from './GlassLane'
+import { useGlassTheme } from '@/lib/glass-theme'
+import { useAgentTurn, priorityState } from '@/components/agent/status/GlassStatus'
 import React, { useCallback, useState } from 'react'
 import {
   DashboardAgentChildDisclosure,
@@ -148,6 +151,7 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
   const intlLocale = useIntlLocale()
   const t = useTranslate()
   const view = useClaudeAgentRowView(agent)
+  const glass = useGlassTheme() && !sendTargetStatus
   const highlighted = view ? view.current && view.focused : isFocusedPane
   const hasChildDisclosure =
     typeof childAgentCount === 'number' &&
@@ -225,6 +229,21 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
     },
     [agent, onActivate]
   )
+  const press = (event?: React.MouseEvent): void => {
+    if (glass && hasChildDisclosure) {
+      event?.stopPropagation()
+      if (event && event.detail > 1) {
+        return
+      }
+      if (highlighted || !childAgentsExpanded) {
+        onToggleChildAgents()
+      }
+      if (highlighted) {
+        return
+      }
+    }
+    handleActivate(event)
+  }
   const menuTrigger = useAgentRowMenuTrigger(agent, handleActivate, sendTargetStatus)
   const sendTargetRow = useAgentSendTargetRow(agent.paneKey, sendTargetStatus, onSendTargetClick)
   const timestamp = (
@@ -276,6 +295,7 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
   )
   const showQuietIdleDot = !child && dotState === 'done' && !isUnvisited
   const statusState = agent.childRow?.displayState ?? dotState
+  const logoTurn = useAgentTurn(glass ? statusState : undefined, agent.agentType)
   const logoStatusLabel =
     isUnvisited && statusState === 'done'
       ? t('workspace.activity.unreadLabel', '{{status}} · Unread', {
@@ -284,7 +304,30 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
       : agentStateProgressLabel(statusState, presentation.progress, agentStateLabel(statusState, t))
   const logo = sidebarRowLogo(agent, statusState, isUnvisited, logoStatusLabel, hideIcon)
 
-  const rowBody = (
+  const folded = hasChildDisclosure && !childAgentsExpanded
+  const signal = folded ? priorityState(statusState, collapsedChildAgentsState) : statusState
+  const rowBody = glass ? (
+    <>
+      {!hideIcon && (
+        <span ref={logoTurn} className="inline-flex shrink-0">
+          <SidebarInlineAgentCliIcon
+            agentType={agent.agentType}
+            status={null}
+            tooltipLabel={cliTooltipLabel}
+          />
+        </span>
+      )}
+      {line}
+      {rowBadges}
+      <GlassLane
+        signal={signal}
+        count={childAgentCount ?? 0}
+        onToggleChildAgents={folded ? onToggleChildAgents : undefined}
+        progress={presentation.progress}
+        timestamp={timestamp}
+      />
+    </>
+  ) : (
     <>
       {!isLineageChild && !child && (
         <span aria-hidden="true" className="w-[13px] shrink-0" data-worktree-agent-lead-slot="" />
@@ -331,7 +374,7 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
         sendTargetStatus === 'disabled' && 'cursor-default opacity-60'
       )}
       onClickCapture={sendTargetRow.onClickCapture}
-      onClick={handleActivate}
+      onClick={press}
       onMouseDown={(e) => {
         e.stopPropagation()
         sendTargetRow.onMouseDown(e)
@@ -340,6 +383,19 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
       onDragStart={(e) => e.stopPropagation()}
       data-workspace-agent-row=""
       {...menuTrigger}
+      onKeyDown={
+        glass && menuTrigger
+          ? (event) =>
+              navigateAgent(
+                event,
+                press,
+                childAgentsExpanded,
+                hasChildDisclosure ? onToggleChildAgents : undefined,
+                menuTrigger.onKeyDown
+              )
+          : menuTrigger?.onKeyDown
+      }
+      data-glass-state={glass ? statusState : undefined}
       data-focused-agent-pane={highlighted ? 'true' : undefined}
       data-contains-focused-agent={hasFocusedDescendant && !highlighted ? 'true' : undefined}
       data-lineage-last-sibling={

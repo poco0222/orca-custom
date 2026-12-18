@@ -1,3 +1,5 @@
+import { GlassStatus, useAgentTurn } from '@/components/agent/status/GlassStatus'
+import { useGlassTheme } from '@/lib/glass-theme'
 import { AgentStateDot } from '@/components/agent/status/AgentStateDot'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import { cn } from '@/lib/class-names'
@@ -56,6 +58,23 @@ export function TerminalTabLeadingIcon({
   identity
 }: TerminalTabLeadingIconProps): React.JSX.Element {
   const t = useTranslate()
+  const glass = useGlassTheme()
+  const turn = useAgentTurn(glass ? activityStatus : undefined, agent)
+  if (glass && agent && !identity && !showUnreadActivity) {
+    const state =
+      activityStatus === 'done' ? 'done' : terminalTabActivityToAgentDotState(activityStatus)
+    return (
+      <span
+        data-agent-activity-status={activityStatus}
+        className="mr-1 inline-flex shrink-0 items-center gap-1"
+      >
+        {state && <GlassStatus state={state} progress={progress} />}
+        <span ref={turn} className="inline-flex">
+          <TerminalTabAgentIdentityIcon agent={agent} isActive={isActive} />
+        </span>
+      </span>
+    )
+  }
   const identityIcon = identity ? (
     <span className={cn('inline-flex', !isActive && 'opacity-70')} aria-hidden>
       {identity}

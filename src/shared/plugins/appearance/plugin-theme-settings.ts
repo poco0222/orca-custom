@@ -73,8 +73,12 @@ function palettes(value: unknown): TerminalPluginPalette[] {
   return result.slice(0, MAX_TERMINAL_PLUGIN_PALETTES)
 }
 
+export function isGlassTheme(value: unknown): value is 'orca:iris' | 'orca:dusk' {
+  return value === 'orca:iris' || value === 'orca:dusk'
+}
+
 function appThemeSlot(value: unknown): AppThemeSlotSelection | null {
-  return value === MATCH_TERMINAL_APP_THEME ? MATCH_TERMINAL_APP_THEME : contentId(value)
+  return value === MATCH_TERMINAL_APP_THEME || isGlassTheme(value) ? value : contentId(value)
 }
 
 /** Unvalidated plugin theme keys as a settings write or load carries them. */
