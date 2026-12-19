@@ -1051,6 +1051,8 @@
   "src/renderer/src/components/onboarding/use-onboarding-language-offer.ts",
   "src/renderer/src/components/onboarding/use-onboarding-yolo-permissions.ts",
   "src/renderer/src/components/onboarding/windows-terminal-onboarding-telemetry.ts",
+  "src/renderer/src/components/right-sidebar/ai-vault/panel/AiVaultPanel.tsx",
+  "src/renderer/src/components/right-sidebar/ai-vault/panel/session-detail-motion.ts",
   "src/renderer/src/components/right-sidebar/source-control/ai/text-generation-dialog-form.tsx",
   "src/renderer/src/components/right-sidebar/visibility/right-sidebar-visibility.ts",
   "src/renderer/src/components/settings/SetupStepBadge.tsx",

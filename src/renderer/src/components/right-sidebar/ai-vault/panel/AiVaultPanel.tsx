@@ -21,6 +21,7 @@ import { useAiVaultSessionLaunchActions } from '../session-actions/ai-vault-sess
 import { useAiVaultOriginalPaneActions } from '../session-actions/ai-vault-original-pane-actions'
 import { useAiVaultSessionRowHandlers } from '../session-actions/use-ai-vault-session-row-handlers'
 import { useTranslate } from '@/i18n/use-translate'
+import { attachSessionDetailMotion } from './session-detail-motion'
 import { AiVaultPanelHeader } from './AiVaultPanelHeader'
 import {
   aiVaultResultCountLabel,
@@ -274,6 +275,7 @@ export default function AiVaultPanel({
 
   return (
     <div
+      ref={attachSessionDetailMotion}
       className="@container/ai-vault flex h-full min-h-0 flex-col bg-sidebar outline-none"
       {...aiVaultPanelKeyboardRootProps(keyboardRows ? listKeyboardRef : undefined)}
     >
