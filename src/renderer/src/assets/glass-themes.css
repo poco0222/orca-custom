@@ -2035,7 +2035,8 @@ SOFTWARE.
           color: var(--foreground);
         }
       }
-      [data-glass-state]:not([data-focused-agent-pane]) .agent-working-spinner {
+      /* :where keeps this below the hover step-back further down. */
+      :where([data-glass-state]:not([data-focused-agent-pane])) .agent-working-spinner {
         opacity: var(--qt-bg-arc);
       }
       .worktree-agent-lineage-children:not(.worktree-agent-lineage-children *) {

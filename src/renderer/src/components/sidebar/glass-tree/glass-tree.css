@@ -650,7 +650,7 @@
   pointer-events: none;
   transition:
     opacity var(--gt-fold) var(--gt-ease),
-    color 150ms ease;
+    color 160ms ease;
   &[data-shown='true'] {
     opacity: 1;
     pointer-events: auto;
@@ -809,4 +809,31 @@
   [data-glass-group]::after {
     transition: none !important;
   }
+}
+/* Keyboard focus: the draft's 1.5px inset ring in --ring on the row's own shape (an outline, so the row's glass and
+   drag rings are untouched). The project's ring sits on its inset hover glass. */
+[data-glass-tree] [data-glass-project]:focus-visible {
+  outline: none;
+  &::before {
+    opacity: 1;
+    outline: 1.5px solid var(--ring);
+    outline-offset: -1.5px;
+  }
+  &:not(:hover, [data-glass-holds-arc])::before {
+    background: transparent;
+  }
+}
+[data-glass-tree] [data-workspace-agent-row][data-workspace-agent-row]:focus-visible {
+  outline: 1.5px solid var(--ring);
+  outline-offset: -1.5px;
+}
+/* The workspace's focus lands on its title; the ring moves from the title text to the 28px title line. */
+[data-glass-tree] [data-worktree-title-inline-rename]:focus-visible {
+  box-shadow: none;
+}
+[data-glass-tree]
+  [data-worktree-card-hover-trigger]:has([data-worktree-title-inline-rename]:focus-visible) {
+  border-radius: 9px;
+  outline: 1.5px solid var(--ring);
+  outline-offset: -1.5px;
 }
