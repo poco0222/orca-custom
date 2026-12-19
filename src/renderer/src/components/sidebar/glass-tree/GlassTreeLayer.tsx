@@ -45,7 +45,10 @@ export function GlassTreeLayer(): React.JSX.Element {
   const t = useTranslate()
   const context = useGlassContext()
   const contextRef = useRef(context)
-  contextRef.current = context
+  // Kept current after each commit, before the layer's own effects and before any handler reads it.
+  useLayoutEffect(() => {
+    contextRef.current = context
+  })
   const rootRef = useRef<HTMLDivElement>(null)
   const groupsRef = useRef<HTMLDivElement>(null)
   const glassRef = useRef<HTMLDivElement>(null)
