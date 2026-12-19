@@ -40,6 +40,8 @@ import { useRepoHeaderProjectActions } from './use-repo-header-project-actions'
 import { renderWorktreeVirtualRows } from '../rows/virtual-row-dispatch'
 import { selectDrawnWorktreeCardStyle } from '@/store/appearance/worktree-card-style'
 import { useWindowOwnershipIndex } from '@/lib/workspace/ownership/window-ownership-index'
+import { useGlassTreeMode } from '../../glass-tree/use-glass-tree-mode'
+import { GlassTreeLayer } from '../../glass-tree/GlassTreeLayer'
 
 const EMPTY_HOST_OPTIONS: NonNullable<VirtualizedWorktreeViewportProps['hostOptions']> = []
 
@@ -55,6 +57,7 @@ export const VirtualizedWorktreeViewport = React.memo(function VirtualizedWorktr
 ) {
   const t = useTranslate()
   useUiLanguageRevision()
+  const glassTree = useGlassTreeMode()
   const {
     rows,
     groupBy,
@@ -356,7 +359,11 @@ export const VirtualizedWorktreeViewport = React.memo(function VirtualizedWorktr
   })
 
   return (
-    <div data-worktree-sidebar-container className="relative min-h-0 flex-1">
+    <div
+      data-worktree-sidebar-container
+      data-glass-tree={glassTree ? '' : undefined}
+      className="relative min-h-0 flex-1"
+    >
       <div
         ref={setScrollRootRef}
         data-worktree-sidebar
@@ -390,6 +397,7 @@ export const VirtualizedWorktreeViewport = React.memo(function VirtualizedWorktr
           className="relative w-full"
           style={{ height: `${virtualization.virtualizer.getTotalSize()}px` }}
         >
+          {glassTree ? <GlassTreeLayer /> : null}
           {renderWorktreeSidebarDropIndicators({
             headerDrag,
             worktreeDragState: runtime.worktreeDragState

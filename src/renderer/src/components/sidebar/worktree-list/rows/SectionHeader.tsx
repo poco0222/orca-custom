@@ -4,7 +4,7 @@ import {
   getRootProjectHeaderKey,
   getRootProjectHeaderOccurrenceKey
 } from '../drag/root-project-header-drop'
-import { ProjectAgentSignal } from './ProjectAgentSignal'
+import { ProjectAgentSignal, glassHeaderData } from './ProjectAgentSignal'
 import React from 'react'
 import { ProjectHeaderHostLabel, ProjectHeaderHostTooltip } from './ProjectHeaderHostLabel'
 
@@ -173,6 +173,7 @@ export function renderWorktreeSectionHeaderRow(
       data-worktree-virtual-row-key={String(vItem.key)}
       data-worktree-virtual-row-start={vItem.start}
       data-worktree-sticky-header=""
+      data-worktree-header-depth={row.projectGroupDepth ?? 0}
       data-worktree-sticky-header-active={isActiveStickyHeader ? '' : undefined}
       data-index={vItem.index}
       ref={args.measureVirtualRowElement}
@@ -215,6 +216,7 @@ export function renderWorktreeSectionHeaderRow(
                 : undefined
             }
             data-repo-header-id={projectIdForHeader}
+            {...glassHeaderData(isRepoHeader ? row.repo?.id : undefined, row)}
             data-repo-header-index={repoHeaderIndex}
             data-repo-header-bucket={repoHeaderBucketKey}
             data-repo-header-section-end={
@@ -363,8 +365,7 @@ export function renderWorktreeSectionHeaderRow(
 
             {isRepoHeader && row.repo && !isPinnedHeader && (
               <ProjectAgentSignal
-                repoId={row.repo.id}
-                hostId={row.hostId}
+                header={{ ...row, repo: row.repo }}
                 collapsed={isHeaderCollapsed}
                 expand={() => ctx.toggleGroupWithScrollAnchor(collapseKey)}
               />

@@ -82,7 +82,12 @@
     "glassIris": "鳶尾",
     "glassDusk": "暮靄",
     "expandChildren": "展開 {{value0}} 個子代理",
-    "nextAgentSignal": "定位下一項 · {{value0}}",
+    "glassReturnToCurrent": "回到目前工作階段",
+    "glassSummaryNeeds": "{{value0}} 項等你處理 · 展開並定位",
+    "glassSummaryFailed": "{{value0}} 項失敗 · 展開並定位",
+    "glassSummaryWorking": "{{value0}} 項執行中 · 展開並定位",
+    "glassProjectPendingCycle": "{{value0}} 項等你處理 · 點擊依次前往",
+    "glassProjectPendingOne": "1 項等你處理 · 點擊前往",
     "botsSplit": {
       "resize": "調整機器人與專案的大小"
     },

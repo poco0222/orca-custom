@@ -1,0 +1,36 @@
+/* Brand logo motion (logo-motion.ts). At rest the logo is the app's own element; while it moves, two copies cover
+   it exactly (the original only hides, it never moves), add up with plus-lighter and are removed on landing. */
+[data-logo-motion] {
+  position: relative;
+  isolation: isolate;
+}
+[data-logo-motion] > :is(svg, img) {
+  opacity: var(--logo-motion-orig, 0);
+}
+[data-logo-motion-fx] {
+  position: absolute;
+  pointer-events: none;
+  isolation: isolate;
+  mix-blend-mode: plus-lighter;
+}
+[data-logo-motion-layer] {
+  position: absolute;
+  inset: 0;
+  display: block;
+  mix-blend-mode: plus-lighter;
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+[data-logo-motion-layer] > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+[data-logo-motion-ink] {
+  position: absolute;
+  inset: 0;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}

@@ -136,7 +136,8 @@ export function appendOrderedGroups(
         count: group.items.length,
         icon: { kind: 'project' },
         repo,
-        projectGroupDepth
+        projectGroupDepth,
+        ...(group.repoIds.size > 1 ? { repoIds: [...group.repoIds] } : {})
       }
       if (hostScope) {
         header.hostRepos = hostScope.hostRepos

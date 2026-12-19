@@ -1840,6 +1840,13 @@ SOFTWARE.
       animation: qt-arc-spin var(--qt-arc-period) linear infinite !important;
     }
   }
+  /* Reduced motion, either kind: the arc holds still at 45 degrees. */
+  @media (prefers-reduced-motion: reduce) {
+    transform: rotate(45deg);
+  }
+  &:is([data-reduce-effects] *) {
+    transform: rotate(45deg);
+  }
 }
 :root:is([data-glass-theme], [data-auto-iris]):not([data-theme-background], [data-window-material])
   :is([data-app-left-column], [data-tab-strip-scroller])
@@ -1883,12 +1890,53 @@ SOFTWARE.
     opacity: 0;
   }
 }
+@keyframes glass-head-close {
+  60% {
+    opacity: 0.7;
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+/* Finishing: the tail runs up into the head while the round head shrinks and fades, on the shared spin. */
 [data-glass-status][data-closing] .agent-working-spinner::before {
-  animation: glass-arc-close 260ms ease-in-out forwards;
+  animation: glass-arc-close 260ms cubic-bezier(0.4, 0, 0.6, 1) forwards;
 }
 [data-glass-status][data-closing] .agent-working-spinner::after {
-  transition: opacity 260ms;
-  opacity: 0;
+  animation: glass-head-close 260ms cubic-bezier(0.4, 0, 0.6, 1) forwards;
+}
+/* The glass tab's unread bell keeps the app's amber bell colour. */
+[data-glass-bell] {
+  color: var(--color-amber-500);
+}
+/* The tab's one status slot: empty once a seen completion's arc has closed. */
+[data-glass-tab-slot]:empty {
+  display: none;
+}
+/* The time comes in where a finished arc closed (a real completion only). */
+[data-glass-time-enter] {
+  animation: glass-time-in 220ms 120ms ease-out both;
+}
+@keyframes glass-time-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-glass-time-enter] {
+    animation: none;
+  }
+}
+[data-reduce-effects] [data-glass-time-enter] {
+  animation: none;
+}
+/* Background tabs' arcs step back like background rows. */
+[data-tab-strip-scroller]
+  [data-tab-id][data-active='false']
+  [data-glass-status]
+  .agent-working-spinner {
+  opacity: var(--qt-bg-arc);
 }
 @keyframes qt-arc-spin {
   to {
@@ -2031,22 +2079,15 @@ SOFTWARE.
     }
     &:not([data-reduce-effects]) {
       @media (prefers-reduced-motion: no-preference) {
-        [data-glass-state='working']:hover
-          .worktree-agent-cli-icon:is(
-            [data-cli-agent-type='codex'],
-            [data-cli-agent-type='claude'],
-            [data-cli-agent-type='antigravity']
-          ),
-        [data-agent-activity-status='working']:hover
-          [data-agent-icon]:is(
-            [data-agent-icon='codex'],
-            [data-agent-icon='claude'],
-            [data-agent-icon='antigravity']
-          ) {
-          animation: qt-arc-spin 6s linear infinite;
+        /* The brand logos turn from logo-motion.ts (hover spin, coasting, completion); only the arc steps back here. */
+        :is([data-glass-state], [data-tab-strip-scroller] [data-tab-id]) .agent-working-spinner {
+          transition: opacity 220ms ease;
         }
-        [data-glass-state='working']:hover .agent-working-spinner {
-          opacity: 0.62;
+        [data-glass-state='working'][data-focused-agent-pane]:hover .agent-working-spinner {
+          opacity: 0.5;
+        }
+        [data-glass-state='working']:not([data-focused-agent-pane]):hover .agent-working-spinner {
+          opacity: calc(var(--qt-bg-arc) * 0.62);
         }
       }
     }

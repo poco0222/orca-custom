@@ -244,7 +244,7 @@ export default function SortableTab({
           className="pointer-events-none absolute inset-0 rounded-[calc(var(--radius-md)-1px)] bg-annotation-highlight/10"
         />
       )}
-      <TabLeadingIcon spec={leadingIcon} isActive={isActive} />
+      <TabLeadingIcon spec={leadingIcon} isActive={isActive} motionKey={tab.id} />
       {isEditing ? (
         <TabRenameInput
           ref={setRenameInputElement}
