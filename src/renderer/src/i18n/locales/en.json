@@ -22159,6 +22159,7 @@
         "optionValue": {
           "none": "None",
           "off": "Off",
+          "ultrafast": "Ultrafast",
           "ultracode": "Ultracode",
           "fast": "Fast",
           "minimal": "Minimal",

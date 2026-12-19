@@ -1,3 +1,4 @@
+import { glassTerminalSettings } from './glass-terminal-settings'
 import {
   DEFAULT_TERMINAL_DIVIDER_DARK,
   resolveEffectiveTerminalAppearance,
@@ -44,7 +45,11 @@ export function resolveTerminalPaneAppearance({
   'isVisible' | 'settings' | 'shouldMeasureHiddenStartup' | 'systemPrefersDark'
 > & { forcedColors: ForcedColorsPalette | null }) {
   const effectiveAppearance = settings
-    ? resolveEffectiveTerminalAppearance(settings, systemPrefersDark, forcedColors)
+    ? resolveEffectiveTerminalAppearance(
+        forcedColors ? settings : glassTerminalSettings(settings, systemPrefersDark),
+        systemPrefersDark,
+        forcedColors
+      )
     : null
   const terminalBackground = effectiveAppearance?.theme?.background
   // Why: forced colors paint the terminal opaque, so the title matches the OS canvas.

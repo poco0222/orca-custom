@@ -7,7 +7,12 @@ export const followCardLight = {
   onPointerMove(event: React.PointerEvent<HTMLDivElement>) {
     const node = event.currentTarget
     const box = node.getBoundingClientRect()
-    node.style.setProperty('--osp-mx', `${Math.round(event.clientX - box.left)}px`)
+    const x = `${Math.round(event.clientX - box.left)}px`
+    node.style.setProperty('--osp-mx', x)
+    // The reflection below the dock is painted by its wrapper, outside the card.
+    if (node.hasAttribute('data-native-chat-dock-pinned')) {
+      node.parentElement?.style.setProperty('--osp-reflection-x', x)
+    }
     node.style.setProperty('--osp-my', `${Math.round(event.clientY - box.top)}px`)
   }
 }

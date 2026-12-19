@@ -248,7 +248,7 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
           snapshot={sessionOptionsSnapshot}
           {...(agent ? { agent } : {})}
           switchAgent={harnessSwitch?.pendingSwitch?.agent}
-          appearance={mergedFooter || glass ? 'compact' : 'icon'}
+          appearance={mergedFooter && !glass ? 'compact' : 'icon'}
         />
       )
     },

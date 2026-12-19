@@ -55,8 +55,16 @@ export function NativeChatGlassEffort({
   const t = useTranslate()
   const label = (choice: SessionOptionSelectChoice) =>
     nativeChatSessionChoiceLabel(choice, say, 'effort')
-  const speedText = (choice: SessionOptionSelectChoice) =>
-    nativeChatSessionChoiceLabel(choice, say, 'serviceTier')
+  const speedText = (value: string, fallback: string) => {
+    const speed = speedName(value)
+    if (speed === 'standard' || speed === 'fast') {
+      return say(speed)
+    }
+    if (speed === 'ultrafast') {
+      return t('components.native-chat.composer.optionValue.ultrafast', 'Ultrafast')
+    }
+    return fallback
+  }
   const { triggerRef, notePick, onInteractOutside, onCloseAutoFocus } =
     useNativeChatPickerFocusReturn(focusComposer)
   const [drag, setDrag] = useState<{ index: number; p: number; pointer: number } | null>(null)
@@ -145,13 +153,7 @@ export function NativeChatGlassEffort({
         (target || (levels.length && effort?.valueSource === 'unknown')
           ? t('agentPicker.effortDefault', 'Default')
           : say('notSet')))
-  const speedLabel = tiers[speedIndex]
-    ? speedText(tiers[speedIndex])
-    : name === 'fast'
-      ? say('fast')
-      : tier === 'default'
-        ? say('standard')
-        : (tier ?? say('notSet'))
+  const speedLabel = tier ? speedText(tier, tiers[speedIndex]?.label ?? tier) : say('notSet')
   const hasSpeed = tiers.length > 0 || Boolean(tier)
   const hasLevel = Boolean(effort || pending?.effort || (target && !hasSpeed))
   const title =
@@ -199,7 +201,7 @@ export function NativeChatGlassEffort({
               ))}
             </span>
           )}
-          {hasSpeed && (!hasLevel || name !== 'standard' || !tier) && (
+          {hasSpeed && (
             <span data-osp-part="speed">
               {hasLevel && <span data-osp-part="separator">·</span>}
               <Bolt speed={name} />
@@ -241,6 +243,7 @@ export function NativeChatGlassEffort({
           <Toggle
             variant="chip"
             size="xs"
+            data-osp-part="ultracode"
             pressed={ultra}
             disabled={!enabled(effort) || (ultra && !underlying)}
             onPressedChange={(on) => write(effort, on ? ULTRACODE_EFFORT : underlying)}
@@ -388,7 +391,7 @@ export function NativeChatGlassEffort({
                 }}
               >
                 <Bolt speed={speedName(l.value)} />
-                <span>{speedText(l)}</span>
+                <span>{speedText(l.value, l.label)}</span>
               </button>
             ))}
           </div>

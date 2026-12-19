@@ -1,3 +1,4 @@
+import { glassTerminalSettings } from './glass-terminal-settings'
 import type { ITheme } from '@xterm/xterm'
 import type { PaneManager } from '@/lib/pane-manager/pane-manager'
 import type { ManagedPane } from '@/lib/pane-manager/pane-manager-types'
@@ -88,8 +89,12 @@ export function applyTerminalAppearance(
   // A newly created pane needs only its own options; siblings already hold the current appearance.
   targetPane?: ManagedPane
 ): void {
-  const appearance = resolveEffectiveTerminalAppearance(configuredSettings, systemPrefersDark)
-  const settings = terminalSettingsUnderForcedColors(configuredSettings, appearance)
+  const display = glassTerminalSettings(configuredSettings, systemPrefersDark)
+  const appearance = resolveEffectiveTerminalAppearance(display, systemPrefersDark)
+  const settings = terminalSettingsUnderForcedColors(
+    appearance.forcedColors ? configuredSettings : display,
+    appearance
+  )
   const paneStyles = resolvePaneStyleOptions(settings)
   const theme = composeActiveTerminalTheme(appearance.theme, settings)
   publishTerminalViewAttributes(theme, appearance.mode, settings)
