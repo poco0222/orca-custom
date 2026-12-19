@@ -33,7 +33,8 @@ export function attachSessionDetailMotion(panel: HTMLDivElement | null) {
     const height = item.offsetHeight
     const running = active.get(item)
     const from = running ? running.visibleHeight() : height
-    const snapshot = previous === 'true' ? (row.cloneNode(true) as HTMLElement) : null
+    const clone = previous === 'true' ? row.cloneNode(true) : null
+    const snapshot = clone instanceof HTMLElement ? clone : null
     pending?.disconnect()
     pending = new MutationObserver(() => {
       if (!toggle.isConnected || previous === toggle.ariaExpanded) {
