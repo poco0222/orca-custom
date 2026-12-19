@@ -16,7 +16,7 @@ const RESOLVED_EXTENSIONS = ['.ts', '.tsx', '.js', '.mjs', '.cjs', '/index.ts']
 const EXCLUDED_FILES = new Set([
   // Generated timings; a stale row only skews shard balance and is rewritten by its generator.
   'config/scripts/ci/sharding/ci-shard-timings.json',
-  // check-pr.mjs verifies the entire diff against upstream, including deleted paths.
+  // The fork manifest includes deleted paths so the release build can replay the diff.
   'config/orca-custom/paths.json'
 ])
 const GATE_MANIFEST = 'config/reliability-gates.jsonc'
