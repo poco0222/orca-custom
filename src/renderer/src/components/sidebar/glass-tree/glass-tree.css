@@ -90,14 +90,29 @@
     mask-image: linear-gradient(to left, transparent 48px, #000 60px);
   }
   [data-glass-tree]
-    [data-glass-project][data-glass-signal]:is(:hover, [data-glass-actions-open])
+    [data-glass-project][data-glass-signal]:not([data-glass-signal='idle']):is(
+      :hover,
+      [data-glass-actions-open]
+    )
     .min-w-0.flex-1:not(.items-center) {
     mask-image: linear-gradient(to left, transparent 62px, #000 74px);
+  }
+  /* A quiet fold's time steps aside while the actions show, so ⋯ and + keep the far right as without a signal. */
+  [data-glass-tree]
+    [data-glass-project][data-glass-signal='idle']
+    [data-project-signal]:is([data-project-signal], #glass-tree-wins) {
+    transition: opacity 120ms ease;
+  }
+  [data-glass-tree]
+    [data-glass-project][data-glass-signal='idle']:is(:hover, [data-glass-actions-open])
+    [data-project-signal]:is([data-project-signal], #glass-tree-wins) {
+    opacity: 0;
+    pointer-events: none;
   }
 }
 /* The hover actions sit left of the project's signal with a real gap (its widest form, 9+, is about 34px). */
 [data-glass-tree]
-  [data-glass-project]:has([data-project-signal])
+  [data-glass-project]:has([data-project-signal]:not([data-glass-idle]))
   [data-repo-header-actions]:is([data-repo-header-actions], #glass-tree-wins) {
   right: 46px;
 }
@@ -296,6 +311,10 @@
     min-width: 40px;
     padding-right: 4px;
     box-sizing: border-box;
+    /* Running: the arc and its time both fit, so neither slides under the title. */
+    &:has([data-glass-run]) {
+      width: auto;
+    }
   }
 }
 [data-glass-tree] [data-worktree-card-surface] .worktree-agent-lineage-children {
@@ -768,6 +787,11 @@
 [data-glass-tree]
   [data-workspace-agent-row]
   [data-glass-lane-status]
+  > span:not([data-glass-status], [data-glass-run]),
+[data-glass-tree]
+  [data-workspace-agent-row]
+  [data-glass-lane-status]
+  > [data-glass-run]
   > span:not([data-glass-status]) {
   font-size: 11.5px;
   color: color-mix(in srgb, var(--gt-dim) 82%, transparent);

@@ -10,7 +10,6 @@ import { chatPaneKey } from '../../../../../../shared/agent-session/view/structu
 import { agentMessageDisplayText } from '../../../../../../shared/agent-session/view/messages/agent-message-display-text'
 import { isRootAgentJournalItem } from '../../../../../../shared/agent-session/journal/agent-session-journal-producer'
 import { isAgentSessionContextClear } from '../../../../../../shared/agent-session/conversation-context/agent-session-context-clear'
-import { parseAntigravityLevelModelId } from '../../../../../../shared/agent-session/options/catalog-providers/agent-session-option-catalog-antigravity'
 import { getOrcaDispatchBriefPointerDispatchId } from '../../../../../../shared/orchestration/workers/orca-dispatch-status-prompt'
 import { workerSelection } from '../../../../../../shared/orchestration/workers/worker-settings'
 import {
@@ -19,18 +18,35 @@ import {
   orchestrationLabelsMatchLiveDispatch
 } from '../../../../../../shared/agent-status/presentation/agent-row-primary-text'
 
-function shortModel(model: string) {
-  if (/^gpt[- ]\d+(?:\.\d+)?[- ]astra$/i.test(model)) {
-    return 'Astra'
+const CLAUDE_FAMILIES = ['opus', 'sonnet', 'fable', 'haiku']
+const MODEL_FAMILIES = new Set([
+  'astra',
+  'sol',
+  'terra',
+  'luna',
+  ...CLAUDE_FAMILIES,
+  'neon',
+  'carbon',
+  'helium',
+  'hydrogen'
+])
+// Vendor words, versions, variants and effort suffixes; anything else keeps the model as written.
+const MODEL_NOISE =
+  /^(?:gpt|claude|gemini|pro|orchestrator|thinking|latest|preview|1m|\d+(?:\.\d+)*|none|minimal|low|medium|high|xhigh|max)$/
+
+/** The family name without its generation: "gpt-6.3-astra" is Astra, "claude-opus-5-5[1m]" is Opus. */
+export function shortModel(model: string): string {
+  const words = model
+    .toLowerCase()
+    .split(/[^a-z0-9.]+/)
+    .filter(Boolean)
+  const families = words.filter((w) => MODEL_FAMILIES.has(w))
+  if (families.length > 1 || !words.every((w) => MODEL_FAMILIES.has(w) || MODEL_NOISE.test(w))) {
+    return model
   }
-  const id = model.toLowerCase().replaceAll(' ', '-')
-  if (/^gemini-\d+(?:\.\d+)?-neon$/.test(parseAntigravityLevelModelId(id)?.family ?? id)) {
-    return 'Neon'
-  }
-  if (/^(?:claude[- ])?(?:opus|sonnet|haiku)(?:[- .]\d+)*(?:\s*\[1m\])?$/i.test(model)) {
-    return 'Claude'
-  }
-  return model
+  const family =
+    families[0] ?? (words.includes('gemini') && words.includes('orchestrator') ? 'carbon' : null)
+  return family ? family[0].toUpperCase() + family.slice(1) : model
 }
 
 export function sidebarChildTitle(
@@ -57,13 +73,16 @@ export function sidebarChildTitle(
   const title = currentLabel || conversationName
   // Drop only a matching salutation, never rewrite an unrelated task or an authored name.
   const lead = title.match(
-    /^(Astra|Neon|Claude(?: Opus)?)(?:\s*[（(](?:none|minimal|low|medium|high|xhigh|max)[）)])?\s*[,，:：、]\s*(?:(?:low|medium|high|xhigh|max)\s*[,，:：、]\s*)?(?:请(?:按以下要求|独立)?[：:]?)?\s*/i
+    /^(?:(?:GPT|Claude|Gemini)\s+)?(Astra|Sol|Terra|Luna|Opus|Sonnet|Fable|Haiku|Neon|Carbon|Helium|Hydrogen|Claude)(?:\s*[（(](?:none|minimal|low|medium|high|xhigh|max)[）)])?\s*[,，:：、]\s*(?:(?:low|medium|high|xhigh|max)\s*[,，:：、]\s*)?(?:请(?:按以下要求|独立)?[：:]?)?\s*/i
   )
   const rest = lead && title.slice(lead[0].length)
   const preview = !currentLabel && getAgentRowPrimaryText({ prompt })
   if (
     !rest ||
-    lead[1].split(' ', 1)[0].toLowerCase() !== name.toLowerCase() ||
+    !(
+      lead[1].toLowerCase() === name.toLowerCase() ||
+      (lead[1].toLowerCase() === 'claude' && CLAUDE_FAMILIES.includes(name.toLowerCase()))
+    ) ||
     (preview && !preview.startsWith(title.replace(/\.\.\.$/, '')))
   ) {
     return { name, title }

@@ -22,6 +22,9 @@ import {
 export { FOLD_MS, ease, reducedMotion, glassRowKey, resolveHolder } from './glass-tree-geometry'
 export type { GlassRect, GlassHolder, GlassContext } from './glass-tree-geometry'
 
+// Row-to-row glides run 1.5x faster (clock and speed cap); a row-to-marker move keeps the fold's clock it fades with.
+const GLIDE = 1.5
+
 type Ops = { g: number; a: number }
 type OpOffset = { init: Ops | null; g: number; a: number }
 type State = {
@@ -234,13 +237,15 @@ export function createSelectionDriver(
         a.dur =
           sweeps || (indentChange && !near && !folding)
             ? 0
-            : modeChange || folding
+            : modeChange
               ? travelMs(FOLD_MS, a.r.top - t.top, a.kind)
-              : indentChange
-                ? travelMs(240, a.r.top - t.top, 'step')
-                : near
-                  ? 180
-                  : 0
+              : folding
+                ? travelMs(FOLD_MS / GLIDE, a.r.top - t.top, a.kind, GLIDE)
+                : indentChange
+                  ? travelMs(240 / GLIDE, a.r.top - t.top, 'step', GLIDE)
+                  : near
+                    ? 180 / GLIDE
+                    : 0
         a.from = a.dur ? { ...a.r } : null
         a.ride = a.from && a.kind === 'unfold' ? diffRect(a.from, t) : null
         a.t0 = now

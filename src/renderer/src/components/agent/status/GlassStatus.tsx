@@ -33,12 +33,15 @@ export function GlassStatus({
   state,
   count = 1,
   progress,
-  fallback = null
+  fallback = null,
+  beside = false
 }: {
   state: AgentDotState
   count?: number
   progress?: number
   fallback?: ReactNode
+  /** Keep the fallback (a row's time) beside the running arc, so finishing only removes the arc. */
+  beside?: boolean
 }): ReactNode {
   const previous = useRef(state)
   const [closing, setClosing] = useState(false)
@@ -60,14 +63,23 @@ export function GlassStatus({
     }, 260)
     return () => window.clearTimeout(timer)
   }, [state])
+  const run = (arc: ReactNode): ReactNode =>
+    beside && fallback ? (
+      <span data-glass-run="">
+        {arc}
+        {fallback}
+      </span>
+    ) : (
+      arc
+    )
   if (closing && state === 'done') {
-    return (
+    return run(
       <span data-glass-status="" data-closing="" aria-hidden>
         <AgentStateDot state="working" size="sm" title={null} />
       </span>
     )
   }
-  if (enter && state === 'done' && isValidElement<Record<string, unknown>>(fallback)) {
+  if (enter && !beside && state === 'done' && isValidElement<Record<string, unknown>>(fallback)) {
     return typeof fallback.type === 'string' ? (
       cloneElement(fallback, { 'data-glass-time-enter': '' })
     ) : (
@@ -79,7 +91,7 @@ export function GlassStatus({
   if (state === 'done' || state === 'interrupted' || state === 'idle') {
     return fallback
   }
-  return (
+  const status = (
     <span data-glass-status="" title={agentStateLabel(state)}>
       {count > 1 && <span data-glass-count={countKind(state)}>{count > 9 ? '9+' : count}</span>}
       {state === 'failed' ? (
@@ -89,6 +101,7 @@ export function GlassStatus({
       )}
     </span>
   )
+  return state === 'working' ? run(status) : status
 }
 
 /**

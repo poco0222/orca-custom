@@ -112,9 +112,12 @@ export function syncHeaderActions(content: HTMLElement): void {
         ((keyFocus !== null && actions.contains(keyFocus)) ||
           actions.querySelector("[aria-expanded='true']") !== null)
     )
-    header.toggleAttribute(
-      'data-glass-signal',
-      header.querySelector('[data-project-signal]') !== null
-    )
+    // A quiet fold's time gives its place to the actions on hover; a live signal keeps its own.
+    const signal = header.querySelector('[data-project-signal]')
+    if (!signal) {
+      header.removeAttribute('data-glass-signal')
+    } else {
+      header.setAttribute('data-glass-signal', signal.hasAttribute('data-glass-idle') ? 'idle' : '')
+    }
   }
 }

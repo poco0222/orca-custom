@@ -1813,6 +1813,11 @@ SOFTWARE.
   --qt-q-ink: #fff;
   --qt-err-fill: var(--color-red-600, #dc2626);
 }
+/* The sidebar tree's arcs turn 1.5x (about 1.27s); tab arcs keep 1.9s. Each list still shares one clock. */
+:root:is([data-glass-theme], [data-auto-iris]):not([data-theme-background], [data-window-material])
+  [data-app-left-column] {
+  --qt-arc-period: calc(1.9s / 1.5);
+}
 @property --qt-tail {
   syntax: '<angle>';
   inherits: false;
@@ -1914,6 +1919,15 @@ SOFTWARE.
 [data-glass-tab-slot]:empty {
   display: none;
 }
+/* A running row keeps its time beside the arc (as the official row does), so finishing only removes the arc. */
+[data-glass-run] {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  > :not([data-glass-status]) {
+    min-width: 0;
+  }
+}
 /* The time comes in where a finished arc closed (a real completion only). */
 [data-glass-time-enter] {
   animation: glass-time-in 220ms 120ms ease-out both;
@@ -1995,7 +2009,8 @@ SOFTWARE.
       margin-right: 6px;
       cursor: pointer;
     }
-    [data-repo-header-id]:has([data-project-signal]) [data-repo-header-actions] {
+    [data-repo-header-id]:has([data-project-signal]:not([data-glass-idle]))
+      [data-repo-header-actions] {
       right: 42px;
     }
     [data-glass-lane] {

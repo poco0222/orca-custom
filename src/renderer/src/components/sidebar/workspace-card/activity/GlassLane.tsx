@@ -130,7 +130,7 @@ export function GlassLane({
           </button>
         )}
         {onToggleChildAgents && folded && !URGENT.includes(signal) ? null : (
-          <GlassStatus state={signal} progress={progress} fallback={timestamp} />
+          <GlassStatus state={signal} progress={progress} fallback={timestamp} beside />
         )}
       </span>
     )
@@ -174,6 +174,7 @@ export function GlassLane({
           state={signal}
           progress={progress}
           fallback={timestamp}
+          beside={!shown}
         />
       </span>
     </span>

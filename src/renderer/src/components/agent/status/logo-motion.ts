@@ -17,6 +17,8 @@ const warmed = new WeakSet<HTMLImageElement>()
 
 const LOGO_STEP: Record<string, number> = { codex: 60, claude: 30, antigravity: 90, gemini: 90 }
 const SPIN = 60 / 1000 // deg per ms: one turn in 6s
+// Sidebar tree logos spin 1.5x (90°/s, a turn in 4s); tab logos keep SPIN.
+const spinOf = (key: string): number => (key.startsWith('tree:') ? SPIN * 1.5 : SPIN)
 const RAMP = 600
 const TURN_MS = 480
 const K_REST = 2.4 // ease-out from rest: starts at 2.4x the mean speed, ends at 0
@@ -187,7 +189,7 @@ function loop(): void {
     c.last = t
     if (c.mode === 'spin') {
       const r = Math.min(1, (t - c.t0) / RAMP)
-      c.v = c.v0 + (SPIN - c.v0) * smooth(0, 1, r)
+      c.v = c.v0 + (spinOf(c.key) - c.v0) * smooth(0, 1, r)
       c.phi += c.v * dt
       c.c = c.cFrom * (1 - smooth(0, 1, (t - c.t0) / 160))
       // The row went away (folded, scrolled out of the list) while hovered: let it coast home unseen.

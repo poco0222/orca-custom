@@ -60,11 +60,16 @@ export const smooth = (a: number, b: number, x: number): number =>
 export const lerp = (a: number, b: number, m: number): number => a + (b - a) * m
 // Peak speed of each travel curve per unit of its moving window (sine windows; the ease bezier measured).
 const PEAK = { fold: Math.PI / 2, unfold: Math.PI / 2 / 0.6, step: Math.PI / 2 / 0.55, tween: 2.61 }
-/** A long trip takes longer so its peak stays under 1.5px/ms (25px a 60Hz frame); short trips keep their clock. A
+/** A long trip takes longer so its peak stays under 1.5px/ms x speed (25px a 60Hz frame); short trips keep their clock. A
  *  fold keeps its 30% lead in real time and stretches only its moving window. A glide that would need more than
  *  twice its clock fades in place instead (0), as the draft's far moves do; a fold or unfold always travels. */
-export const travelMs = (ms: number, distance: number, kind: keyof typeof PEAK): number => {
-  const need = (kind === 'fold' ? 0.3 * ms : 0) + (Math.abs(distance) * PEAK[kind]) / 1.5
+export const travelMs = (
+  ms: number,
+  distance: number,
+  kind: keyof typeof PEAK,
+  speed = 1
+): number => {
+  const need = (kind === 'fold' ? 0.3 * ms : 0) + (Math.abs(distance) * PEAK[kind]) / (1.5 * speed)
   return kind === 'tween' && need > 2 * ms ? 0 : Math.max(ms, need)
 }
 const mapRect = (f: (k: (typeof KEYS)[number]) => number): GlassRect => ({
