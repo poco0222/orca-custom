@@ -12,7 +12,7 @@ import {
   type GlassContext,
   type SelectionDriver
 } from './glass-tree-selection'
-import { syncGroupGlass } from './glass-tree-groups'
+import { syncGroupGlass, syncHeaderActions } from './glass-tree-groups'
 import { projectHeader } from './glass-tree-geometry'
 import { returnToCurrent } from './glass-tree-return'
 import { foldOwner, onTreeKeyDown } from './glass-tree-keyboard'
@@ -79,6 +79,7 @@ export function GlassTreeLayer(): React.JSX.Element {
       const moving = driver.frame(performance.now())
       const holder = driver.holder()
       syncGroupGlass(content, groupsRef.current, hovered, holder)
+      syncHeaderActions(content)
       placeReturnLane(content, hitRef.current, holder)
       if (moving) {
         raf = requestAnimationFrame(step)
@@ -97,7 +98,10 @@ export function GlassTreeLayer(): React.JSX.Element {
     let lastFocus: Element | null = null
     const onFocusIn = (event: FocusEvent): void => {
       lastFocus = event.target instanceof Element ? event.target : null
+      kick()
     }
+    // Focus leaving, or a key turning a clicked button's focus into keyboard focus: the header actions may show or hide.
+    const onFocusOut = (): void => kick()
     const handBack = (grid: Element): void => {
       const active = document.activeElement
       if (
@@ -178,9 +182,13 @@ export function GlassTreeLayer(): React.JSX.Element {
     // A summary located an item: open what is still folded on its path and focus its row.
     const onLocate = (): void => returnToCurrent(content, () => contextRef.current)
     content.addEventListener('glass-tree-locate', onLocate)
-    const onKey = (event: KeyboardEvent): void => onTreeKeyDown(event, () => contextRef.current)
+    const onKey = (event: KeyboardEvent): void => {
+      onTreeKeyDown(event, () => contextRef.current)
+      kick()
+    }
     content.addEventListener('keydown', onKey)
     content.addEventListener('focusin', onFocusIn)
+    content.addEventListener('focusout', onFocusOut)
     // A click on a workspace's title line (not its controls) folds or unfolds it; the title takes focus, as a click
     // on its text would, so a fold never leaves focus in the rows it hides or on another level.
     const onTitleClick = (event: MouseEvent): void => {
@@ -220,6 +228,7 @@ export function GlassTreeLayer(): React.JSX.Element {
       content.removeEventListener('glass-tree-locate', onLocate)
       content.removeEventListener('keydown', onKey)
       content.removeEventListener('focusin', onFocusIn)
+      content.removeEventListener('focusout', onFocusOut)
       content.removeEventListener('click', onTitleClick)
       for (const el of content.querySelectorAll('[data-glass-holds-arc],[data-glass-current]')) {
         el.removeAttribute('data-glass-holds-arc')
