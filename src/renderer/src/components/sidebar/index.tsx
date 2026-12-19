@@ -3,6 +3,7 @@ import { DndContext, pointerWithin } from '@dnd-kit/core'
 import { useAppStore } from '@/store/index'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { useSidebarDrawer } from '@/hooks/use-sidebar-drawer'
 import { useSidebarResize } from '@/hooks/useSidebarResize'
 import SidebarHeader from './chrome/SidebarHeader'
 import SidebarNav from './chrome/SidebarNav'
@@ -193,6 +194,7 @@ function Sidebar({
     onDraftWidthChange: setSidebarLiveWidth
   })
 
+  const visible = useSidebarDrawer(containerRef, rowsMounted, 'left', sidebarWidth)
   const drawerCoversSeam =
     workspaceBoardRenderedOpen || (showAgentDashboard && agentDashboardDrawerOpen)
 
@@ -317,11 +319,11 @@ function Sidebar({
           className="relative min-h-0 flex-shrink-0 bg-worktree-sidebar flex flex-col overflow-hidden"
           style={leftSidebarStyle}
           // Hidden rows stay mounted but out of the tab order, pointer and accessibility tree.
-          inert={hiddenByRailPage || undefined}
-          aria-hidden={hiddenByRailPage || undefined}
+          inert={!sidebarOpen || undefined}
+          aria-hidden={!sidebarOpen || undefined}
           {...(setScoped ? {} : dropHandlers)}
         >
-          {rowsMounted && (
+          {visible && (
             <>
               <DndContext
                 sensors={sidebarSectionDragSensors}

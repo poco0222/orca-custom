@@ -102,7 +102,9 @@ export function TabGroupHeaderStrip({
     >
       {/* Why: app regions apply in DOM order, ignoring z-index, so the floating header's drag area and no-drag
           buttons only survive when this strip's drag surface starts after the spacer. */}
-      {reserveCollapsedSidebarHeaderSpace && !sidebarOpen ? <CollapsedSidebarHeaderSpacer /> : null}
+      {reserveCollapsedSidebarHeaderSpace ? (
+        <CollapsedSidebarHeaderSpacer expanded={sidebarOpen} />
+      ) : null}
       {leading}
       <div
         className="flex min-w-0 flex-1 items-stretch overflow-hidden pr-1"

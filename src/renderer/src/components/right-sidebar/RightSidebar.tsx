@@ -6,6 +6,7 @@ import { useAppStore } from '@/store/index'
 import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
 import { useShallow } from '@/store/shallow'
 import { cn } from '@/lib/class-names'
+import { useSidebarDrawer } from '@/hooks/use-sidebar-drawer'
 import { useSidebarResize } from '@/hooks/useSidebarResize'
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '@/components/ui/tooltip'
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
@@ -178,6 +179,12 @@ function RightSidebarInner(): React.JSX.Element {
     setWidth: setRightSidebarWidth,
     onDraftWidthChange: announceDraftWidth
   })
+  const visible = useSidebarDrawer(
+    containerRef,
+    rightSidebarOpen,
+    'right',
+    renderedRightSidebarWidth + activityBarSideWidth
+  )
   const topActivityStripRef = useMeasuredWidth(setTopActivityStripWidth)
   // The grab continues 4 px past the handle into the panel; the workspace's scrollbars sit right at the seam.
   const seamBand = useRightSidebarSeamBand({
@@ -207,7 +214,7 @@ function RightSidebarInner(): React.JSX.Element {
   // takes the panel space instead, so the plugin panel is hidden (and kept if it opted in).
   const showsPanels = rightSidebarOpen && !creatingWorktree && !pendingBot
   const shownPluginPanel = shownPluginPanelTab(showsPanels, effectiveTab)
-  const panelContent = rightSidebarOpen ? (
+  const panelContent = visible ? (
     <div className="flex flex-col flex-1 min-h-0 overflow-hidden scrollbar-sleek-parent">
       {pendingBot ? (
         <RightSidebarPendingBotChats bot={pendingBot} />
@@ -223,7 +230,7 @@ function RightSidebarInner(): React.JSX.Element {
         <RightSidebarGutterResizeProvider value={gutterResize}>
           <RightSidebarPanelContent
             effectiveTab={effectiveTab}
-            rightSidebarOpen={rightSidebarOpen}
+            rightSidebarOpen={visible}
             focusVaultSearch={focusVaultSearch}
             onVaultSearchFocusHandled={() => setFocusVaultSearch(false)}
           />
@@ -327,7 +334,8 @@ function RightSidebarInner(): React.JSX.Element {
       <div
         ref={containerRef}
         // main.css [data-shell-card] lets the open panel reach the window's right edge.
-        data-right-sidebar-open={rightSidebarOpen ? '' : undefined}
+        inert={!rightSidebarOpen || undefined}
+        data-right-sidebar-open={visible ? '' : undefined}
         className={cn(
           'relative flex-shrink-0 flex flex-row',
           // Allow the open resize handle to overflow; at width zero, clip mounted content and icons.
