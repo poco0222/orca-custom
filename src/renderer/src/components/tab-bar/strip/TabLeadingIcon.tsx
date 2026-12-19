@@ -58,14 +58,18 @@ export function EditorFileTabIcon({
 /** Shared leading icon renderer for resting tabs and their drag preview so both never diverge. */
 export function TabLeadingIcon({
   spec,
-  isActive
+  isActive,
+  motionKey
 }: {
   spec: TabLeadingIconSpec
   isActive: boolean
+  /** The tab strip's own tab id: its logo moves with the tree's (previews and hover cards pass none). */
+  motionKey?: string
 }): React.JSX.Element {
   if (spec.kind === 'terminal') {
     return (
       <TerminalTabLeadingIcon
+        tabId={motionKey}
         agent={spec.agent}
         activityStatus={spec.activityStatus}
         shell={spec.shell}

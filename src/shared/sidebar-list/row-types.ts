@@ -54,6 +54,8 @@ export type GroupHeaderRow = {
   hostWorktreeCounts?: ReadonlyMap<ExecutionHostId, number>
   hostWorktreeIds?: ReadonlyMap<ExecutionHostId, readonly string[]>
   worktreeIds?: readonly string[]
+  /** A project header's member registrations (one project grouped across clones or hosts); `repo` is the anchor. */
+  repoIds?: readonly string[]
 }
 
 export type WorktreeRow = {

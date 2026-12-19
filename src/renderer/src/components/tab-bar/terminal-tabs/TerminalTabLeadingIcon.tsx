@@ -1,4 +1,4 @@
-import { GlassStatus, useAgentTurn } from '@/components/agent/status/GlassStatus'
+import { GlassStatus, useLogoMotion } from '@/components/agent/status/GlassStatus'
 import { useGlassTheme } from '@/lib/glass-theme'
 import { AgentStateDot } from '@/components/agent/status/AgentStateDot'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
@@ -15,6 +15,8 @@ import {
 import { useTranslate } from '@/i18n/use-translate'
 
 type TerminalTabLeadingIconProps = {
+  /** The tab's id: the logo's motion host key, shared with nothing else. */
+  tabId?: string
   agent: TerminalAgent | null
   activityStatus: TerminalTabActivityStatus
   shell: TerminalTab['shellOverride']
@@ -49,6 +51,7 @@ function TerminalTabAgentIdentityIcon({
 }
 
 export function TerminalTabLeadingIcon({
+  tabId,
   agent,
   activityStatus,
   shell,
@@ -59,16 +62,45 @@ export function TerminalTabLeadingIcon({
 }: TerminalTabLeadingIconProps): React.JSX.Element {
   const t = useTranslate()
   const glass = useGlassTheme()
-  const turn = useAgentTurn(glass ? activityStatus : undefined, agent)
-  if (glass && agent && !identity && !showUnreadActivity) {
+  const turn = useLogoMotion(
+    glass && tabId ? `tab:${tabId}` : null,
+    glass ? activityStatus : undefined,
+    agent
+  )
+  if (glass && agent && !identity) {
     const state =
       activityStatus === 'done' ? 'done' : terminalTabActivityToAgentDotState(activityStatus)
+    const bell = showUnreadActivity ? (
+      <FilledBellIcon className="size-3 drop-shadow-sm" data-glass-bell="" />
+    ) : null
+    // Why: one slot, one structure. A background completion turns unread in the same update: the arc closes and the
+    // bell comes in where it was (never side by side, so the title does not move), the label is there at once, and
+    // the logo's host stays mounted so its completion turn plays. Unread over live work shows the bell, as elsewhere.
+    const slot =
+      state && !(showUnreadActivity && state !== 'done') ? (
+        <GlassStatus state={state} progress={progress} fallback={bell} />
+      ) : (
+        bell
+      )
     return (
       <span
         data-agent-activity-status={activityStatus}
+        data-testid={showUnreadActivity ? 'tab-activity-bell' : undefined}
+        aria-label={
+          showUnreadActivity
+            ? t(
+                'auto.components.tab.bar.TerminalTabLeadingIcon.7ab2964bea',
+                'Unread agent completion'
+              )
+            : undefined
+        }
         className="mr-1 inline-flex shrink-0 items-center gap-1"
       >
-        {state && <GlassStatus state={state} progress={progress} />}
+        {slot && (
+          <span data-glass-tab-slot="" className="inline-flex w-4 shrink-0 justify-center">
+            {slot}
+          </span>
+        )}
         <span ref={turn} className="inline-flex">
           <TerminalTabAgentIdentityIcon agent={agent} isActive={isActive} />
         </span>

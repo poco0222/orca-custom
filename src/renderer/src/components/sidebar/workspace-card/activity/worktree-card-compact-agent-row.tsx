@@ -1,6 +1,6 @@
 import { navigateAgent, GlassLane } from './GlassLane'
-import { useGlassTheme } from '@/lib/glass-theme'
-import { useAgentTurn, priorityState } from '@/components/agent/status/GlassStatus'
+import { useLogoMotion, priorityState } from '@/components/agent/status/GlassStatus'
+import * as glassRow from './glass-row-interaction'
 import React, { useCallback, useState } from 'react'
 import {
   DashboardAgentChildDisclosure,
@@ -151,7 +151,7 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
   const intlLocale = useIntlLocale()
   const t = useTranslate()
   const view = useClaudeAgentRowView(agent)
-  const glass = useGlassTheme() && !sendTargetStatus
+  const { glass, tree: inTree } = glassRow.useGlassRow(sendTargetStatus)
   const highlighted = view ? view.current && view.focused : isFocusedPane
   const hasChildDisclosure =
     typeof childAgentCount === 'number' &&
@@ -231,16 +231,15 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
   )
   const press = (event?: React.MouseEvent): void => {
     if (glass && hasChildDisclosure) {
-      event?.stopPropagation()
-      if (event && event.detail > 1) {
-        return
-      }
-      if (highlighted || !childAgentsExpanded) {
-        onToggleChildAgents()
-      }
-      if (highlighted) {
-        return
-      }
+      glassRow.glassParentPress(event, {
+        active: () => (view ? highlighted : glassRow.isPaneActiveNow(agent)),
+        paneKey: agent.paneKey,
+        expanded: childAgentsExpanded,
+        toggle: onToggleChildAgents,
+        activate: handleActivate,
+        legacy: inTree ? undefined : { highlighted }
+      })
+      return
     }
     handleActivate(event)
   }
@@ -295,7 +294,8 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
   )
   const showQuietIdleDot = !child && dotState === 'done' && !isUnvisited
   const statusState = agent.childRow?.displayState ?? dotState
-  const logoTurn = useAgentTurn(glass ? statusState : undefined, agent.agentType)
+  const logoKey = glass ? `tree:${agent.paneKey}` : null
+  const logoTurn = useLogoMotion(logoKey, glass ? statusState : undefined, agent.agentType)
   const logoStatusLabel =
     isUnvisited && statusState === 'done'
       ? t('workspace.activity.unreadLabel', '{{status}} · Unread', {
@@ -321,8 +321,9 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
       {rowBadges}
       <GlassLane
         signal={signal}
-        count={childAgentCount ?? 0}
-        onToggleChildAgents={folded ? onToggleChildAgents : undefined}
+        count={hasChildDisclosure ? (childAgentCount ?? 0) : 0}
+        folded={folded}
+        onToggleChildAgents={hasChildDisclosure ? onToggleChildAgents : undefined}
         progress={presentation.progress}
         timestamp={timestamp}
       />
@@ -380,6 +381,7 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
         sendTargetRow.onMouseDown(e)
       }}
       onPointerDown={(e) => e.stopPropagation()}
+      {...glassRow.glassLogoHover(logoKey, agent.agentType, statusState)}
       onDragStart={(e) => e.stopPropagation()}
       data-workspace-agent-row=""
       {...menuTrigger}
@@ -396,6 +398,7 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
           : menuTrigger?.onKeyDown
       }
       data-glass-state={glass ? statusState : undefined}
+      data-glass-row-key={glass && inTree ? glassRow.glassRowKey(agent.paneKey) : undefined}
       data-focused-agent-pane={highlighted ? 'true' : undefined}
       data-contains-focused-agent={hasFocusedDescendant && !highlighted ? 'true' : undefined}
       data-lineage-last-sibling={

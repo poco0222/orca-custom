@@ -25112,7 +25112,12 @@
     "glassIris": "鸢尾",
     "glassDusk": "暮霭",
     "expandChildren": "展开 {{value0}} 个子代理",
-    "nextAgentSignal": "定位下一项 · {{value0}}",
+    "glassReturnToCurrent": "回到当前会话",
+    "glassSummaryNeeds": "{{value0}} 项等你处理 · 展开并定位",
+    "glassSummaryFailed": "{{value0}} 项失败 · 展开并定位",
+    "glassSummaryWorking": "{{value0}} 项运行中 · 展开并定位",
+    "glassProjectPendingCycle": "{{value0}} 项等你处理 · 点击依次前往",
+    "glassProjectPendingOne": "1 项等你处理 · 点击前往",
     "worktreeCardsIntroNotice": {
       "classicTitle": "试用极简卡片",
       "v1Title": "了解极简卡片",

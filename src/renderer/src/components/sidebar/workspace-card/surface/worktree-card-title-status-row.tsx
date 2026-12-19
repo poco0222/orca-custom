@@ -13,6 +13,8 @@ import {
 } from '../slots/WorktreeCardSlot'
 import { WorktreeCardVmStateBadge } from './WorktreeCardVmStateBadge'
 import { useWorktreeCardTitleStatus } from './worktree-card-title-status'
+import { useGlassTreeMode } from '../../glass-tree/use-glass-tree-mode'
+import { GlassWorkspaceSummary } from '../../glass-tree/GlassWorkspaceSummary'
 
 const OFFLINE_SLOT_SIGNAL = { kind: 'offline' } as const
 const OWN_NEEDS_PILL = { kind: 'needs', count: 1 } as const
@@ -34,8 +36,14 @@ function LiveTitleTime({
 export function WorktreeCardTitleStatus(): React.JSX.Element | null {
   const status = useWorktreeCardTitleStatus()
   const t = useTranslate()
+  const glass = useGlassTreeMode()
   if (!status) {
     return null
+  }
+  // Why: the glass tree's workspace row speaks like the V10 draft (one glyph with a count, or the idle time); hosts
+  // that are offline, VM states and held browser prompts keep the app's own title status.
+  if (glass && !status.offline && !status.vmState && !status.pendingBrowserPrompt) {
+    return <GlassWorkspaceSummary status={status} />
   }
   if (!status.v2) {
     return status.offline ? (

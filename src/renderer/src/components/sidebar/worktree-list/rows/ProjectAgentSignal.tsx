@@ -1,79 +1,146 @@
 import { recomputeOn } from '@/lib/recompute-on'
-import { useCallback, useRef, useSyncExternalStore } from 'react'
-import { useAppStoreEntry, useAppStoreKey } from '@/store/use-app-store-keys'
+import { useCallback, useMemo, useSyncExternalStore } from 'react'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useAppStateView } from '@/store/retained-views/app-state-view'
-import { GlassStatus } from '@/components/agent/status/GlassStatus'
-import { useGlassTheme } from '@/lib/glass-theme'
+import { useGlassTreeMode } from '../../glass-tree/use-glass-tree-mode'
 import { useTranslate } from '@/i18n/use-translate'
 import { getSharedWorktreeAgentRowsSelector } from '../../workspace-card/activity/worktree-agent-rows-projection'
 import { buildSlotAgentSignals } from '../../workspace-card/slots/worktree-card-slot-agent-signals'
 import {
-  openSlotTarget,
-  slotTargetsFromAgentLines
+  slotTargetsFromAgentLines,
+  type SlotTarget
 } from '../../workspace-card/slots/worktree-card-slot-targets'
-import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
+import {
+  GlassIdleTime,
+  GlassSummaryButton,
+  locateTarget,
+  summariseTargets
+} from '../../glass-tree/glass-summary'
 
-type Props = { repoId: string; hostId?: ExecutionHostId; collapsed: boolean; expand: () => void }
+/** Where each project's pending rotation is, by host and project, so it never restarts on a remount. */
+const pendingCursor = new Map<string, number>()
+import { useRepoMap } from '@/store/repos/use-repository-catalog'
+import type { Repo } from '../../../../../../shared/repository/repo-types'
+import type { GroupHeaderRow } from '../../../../../../shared/sidebar-list/row-types'
+import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
+import { glassHeaderData, headerWorktrees, shownHosts } from '../../glass-tree/glass-header-data'
+export { glassHeaderData }
+
+type Header = Pick<GroupHeaderRow, 'hostId' | 'hostRepos' | 'repoIds'> & { repo: Repo }
+type Props = { header: Header; collapsed: boolean; expand: () => void }
 export function ProjectAgentSignal(props: Props) {
-  return useGlassTheme() ? <ProjectSignals {...props} /> : null
+  return useGlassTreeMode() ? <ProjectSignals {...props} /> : null
 }
-function ProjectSignals({ repoId, hostId, collapsed, expand }: Props) {
-  const worktrees = useAppStoreEntry('worktreesByRepo', repoId)
+function ProjectSignals({ header, collapsed, expand }: Props) {
+  const repos = useRepoMap()
+  const repoList = useAppStoreKey('repos')
+  const hosts = shownHosts(header)?.join('\u0001') ?? null
+  // Every member registration, each workspace on the host it really runs on: its own host's registration first
+  // (the same repo id can be registered on several hosts), else the one the map kept, as the sidebar feed does.
+  const sourceKey = (header.repoIds ?? [header.repo.id]).join('\u0002')
+  const shape = useAppStoreKey('worktreesByRepo', (byRepo) =>
+    sourceKey
+      .split('\u0002')
+      .map((id) =>
+        (byRepo[id] ?? []).map((w) => `${w.id}:${w.hostId ?? ''}:${w.isArchived ? 1 : 0}`).join(',')
+      )
+      .join('|')
+  )
   const projection = useAppStoreKey('agentStatusByPaneKey', (s) => s.projection)
   const view = useAppStateView()
   const t = useTranslate()
-  const last = useRef(-1)
+  const worktrees = useMemo(
+    () =>
+      shape === null
+        ? []
+        : headerWorktrees(
+            sourceKey.split('\u0002'),
+            hosts?.split('\u0001') ?? null,
+            selectWorktreesByRepo(view.getState()),
+            repoList,
+            repos
+          ),
+    [shape, sourceKey, hosts, repos, repoList, view]
+  )
   const subscribe = useCallback(
     (notify: () => void) => {
-      const stops = worktrees?.map((w) => projection.subscribe(`list\0${w.id}`, notify))
-      return () => stops?.forEach((stop) => stop())
+      const stops = worktrees.map((w) => projection.subscribe(`list\0${w.id}`, notify))
+      return () => stops.forEach((stop) => stop())
     },
     [projection, worktrees]
   )
-  const snapshot = () => worktrees?.map((w) => projection.revision(w.id)).join(',')
+  const snapshot = () => worktrees.map((w) => projection.revision(w.id)).join(',')
   const revision = useSyncExternalStore(subscribe, snapshot, snapshot)
-  const targets = recomputeOn(
-    [revision],
-    () =>
-      worktrees?.flatMap((w) => {
-        if (hostId && (w.hostId ?? 'local') !== hostId) {
-          return []
+  // Top-level sessions of the project's live (unarchived) workspaces; sub-agents speak through their parent rows
+  // (V10 counts top-level sessions only). One pass gives both the targets and the newest activity for an idle fold.
+  const { targets, latest } = recomputeOn([revision, worktrees], () => {
+    const out: SlotTarget[] = []
+    let newest: number | null = null
+    for (const w of worktrees) {
+      const rows = getSharedWorktreeAgentRowsSelector(
+        w.id,
+        w.host
+      )(view.getState()).filter((row) => !row.childRow && (row.lineage?.depth ?? 0) === 0)
+      const signals = buildSlotAgentSignals(rows, [])
+      out.push(...slotTargetsFromAgentLines(w.id, signals, w.host))
+      for (const { signal } of signals.lines) {
+        if (signal.at !== null && (newest === null || signal.at > newest)) {
+          newest = signal.at
         }
-        const rows = getSharedWorktreeAgentRowsSelector(w.id, w.hostId)(view.getState())
-        return slotTargetsFromAgentLines(w.id, buildSlotAgentSignals(rows, []), w.hostId)
-      }) ?? []
-  )
-  const kind = targets.some((x) => x.kind === 'needs')
-    ? 'needs'
-    : targets.some((x) => x.kind === 'failed')
-      ? 'failed'
-      : 'working'
-  const matches = targets.filter((x) => x.kind === kind)
-  if (!matches.length || (!collapsed && kind !== 'needs')) {
-    return null
-  }
-  const label = t('sidebar.nextAgentSignal', 'Go to next agent · {{value0}}', {
-    value0: matches.length
+      }
+    }
+    return { targets: out, latest: newest }
   })
+  const summary = summariseTargets(targets)
+  const pending = targets.filter((x) => x.kind === 'needs')
+  const cursorKey = `${hosts ?? ''}\u0003${sourceKey}`
+  if (!collapsed) {
+    // Open: only what waits for you, one click per item in turn; the cursor survives this header unmounting.
+    if (!pending.length) {
+      return null
+    }
+    const label =
+      pending.length > 1
+        ? t(
+            'sidebar.glassProjectPendingCycle',
+            '{{value0}} waiting for you · click to go to each',
+            {
+              value0: pending.length
+            }
+          )
+        : t('sidebar.glassProjectPendingOne', '1 waiting for you · click to go to it')
+    return (
+      <span data-repo-header-action="" data-project-signal="">
+        <GlassSummaryButton
+          summary={{ kind: 'needs', list: pending }}
+          label={label}
+          onPress={(event) => {
+            const n = pendingCursor.get(cursorKey) ?? 0
+            pendingCursor.set(cursorKey, n + 1)
+            locateTarget(pending[n % pending.length], event.currentTarget)
+          }}
+        />
+      </span>
+    )
+  }
+  if (!summary) {
+    // Folded and quiet: when the project last had activity.
+    return (
+      <span data-repo-header-action="" data-project-signal="" data-glass-idle="">
+        <GlassIdleTime at={latest} />
+      </span>
+    )
+  }
   return (
-    <button
-      type="button"
-      data-repo-header-action=""
-      data-project-signal=""
-      aria-label={label}
-      title={label}
-      onPointerDown={(e) => e.stopPropagation()}
-      onClick={(e) => {
-        e.stopPropagation()
-        last.current = (last.current + 1) % matches.length
-        const target = matches[last.current]
-        if (collapsed) {
+    <span data-repo-header-action="" data-project-signal="">
+      <GlassSummaryButton
+        summary={summary}
+        onPress={(event) => {
+          // Folded: expand the project and locate the first item.
           expand()
-        }
-        openSlotTarget(target)
-      }}
-    >
-      <GlassStatus state={kind === 'needs' ? 'waiting' : kind} count={matches.length} />
-    </button>
+          locateTarget(summary.list[0], event.currentTarget)
+        }}
+      />
+    </span>
   )
 }

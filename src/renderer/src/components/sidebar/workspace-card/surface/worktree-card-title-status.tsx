@@ -112,6 +112,9 @@ export type TitleStatus = {
   resolveTargets: (kind: SlotException['kind']) => SlotTarget[]
   agentRows: readonly DashboardAgentRow[]
   slotAgentSignals: SlotAgentSignals
+  /** The card's own workspace on its host (the glass tree's folded summary locates its rows). */
+  worktreeId: string
+  executionHostId: ReturnType<typeof getWorktreeExecutionHostId>
 }
 
 const TitleStatusContext = createContext<TitleStatus | null>(null)
@@ -338,6 +341,7 @@ export function WorktreeCardTitleStatusProvider({
       : ownWorktreeStatus === 'failed' && !signals.allSignals.some((s) => s.kind === 'failed')
         ? 'failed'
         : null
+  const executionHostId = activityHostId
   const value = useMemo<TitleStatus>(
     () => ({
       v2,
@@ -355,10 +359,14 @@ export function WorktreeCardTitleStatusProvider({
       at,
       resolveTargets,
       agentRows: agents,
-      slotAgentSignals: signals
+      slotAgentSignals: signals,
+      worktreeId: worktree.id,
+      executionHostId
     }),
     [
       agents,
+      executionHostId,
+      worktree.id,
       at,
       exceptions,
       lineageStatus,

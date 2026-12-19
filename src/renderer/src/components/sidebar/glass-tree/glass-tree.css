@@ -1,0 +1,745 @@
+/* Glass project tree (Iris and Dusk). Geometry, layers and motion of the V10 tree on the real WorktreeList.
+   Every rule is scoped to [data-glass-tree], which the list only sets while a glass theme is active. Coordinates are
+   the draft's, measured from the sidebar edge; the scroll root's 4px inset is taken off here. */
+[data-glass-tree] {
+  --gt-ink: var(--oc-ink, var(--foreground));
+  --gt-dim: var(--oc-dim, var(--muted-foreground));
+  --gt-iris: var(--qa-iris, var(--primary));
+  --gt-fold: 280ms;
+  --gt-ease: cubic-bezier(0.33, 0, 0.2, 1);
+  --gt-guide: color-mix(in srgb, var(--gt-ink) 22%, transparent);
+}
+
+/* ── Project row: 30px, chevron x20, mark x40, title x62 (13.5px / 600). ── */
+[data-glass-tree] [data-glass-project][data-glass-project] {
+  height: 30px;
+  margin: 0 !important;
+  padding: 0 8px 0 16px !important;
+  gap: 6px;
+  /* Drag, drop-target and reveal feedback all add a ring; those keep the app's own look. */
+  &:not(.ring-1) {
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  color: var(--gt-ink);
+  isolation: isolate;
+  > [data-repo-header-drag-handle] {
+    padding-top: 0 !important;
+    gap: 6px;
+    align-items: center;
+  }
+  [data-repo-header-collapse-affordance] {
+    width: 14px;
+    height: 14px;
+    color: var(--gt-dim);
+    > svg {
+      width: 14px;
+      height: 14px;
+      transition: transform var(--gt-fold) var(--gt-ease);
+    }
+  }
+  .truncate {
+    font-size: 13.5px;
+    line-height: 1.25;
+    font-weight: 600;
+    color: var(--gt-ink);
+  }
+  /* Hover: an inset glass that lines up with the workspace glass below (8px in, 2px off top and bottom). */
+  &::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 2px 0 2px 4px;
+    border-radius: 10px;
+    pointer-events: none;
+    background: color-mix(in srgb, var(--gt-ink) 5%, transparent);
+    opacity: 0;
+    transition: opacity 200ms ease;
+  }
+  &:hover::before {
+    opacity: 1;
+  }
+  /* A folded project holding the current session keeps the group's quiet tint, with the marker inside it. */
+  &[data-glass-holds-arc]::before {
+    opacity: 1;
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--gt-iris) 10%, transparent),
+      color-mix(in srgb, var(--gt-iris) 5%, transparent)
+    );
+  }
+}
+/* The hover actions sit left of the project's signal with a real gap (its widest form, 9+, is about 34px). */
+[data-glass-tree]
+  [data-glass-project]:has([data-project-signal])
+  [data-repo-header-actions]:is([data-repo-header-actions], #glass-tree-wins) {
+  right: 46px;
+}
+:root.light [data-glass-tree] [data-glass-project]::before {
+  background: color-mix(in srgb, var(--gt-ink) 4%, transparent);
+}
+/* Vertical rhythm of the draft: 4px above the first project, 2px between a project and its first workspace and
+   between workspaces, 8px before the next project. The list adds 6px under each header slot and 6px under each
+   card; the card rows are drawn 2px higher and their own tail trimmed to 2px, so the virtual slots still add up. */
+/* The extra 3px over the list's own 1px sits outside the scroll box: the virtual list's scroll-anchor restore
+   lines the first visible row up with the scrollport and treats any larger gap as an offset to scroll away. */
+[data-worktree-sidebar-container][data-glass-tree] {
+  padding-top: 3px;
+}
+[data-glass-tree] [data-worktree-sticky-header].pt-2\.5 {
+  padding-top: 4px;
+}
+[data-glass-tree] [data-worktree-virtual-row]:has([data-worktree-card-surface]) {
+  margin-top: -2px;
+  > .relative:not([data-worktree-lineage-row]) {
+    padding-bottom: 2px !important;
+  }
+}
+
+/* ── Workspace: the card is one transparent group; its glass is painted under the rows by the tree layer.
+   The theme's own card and row backplates use !important with long selectors; the :is() with an id that never
+   exists lifts these rules above them without matching anything extra. ── */
+[data-glass-tree] [data-worktree-card-surface]:is([data-worktree-card-surface], #glass-tree-wins) {
+  &:is(:hover, :focus-within, [data-worktree-card-active]) {
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 0 0 3px !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  overflow: visible;
+  outline: none;
+  [data-worktree-card-parent-content] > div > div:has(> div > [data-workspace-agent-row]) {
+    margin: 0;
+  }
+  [data-worktree-card-parent-content],
+  [data-worktree-card-parent-content] > div {
+    gap: 0;
+  }
+  [data-worktree-card-hover-trigger] {
+    height: 28px;
+    justify-content: center;
+    padding-inline-start: 28px !important;
+    gap: 0;
+  }
+  [data-worktree-card-hover-trigger] > div {
+    gap: 6px;
+  }
+  /* A lineage parent's chip, and the chevron the app moves beside it, share the one 28px title line:
+     chevron, title, chip, then the status column at the right edge. */
+  [data-worktree-card-hover-trigger][data-glass-meta] {
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    > div:first-child,
+    > div:first-child > div:first-child,
+    > [data-worktree-card-meta-row],
+    > [data-worktree-card-meta-row] > div {
+      display: contents;
+    }
+    [data-worktree-agent-mark-stack] {
+      order: -1;
+    }
+    [data-worktree-title-inline-rename] {
+      flex: 0 1 auto;
+    }
+    [data-worktree-card-meta-row] > div > :not([data-worktree-agent-mark-stack]) {
+      order: 1;
+    }
+    [data-worktree-card-delete-covers-trailing] {
+      order: 2;
+      margin-left: auto;
+    }
+  }
+  [data-worktree-card-hover-trigger] > div > div:first-child {
+    gap: 6px;
+  }
+  [data-worktree-agent-mark-stack] {
+    width: 14px;
+    min-width: 14px;
+    height: 14px;
+    padding: 0;
+    /* A folded current workspace shows the tree's short marker; the theme's chevron bar would draw a second one. */
+    box-shadow: none !important;
+    color: var(--gt-dim);
+    > span {
+      display: none;
+    }
+    > svg {
+      display: block !important;
+      width: 14px;
+      height: 14px;
+      color: var(--gt-dim);
+      opacity: 1;
+      transition: transform var(--gt-fold) var(--gt-ease);
+    }
+  }
+  [data-worktree-title-inline-rename] {
+    font-size: 13px;
+    line-height: 1.25;
+    font-weight: 500;
+    color: color-mix(in srgb, var(--gt-ink) 84%, transparent);
+    transition: color 180ms ease;
+  }
+  &:is(:hover, [data-glass-current]) [data-worktree-title-inline-rename] {
+    color: var(--gt-ink);
+  }
+  [data-compact-agent-list] {
+    margin-top: 0;
+    gap: 0;
+  }
+  .compact-agent-expansion-content {
+    padding-top: 0;
+    gap: 0;
+  }
+  .compact-agent-expansion-grid {
+    transition: grid-template-rows var(--gt-fold) var(--gt-ease);
+  }
+}
+
+/* ── Sessions: 30px, logo x52, title x74 (12.5px), one 40px status column ending 4px in. ── */
+[data-glass-tree]
+  [data-worktree-card-surface]
+  [data-workspace-agent-row]:is([data-workspace-agent-row], #glass-tree-wins) {
+  /* An open menu, a multi-selected row or a send target keeps the app's own feedback. */
+  &:not([data-agent-row-menu-open], [data-worktree-card-selected], [data-agent-send-target]) {
+    &,
+    &:is(:hover, [data-focused-agent-pane], [data-contains-focused-agent]) {
+      background: transparent !important;
+      box-shadow: none !important;
+    }
+  }
+  position: relative;
+  height: 30px;
+  margin: 0 4px 0 32px;
+  padding: 0 !important;
+  padding-inline-start: 16px !important;
+  gap: 6px;
+  border-radius: 9px;
+  font-size: 12.5px;
+  line-height: 1.25;
+  color: var(--gt-dim);
+  isolation: auto;
+  &::after,
+  &::before {
+    content: none !important;
+  }
+  > span:first-child {
+    width: 16px;
+    justify-content: center;
+  }
+  /* A send target row keeps the app's own body; its lead slot would push the logo off the tree's column. */
+  &[data-agent-send-target] > [data-worktree-agent-lead-slot] {
+    display: none;
+  }
+  .worktree-agent-cli-icon {
+    width: 16px;
+    height: 16px;
+  }
+  .worktree-agent-cli-icon :is(svg, img) {
+    width: 15px;
+    height: 15px;
+  }
+  > .truncate {
+    flex: 1 1 auto;
+  }
+  > .truncate > span {
+    font-weight: 400;
+    color: var(--gt-dim);
+    transition: color 160ms ease;
+  }
+  /* Unread keeps its meaning: the title reads as bright as a selected one, without the draft-foreign bold. */
+  > .truncate > span.font-semibold {
+    color: var(--gt-ink);
+    font-weight: 500;
+  }
+  &:is(:hover, [data-focused-agent-pane='true']) > .truncate > span {
+    color: var(--gt-ink);
+  }
+  [data-glass-lane] {
+    position: relative;
+    width: 40px;
+    min-width: 40px;
+    padding-right: 4px;
+    box-sizing: border-box;
+  }
+}
+[data-glass-tree] [data-worktree-card-surface] .worktree-agent-lineage-children {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  gap: 0;
+  > .min-w-0 {
+    padding: 0 !important;
+  }
+  /* The app's own lineage guides give way to the draft's connectors drawn on the sub rows. */
+  > .min-w-0:is(.min-w-0, #glass-tree-wins)::before,
+  > .min-w-0:is(.min-w-0, #glass-tree-wins)::after {
+    content: none !important;
+  }
+}
+/* ── Sub-agents: one indent under their session, 26px, logo x78 (13px), title x99 (12px). ── */
+[data-glass-tree]
+  [data-worktree-card-surface]
+  .worktree-agent-lineage-children
+  [data-workspace-agent-row]:is([data-workspace-agent-row], #glass-tree-wins) {
+  --gt-rail-x: 23.5px;
+  --gt-tick-end: 30px;
+  height: 26px;
+  padding-inline-start: 42px !important;
+  font-size: 12px;
+  > span:first-child {
+    width: 15px;
+  }
+  .worktree-agent-cli-icon,
+  .worktree-agent-cli-icon :is(svg, img) {
+    width: 13px;
+    height: 13px;
+  }
+  > .truncate > span {
+    color: color-mix(in srgb, var(--gt-dim) 92%, transparent);
+  }
+  &:is(:hover, [data-focused-agent-pane='true']) > .truncate > span {
+    color: var(--gt-ink);
+  }
+  /* Connectors after the app's lineage guides: a 1px rail with a tee per middle child and a 6px elbow for the last. */
+  &:not([data-lineage-last-sibling='true'])::before {
+    content: '' !important;
+    position: absolute;
+    pointer-events: none;
+    top: 0;
+    bottom: 0;
+    left: var(--gt-rail-x);
+    width: 1px;
+    background: var(--gt-guide);
+  }
+  &:not([data-lineage-last-sibling='true'])::after {
+    content: '' !important;
+    position: absolute;
+    pointer-events: none;
+    top: 50%;
+    left: calc(var(--gt-rail-x) + 1px);
+    width: calc(var(--gt-tick-end) - var(--gt-rail-x) - 1px);
+    height: 1px;
+    background: var(--gt-guide);
+  }
+  &[data-lineage-last-sibling='true']::before {
+    content: '' !important;
+    position: absolute;
+    pointer-events: none;
+    top: 0;
+    height: calc(50% + 0.5px);
+    left: var(--gt-rail-x);
+    width: calc(var(--gt-tick-end) - var(--gt-rail-x));
+    border-left: 1px solid var(--gt-guide);
+    border-bottom: 1px solid var(--gt-guide);
+    border-bottom-left-radius: 6px;
+    box-sizing: border-box;
+  }
+}
+
+/* ── The app's idle group ("2 idle") among sub-agents: the sub-agent column and connectors (an elbow while it is
+   the last thing shown, a tee while its idle rows are open below it). ── */
+[data-glass-tree]
+  [data-worktree-card-surface]
+  .worktree-agent-lineage-children
+  > [data-idle-child-agent-group]:is([data-idle-child-agent-group], #glass-tree-wins) {
+  --gt-rail-x: 23.5px;
+  --gt-tick-end: 30px;
+  position: relative;
+  width: auto;
+  height: 26px;
+  margin: 0 4px 0 32px;
+  padding: 0 8px 0 42px !important;
+  gap: 6px;
+  border-radius: 9px;
+  font-size: 12px;
+  color: color-mix(in srgb, var(--gt-dim) 92%, transparent);
+  background: transparent !important;
+  > span:first-child {
+    width: 15px;
+    justify-content: center;
+  }
+  &:hover,
+  &:focus-visible {
+    color: var(--gt-ink);
+  }
+  /* The app hides a collapsed group's ::before and fills its own guide; the tree draws a clear elbow there. */
+  &::before {
+    content: '' !important;
+    display: block !important;
+    position: absolute;
+    pointer-events: none;
+    top: 0;
+    bottom: auto;
+    left: var(--gt-rail-x);
+    height: calc(50% + 0.5px);
+    width: calc(var(--gt-tick-end) - var(--gt-rail-x));
+    background: transparent !important;
+    border-left: 1px solid var(--gt-guide);
+    border-bottom: 1px solid var(--gt-guide);
+    border-bottom-left-radius: 6px;
+    box-sizing: border-box;
+  }
+  &[aria-expanded='true']::before {
+    height: auto;
+    bottom: 0;
+    width: 1px;
+    border: 0;
+    border-radius: 0;
+    background: var(--gt-guide) !important;
+  }
+  &:not([aria-expanded='true'])::after {
+    content: none !important;
+  }
+  &[aria-expanded='true']::after {
+    content: '' !important;
+    position: absolute;
+    pointer-events: none;
+    top: 50%;
+    left: calc(var(--gt-rail-x) + 1px);
+    width: calc(var(--gt-tick-end) - var(--gt-rail-x) - 1px);
+    height: 1px;
+    background: var(--gt-guide);
+  }
+}
+
+/* Idle rows open under the group take the sub-agent column and the tree's connectors, not the app's indent. */
+[data-glass-tree]
+  [data-worktree-card-surface]
+  .worktree-agent-lineage-children
+  > .compact-agent-expansion-grid
+  .compact-agent-expansion-content
+  > div:is(div, #glass-tree-wins) {
+  padding-left: 0 !important;
+  &::before,
+  &::after {
+    content: none !important;
+  }
+}
+
+/* ── The tree's own layers (GlassTreeLayer): group glass and selection glass under the rows, marker above. ── */
+[data-glass-tree] [data-glass-tree-layer] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+}
+[data-glass-tree] :is([data-glass-groups], [data-glass-select], [data-glass-marker]) {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+[data-glass-tree] [data-glass-group] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 12px;
+  pointer-events: none;
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    opacity: 0;
+    transition: opacity 200ms ease;
+  }
+  &::before {
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--gt-ink) 5.5%, transparent),
+      color-mix(in srgb, var(--gt-ink) 3%, transparent)
+    );
+    box-shadow: inset 0 1px color-mix(in srgb, #fff 5%, transparent);
+  }
+  &::after {
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--gt-iris) 10%, transparent),
+      color-mix(in srgb, var(--gt-iris) 4.5%, transparent)
+    );
+    box-shadow: inset 0 1px color-mix(in srgb, #fff 6%, transparent);
+  }
+  &[data-hover]::before {
+    opacity: 1;
+  }
+  &[data-current]::after {
+    opacity: 1;
+  }
+  &[data-current][data-hover]::before {
+    opacity: 0.6;
+  }
+  /* The card's list feedback, drawn on its glass (the card itself is transparent in the tree). */
+  &[data-selected] {
+    background: color-mix(in oklab, var(--worktree-sidebar-accent) 55%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--worktree-sidebar-ring) 35%, transparent);
+  }
+  &[data-menu] {
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--worktree-sidebar-ring) 60%, transparent);
+  }
+  &[data-drop] {
+    background: var(--worktree-sidebar-accent);
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--worktree-sidebar-ring) 60%, transparent);
+  }
+}
+/* The locate flash follows the group glass's edge instead of the full-width card. */
+[data-glass-tree]
+  [data-worktree-card-surface].scroll-to-current-workspace-reveal-highlight::before {
+  left: 16px;
+  border-radius: 12px;
+}
+:root.light [data-glass-tree] [data-glass-group] {
+  &::before {
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--gt-ink) 4.5%, transparent),
+      color-mix(in srgb, var(--gt-ink) 2.5%, transparent)
+    );
+    box-shadow: inset 0 1px color-mix(in srgb, #fff 60%, transparent);
+  }
+  &::after {
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--gt-iris) 11%, transparent),
+      color-mix(in srgb, var(--gt-iris) 5%, transparent)
+    );
+  }
+}
+[data-glass-tree] [data-glass-select] {
+  border-radius: 10px;
+  > [data-glass-select-glass] {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    border-radius: inherit;
+    background: linear-gradient(
+      100deg,
+      color-mix(in srgb, var(--gt-iris) var(--qa-row, 16%), transparent),
+      color-mix(in srgb, var(--gt-iris) var(--qa-row-end, 7%), transparent)
+    );
+    box-shadow:
+      inset 0 1px var(--qa-rim, #ffffff1a),
+      inset 0 0 0 1px color-mix(in srgb, var(--gt-iris) var(--qa-ring, 26%), transparent);
+  }
+}
+[data-glass-tree] [data-glass-marker] {
+  z-index: 21;
+  > [data-glass-marker-arc] {
+    position: absolute;
+    left: 0;
+    top: 50%;
+    width: 2px;
+    height: 12px;
+    margin-top: -6px;
+    border-radius: 1px;
+    opacity: 0;
+    box-shadow: 0 0 5px 0 color-mix(in srgb, var(--gt-iris) 45%, transparent);
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--gt-iris) 70%, transparent),
+      var(--gt-iris) 50%,
+      color-mix(in srgb, var(--gt-iris) 70%, transparent)
+    );
+  }
+}
+[data-glass-tree] :is([data-glass-select], [data-glass-marker])[data-mode='none'] {
+  display: none;
+}
+/* The marker's hit lane: the holder row's left gutter, full row height. */
+[data-glass-tree] [data-glass-return] {
+  position: absolute;
+  z-index: 22;
+  top: 0;
+  left: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+  &:hover {
+    background: color-mix(in srgb, var(--gt-iris) 10%, transparent);
+  }
+  &[hidden] {
+    display: none;
+  }
+}
+
+/* ── Status column: +N cross-fades with the status on the fold clock (V10 v9/v10). ── */
+[data-glass-tree] [data-workspace-agent-row] [data-glass-lane] {
+  justify-content: flex-end;
+  > [data-glass-lane-status] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    transition: opacity var(--gt-fold) var(--gt-ease);
+  }
+  &[data-kids-folded]:not([data-combo]) > [data-glass-lane-status] {
+    opacity: 0;
+    pointer-events: none;
+  }
+  &[data-combo] {
+    width: auto;
+    min-width: 40px;
+    gap: 1px;
+  }
+}
+[data-glass-tree] [data-glass-lane] > [data-glass-kids]:is([data-glass-kids], #glass-tree-wins) {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  z-index: 1;
+  transform: translate(50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 26px;
+  height: 22px;
+  padding: 0 5px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  box-shadow: none;
+  color: color-mix(in srgb, var(--gt-dim) 92%, transparent);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  white-space: nowrap;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity var(--gt-fold) var(--gt-ease),
+    color 150ms ease;
+  &[data-shown='true'] {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  &:focus-visible {
+    outline: 1.5px solid var(--ring);
+    outline-offset: -1px;
+  }
+}
+[data-glass-tree]
+  [data-glass-lane][data-combo]
+  > [data-glass-kids]:is([data-glass-kids], #glass-tree-wins) {
+  position: static;
+  transform: none;
+  min-width: 0;
+  padding: 0 4px;
+  margin-left: -4px;
+}
+[data-glass-tree] [data-workspace-agent-row]:hover [data-glass-kids] {
+  color: var(--gt-ink);
+}
+[data-glass-tree]
+  [data-workspace-agent-row]:is([data-focused-agent-pane='true'], [data-glass-holds-arc])
+  [data-glass-kids] {
+  color: color-mix(in srgb, var(--gt-ink) 86%, transparent);
+}
+
+/* ── Summary glyphs: the count sits 2px left of the 16px glyph slot, in the glyph's colour (10.5px / 650, 9+). ── */
+[data-glass-tree] [data-glass-status] {
+  gap: 2px;
+}
+[data-glass-count] {
+  font-size: 10.5px;
+  font-weight: 650;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.2px;
+  color: var(--qt-run);
+  &[data-glass-count='pending'] {
+    color: var(--qt-q-fill);
+  }
+  &[data-glass-count='failed'] {
+    color: var(--qt-err-fill);
+  }
+}
+[data-glass-tree] [data-glass-summary]:is([data-glass-summary], #glass-tree-wins) {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 3px 0 4px;
+  margin-right: -3px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: none;
+  font: inherit;
+  color: var(--gt-dim);
+  cursor: pointer;
+  &:focus-visible {
+    outline: 1.5px solid var(--ring);
+    outline-offset: 0;
+  }
+}
+/* A folded group's background arc steps back unless the group holds the selection's marker. */
+[data-glass-tree] [data-glass-summary='working'] .agent-working-spinner {
+  opacity: var(--qt-bg-arc);
+}
+[data-glass-tree] [data-glass-holds-arc] [data-glass-summary='working'] .agent-working-spinner {
+  opacity: 1;
+}
+[data-glass-tree] [data-glass-idle-time] {
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  color: color-mix(in srgb, var(--gt-dim) 82%, transparent);
+}
+/* Session and sub-agent times: 11.5px, the row's dim ink at 82% (also on the current row). */
+[data-glass-tree]
+  [data-workspace-agent-row]
+  [data-glass-lane-status]
+  > span:not([data-glass-status]) {
+  font-size: 11.5px;
+  color: color-mix(in srgb, var(--gt-dim) 82%, transparent);
+}
+
+/* Summary glyphs share the rows' status column: the glyph's centre is 12px in from the row's right edge. */
+[data-glass-tree]
+  [data-glass-project]
+  [data-project-signal]:is([data-project-signal], #glass-tree-wins) {
+  margin-right: 0;
+  min-width: 0;
+}
+[data-glass-tree] [data-glass-workspace-summary] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex: none;
+  margin-left: auto;
+  /* The card's title row ends 2px further right than a session row's status column. */
+  margin-right: 2px;
+}
+/* Reduced motion, either kind (the system setting or Reduce Visual Effects): the tree changes at once. No eased
+   transforms, fades or grid rows; the selection driver and the project fold already snap from reducedMotion(). */
+/* Both reduced-motion settings: no tree transition (the fold clock is zero; hover fades and grids stop too). */
+@media (prefers-reduced-motion: reduce) {
+  [data-glass-tree] {
+    --gt-fold: 0ms;
+    :is(div, span, button, svg, img, a, p),
+    :is([data-glass-project], [data-glass-group])::before,
+    [data-glass-group]::after {
+      transition: none !important;
+    }
+  }
+}
+:root[data-reduce-effects] [data-glass-tree] {
+  --gt-fold: 0ms;
+  :is(div, span, button, svg, img, a, p),
+  :is([data-glass-project], [data-glass-group])::before,
+  [data-glass-group]::after {
+    transition: none !important;
+  }
+}

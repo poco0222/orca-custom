@@ -96,7 +96,12 @@
     "glassIris": "Iris",
     "glassDusk": "Dusk",
     "expandChildren": "Expand child agents · {{value0}}",
-    "nextAgentSignal": "Go to next agent · {{value0}}",
+    "glassReturnToCurrent": "Return to the current session",
+    "glassSummaryNeeds": "{{value0}} waiting for you · expand and locate",
+    "glassSummaryFailed": "{{value0}} failed · expand and locate",
+    "glassSummaryWorking": "{{value0}} running · expand and locate",
+    "glassProjectPendingCycle": "{{value0}} waiting for you · click to go to each",
+    "glassProjectPendingOne": "1 waiting for you · click to go to it",
     "botsSplit": {
       "resize": "Resize bots and projects"
     },

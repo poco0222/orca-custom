@@ -1,3 +1,5 @@
+import { glassProjectToggle } from '../../glass-tree/glass-tree-project-fold'
+
 export function animateSectionToggle(
   event: React.MouseEvent | React.KeyboardEvent,
   isHeaderCollapsed: boolean,
@@ -12,6 +14,12 @@ export function animateSectionToggle(
       ':is([data-glass-theme],[data-auto-iris]):not([data-reduce-effects])'
     ) &&
     !matchMedia('(prefers-reduced-motion: reduce)').matches
+  // Why: the glass tree folds a project the way the V10 draft folds a branch (leaving rows clipped, entering rows
+  // revealed under one moving edge); other themes keep the slide-and-fade below.
+  if (animate && rowElement instanceof HTMLElement && rowElement.closest('[data-glass-tree]')) {
+    glassProjectToggle(rowElement, list, !isHeaderCollapsed, toggle)
+    return
+  }
   const positions = new Map<Element, number>()
   if (animate) {
     for (const item of list.children) {

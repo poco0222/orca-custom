@@ -97,9 +97,12 @@ const strip = '[data-tab-strip-scroller], [data-compact-agent-list]'
 const active =
   '[data-tab-id][data-active="true"], [data-workspace-agent-row][data-focused-agent-pane="true"]'
 
+// The glass tree moves its own single selection layer; the tab strip keeps this glide.
+const rows = '[data-tab-id], [data-workspace-agent-row]:not([data-glass-tree] *)'
+
 function glideSelection(old: Element): void {
   const group = old.closest(strip)
-  if (!group || old.matches(active) || !old.matches('[data-tab-id], [data-workspace-agent-row]')) {
+  if (!group || old.matches(active) || !old.matches(rows)) {
     return
   }
   const next = group.querySelector<HTMLElement>(active)
