@@ -29,6 +29,7 @@ import { withKeyboardPreview } from '../navigation/use-keyboard'
 import { useWorktreeViewportKeyboardNavigation } from './use-keyboard-navigation'
 import { useWorktreeRowGeometry } from './use-row-geometry'
 import { useWorktreeListVirtualizer } from './use-virtualizer'
+import { GLASS_GROUP_HEADER_ROW_HEIGHT, GROUP_HEADER_ROW_HEIGHT } from './virtual-rows'
 import { useWorktreeNativeDrag } from '../drag/use-native-drag'
 import { useWorktreePointerDrag } from '../drag/use-pointer-drag'
 import { useWorktreeSidebarHeaderDrag } from '../drag/use-header-drag'
@@ -58,6 +59,7 @@ export const VirtualizedWorktreeViewport = React.memo(function VirtualizedWorktr
   const t = useTranslate()
   useUiLanguageRevision()
   const glassTree = useGlassTreeMode()
+  const groupHeaderHeight = glassTree ? GLASS_GROUP_HEADER_ROW_HEIGHT : GROUP_HEADER_ROW_HEIGHT
   const {
     rows,
     groupBy,
@@ -118,6 +120,7 @@ export const VirtualizedWorktreeViewport = React.memo(function VirtualizedWorktr
     rows,
     renderRows,
     firstHeaderIndex,
+    groupHeaderHeight,
     allRepoIds: props.allRepoIds,
     repoMap,
     projectGroups,
@@ -133,6 +136,7 @@ export const VirtualizedWorktreeViewport = React.memo(function VirtualizedWorktr
     renderRows,
     projection,
     firstHeaderIndex,
+    groupHeaderHeight,
     scrollRef,
     scrollOffsetRef,
     programmaticScrollMarks

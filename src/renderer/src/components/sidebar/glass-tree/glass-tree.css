@@ -10,9 +10,9 @@
   --gt-guide: color-mix(in srgb, var(--gt-ink) 22%, transparent);
 }
 
-/* ── Project row: 30px, chevron x20, mark x40, title x62 (13.5px / 600). ── */
+/* ── Project row: 34px, chevron x20, mark x40, title x62 (13.5px / 600). ── */
 [data-glass-tree] [data-glass-project][data-glass-project] {
-  height: 30px;
+  height: 34px;
   margin: 0 !important;
   padding: 0 8px 0 16px !important;
   gap: 6px;
@@ -119,9 +119,10 @@
 :root.light [data-glass-tree] [data-glass-project]::before {
   background: color-mix(in srgb, var(--gt-ink) 4%, transparent);
 }
-/* Vertical rhythm of the draft: 4px above the first project, 2px between a project and its first workspace and
-   between workspaces, 8px before the next project. The list adds 6px under each header slot and 6px under each
-   card; the card rows are drawn 2px higher and their own tail trimmed to 2px, so the virtual slots still add up. */
+/* Vertical rhythm: 4px above the first project, 2px between a project and its first workspace and between
+   workspaces, 4px before the next project. A project slot is the glass header height (30, see virtual-rows.ts) plus
+   the list's 6px, so the 34px row keeps a 2px tail; each card row trims its own tail to 2px. Centers: project to
+   workspace 36, folded workspaces 36, folded workspace to project 40, folded projects 40. */
 /* The extra 3px over the list's own 1px sits outside the scroll box: the virtual list's scroll-anchor restore
    lines the first visible row up with the scrollport and treats any larger gap as an offset to scroll away. */
 [data-worktree-sidebar-container][data-glass-tree] {
@@ -131,7 +132,6 @@
   padding-top: 4px;
 }
 [data-glass-tree] [data-worktree-virtual-row]:has([data-worktree-card-surface]) {
-  margin-top: -2px;
   > .relative:not([data-worktree-lineage-row]) {
     padding-bottom: 2px !important;
   }
@@ -147,7 +147,7 @@
   }
   width: 100% !important;
   margin: 0 !important;
-  padding: 0 0 3px !important;
+  padding: 3px 0 !important;
   /* A workspace named as its project has no title line: the app's even 4px above and below its rows. */
   &[data-worktree-card-same-name-sole='true'] {
     padding-block: 4px !important;

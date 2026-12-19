@@ -14,7 +14,7 @@ import {
 } from '@/components/agent/status/AgentStateDot'
 import { SidebarLogoProgress, sidebarRowLogo } from './SidebarAgentStatusLogo'
 import { agentChildRowText } from '@/components/agent/status/agent-child-row-text'
-import { SidebarChildDetails, sidebarChildTitle } from './SidebarChildDetails'
+import { SidebarChildDetails, sidebarChildTitle, sidebarMainTitle } from './SidebarChildDetails'
 import type { DashboardAgentRow as DashboardAgentRowData } from '@/components/dashboard/rows/dashboard-agent-row'
 import { formatAgentTypeLabel } from '../../../../../../shared/agent-status/presentation/agent-type-label'
 import { cn } from '@/lib/class-names'
@@ -190,8 +190,9 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
     ? { leadingText: child.lead, trailingText: child.trail }
     : getCompactAgentLineOrder(agent, primary, secondary, t)
   const details = (isLineageChild || child) && !sendTargetStatus
-  const short =
-    details && sidebarChildTitle(agent, primary, Boolean(userNamed || forkNamed), showModel)
+  const short = details
+    ? sidebarChildTitle(agent, primary, Boolean(userNamed || forkNamed), showModel)
+    : inTree && !sendTargetStatus && sidebarMainTitle(agent, primary, showModel)
   const shownText = (text: string): string =>
     text !== primary
       ? text

@@ -5,6 +5,8 @@ import { PINNED_GROUP_KEY } from '../../../../../../shared/sidebar-list/sections
 import type { RenderRow } from '../listing/render-row'
 
 export const GROUP_HEADER_ROW_HEIGHT = 28
+// Why: the glass tree draws a 34px project row; its slot is 2px taller so it keeps the 2px tail before the first row.
+export const GLASS_GROUP_HEADER_ROW_HEIGHT = 30
 // Why: HostSectionHeader wraps its h-8 (32px) card in pt-1 (4px), so the row is 36px.
 export const HOST_HEADER_ROW_HEIGHT = 36
 export const WORKTREE_SIDEBAR_VIRTUAL_ROW_GAP = 0
@@ -29,7 +31,8 @@ export function estimateRenderRowSize(
   rows: readonly RenderRow[],
   index: number,
   firstHeaderIndex: number,
-  _activeStickyHeaderIndex: number | null
+  _activeStickyHeaderIndex: number | null,
+  groupHeaderHeight = GROUP_HEADER_ROW_HEIGHT
 ): number {
   const row = rows[index]
   if (row?.type === 'host-header') {
@@ -47,7 +50,7 @@ export function estimateRenderRowSize(
   }
   if (row?.type === 'header') {
     return (
-      GROUP_HEADER_ROW_HEIGHT +
+      groupHeaderHeight +
       6 +
       (shouldUseHeaderTopSpacing({
         rows,

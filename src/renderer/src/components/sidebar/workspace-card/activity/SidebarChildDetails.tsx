@@ -49,6 +49,14 @@ export function shortModel(model: string): string {
   return family ? family[0].toUpperCase() + family.slice(1) : model
 }
 
+/** A tree main row takes only the model prefix, never the delegation title rewrite. */
+export function sidebarMainTitle(agent: DashboardAgentRow, title: string, showModel: boolean) {
+  const model = agent.entry.model?.trim()
+  return showModel && model && agent.rowSource !== 'subagent'
+    ? { name: shortModel(model), title }
+    : null
+}
+
 export function sidebarChildTitle(
   agent: DashboardAgentRow,
   conversationName: string,
