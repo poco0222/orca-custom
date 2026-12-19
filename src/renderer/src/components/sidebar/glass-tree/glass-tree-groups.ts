@@ -97,3 +97,24 @@ export function syncGroupGlass(
     }
   }
 }
+
+/** Marks project headers whose hover actions show without the pointer on the header (an action button with keyboard
+ *  focus, or its menu open, the pointer then free to be in the menu), and headers that carry a signal: the title's
+ *  mask follows both (no :has() in the stylesheet: it re-checked every header as cards mounted). */
+export function syncHeaderActions(content: HTMLElement): void {
+  const focused = document.activeElement
+  const keyFocus = focused?.matches(':focus-visible') ? focused : null
+  for (const header of content.querySelectorAll<HTMLElement>('[data-glass-project]')) {
+    const actions = header.querySelector('[data-repo-header-actions]')
+    header.toggleAttribute(
+      'data-glass-actions-open',
+      actions !== null &&
+        ((keyFocus !== null && actions.contains(keyFocus)) ||
+          actions.querySelector("[aria-expanded='true']") !== null)
+    )
+    header.toggleAttribute(
+      'data-glass-signal',
+      header.querySelector('[data-project-signal]') !== null
+    )
+  }
+}

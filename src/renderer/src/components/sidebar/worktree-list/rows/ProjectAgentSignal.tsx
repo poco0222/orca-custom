@@ -124,7 +124,11 @@ function ProjectSignals({ header, collapsed, expand }: Props) {
     )
   }
   if (!summary) {
-    // Folded and quiet: when the project last had activity.
+    // Folded and quiet: when the project last had activity. None at all (only terminals, or no workspace): nothing,
+    // so the header carries no signal and its actions keep their own place.
+    if (latest === null) {
+      return null
+    }
     return (
       <span data-repo-header-action="" data-project-signal="" data-glass-idle="">
         <GlassIdleTime at={latest} />

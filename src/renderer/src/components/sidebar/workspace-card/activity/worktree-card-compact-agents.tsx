@@ -1,6 +1,6 @@
 import type { AgentGroupSummary } from '@/store/slices/agent-status/projection/agent-row-display-model'
 import { formatAgentTypeLabel } from '../../../../../../shared/agent-status/presentation/agent-type-label'
-import React, { useCallback, useState } from 'react'
+import React, { useCallback, useEffect, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { AgentStateDot } from '@/components/agent/status/AgentStateDot'
 import { IconStack } from '@/components/IconStack'
@@ -50,9 +50,23 @@ export function CompactAgentExpansion({
 }: CompactAgentExpansionProps): React.JSX.Element {
   // Retain opened content for collapse animation without an extra effect-driven expansion render.
   const [hasRenderedChildren, setHasRenderedChildren] = useState(expanded)
+  // Children first rendered by an open (not mounted already open, as on load or a virtual remount): marked for the
+  // first paint only, so styles can start them from their closed look.
+  const [revealing, setRevealing] = useState(false)
   if (expanded && !hasRenderedChildren) {
     setHasRenderedChildren(true)
+    setRevealing(true)
   }
+  useEffect(() => {
+    if (!revealing) {
+      return
+    }
+    // A click flushes this effect before paint; keep the mark through one painted frame so styles see it.
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => setRevealing(false))
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [revealing])
   const shouldRenderChildren = expanded || hasRenderedChildren
 
   return (
@@ -72,6 +86,7 @@ export function CompactAgentExpansion({
               'compact-agent-expansion-content flex flex-col gap-0.5 pt-0.5',
               contentClassName
             )}
+            data-expansion-revealing={revealing || undefined}
           >
             {children}
           </div>

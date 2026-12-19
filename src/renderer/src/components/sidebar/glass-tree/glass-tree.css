@@ -70,6 +70,31 @@
     );
   }
 }
+/* The hover actions float on the header's own glass, no backing of their own (each button keeps its hover wash and
+   focus ring). While they show, a long title fades out under them instead of being covered by a dark patch. */
+[data-glass-tree]
+  [data-glass-project]
+  [data-repo-header-actions]:is([data-repo-header-actions], #glass-tree-wins) {
+  background: transparent;
+}
+/* Only while the actions really show (the same three cases that reveal them: pointer on the header, an action button
+   with keyboard focus, an open menu), and only where they float over the title (touch keeps them in flow). The last
+   two come as attributes from syncHeaderActions; no :has() here: it made every card mounting under a project re-check
+   the headers (130–160ms frames when a long project opens). The clear width is what the actions cover of the title
+   box plus a few px: 42px without a signal; with one the actions sit at right: 46px and the box ends at the signal,
+   so it ranges from 44px (9+) to 58px (one waiting mark). */
+@media (hover: hover) {
+  [data-glass-tree]
+    [data-glass-project]:is(:hover, [data-glass-actions-open])
+    .min-w-0.flex-1:not(.items-center) {
+    mask-image: linear-gradient(to left, transparent 48px, #000 60px);
+  }
+  [data-glass-tree]
+    [data-glass-project][data-glass-signal]:is(:hover, [data-glass-actions-open])
+    .min-w-0.flex-1:not(.items-center) {
+    mask-image: linear-gradient(to left, transparent 62px, #000 74px);
+  }
+}
 /* The hover actions sit left of the project's signal with a real gap (its widest form, 9+, is about 34px). */
 [data-glass-tree]
   [data-glass-project]:has([data-project-signal])
@@ -108,6 +133,10 @@
   width: 100% !important;
   margin: 0 !important;
   padding: 0 0 3px !important;
+  /* A workspace named as its project has no title line: the app's even 4px above and below its rows. */
+  &[data-worktree-card-same-name-sole='true'] {
+    padding-block: 4px !important;
+  }
   border: 0 !important;
   border-radius: 12px !important;
   background: transparent !important;
@@ -640,13 +669,51 @@
   padding: 0 4px;
   margin-left: -4px;
 }
-[data-glass-tree] [data-workspace-agent-row]:hover [data-glass-kids] {
+/* +N brightens with its row as the title does; a selected row or one holding the marker reads at 86%. Lifted like the
+   base rule above, which would otherwise win on its id. */
+[data-glass-tree]
+  [data-workspace-agent-row]:hover
+  [data-glass-kids]:is([data-glass-kids], #glass-tree-wins) {
   color: var(--gt-ink);
 }
 [data-glass-tree]
   [data-workspace-agent-row]:is([data-focused-agent-pane='true'], [data-glass-holds-arc])
-  [data-glass-kids] {
+  [data-glass-kids]:is([data-glass-kids], #glass-tree-wins) {
   color: color-mix(in srgb, var(--gt-ink) 86%, transparent);
+}
+/* Rows in a branch fade with it: in, a moment after it opens; out, on the fold's own clock, slowly at first, so they
+   are clipped while still visible. A reversal picks up from the current opacity. */
+[data-glass-tree]
+  .compact-agent-expansion-grid
+  :is([data-workspace-agent-row], [data-idle-child-agent-group]):is(
+    [data-workspace-agent-row],
+    [data-idle-child-agent-group],
+    #glass-tree-wins
+  ) {
+  transition: opacity 220ms ease 40ms;
+}
+/* Rows a first open has just created start from the closed look, so they fade in like rows that were already there.
+   Only that open marks them: rows mounted open (load, a virtual remount) appear as they are. */
+@starting-style {
+  [data-glass-tree]
+    [data-expansion-revealing]
+    :is([data-workspace-agent-row], [data-idle-child-agent-group]):is(
+      [data-workspace-agent-row],
+      [data-idle-child-agent-group],
+      #glass-tree-wins
+    ) {
+    opacity: 0;
+  }
+}
+[data-glass-tree]
+  .compact-agent-expansion-grid:not(.compact-agent-expansion-grid-expanded)
+  :is([data-workspace-agent-row], [data-idle-child-agent-group]):is(
+    [data-workspace-agent-row],
+    [data-idle-child-agent-group],
+    #glass-tree-wins
+  ) {
+  opacity: 0;
+  transition: opacity var(--gt-fold) cubic-bezier(0.55, 0, 0.85, 0.4);
 }
 
 /* ── Summary glyphs: the count sits 2px left of the 16px glyph slot, in the glyph's colour (10.5px / 650, 9+). ── */

@@ -1,4 +1,5 @@
 import { ease, FOLD_MS } from './glass-tree-selection'
+import { bezier } from './glass-tree-geometry'
 import { freeze } from './glass-tree-freeze'
 import type { GlassRect } from './glass-tree-geometry'
 
@@ -10,7 +11,17 @@ import type { GlassRect } from './glass-tree-geometry'
 // virtualizer corrects its size estimates a frame or two after mounting), and a reversal starts from what is
 // painted at that moment: row offsets, the picture's edge, a reveal's edge.
 
-type Motion = { key: string; collapsing: boolean; edge: () => number; stop: () => void }
+type Motion = {
+  key: string
+  collapsing: boolean
+  edge: () => number
+  /** The opacity its leaving picture or its entering rows are painted at now. */
+  opacity: () => number
+  stop: () => void
+}
+// The draft's branch rows: closing ones fade on the fold clock, slowly at first; opening ones fade in 220ms after 40ms.
+const fadeOut = bezier(0.55, 0, 0.85, 0.4)
+const fadeIn = bezier(0.25, 0.1, 0.25, 1)
 const motions = new WeakMap<Element, Motion>()
 let serial = 0
 
@@ -66,6 +77,9 @@ export function glassProjectToggle(
   const prev = motions.get(list)
   // Where a reversed fold's edge is painted now: the reveal continues from there.
   const revealFrom = prev && prev.key === key && prev.collapsing && !collapsing ? prev.edge() : 0
+  // A reversal picks the fade up from where it is painted.
+  const fadeFrom =
+    prev && prev.key === key && prev.collapsing !== collapsing ? prev.opacity() : collapsing ? 1 : 0
   const painted = new Map<string, number>()
   // Rows are followed relative to the header: a fold near the end shortens the list, the browser scrolls it back,
   // and a stuck header comes down with its content.
@@ -104,15 +118,27 @@ export function glassProjectToggle(
     for (const el of touched.keys()) {
       el.style.translate = ''
       el.style.clipPath = ''
+      el.style.opacity = ''
     }
     ghost?.el.remove()
     if (motions.get(list) === motion) {
       motions.delete(list)
     }
   }
+  const opacityNow = (): number => {
+    const elapsed = performance.now() - t0
+    return collapsing
+      ? fadeFrom * (1 - fadeOut(Math.min(1, elapsed / FOLD_MS)))
+      : fadeFrom + (1 - fadeFrom) * fadeIn(Math.min(1, Math.max(0, (elapsed - 40) / 220)))
+  }
   const place = (): void => {
     u = Math.min(1, (performance.now() - t0) / FOLD_MS)
     const e = ease(u)
+    const fade = opacityNow()
+    if (ghost) {
+      // The frozen copies already carry the rows' own opacity (a reversed unfold), so the picture scales from 1.
+      ghost.el.style.opacity = (fadeFrom > 0 ? fade / fadeFrom : 0).toFixed(3)
+    }
     const top = rowElement.isConnected ? rowElement.getBoundingClientRect().bottom : null
     if (ghost) {
       // Real height under the live header, not a clip: the scroll range shrinks with the picture as in a real
@@ -148,6 +174,7 @@ export function glassProjectToggle(
           const shown = Math.max(0, Math.min(h, edge - (layout - top)))
           touched.set(el, 0)
           el.style.clipPath = shown >= h ? '' : `inset(0 0 ${(h - shown).toFixed(2)}px 0)`
+          el.style.opacity = fade >= 0.999 ? '' : fade.toFixed(3)
         }
       }
     }
@@ -183,6 +210,7 @@ export function glassProjectToggle(
     key,
     collapsing,
     edge: () => (ghost ? ghost.height * (1 - ease(u)) : 0),
+    opacity: opacityNow,
     stop
   }
   motions.set(list, motion)
