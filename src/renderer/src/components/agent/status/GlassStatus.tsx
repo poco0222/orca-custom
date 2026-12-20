@@ -33,12 +33,14 @@ export function GlassStatus({
   state,
   count = 1,
   progress,
+  completion,
   fallback = null,
   beside = false
 }: {
   state: AgentDotState
   count?: number
   progress?: number
+  completion?: ReactNode
   fallback?: ReactNode
   /** Keep the fallback (a row's time) beside the running arc, so finishing only removes the arc. */
   beside?: boolean
@@ -78,6 +80,9 @@ export function GlassStatus({
         <AgentStateDot state="working" size="sm" title={null} />
       </span>
     )
+  }
+  if (state === 'done' && completion) {
+    return run(<span data-glass-status="">{completion}</span>)
   }
   if (enter && !beside && state === 'done' && isValidElement<Record<string, unknown>>(fallback)) {
     return typeof fallback.type === 'string' ? (

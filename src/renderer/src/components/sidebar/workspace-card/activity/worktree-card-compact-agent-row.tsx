@@ -293,7 +293,6 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
       unread={isUnvisited}
     />
   )
-  const showQuietIdleDot = !child && dotState === 'done' && !isUnvisited
   const statusState = agent.childRow?.displayState ?? dotState
   const logoKey = glass ? `tree:${agent.paneKey}` : null
   const logoTurn = useLogoMotion(logoKey, glass ? statusState : undefined, agent.agentType)
@@ -322,6 +321,7 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
       {rowBadges}
       <GlassLane
         signal={signal}
+        completion={signal === 'done' && isUnvisited ? stateDot : null}
         count={hasChildDisclosure ? (childAgentCount ?? 0) : 0}
         folded={folded}
         onToggleChildAgents={hasChildDisclosure ? onToggleChildAgents : undefined}
@@ -344,7 +344,7 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
           data-sidebar-status=""
           className="inline-flex w-[13px] shrink-0 items-center justify-center"
         >
-          {!showQuietIdleDot && stateDot}
+          {(child || dotState !== 'done' || isUnvisited) && stateDot}
         </span>
       )}
       {hasChildDisclosure ? (

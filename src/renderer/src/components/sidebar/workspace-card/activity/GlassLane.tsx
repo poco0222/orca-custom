@@ -91,6 +91,7 @@ const URGENT = ['waiting', 'blocked', 'permission', 'failed']
  */
 export function GlassLane({
   signal,
+  completion,
   count,
   folded,
   onToggleChildAgents,
@@ -98,6 +99,7 @@ export function GlassLane({
   timestamp
 }: {
   signal: AgentDotState
+  completion: React.ReactNode
   count: number
   folded: boolean
   onToggleChildAgents?: () => void
@@ -137,7 +139,7 @@ export function GlassLane({
   }
   const hasKids = count > 0 && Boolean(onToggleChildAgents)
   const shown = hasKids && folded
-  const combo = shown && URGENT.includes(signal)
+  const combo = shown && (URGENT.includes(signal) || Boolean(completion))
   const label = t('sidebar.expandChildren', 'Expand child agents · {{value0}}', { value0: count })
   return (
     <span data-glass-lane="" data-kids-folded={shown || undefined} data-combo={combo || undefined}>
@@ -172,6 +174,7 @@ export function GlassLane({
         <GlassStatus
           key={shown ? 'kids' : 'own'}
           state={signal}
+          completion={completion}
           progress={progress}
           fallback={timestamp}
           beside={!shown}
