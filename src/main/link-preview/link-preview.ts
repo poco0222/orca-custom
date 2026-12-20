@@ -3,6 +3,8 @@ import {
   type LinkPreviewRequest,
   type LinkPreviewResult
 } from '../../shared/browser/link-preview'
+import { MAX_TIMER_DELAY_MS } from '../../shared/concurrency/timer-delay'
+import { unrefTimer } from '../../shared/timers/unref-timer'
 import { readNetworkProxySettings } from '../browser/network/execution-routes/browser-network-proxy-settings-source'
 import { fetchLinkPreviewResource } from './link-preview-page-fetch'
 import { decodeHtmlBody, readLinkPreviewMetadata } from './link-preview-page-metadata'
@@ -32,8 +34,47 @@ const cache = new Map<string, CacheEntry>()
 let cacheBytes = 0
 let lastProxyUrl = ''
 let lastProxyBypass = ''
+let expiryTimer: ReturnType<typeof setTimeout> | null = null
+let scheduledExpiryAt = Number.POSITIVE_INFINITY
+
+function clearExpiryTimer(): void {
+  if (expiryTimer !== null) {
+    clearTimeout(expiryTimer)
+    expiryTimer = null
+  }
+  scheduledExpiryAt = Number.POSITIVE_INFINITY
+}
+
+function scheduleExpiry(): void {
+  const now = Date.now()
+  let next = Number.POSITIVE_INFINITY
+  for (const [key, entry] of cache) {
+    if (entry.expiresAt <= now) {
+      removeCacheEntry(key)
+    } else {
+      next = Math.min(next, entry.expiresAt)
+    }
+  }
+  if (next === scheduledExpiryAt) {
+    return
+  }
+  clearExpiryTimer()
+  if (Number.isFinite(next)) {
+    scheduledExpiryAt = next
+    expiryTimer = setTimeout(
+      () => {
+        expiryTimer = null
+        scheduledExpiryAt = Number.POSITIVE_INFINITY
+        scheduleExpiry()
+      },
+      Math.min(MAX_TIMER_DELAY_MS, next - now)
+    )
+    unrefTimer(expiryTimer)
+  }
+}
 
 function clearCache(): void {
+  clearExpiryTimer()
   cache.clear()
   cacheBytes = 0
 }
@@ -77,8 +118,11 @@ export function getLinkPreview(request: LinkPreviewRequest): Promise<LinkPreview
     promise: loadLinkPreview(key)
       .catch(() => UNAVAILABLE)
       .then((result) => {
+        if (cache.get(key) !== entry) {
+          return result
+        }
         entry.expiresAt = Date.now() + (result.kind === 'page' ? PAGE_TTL_MS : UNAVAILABLE_TTL_MS)
-        if (result.kind === 'page' && cache.get(key) === entry) {
+        if (result.kind === 'page') {
           entry.bytes = linkPreviewSize(result.preview)
           cacheBytes += entry.bytes
           // Re-insert as newest so the budget evicts older previews, not this one.
@@ -86,13 +130,17 @@ export function getLinkPreview(request: LinkPreviewRequest): Promise<LinkPreview
           cache.set(key, entry)
           evictOldest(key)
         }
+        scheduleExpiry()
         return result
       }),
     expiresAt: Number.POSITIVE_INFINITY,
     bytes: 0
   }
   cache.set(key, entry)
-  evictOldest(key)
+  if (cached || cache.size > MAX_CACHE_ENTRIES) {
+    evictOldest(key)
+    scheduleExpiry()
+  }
   return entry.promise
 }
 
