@@ -37,6 +37,7 @@ type AppliedWorktreeMetaUpdate = {
   updated: WorktreeMeta
   meta: WorktreeMetaUpdateInput
   preservesWorktreeMetaKeys: boolean
+  preservesTaskFolderRoots: boolean
   preservesExternalConversationLinks: boolean
   preservesUnreadState: boolean
   preservesWindowTitleFields: boolean
@@ -100,6 +101,15 @@ function applyWorktreeMetaUpdateForHost(
   }
   const preservesWorktreeMetaKeys =
     hadLegacyKey || Boolean(legacy && legacy.hostId !== executionHostId)
+  const afterLegacy = state.worktreeMeta[worktreeId]
+  const preservesTaskFolderRoots =
+    !migrated &&
+    identityKeys.length <= 1 &&
+    preservesWorktreeMetaKeys &&
+    beforeLegacy !== undefined &&
+    afterLegacy !== undefined &&
+    beforeLegacy.hostId === afterLegacy.hostId &&
+    beforeLegacy.taskFolderRoot === afterLegacy.taskFolderRoot
   const singleWorkspaceUnmoved =
     !migrated &&
     identityKeys.length <= 1 &&
@@ -126,6 +136,7 @@ function applyWorktreeMetaUpdateForHost(
   const options: StateWriteOptions = {
     ...baseWriteOptions,
     ...(preservesWorktreeMetaKeys ? { preservesWorktreeMetaKeys: true } : {}),
+    ...(preservesTaskFolderRoots ? { preservesTaskFolderRoots: true } : {}),
     ...(preservesWindowTitleFields ? { preservesWindowTitleFields: true } : {}),
     notifiesWorktreeMetaListeners: true
   }
@@ -138,6 +149,7 @@ function applyWorktreeMetaUpdateForHost(
     updated,
     meta,
     preservesWorktreeMetaKeys,
+    preservesTaskFolderRoots,
     preservesExternalConversationLinks: singleWorkspaceUnmoved && !changedExternalConversations,
     preservesUnreadState: Boolean(baseWriteOptions?.preservesUnreadState),
     preservesWindowTitleFields,
@@ -198,6 +210,7 @@ export function setWorktreeMetaBatchForHost(
   const applied: AppliedWorktreeMetaUpdate[] = []
   let migratedOnFailure = false
   let preservesWorktreeMetaKeys = true
+  let preservesTaskFolderRoots = true
   let preservesExternalConversationLinks = true
   let preservesUnreadState = true
   let preservesWindowTitleFields = true
@@ -213,6 +226,7 @@ export function setWorktreeMetaBatchForHost(
         }
       )
       applied.push(result)
+      preservesTaskFolderRoots &&= result.preservesTaskFolderRoots
       if (!result.preservesWorktreeMetaKeys) {
         preservesWorktreeMetaKeys = false
       }
@@ -233,6 +247,9 @@ export function setWorktreeMetaBatchForHost(
         ? { preservesWorktreeMetaKeys }
         : {
             ...(preservesWorktreeMetaKeys ? { preservesWorktreeMetaKeys: true } : {}),
+            ...(applied.length === entries.length && preservesTaskFolderRoots
+              ? { preservesTaskFolderRoots: true }
+              : {}),
             ...(preservesExternalConversationLinks
               ? { preservesExternalConversationLinks: true }
               : {}),
