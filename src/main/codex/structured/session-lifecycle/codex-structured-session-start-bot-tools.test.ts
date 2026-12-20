@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { codexSessionLaunchOutgrown } from '../launch/codex-background-compaction'
 import { CodexAppServerRequestError } from '../../app-server/codex-app-server-request-error'
 import { openCodexStructuredSession } from './codex-structured-session-start'
 import { readCodexMessageSteeringInputs } from '../turns/codex-structured-message-options'
@@ -308,5 +309,67 @@ describe('a Codex start that inherits Fast from the thread', () => {
       false
     )
     expect(structuredMessageSteeringOptionsDiffer(steering, { serviceTier: 'default' })).toBe(true)
+  })
+})
+
+describe('Codex background compaction', () => {
+  const key = 'features.async_compaction'
+  const enabled = { backgroundCompaction: true, codexVersion: '0.163.0' }
+
+  it.each([null, 'saved'])(
+    'adds the threshold to an ordinary open (%s) using the skills read',
+    async (resume) => {
+      const server = codexAppServer({})
+      const { start, openInput } = context(server.connection, resume, enabled)
+      await openCodexStructuredSession(start, openInput)
+      expect(server.calls.filter((c) => c.method === 'config/read')).toHaveLength(1)
+      expect(openedWith(server.calls)[0]?.params?.config).toEqual({
+        [NOTION_URL]: 'https://mcp.notion.com/mcp',
+        web_search: 'live',
+        'sandbox_workspace_write.writable_roots': ['/scratch'],
+        'shell_environment_policy.set.ORCA_CHAT_SCRATCH_DIR': '/scratch',
+        [key]: { enabled: true, model_async_compact_threshold_percent: 85 }
+      })
+    }
+  )
+
+  it.each([
+    [{ config: { features: { async_compaction: false } } }, undefined],
+    [{ config: { [key]: { enabled: true } } }, undefined],
+    [{ config: {}, origins: { [`${key}.enabled`]: {} } }, undefined],
+    [{ config: [] }, undefined],
+    [{ config: { model_auto_compact_token_limit: 100_000 } }, true]
+  ] as const)('defers to CLI configuration %j', async (read, expected) => {
+    const server = codexAppServer(null, false, (method) =>
+      method === 'config/read' ? read : undefined
+    )
+    const { start, openInput } = context(server.connection, null, {
+      ...enabled,
+      visuals: undefined
+    })
+    await openCodexStructuredSession(start, openInput)
+    expect(openedWith(server.calls)[0]?.params?.config).toEqual({
+      [NOTION_URL]: 'https://mcp.notion.com/mcp',
+      web_search: 'live',
+      ...(expected ? { [key]: true } : {})
+    })
+  })
+
+  it('does not retry a failed skills read or repeatedly retire a skipped opt-in', async () => {
+    const server = codexAppServer(null)
+    const { start, openInput } = context(server.connection, null, enabled)
+    await openCodexStructuredSession(start, openInput)
+    expect(server.calls.filter((c) => c.method === 'config/read')).toHaveLength(1)
+    expect(openedWith(server.calls)[0]?.params?.config).not.toHaveProperty([key])
+    const session = start.sessions.get('s1')
+    const retire = (on: boolean, busy: boolean) =>
+      codexSessionLaunchOutgrown(session, false, async () => busy, {
+        backgroundCompaction: () => on
+      })
+    expect(await retire(true, false)).toBeUndefined()
+    expect(await retire(false, true)).toBe(false)
+    expect(await retire(false, false)).toBe(true)
+    Object.assign(server.connection, { relay: { launchOutgrown: async () => 'pending' } })
+    expect(await retire(false, false)).toBe('pending')
   })
 })

@@ -10,13 +10,13 @@ import { randomUUID } from 'node:crypto'
 import type { AgentJournalDispatchRejection } from '../../../../shared/agent-session/failures/agent-session-failure-words'
 import type { CodexAppServerConnection } from '../../app-server/codex-app-server-connection-types'
 import type { openCodexAppServerConnection } from '../../app-server/codex-app-server-connection'
-import { CodexAcquisitionWindow } from '../acquisition/codex-structured-acquisition-window'
+import type { CodexAcquisitionWindow } from '../acquisition/codex-structured-acquisition-window'
 import type { CodexBotLaunchOptions } from '../launch/codex-bot-launch-options'
-import {
-  snapshotCodexCliFreshness,
-  type CodexCliFreshnessSnapshot,
-  type CodexLaunchedCli
+import type {
+  CodexCliFreshnessSnapshot,
+  CodexLaunchedCli
 } from '../launch/codex-launched-cli-freshness'
+import { createCodexAcquisitionAttempt } from '../acquisition/codex-structured-acquisition-lifecycle'
 import { AgentSessionStartEndings } from '../../../native-chat/agent-session-wire/startup/structured-agent-session-start-failure'
 import {
   createCodexTurnOpenWaits,
@@ -58,6 +58,7 @@ export type CodexStructuredLaunch = CodexBotLaunchOptions & {
   visuals?: NativeChatVisualsLaunch
   /** What this launch's `codex --version` reported, when it could be read. */
   codexVersion?: string
+  backgroundCompaction?: true
   /** Launched through the user's Command setting rather than the stock CLI. */
   customCommand?: boolean
   /** Carries grants that end with this app (a bot's tool-relay token), so it can't outlive it. */
@@ -149,6 +150,7 @@ export type CodexStructuredSessionAdapterDeps = {
   demandModelCatalog?: (sessionId: string, legacy?: boolean) => Promise<unknown>
   /** The host's Suggested prompts setting; off means no `thread/sample` requests. */
   promptSuggestions?: () => boolean
+  backgroundCompaction?: () => boolean
 }
 
 export type CodexSession = Pick<CodexBotLaunchOptions, 'readOnly' | 'ephemeral'> & {
@@ -158,6 +160,8 @@ export type CodexSession = Pick<CodexBotLaunchOptions, 'readOnly' | 'ephemeral'>
   codexHome?: string | null
   /** CLI binary/version identity captured at launch for upgrade detection. */
   launchedCli?: CodexLaunchedCli
+  /** Opening preference, even if the CLI already had its own configuration. */
+  backgroundCompactionAtOpen?: boolean
   connection: CodexAppServerConnection
   ended: boolean
   /** First observed child exit survives rejected settlement admission. */
@@ -265,21 +269,6 @@ export type CodexAcquisitionAttempt = {
   finish: () => void
 }
 
-export function createCodexAcquisitionAttempt(): CodexAcquisitionAttempt {
-  let finish = (): void => {}
-  const finished = new Promise<void>((resolve) => {
-    finish = resolve
-  })
-  return {
-    window: new CodexAcquisitionWindow(),
-    freshness: snapshotCodexCliFreshness(),
-    cancelled: false,
-    exitProven: false,
-    finished,
-    finish
-  }
-}
-
 export class CodexAcquisitionRegistry {
   private readonly attempts = new Map<string, CodexAcquisitionAttempt>()
   /** Children that ended on their own before they were ready answer for it, open included. */
@@ -354,4 +343,7 @@ export class CodexAcquisitionRegistry {
   }
 }
 
-export { cancelCodexAcquisitionAttempt } from '../acquisition/codex-structured-acquisition-lifecycle'
+export {
+  cancelCodexAcquisitionAttempt,
+  createCodexAcquisitionAttempt
+} from '../acquisition/codex-structured-acquisition-lifecycle'

@@ -12,17 +12,21 @@ export function NativeChatHostSwitchSetting({
   settingKey,
   label,
   description,
-  ariaLabel
+  ariaLabel,
+  unsupportedDescription
 }: {
   settings: GlobalSettings
   hostScope: SettingsHostScope
   settingKey:
     | 'nativeChatAutoContinueAfterUsageLimit'
     | 'nativeChatIdleCompaction'
+    | 'nativeChatCodexBackgroundCompaction'
     | 'nativeChatClaudeArtifactTool'
   label: string
   description: string
   ariaLabel: string
+  /** Replaces the default "update Orca" note when only some builds of Orca support the setting. */
+  unsupportedDescription?: string
 }): React.JSX.Element {
   const t = useTranslate()
   const updateSettingsOrThrow = appStoreActions.updateSettingsOrThrow
@@ -45,11 +49,12 @@ export function NativeChatHostSwitchSetting({
       label={label}
       description={
         setting.state === 'unsupported'
-          ? t(
+          ? (unsupportedDescription ??
+            t(
               'components.settings.nativeChat.usageLimitContinueUnsupported',
               'Update Orca on {{host}} to change this setting there.',
               { host: hostLabel }
-            )
+            ))
           : description
       }
       checked={enabled}

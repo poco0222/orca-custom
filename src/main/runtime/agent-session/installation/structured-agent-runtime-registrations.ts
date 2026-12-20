@@ -60,6 +60,9 @@ function savedProviderTurns(context: StructuredAgentAdapterContext): SavedProvid
 
 function createCodexAdapter(context: StructuredAgentAdapterContext): StructuredAgentRuntimeAdapter {
   const { deps, followUps, host } = context
+  const compaction = deps.nativeChatCodexBackgroundCompaction
+    ? { backgroundCompaction: deps.nativeChatCodexBackgroundCompaction }
+    : {}
   const providerInvocation = {
     resolveLaunchArgs: () => deps.resolveLaunchArgs('codex'),
     resolveWorkspacePath: deps.resolveWorkspacePath,
@@ -88,13 +91,15 @@ function createCodexAdapter(context: StructuredAgentAdapterContext): StructuredA
             ? { prepareLaunchAccountHome: deps.prepareLaunchAccountHome }
             : {}),
           ...(deps.resolveCodexCommand ? { resolveCommand: deps.resolveCodexCommand } : {}),
-          ...(deps.sharedCodexServers ? { sharedServers: deps.sharedCodexServers } : {})
+          ...(deps.sharedCodexServers ? { sharedServers: deps.sharedCodexServers } : {}),
+          ...compaction
         })
       ),
       deps.readCodexInstallation
     ),
     ...(deps.openCodexConnection ? { openConnection: deps.openCodexConnection } : {}),
     ...(deps.sharedCodexServers ? { sharedServers: deps.sharedCodexServers } : {}),
+    ...compaction,
     ...(deps.codexSystemDefaultHomeSelected
       ? { systemDefaultHomeSelected: deps.codexSystemDefaultHomeSelected }
       : {}),
