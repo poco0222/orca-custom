@@ -13,6 +13,10 @@ import {
   PROJECT_GROUP_FOLDER_SETUP_RUNTIME_CAPABILITY,
   WORKTREE_CREATE_AGENT_OPTIONS_RUNTIME_CAPABILITY
 } from '../../../../../shared/remote-runtime/protocol/worktree-runtime-capabilities'
+import {
+  launchedChatOptions,
+  pickerCodexLaunchEdits
+} from '@/components/native-chat/session/options/native-chat-session-option-settings-write'
 import type { ProspectiveWorkspace } from '@/lib/agent-session/launch/routing/agent-launch-route-input'
 
 export type ComposerFolderTarget = 'project-group' | 'folder-repo' | null
@@ -83,12 +87,18 @@ export function quickWorkspacePickerInputs(
     draft.surface === 'terminal' && draft.arguments === undefined && entry && !entry.defaultsPending
       ? { ...draft, arguments: entry.arguments ?? null }
       : draft
+  const launchInputs = agentPickerFreshLaunchInputs(
+    draft,
+    { surface: draft.surface, executionHostId },
+    entry
+  )
+  const chatCodexEdits =
+    draft.surface === 'chat'
+      ? pickerCodexLaunchEdits(draft, undefined, launchedChatOptions(launchInputs))
+      : {}
   return {
-    launchInputs: agentPickerFreshLaunchInputs(
-      draft,
-      { surface: draft.surface, executionHostId },
-      entry
-    ),
-    legacyLaunchInputs: agentPickerLaunchInputs(legacyDraft, entry)
+    launchInputs,
+    legacyLaunchInputs: agentPickerLaunchInputs(legacyDraft, entry),
+    ...(chatCodexEdits.model || chatCodexEdits.effort ? { chatCodexEdits } : {})
   }
 }

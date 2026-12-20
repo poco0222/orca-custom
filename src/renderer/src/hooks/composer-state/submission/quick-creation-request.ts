@@ -37,6 +37,7 @@ export type QuickCreationRequestInput = {
   agentLaunchRoute?: WorktreeCreationRequest['agentLaunchRoute']
   launchInputs?: WorktreeCreationRequest['launchInputs']
   legacyLaunchInputs?: WorktreeCreationRequest['legacyLaunchInputs']
+  chatCodexEdits?: WorktreeCreationRequest['chatCodexEdits']
   linkedLinearIssue: string | undefined
   linkedLinearIssueWorkspaceId: string | undefined
   linkedLinearIssueOrganizationUrlKey: string | undefined
@@ -68,6 +69,8 @@ export type QuickSubmitOptions = {
   launchChoice?: AgentLaunchChoice
   launchInputs?: WorktreeCreationRequest['launchInputs']
   legacyLaunchInputs?: WorktreeCreationRequest['legacyLaunchInputs']
+  /** The picker's hand-set Codex chat model and effort, remembered once the chat exists. */
+  chatCodexEdits?: WorktreeCreationRequest['chatCodexEdits']
 }
 
 export function buildQuickCreationRequest(
@@ -117,6 +120,7 @@ export function buildQuickCreationRequest(
     ...(input.agentLaunchRoute ? { agentLaunchRoute: input.agentLaunchRoute } : {}),
     ...(input.launchInputs ? { launchInputs: input.launchInputs } : {}),
     ...(input.legacyLaunchInputs ? { legacyLaunchInputs: input.legacyLaunchInputs } : {}),
+    ...(input.chatCodexEdits ? { chatCodexEdits: input.chatCodexEdits } : {}),
     ...(input.creationStartup ? { creationStartup: input.creationStartup } : {}),
     ...(input.linkedLinearIssue ? { linkedLinearIssue: input.linkedLinearIssue } : {}),
     ...(input.linkedLinearIssueWorkspaceId !== undefined

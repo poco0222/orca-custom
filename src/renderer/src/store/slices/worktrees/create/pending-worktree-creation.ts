@@ -50,26 +50,24 @@ export function createUpdatePendingWorktreeCreation(
       if (!entry) {
         return s
       }
-      const { chatSessionOptions, ...changes } = patch
-      if (changes.request || chatSessionOptions) {
+      const { chatSessionOptions, droppedChatSessionOptions, ...changes } = patch
+      if (changes.request || chatSessionOptions || droppedChatSessionOptions?.length) {
         const request = changes.request ?? entry.request
         const ownedOptions =
           request.agent === entry.request.agent
             ? entry.request.launchInputs?.chatSessionOptions
             : undefined
-        if (ownedOptions || chatSessionOptions) {
+        if (ownedOptions || chatSessionOptions || droppedChatSessionOptions?.length) {
           // Preparation replaces captured requests; the pending composer owns its newer chat picks.
+          const merged: Record<string, string> = {
+            ...(request.launchInputs?.chatSessionOptions ?? request.launchInputs?.sessionOptions),
+            ...ownedOptions,
+            ...chatSessionOptions
+          }
+          droppedChatSessionOptions?.forEach((id) => delete merged[id])
           changes.request = {
             ...request,
-            launchInputs: {
-              ...request.launchInputs,
-              chatSessionOptions: {
-                ...(request.launchInputs?.chatSessionOptions ??
-                  request.launchInputs?.sessionOptions),
-                ...ownedOptions,
-                ...chatSessionOptions
-              }
-            }
+            launchInputs: { ...request.launchInputs, chatSessionOptions: merged }
           }
         }
       }

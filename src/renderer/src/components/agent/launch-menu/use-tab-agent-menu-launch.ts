@@ -23,8 +23,9 @@ import { translate } from '@/i18n/i18n'
 import { readAgentMenuTerminalPending } from './agent-menu-launch-facts'
 import { structuredAgentSessionTargetForHost } from '@/runtime/native-chat/session-ownership/structured-agent-session-owner'
 import {
-  interactiveCodexLaunchPicks,
-  rememberInteractiveCodexLaunchPicks
+  launchedChatOptions,
+  pickerCodexLaunchEdits,
+  rememberCodexLaunchEdits
 } from '@/components/native-chat/session/options/native-chat-session-option-settings-write'
 
 export type QuickLaunchAgentMenuItemsProps = {
@@ -73,7 +74,13 @@ export function useTabAgentMenuLaunch({
   rememberInteractivePicks?: boolean
 }) {
   const runLaunch = useCallback(
-    (row: NewTabAgentMenuRow, draft?: AgentPickerDraft, pickerEntry?: AgentPickerEntry) => {
+    (
+      row: NewTabAgentMenuRow,
+      draft?: AgentPickerDraft,
+      pickerEntry?: AgentPickerEntry,
+      /** A search result's named model and effort, which the user chose by typing them. */
+      preset?: { model?: string; effort?: string }
+    ) => {
       if (
         disabled ||
         row.kind === 'chat-unavailable' ||
@@ -123,15 +130,13 @@ export function useTabAgentMenuLaunch({
         return false
       }
       if (rememberInteractivePicks && row.kind === 'chat' && prompt === undefined) {
-        rememberInteractiveCodexLaunchPicks(
-          structuredAgentSessionTargetForHost(row.executionHostId),
-          interactiveCodexLaunchPicks(
-            draft,
-            inputs?.chatSessionOptions,
-            pickerEntry?.structured.model
-          ),
-          result.structuredSettlement
-        )
+        rememberCodexLaunchEdits({
+          target: structuredAgentSessionTargetForHost(row.executionHostId),
+          edits: pickerCodexLaunchEdits(draft, preset, launchedChatOptions(inputs)),
+          launched: launchedChatOptions(inputs),
+          localSeedModel: pickerEntry?.structured.model,
+          settlement: result.structuredSettlement
+        })
       }
       if (onPromptHandedOff && result.promptDeliveryResult) {
         const outcome = newAgentPromptOutcome({ delivery: result.promptDeliveryResult })

@@ -71,7 +71,7 @@ export function useAgentLaunchPickerInventorySource(
   model: NewTabAgentMenuModel,
   open: boolean,
   selected?: AgentPickerEntry['agent'],
-  seedSource: chatSeed.AgentPickerSeedSource = 'configured'
+  requestedSeedSource: chatSeed.AgentPickerSeedSource = 'configured'
 ): AgentPickerInventorySource {
   const store = useAppStateView()
   const viewActive = useAppStateViewActive()
@@ -85,6 +85,7 @@ export function useAgentLaunchPickerInventorySource(
     selectedRef.current = selected
   }, [selected])
   const context = model.state === 'settled' ? model.pickerContext : undefined
+  const seedSource = context?.seedSource ?? requestedSeedSource
   const state = store.getState()
   const settings = context ? context.settings : state.settings
   const pickerRoute = () =>

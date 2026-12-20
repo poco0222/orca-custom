@@ -3,7 +3,7 @@ import {
   AgentModelCatalogStore,
   type AgentModelCatalogSuccess
 } from '../../../native-chat/agent-model-catalog/agent-model-catalog-store'
-import { expect, it, vi, onTestFinished } from 'vitest'
+import { expect, it, vi, onTestFinished, beforeEach } from 'vitest'
 import { getDefaultSettings } from '../../../../shared/orca-profiles/constants'
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
 import { agentSessionRecordFixture } from '../../../../shared/agent-session/lifecycle/records/agent-session-record.test-fixture'
@@ -16,7 +16,9 @@ import { RuntimeClientSettingsController } from './runtime-client-settings'
 
 vi.mock('../../../native-chat/agent-session-wire/host/structured-agent-session-registry', () => ({
   getStructuredAgentSessionHost: () => ({
+    childAccountHome: () => live,
     deps: {
+      launchAccountHome: () => launch(),
       modelCatalog,
       store: {
         listConversations: () => [record],
@@ -36,15 +38,25 @@ const account = (id: string) => ({
   updatedAt: 1,
   lastAuthenticatedAt: 1
 })
-const record = {
+const original = {
   ...agentSessionRecordFixture(),
   provider: 'codex',
   options: { model: 'actual' },
-  accountHome: home('b'),
+  accountHome: home('a'),
   launchedAccount: { accountHome: home('a'), fence: 7 }
 }
 
-it('keeps a late effort pick on the launched account and actual model after selection changes', async () => {
+let live: ReturnType<typeof home> | undefined
+let launch: () => Promise<ReturnType<typeof home> | null>
+let record: ReturnType<typeof agentSessionRecordFixture> = original
+
+beforeEach(() => {
+  live = undefined
+  launch = async () => home('b')
+  record = original
+})
+
+function picker() {
   const settings = getDefaultSettings('/synthetic')
   settings.codexManagedAccounts = [account('a'), account('b')]
   settings.activeCodexManagedAccountId = 'b'
@@ -67,6 +79,12 @@ it('keeps a late effort pick on the launched account and actual model after sele
       },
       null
     )
+  return { settings, effort, store }
+}
+
+it('keeps a live effort pick on the running account and actual model after selection changes', async () => {
+  live = home('a')
+  const { settings, effort, store } = picker()
   const seed = () => codexChatSeed(store, record.location, home('a'))
   await effort(false)
   expect((await seed())?.model).toBeUndefined()
@@ -80,6 +98,50 @@ it('keeps a late effort pick on the launched account and actual model after sele
   expect((await seed())?.model).toBe('fixed')
   expect((await seed())?.effort).toBeUndefined()
   expect(JSON.stringify(settings.nativeChatSessionOptions)).not.toContain('/synthetic/')
+})
+
+it.each(['blank', 'idle'])(
+  'uses the next launch after switching from A to B in a %s chat',
+  async (kind) => {
+    if (kind === 'blank') {
+      record = { ...original, launchedAccount: undefined, providerHandleChain: [] }
+    }
+    const { settings, effort } = picker()
+    await effort(true)
+    expect(
+      settings.nativeChatSessionOptions?.codex?.interactiveByAccount?.['acct:a']
+    ).toBeUndefined()
+    expect(structuredLaunchSeedOptions(settings, 'codex', 'chat')).toMatchObject({
+      model: 'actual',
+      effort: 'high'
+    })
+  }
+)
+
+it('does not infer an account from history if the next launch is unknown or unreadable', async () => {
+  const { settings, effort } = picker()
+  const before = settings.nativeChatSessionOptions
+  launch = async () => null
+  await effort(true)
+  launch = async () => {
+    throw new Error('unreadable')
+  }
+  await effort(true)
+  expect(settings.nativeChatSessionOptions).toBe(before)
+})
+
+it('captures a live pick before waiting for an earlier delayed lookup', async () => {
+  const { settings, effort } = picker()
+  const pending = Promise.withResolvers<ReturnType<typeof home>>()
+  launch = () => pending.promise
+  const first = effort(true, 'low')
+  live = home('a')
+  const second = effort(true, 'high')
+  live = home('b')
+  pending.resolve(home('b'))
+  await Promise.all([first, second])
+  expect(structuredLaunchSeedOptions(settings, 'codex', 'chat', 'acct:a')?.effort).toBe('high')
+  expect(structuredLaunchSeedOptions(settings, 'codex', 'chat', 'acct:b')?.effort).toBe('low')
 })
 
 it('rejects unknown and ambiguous bindings and separates WSL distributions', async () => {

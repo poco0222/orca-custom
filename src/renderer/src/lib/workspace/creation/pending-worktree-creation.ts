@@ -95,6 +95,8 @@ export type WorktreeCreationRequest = {
   /** Renderer-owned route decision captured at submit time and reused on retry. */
   agentLaunchRoute?: AgentLaunchRoute
   launchInputs?: ReturnType<typeof agentPickerLaunchInputs>
+  /** Renderer-only: the composer's hand-set Codex chat picks, never sent to a host. */
+  chatCodexEdits?: PendingCreationCodexEdits
   legacyLaunchInputs?: ReturnType<typeof agentPickerLaunchInputs>
   creationStartup?: {
     onLegacyPreparationFailure?: (error: unknown) => void
@@ -164,6 +166,9 @@ export type PendingQueuedChatMessage = {
   skills?: readonly AgentJournalSkillRef[]
 }
 
+/** Which of a new Codex chat's model and effort the user set by hand; only these are remembered. */
+export type PendingCreationCodexEdits = { readonly model?: boolean; readonly effort?: boolean }
+
 export type PendingCreationChatLaunchPick = {
   agent: TuiAgent
   options?: Readonly<Record<string, string>>
@@ -199,8 +204,8 @@ export type PendingWorktreeCreation = {
   queuedChatMessages?: readonly PendingQueuedChatMessage[]
   /** In-memory harness override chosen while the worktree is being created. */
   chatLaunchPick?: PendingCreationChatLaunchPick
-  /** Codex options the user set by hand in the pending chat; only these are remembered. */
-  chatCodexEdits?: { readonly model?: true; readonly effort?: true }
+  /** Codex options the user set by hand in the pending chat; false clears the request's mark. */
+  chatCodexEdits?: PendingCreationCodexEdits
   /** The launch owns the captured input until its replacement surface is published. */
   chatInputHandedOff?: boolean
   /** When the worktree was ready and the chat's agent began starting. */

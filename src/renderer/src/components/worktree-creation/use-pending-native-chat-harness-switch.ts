@@ -44,7 +44,7 @@ export function usePendingNativeChatHarnessSwitch(
       }
       // The new agent starts its options over, so earlier hand-set picks no longer apply.
       store.updatePendingWorktreeCreation(current.creationId, {
-        chatCodexEdits: undefined,
+        chatCodexEdits: { model: false, effort: false },
         chatLaunchPick: {
           agent: nextAgent,
           options: nextOptions ? { ...nextOptions } : {}

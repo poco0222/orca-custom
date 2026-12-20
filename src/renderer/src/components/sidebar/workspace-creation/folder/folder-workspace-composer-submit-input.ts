@@ -1,3 +1,4 @@
+import type { CodexLaunchEdits } from '@/components/native-chat/session/options/native-chat-session-option-settings-write'
 import type { AgentLaunchChoice } from '@/lib/agent-session/launch/routing/agent-menu-selection'
 import type { LinkedWorkItemSummary } from '@/lib/workspace/creation/new-workspace'
 import type { AgentStartupSettings } from '../../../../../../shared/agent-launch/startup/agent-startup-plan-inputs'
@@ -29,6 +30,8 @@ export type SubmitFolderWorkspaceCreateParams = {
   launchChoice?: AgentLaunchChoice
   legacyLaunchInputs?: AgentLaunchInputViews
   launchInputs?: AgentLaunchInputViews
+  /** The picker's hand-set Codex chat model and effort, remembered once the chat exists. */
+  chatCodexEdits?: CodexLaunchEdits
   sessionOptions?: Record<string, string>
   chatSessionOptions?: Readonly<Record<string, string>>
   autoRenameBranchFromWork: boolean | undefined

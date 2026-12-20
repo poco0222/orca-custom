@@ -25,6 +25,8 @@ export type NewTabAgentMenuModel =
         pairingRevision?: number
         runtimeId?: string | null
         settings: AgentPickerDefaultSettings | null
+        /** `chat` previews an interactive new chat's seed, such as the remembered Codex pair. */
+        seedSource?: 'chat'
         key: string
       }
     }
@@ -71,6 +73,7 @@ export function sameAgentLaunchPickerModel(a: NewTabAgentMenuModel, b: NewTabAge
       x?.settings?.agentPermissionOverrides,
       x?.settings?.nativeChatSessionOptions,
       x?.settings?.nativeChatPermissionMode,
+      x?.seedSource,
       x?.settings?.activeCodexManagedAccountId,
       x?.settings?.activeCodexManagedAccountIdsByRuntime,
       a.detection.detectionFailed,
@@ -106,6 +109,7 @@ export function sameAgentLaunchPickerModel(a: NewTabAgentMenuModel, b: NewTabAge
       y?.settings?.agentPermissionOverrides,
       y?.settings?.nativeChatSessionOptions,
       y?.settings?.nativeChatPermissionMode,
+      y?.seedSource,
       y?.settings?.activeCodexManagedAccountId,
       y?.settings?.activeCodexManagedAccountIdsByRuntime,
       b.detection.detectionFailed,

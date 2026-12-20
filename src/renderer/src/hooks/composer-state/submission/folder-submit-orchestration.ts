@@ -170,6 +170,7 @@ export function useFolderSubmitOrchestration(input: FolderSubmitOrchestrationInp
           launchChoice: options?.launchChoice,
           launchInputs: options?.launchInputs,
           legacyLaunchInputs: options?.legacyLaunchInputs,
+          chatCodexEdits: options?.chatCodexEdits,
           autoRenameBranchFromWork: settings?.autoRenameBranchFromWork,
           settings: settings ?? undefined,
           agentCmdOverrides: settings?.agentCmdOverrides,

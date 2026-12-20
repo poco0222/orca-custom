@@ -205,6 +205,8 @@ export type WorktreeSlice = {
       chatSessionOptions?: Readonly<Record<string, string>>
       chatLaunchPick?: PendingWorktreeCreation['chatLaunchPick']
       chatCodexEdits?: PendingWorktreeCreation['chatCodexEdits']
+      /** Pending chat options to drop, such as an effort the user set for a model they changed. */
+      droppedChatSessionOptions?: readonly string[]
       provisioningLog?: string
       environmentCheck?: PendingWorktreeCreation['environmentCheck']
       checkoutProgress?: PendingWorktreeCreation['checkoutProgress']

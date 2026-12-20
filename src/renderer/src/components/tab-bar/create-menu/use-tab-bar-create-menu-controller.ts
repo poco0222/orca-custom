@@ -185,7 +185,7 @@ export function useTabBarCreateMenuController({
   const launchAgentFromNewTabEntry = (option: TabAgentLaunchOption) => {
     if (option.row) {
       return option.setup
-        ? launchAgentRow(option.row, option.setup, option.pickerEntry)
+        ? launchAgentRow(option.row, option.setup, option.pickerEntry, option.preset)
         : launchAgentRow(option.row)
     }
     return false

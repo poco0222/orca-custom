@@ -239,23 +239,31 @@ export function usePendingNativeChatOptions(
           encoded !== null &&
           snapshot.some((option) => option.id === id && option.settable)
         ) {
-          // Only a hand-set Codex model or effort may become the next chat's remembered pair.
+          // Only a hand-set Codex model or effort may become the next chat's remembered pair; a
+          // different model drops the effort set for the old one.
+          const shownModel = snapshot.find((option) => option.id === 'model')?.kind
+          const newModel =
+            agent === 'codex' &&
+            id === 'model' &&
+            (shownModel?.type !== 'select' || shownModel.currentValue !== encoded)
           const chatCodexEdits =
             agent === 'codex' && (id === 'model' || id === 'effort')
-              ? { ...current.chatCodexEdits, [id]: true as const }
+              ? { ...current.chatCodexEdits, [id]: true, ...(newModel ? { effort: false } : {}) }
               : current.chatCodexEdits
           if (current.chatLaunchPick) {
+            const { effort: _dropped, ...kept } = current.chatLaunchPick.options ?? {}
             store.updatePendingWorktreeCreation(current.creationId, {
               chatCodexEdits,
               chatLaunchPick: {
                 agent: current.chatLaunchPick.agent,
-                options: { ...current.chatLaunchPick.options, [id]: encoded }
+                options: { ...(newModel ? kept : current.chatLaunchPick.options), [id]: encoded }
               }
             })
           } else {
             store.updatePendingWorktreeCreation(current.creationId, {
               chatCodexEdits,
-              chatSessionOptions: { [id]: encoded }
+              chatSessionOptions: { [id]: encoded },
+              ...(newModel ? { droppedChatSessionOptions: ['effort'] } : {})
             })
           }
         }

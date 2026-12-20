@@ -215,6 +215,7 @@ export function useQuickCreationExecution(input: QuickCreationExecutionInput) {
         agentLaunchRoute,
         launchInputs: options?.launchInputs,
         legacyLaunchInputs: options?.legacyLaunchInputs,
+        chatCodexEdits: options?.chatCodexEdits,
         creationStartup: quickStartup.creationStartup,
         linkedLinearIssue,
         linkedLinearIssueWorkspaceId,

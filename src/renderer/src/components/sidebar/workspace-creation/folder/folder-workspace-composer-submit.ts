@@ -25,7 +25,7 @@ import {
   adoptAgentSessionLaunchVerdict
 } from '@/lib/agent-session/launch/routing/agent-session-launch-plan'
 
-import { beginStructuredAgentSessionProvisionalLaunch } from '@/lib/agent-session/structured-agent-session-provisional-tab'
+import { openFolderWorkspaceChatOrReveal } from '@/lib/workspace/creation/pending-creation-codex-picks'
 import { getRepoExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import { useAppStore } from '@/store/index'
 import { readRuntimeStatuses } from '@/store/slices/runtime-status/views/runtime-status-owner'
@@ -54,6 +54,7 @@ export async function submitFolderWorkspaceCreate({
   launchChoice,
   launchInputs,
   legacyLaunchInputs,
+  chatCodexEdits,
   sessionOptions: requestedSessionOptions,
   chatSessionOptions: requestedChatSessionOptions,
   autoRenameBranchFromWork,
@@ -265,17 +266,13 @@ export async function submitFolderWorkspaceCreate({
       })
       return activationHolder.value !== false
     }
-    if (!launchFailed && plan?.route === 'structured-native-chat') {
-      beginStructuredAgentSessionProvisionalLaunch({
-        plan,
-        hooks: {},
-        declinedTerminal: { agentArgs },
-        target: { worktreeId: folderWorkspaceKey(workspace.id) },
-        beforeOpen: revealWorkspace
-      })
-    } else {
-      revealWorkspace()
-    }
+    openFolderWorkspaceChatOrReveal({
+      plan: launchFailed ? null : plan,
+      agentArgs,
+      worktreeId: folderWorkspaceKey(workspace.id),
+      reveal: revealWorkspace,
+      codex: { edits: chatCodexEdits, launchInputs }
+    })
     const activation = activationHolder.value
     const draftTabId = hostStartsTerminal
       ? result.startupTerminal?.tabId

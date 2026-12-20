@@ -1,5 +1,6 @@
 import type { AgentPickerDefaultSettings } from '../../../../shared/agent-launch/picker/agent-launch-picker-defaults'
 import type { AgentPickerEntry } from '../../../../shared/agent-launch/picker/agent-launch-picker'
+import type { NewTabAgentMenuModel } from './launch-menu/new-tab-agent-menu-model'
 
 export type AgentPickerSeedSource = 'configured' | 'chat'
 
@@ -23,4 +24,11 @@ export function agentPickerNeedsChatSupport(
   seedSource: AgentPickerSeedSource
 ): boolean {
   return entry.surfaces.includes('chat') && (entry.agent !== 'codex' || seedSource === 'chat')
+}
+
+/** The same rows, previewed as an interactive new chat seeds them. */
+export function withChatSeedSource(model: NewTabAgentMenuModel): NewTabAgentMenuModel {
+  return model.state === 'settled' && model.pickerContext
+    ? { ...model, pickerContext: { ...model.pickerContext, seedSource: 'chat' } }
+    : model
 }

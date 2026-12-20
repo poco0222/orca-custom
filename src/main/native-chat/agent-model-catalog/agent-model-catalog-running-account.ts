@@ -22,19 +22,28 @@ export function onLiveAccount<T extends AgentModelCatalogRecord>(
   return accountHome ? { ...record, accountHome } : record
 }
 
+type RunningAccountReads = AgentModelCatalogRunningAccountDeps & {
+  getRecord: (sessionId: string) => AgentSessionRecord | undefined
+}
+
+/** Only a reported live home or a resolved next launch proves which account owns a pick. */
+export async function runningAccountHome(deps: RunningAccountReads, sessionId: string) {
+  const live = deps.liveAccountHome?.(sessionId)
+  if (live) {
+    return { accountHome: live, live: true }
+  }
+  const writable = deps.getRecord(sessionId)
+  const accountHome = writable ? await deps.launchAccountHome?.(writable) : undefined
+  return { accountHome, live: false }
+}
+
 /** For a read: a chat at rest reads the account its next start launches under. */
 export async function onRunningAccount(
-  deps: AgentModelCatalogRunningAccountDeps & {
-    getRecord: (sessionId: string) => AgentSessionRecord | undefined
-  },
+  deps: RunningAccountReads,
   record: AgentSessionConversationView
 ): Promise<{ scoped: AgentSessionConversationView; live: boolean }> {
-  if (deps.liveAccountHome?.(record.sessionId)) {
-    return { scoped: onLiveAccount(deps, record), live: true }
-  }
-  const writable = deps.getRecord(record.sessionId)
-  const accountHome = writable ? await deps.launchAccountHome?.(writable) : undefined
-  return { scoped: accountHome ? { ...record, accountHome } : record, live: false }
+  const { accountHome, live } = await runningAccountHome(deps, record.sessionId)
+  return { scoped: accountHome ? { ...record, accountHome } : record, live }
 }
 
 export type AgentModelCatalogReadRecords = {

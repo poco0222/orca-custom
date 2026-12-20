@@ -4,6 +4,7 @@ import { listedAgentIds } from '../../../../../shared/agent-launch/picker/agent-
 import { agentPickerEntriesFromRows } from '../../../../../shared/agent-launch/picker/agent-launch-picker'
 import { ChevronDown, Settings2 } from 'lucide-react'
 import { AgentLaunchPicker } from '@/components/agent/AgentLaunchPicker'
+import { withChatSeedSource } from '@/components/agent/agent-launch-picker-chat-seed'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/class-names'
@@ -58,6 +59,12 @@ export function NewWorkspaceComposerAgentSection({
     [detectedAgentIds, disabledTuiAgents, quickAgent]
   )
   const pending = agentSurfaceRows?.model.state === 'loading' && pendingAgents.length > 0
+  const surfaceModel = agentSurfaceRows?.model
+  // A new workspace's chat is interactive, so its picker previews the remembered Codex pair.
+  const chatModel = React.useMemo(
+    () => surfaceModel && withChatSeedSource(surfaceModel),
+    [surfaceModel]
+  )
   const getPendingEntries = React.useCallback(
     () =>
       agentPickerEntriesFromRows(
@@ -99,7 +106,7 @@ export function NewWorkspaceComposerAgentSection({
           </Tooltip>
         </div>
         <AgentLaunchPicker
-          model={agentSurfaceRows?.model ?? { state: 'loading', placeholderCount: 2 }}
+          model={chatModel ?? { state: 'loading', placeholderCount: 2 }}
           agent={quickAgent}
           value={agentPickerDraft}
           cli={agentSurfaceRows?.selection.cli === true}

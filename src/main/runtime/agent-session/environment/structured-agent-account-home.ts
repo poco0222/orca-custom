@@ -1,3 +1,5 @@
+import { runningAccountHome } from '../../../native-chat/agent-model-catalog/agent-model-catalog-running-account'
+import type { StructuredAgentSessionHost } from '../../../native-chat/agent-session-wire/host/structured-agent-session-host'
 import { getStructuredAgentSessionHost } from '../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import { agentModelCatalogFingerprint } from '../../../native-chat/agent-model-catalog/agent-model-catalog-fingerprint'
 import { finishedListingIds } from '../../../../shared/agent-session/options/model-catalog/structured-agent-session-listing-verified-ids'
@@ -5,7 +7,10 @@ import { botOfHomeWorkspace } from '../../../../shared/bots/bot-homes'
 import { structuredLaunchSeedOptions } from '../../../../shared/native-chat/input/session-options/native-chat-session-option-defaults'
 import type { RuntimeStore } from '../../construction/runtime-store-contract'
 import type { AgentSessionAccountHome } from '../../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
-import type { AgentSessionExecutionLocation } from '../../../../shared/agent-session/lifecycle/agent-session-record'
+import type {
+  AgentSessionExecutionLocation,
+  AgentSessionRecord
+} from '../../../../shared/agent-session/lifecycle/agent-session-record'
 import { readGuestCodexAccountHome } from '../../../codex-accounts/managed-homes/guest-codex-account-homes'
 import type { AgentSessionAccountKind } from '../../../../shared/agent-session/failures/agent-session-availability'
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
@@ -118,6 +123,24 @@ export function resolveStructuredEnvAccountHomePath(input: {
     env[input.variable],
     input.defaultPath(input.homePath ?? homedir(), env)
   )
+}
+
+export async function codexChatPickAccountKey(
+  host: StructuredAgentSessionHost,
+  record: AgentSessionRecord,
+  accounts: GlobalSettings['codexManagedAccounts'] | undefined
+): Promise<string | null> {
+  const current = await runningAccountHome(
+    {
+      liveAccountHome: (id) => host.childAccountHome(id),
+      getRecord: () => record,
+      launchAccountHome: host.deps.launchAccountHome
+    },
+    record.sessionId
+  ).catch(() => null)
+  return current?.accountHome
+    ? codexChatAccountKey(current.accountHome, record.location, accounts)
+    : null
 }
 
 /** Resolve only host-proven homes. A late pick must never follow the current account selection. */

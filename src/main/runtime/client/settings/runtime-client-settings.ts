@@ -1,7 +1,7 @@
 import type { OrchestrationDb } from '../../orchestration/db/orchestration-db'
 import { getStructuredAgentSessionHost } from '../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import { isStructuredWorkerChat } from '../../orchestration/terminal-authority/structured-sessions/structured-worker-custody'
-import { codexChatAccountKey } from '../../agent-session/environment/structured-agent-account-home'
+import { codexChatPickAccountKey } from '../../agent-session/environment/structured-agent-account-home'
 import { publishedLegacyChatPermissionMode } from '../../../../shared/agent-launch/permissions/agent-chat-permission-mode'
 import { getClaudeAgentViewService } from '../../../claude/agent-view/agent-view-service'
 import { getAppEnvironment } from '../../../../shared/app-lifecycle/app-environment'
@@ -265,19 +265,20 @@ export class RuntimeClientSettingsController {
     if (mutation.type !== 'apply-picks' || !mutation.sessionId || mutation.agent !== 'codex') {
       return
     }
-    const record = getStructuredAgentSessionHost()?.deps.store.getRecord(mutation.sessionId)
+    const host = getStructuredAgentSessionHost()
+    const record = host?.deps.store.getRecord(mutation.sessionId)
     if (
+      !host ||
       !record ||
       record.provider !== 'codex' ||
       record.forkedFrom ||
-      (!record.launchedAccount && record.providerHandleChain.length > 0) ||
       record.providerHandleChain[0]?.origin === 'adopted' ||
       isStructuredWorkerChat(db, record) ||
       this.store.listAutomationRuns?.().some((run) => run.chatSessionId === record.sessionId)
     ) {
       return
     }
-    const home = record.launchedAccount?.accountHome ?? record.accountHome
+    const binding = codexChatPickAccountKey(host, record, settings.codexManagedAccounts)
     const model = record.options?.model
     const picks =
       model && !mutation.picks.some((pick) => pick.optionId === 'model')
@@ -286,7 +287,7 @@ export class RuntimeClientSettingsController {
     // Capture the binding before waiting, but merge into the latest settings in pick order.
     const store = this.store
     const update = this.chatPickTail.then(async () => {
-      const key = await codexChatAccountKey(home, record.location, settings.codexManagedAccounts)
+      const key = await binding
       const saved = store.getSettings().nativeChatSessionOptions
       const next = applyNativeChatSessionOptionSettingsMutation(saved, { ...mutation, picks }, key)
       if (next) {
