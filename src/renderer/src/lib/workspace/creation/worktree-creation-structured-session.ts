@@ -25,6 +25,7 @@ import {
 } from '@/components/native-chat/drafts/native-chat-draft-attachment-staging'
 import { capturePendingCreationQueuedChatMessages } from '@/lib/workspace/creation/worktree-creation-queued-chat-messages'
 import { nativeChatComposerHasUserContent } from '@/components/native-chat/attachments/chips/native-chat-pending-attachment-cache'
+import { rememberPendingCreationCodexPicks } from '@/lib/workspace/creation/pending-creation-codex-picks'
 
 export type WorktreeCreationStructuredSessionResult = {
   accepted: boolean
@@ -213,6 +214,9 @@ export async function launchStructuredWorktreeSession(
     })
     if (!launch && handoff) {
       return { accepted: false, cancelled: false, activation, primaryTabId }
+    }
+    if (launch && !handoff && agent === 'codex' && 'executionHostId' in launch) {
+      rememberPendingCreationCodexPicks(pending?.chatCodexEdits, launch, request.launchInputs)
     }
     if (launch) {
       // Keep the pending chat until the layout owner's answering frame provides its replacement.

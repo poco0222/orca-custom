@@ -21,6 +21,11 @@ import { activeAgentNotesSendFailureMessage } from '@/lib/agent-session/messagin
 import { getAgentCatalog } from '@/lib/agent-catalog/agent-catalog'
 import { translate } from '@/i18n/i18n'
 import { readAgentMenuTerminalPending } from './agent-menu-launch-facts'
+import { structuredAgentSessionTargetForHost } from '@/runtime/native-chat/session-ownership/structured-agent-session-owner'
+import {
+  interactiveCodexLaunchPicks,
+  rememberInteractiveCodexLaunchPicks
+} from '@/components/native-chat/session/options/native-chat-session-option-settings-write'
 
 export type QuickLaunchAgentMenuItemsProps = {
   worktreeId: string
@@ -58,11 +63,14 @@ export function useTabAgentMenuLaunch({
   onPromptHandedOff,
   disabled,
   onFocusHostTerminal,
-  onFocusChat
+  onFocusChat,
+  rememberInteractivePicks = false
 }: QuickLaunchAgentMenuItemsProps & {
   onFocusHostTerminal?: () => void
   /** A New Chat opened at once: its composer takes the focus the menu gives back. */
   onFocusChat?: (tabId: string) => void
+  /** An interactive new chat: its explicit Codex model and effort become the next chat's. */
+  rememberInteractivePicks?: boolean
 }) {
   const runLaunch = useCallback(
     (row: NewTabAgentMenuRow, draft?: AgentPickerDraft, pickerEntry?: AgentPickerEntry) => {
@@ -82,6 +90,14 @@ export function useTabAgentMenuLaunch({
       const { agent } = row
       const entry = getCatalogEntry(agent)
       const label = entry?.label ?? agent
+      const surface = row.kind === 'chat' ? ('chat' as const) : ('terminal' as const)
+      const inputs = draft
+        ? agentPickerFreshLaunchInputs(
+            draft,
+            { surface, executionHostId: row.executionHostId },
+            pickerEntry
+          )
+        : undefined
       const result = launchAgentInNewTabWithOutcome({
         requestId: createNonSecureContextUuid(),
         focusIntent: captureNativeChatComposerFocusIntent(),
@@ -92,16 +108,7 @@ export function useTabAgentMenuLaunch({
             }
           : {}),
         agent,
-        ...(draft
-          ? agentPickerFreshLaunchInputs(
-              draft,
-              {
-                surface: row.kind === 'chat' ? 'chat' : 'terminal',
-                executionHostId: row.executionHostId
-              },
-              pickerEntry
-            )
-          : {}),
+        ...inputs,
         worktreeId,
         groupId,
         // A caller's prompt (notes) owns the launch; otherwise the picker panel's typed one.
@@ -114,6 +121,17 @@ export function useTabAgentMenuLaunch({
       })
       if (!result || 'refused' in result) {
         return false
+      }
+      if (rememberInteractivePicks && row.kind === 'chat' && prompt === undefined) {
+        rememberInteractiveCodexLaunchPicks(
+          structuredAgentSessionTargetForHost(row.executionHostId),
+          interactiveCodexLaunchPicks(
+            draft,
+            inputs?.chatSessionOptions,
+            pickerEntry?.structured.model
+          ),
+          result.structuredSettlement
+        )
       }
       if (onPromptHandedOff && result.promptDeliveryResult) {
         const outcome = newAgentPromptOutcome({ delivery: result.promptDeliveryResult })
@@ -157,7 +175,8 @@ export function useTabAgentMenuLaunch({
       onPromptHandedOff,
       disabled,
       onFocusHostTerminal,
-      onFocusChat
+      onFocusChat,
+      rememberInteractivePicks
     ]
   )
 

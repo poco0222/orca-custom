@@ -164,9 +164,11 @@ export async function launchStructuredAgentSession(
     let takesExplicitOptions = false
     try {
       supported = await supportsStructuredAgentSessionCreateMessage(intent.target)
+      // A new Codex chat may still pick its model before create, which then replaces the host's pair.
       takesExplicitOptions =
         supported &&
-        intent.explicitLaunchOptions !== undefined &&
+        (intent.explicitLaunchOptions !== undefined ||
+          (intent.agent === 'codex' && !intent.params.resumeFrom && !intent.params.forkFrom)) &&
         (await supportsStructuredAgentSessionCreateOptionsMode(intent.target))
       intent.sendSelectionSupport = await structuredAgentSessionHostSupports(
         intent.target,

@@ -90,14 +90,17 @@ export function harnessSwitcherValue(
  *  session has no row for are dropped, as main's live picker drops them. */
 export function liveHarnessPick(
   picked: Record<string, string> | undefined,
-  live: readonly SessionOptionDescriptor[]
+  live: readonly SessionOptionDescriptor[],
+  modelPicked = false
 ): [SessionOptionDescriptor, SessionOptionValue][] {
   return Object.entries(picked ?? {})
     .filter(([id]) => PICKED_IDS.has(id))
     .sort(([a], [b]) => Number(b === 'model') - Number(a === 'model'))
     .flatMap(([id, value]) => {
       const row = live.find((candidate) => candidate.id === id)
-      if (!row?.settable || row.action || descriptorValue(row) === value) {
+      // Why: a picked model passes even when shown; the popover's set writes it only if default or unknown.
+      const repick = modelPicked && id === 'model'
+      if (!row?.settable || row.action || (descriptorValue(row) === value && !repick)) {
         return []
       }
       return [[row, row.kind.type === 'boolean' ? value === 'true' : value]]

@@ -13,6 +13,8 @@ export type AgentPickerDefaultSettings = Partial<
     | 'agentDefaultArgs'
     | 'agentPermissionDefault'
     | 'agentPermissionOverrides'
+    | 'activeCodexManagedAccountId'
+    | 'activeCodexManagedAccountIdsByRuntime'
     | 'nativeChatSessionOptions'
     | 'nativeChatPermissionMode'
   >
@@ -20,10 +22,12 @@ export type AgentPickerDefaultSettings = Partial<
 
 export function agentPickerChoiceSeeds(
   agent: TuiAgent,
-  settings: AgentPickerDefaultSettings | null | undefined
+  settings: AgentPickerDefaultSettings | null | undefined,
+  source: 'configured' | 'chat' = 'configured'
 ): Pick<AgentPickerEntry, 'terminal' | 'structured' | 'arguments'> {
   const profile = projectAgentLaunchProfile(agent, settings, { target: 'structured' })
-  const { model, permissionMode, ...options } = structuredLaunchSeedOptions(settings, agent) ?? {}
+  const { model, permissionMode, ...options } =
+    structuredLaunchSeedOptions(settings, agent, source) ?? {}
   return {
     terminal: profile.choices,
     structured: {

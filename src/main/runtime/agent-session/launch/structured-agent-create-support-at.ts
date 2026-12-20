@@ -1,3 +1,5 @@
+import { codexChatSeed } from '../environment/structured-agent-account-home'
+import type { RuntimeStore } from '../../construction/runtime-store-contract'
 import type { AgentSessionExecutionLocation } from '../../../../shared/agent-session/lifecycle/agent-session-record'
 import type { StructuredAgentId } from '../../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle'
 import type { StructuredAgentCreateSupportReply } from '../../../../shared/agent-session/lifecycle/operations/structured-agent-create-support-reply'
@@ -14,10 +16,12 @@ export async function structuredAgentCreateSupportAt(
     agent: StructuredAgentId
     requireChatToolIdentity?: boolean
     /** The account a new chat would launch on, read without side effects. */
-    accountHome: () => Promise<AgentSessionAccountHome>
+    accountHome: (location: AgentSessionExecutionLocation) => Promise<AgentSessionAccountHome>
+    interactiveStore?: () => Pick<RuntimeStore, 'getSettings' | 'getBots'>
   }
 ): Promise<
   StructuredAgentCreateSupportReply & {
+    seedOptions?: Record<string, string>
     installation?: AgentCliInstallationProblem
     /** Why the chat's tools would not run Orca commands as the chat; host-side only. */
     chatToolIdentityGap?: string
@@ -35,9 +39,18 @@ export async function structuredAgentCreateSupportAt(
   }
   if (support.supported && input.requireChatToolIdentity) {
     const identityGap = structuredAgentRuntimeMetadata(input.agent)?.chatToolIdentityGap
-    const gap = identityGap ? await identityGap(await input.accountHome(), installedVersion) : null
+    const gap = identityGap
+      ? await identityGap(await input.accountHome(input.location), installedVersion)
+      : null
     if (gap !== null) {
       return { supported: false, chatToolIdentityGap: gap }
+    }
+  }
+  if (support.supported && input.agent === 'codex' && input.interactiveStore) {
+    const home = await input.accountHome(input.location).catch(() => null)
+    return {
+      ...support,
+      seedOptions: await codexChatSeed(input.interactiveStore(), input.location, home)
     }
   }
   return support
@@ -46,5 +59,8 @@ export async function structuredAgentCreateSupportAt(
 /** What a caller says about its launch, beside where and which agent. */
 export type StructuredAgentCreateSupportOptions = Pick<
   Parameters<typeof structuredAgentCreateSupportAt>[0],
-  'requireInstalledChatProgram' | 'requireChatToolIdentity' | 'resumesConversation'
+  | 'requireInstalledChatProgram'
+  | 'requireChatToolIdentity'
+  | 'resumesConversation'
+  | 'interactiveStore'
 >

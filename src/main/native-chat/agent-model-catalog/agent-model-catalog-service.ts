@@ -99,7 +99,10 @@ export function createAgentModelCatalogService(
   }
   return {
     captureRead,
-    snapshot: (params) => {
+    snapshot: (params, expectedBase) => {
+      if (expectedBase !== undefined && memoryBinding(params)?.base !== expectedBase) {
+        return { origin: 'unknown' }
+      }
       flush(params)
       return snapshot(params)
     },

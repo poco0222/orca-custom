@@ -1,3 +1,12 @@
+import { getStructuredAgentSessionHost } from '../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
+import { agentModelCatalogFingerprint } from '../../../native-chat/agent-model-catalog/agent-model-catalog-fingerprint'
+import { finishedListingIds } from '../../../../shared/agent-session/options/model-catalog/structured-agent-session-listing-verified-ids'
+import { botOfHomeWorkspace } from '../../../../shared/bots/bot-homes'
+import { structuredLaunchSeedOptions } from '../../../../shared/native-chat/input/session-options/native-chat-session-option-defaults'
+import type { RuntimeStore } from '../../construction/runtime-store-contract'
+import type { AgentSessionAccountHome } from '../../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
+import type { AgentSessionExecutionLocation } from '../../../../shared/agent-session/lifecycle/agent-session-record'
+import { readGuestCodexAccountHome } from '../../../codex-accounts/managed-homes/guest-codex-account-homes'
 import type { AgentSessionAccountKind } from '../../../../shared/agent-session/failures/agent-session-availability'
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
 import { normalizeRuntimePathForComparison } from '../../../../shared/file-access/cross-platform-path'
@@ -10,7 +19,7 @@ import {
 } from '../../../codex/configuration/homes/codex-home-paths'
 import { resolveAbsoluteDirOverride } from '../../../../shared/file-access/absolute-dir-override'
 import { homedir } from 'node:os'
-import { join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 
 // Share account-home resolution between create pins and recordless catalog fingerprints or pickers show another account's models.
 
@@ -109,4 +118,80 @@ export function resolveStructuredEnvAccountHomePath(input: {
     env[input.variable],
     input.defaultPath(input.homePath ?? homedir(), env)
   )
+}
+
+/** Resolve only host-proven homes. A late pick must never follow the current account selection. */
+export async function codexChatAccountKey(
+  home: AgentSessionAccountHome,
+  location: Pick<AgentSessionExecutionLocation, 'executionHostId' | 'wslDistro'>,
+  accounts: GlobalSettings['codexManagedAccounts'] = []
+): Promise<string | null> {
+  if (location.executionHostId !== 'local') {
+    return null
+  }
+  if (!('path' in home) || home.variable !== 'CODEX_HOME' || !home.path) {
+    return null
+  }
+  const distro = location.wslDistro
+  const path = normalizeRuntimePathForComparison(home.path)
+  const matches = accounts.filter(
+    (account) =>
+      (distro
+        ? account.managedHomeRuntime === 'wsl' && account.wslDistro === distro
+        : account.managedHomeRuntime !== 'wsl') &&
+      [account.managedHomePath, account.wslLinuxHomePath].some(
+        (candidate) => candidate && normalizeRuntimePathForComparison(candidate) === path
+      )
+  )
+  if (matches.length > 1) {
+    return null
+  }
+  if (matches[0]) {
+    return `acct:${matches[0].id}`
+  }
+  if (path === normalizeRuntimePathForComparison(getSystemCodexHomePath())) {
+    return distro ? `system:wsl:${distro}` : 'system'
+  }
+  // A guest runtime owns its own settings; the desktop's managed accounts aren't in them.
+  const guest = await readGuestCodexAccountHome(home.path)
+  return guest ? `acct:${basename(dirname(guest))}` : null
+}
+
+export async function codexChatSeed(
+  store: Pick<RuntimeStore, 'getSettings' | 'getBots'>,
+  location: AgentSessionExecutionLocation,
+  home: AgentSessionAccountHome | null
+) {
+  const settings = store.getSettings()
+  const key =
+    home && !botOfHomeWorkspace(store.getBots?.() ?? [], location.workspaceId)
+      ? await codexChatAccountKey(home, location, settings.codexManagedAccounts)
+      : null
+  const seed = structuredLaunchSeedOptions(settings, 'codex', 'chat', key)
+  if (!key || !home || !seed?.model || settings.agentLaunchChoices?.codex?.model) {
+    return seed
+  }
+  const catalog = getStructuredAgentSessionHost()?.deps.modelCatalog?.snapshot(
+    { agent: 'codex', verifiedOnly: true },
+    agentModelCatalogFingerprint({
+      agent: 'codex',
+      accountHome: home,
+      wslDistro: location.wslDistro
+    })
+  )
+  if (!catalog || catalog.origin === 'unknown' || !finishedListingIds(catalog)) {
+    return seed
+  }
+  const model = catalog.models.find((row) => row.id === seed.model)
+  if (!model) {
+    return structuredLaunchSeedOptions(settings, 'codex')
+  }
+  if (
+    seed.effort &&
+    model.effortsKnown !== false &&
+    ![...model.efforts, ...(model.chatEfforts ?? [])].some((choice) => choice.value === seed.effort)
+  ) {
+    delete seed.effort
+  }
+  return seed
 }

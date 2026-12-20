@@ -199,6 +199,8 @@ export type PendingWorktreeCreation = {
   queuedChatMessages?: readonly PendingQueuedChatMessage[]
   /** In-memory harness override chosen while the worktree is being created. */
   chatLaunchPick?: PendingCreationChatLaunchPick
+  /** Codex options the user set by hand in the pending chat; only these are remembered. */
+  chatCodexEdits?: { readonly model?: true; readonly effort?: true }
   /** The launch owns the captured input until its replacement surface is published. */
   chatInputHandedOff?: boolean
   /** When the worktree was ready and the chat's agent began starting. */

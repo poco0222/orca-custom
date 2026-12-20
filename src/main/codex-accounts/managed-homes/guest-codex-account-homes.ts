@@ -2,7 +2,10 @@ import { readdirSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { getSystemCodexHomePath } from '../../codex/configuration/homes/codex-home-paths'
-import { resolveHostCodexManagedHomeVerdict } from './host-codex-managed-home-ownership'
+import {
+  readOwnedHostCodexManagedHome,
+  resolveHostCodexManagedHomeVerdict
+} from './host-codex-managed-home-ownership'
 
 // Guest homes use $HOME/<root>/<accountId>/home with an account-ID ownership marker.
 export const GUEST_CODEX_ACCOUNTS_ROOT_SEGMENTS = ['.local', 'share', 'orca', 'codex-accounts']
@@ -11,10 +14,7 @@ function guestCodexAccountsRoot(home: string): string {
   return join(home, ...GUEST_CODEX_ACCOUNTS_ROOT_SEGMENTS)
 }
 
-export function resolveGuestCodexAccountHome(
-  candidate: string | undefined,
-  home: string = homedir()
-): string | null {
+function guestHomeCandidate(candidate: string | undefined, home: string) {
   const raw = candidate?.trim()
   if (!raw?.startsWith('/')) {
     return null
@@ -25,12 +25,31 @@ export function resolveGuestCodexAccountHome(
   if (basename(path) !== 'home' || dirname(dirname(path)) !== resolve(root)) {
     return null
   }
-  const verdict = resolveHostCodexManagedHomeVerdict({
+  return {
     candidatePath: path,
     managedAccountsRoot: root,
     systemCodexHomePath: getSystemCodexHomePath(),
     expectedAccountId: basename(dirname(path))
-  })
+  }
+}
+
+export async function readGuestCodexAccountHome(
+  candidate: string,
+  home = homedir()
+): Promise<string | null> {
+  const options = guestHomeCandidate(candidate, home)
+  return options ? readOwnedHostCodexManagedHome(options) : null
+}
+
+export function resolveGuestCodexAccountHome(
+  candidate: string | undefined,
+  home: string = homedir()
+): string | null {
+  const options = guestHomeCandidate(candidate, home)
+  if (!options) {
+    return null
+  }
+  const verdict = resolveHostCodexManagedHomeVerdict(options)
   return verdict.kind === 'owned' ? verdict.homePath : null
 }
 

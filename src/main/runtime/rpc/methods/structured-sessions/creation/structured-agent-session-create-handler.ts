@@ -103,6 +103,10 @@ export async function handleStructuredAgentSessionCreate(
   return resolveAndCommitStructuredAgentSessionCreate(params, ctx, capture)
 }
 
+function interactiveCodexCreate(ctx: RpcContext, agent: string, resumeFrom: unknown): boolean {
+  return agent === 'codex' && !resumeFrom && isPersonRpcCaller(ctx) && !ctx.orchestrationCaller
+}
+
 async function resolveAndCommitStructuredAgentSessionCreate(
   params: z.infer<typeof CreateParams>,
   ctx: RpcContext,
@@ -120,6 +124,12 @@ async function resolveAndCommitStructuredAgentSessionCreate(
       }
       return prepareStructuredAgentSessionCreateForWorktree({
         runtime: ctx.runtime,
+        seedSource:
+          interactiveCodexCreate(ctx, params.agent, params.resumeFrom) &&
+          !params.forkFrom &&
+          !params.options?.model
+            ? 'chat'
+            : 'configured',
         ensureHost: async () => {
           await ensureHostInstalled(ctx)
           return requireHost(ctx)
@@ -203,7 +213,12 @@ async function pickForCaller(
 }
 
 function resolveCreateSupport(params: z.infer<typeof CreateSupportParams>, ctx: RpcContext) {
-  const options = { resumesConversation: params.resumeFrom !== undefined }
+  const options = {
+    resumesConversation: params.resumeFrom !== undefined,
+    ...(interactiveCodexCreate(ctx, params.agent, params.resumeFrom)
+      ? { interactiveStore: () => ctx.runtime.requireStore() }
+      : {})
+  }
   const createSupportAt = (place: string | { repo: string }) =>
     ctx.runtime.getStructuredAgentSessionCreateSupport(place, params.agent, options)
   return createSupportAt(params.worktree).catch((error: unknown) => {
@@ -258,7 +273,7 @@ export async function handleStructuredAgentSessionCreateSupport(
   }
   // Optional: older clients ignore it, and a client seeds its picker with what create will use.
   const seedOptions = support.supported
-    ? ctx.runtime.structuredAgentSessionLaunchSeedOptions(params.agent)
+    ? (support.seedOptions ?? ctx.runtime.structuredAgentSessionLaunchSeedOptions(params.agent))
     : undefined
   return seedOptions ? { ...support, seedOptions } : support
 }

@@ -353,8 +353,8 @@ export abstract class OrcaRuntimeWithPtyForegroundProcessReads extends OrcaRunti
     return this.clientSettings.updatePRBotAuthorOverride(args)
   }
 
-  updateClientNativeChatSessionOptions(mutation: NativeChatSessionOptionSettingsMutation): void {
-    this.clientSettings.updateNativeChatSessionOptions(mutation)
+  updateClientNativeChatSessionOptions(mutation: NativeChatSessionOptionSettingsMutation) {
+    return this.clientSettings.updateNativeChatSessionOptions(mutation, this._orchestrationDb)
   }
 
   listAutomations(): Automation[] {

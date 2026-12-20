@@ -18,7 +18,7 @@ import { keepSessionPicksOnBot } from '../../../../bots/bot-session-option-picks
 import { assertTeamAllowsBots, botsBlockedByTeam } from '../../../../bots/bot-team-policy'
 import { withoutSendCheckedEffortPicks } from '../../../../native-chat/agent-session-wire/options/send-checked-effort-picks'
 import { isHostOwnPhone } from '../../callers/host-own-phone'
-import { isAgentRpcCaller } from '../../callers/rpc-caller-identity'
+import { isAgentRpcCaller, isPersonRpcCaller } from '../../callers/rpc-caller-identity'
 import {
   NativeChatSessionOptionsMutation,
   PRBotAuthorOverrideUpdate,
@@ -200,12 +200,21 @@ export const CLIENT_UI_METHODS = [
     permission: 'settings-write',
     share: 'not-shared',
     params: NativeChatSessionOptionsMutation,
-    handler: async (params, { runtime }) => {
+    handler: async (params, ctx) => {
+      const { runtime } = ctx
       const mutation = withoutSendCheckedEffortPicks(params)
-      if (mutation.type === 'apply-picks' && mutation.picks.length === 0) {
+      if (mutation.type !== 'apply-picks' || !mutation.sessionId || !mutation.picks.length) {
         return { ok: true as const }
       }
-      await keepSessionPicksOnBot(runtime.bots, mutation)
+      const bot = await keepSessionPicksOnBot(runtime.bots, mutation)
+      if (
+        !bot &&
+        mutation.agent === 'codex' &&
+        isPersonRpcCaller(ctx) &&
+        !ctx.orchestrationCaller
+      ) {
+        await runtime.updateClientNativeChatSessionOptions(mutation)
+      }
       return { ok: true as const }
     }
   }),

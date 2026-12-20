@@ -54,7 +54,9 @@ export function usePendingNativeChatOptions(
   const settings = useAppStoreKey('settings')
   const launchSeed = useMemo(
     () =>
-      target?.kind === 'local' && agent ? structuredLaunchSeedOptions(settings, agent) : undefined,
+      target?.kind === 'local' && agent
+        ? structuredLaunchSeedOptions(settings, agent, 'chat')
+        : undefined,
     [agent, settings, target?.kind]
   )
   const seedsModel = launchSeed?.model !== undefined
@@ -237,8 +239,14 @@ export function usePendingNativeChatOptions(
           encoded !== null &&
           snapshot.some((option) => option.id === id && option.settable)
         ) {
+          // Only a hand-set Codex model or effort may become the next chat's remembered pair.
+          const chatCodexEdits =
+            agent === 'codex' && (id === 'model' || id === 'effort')
+              ? { ...current.chatCodexEdits, [id]: true as const }
+              : current.chatCodexEdits
           if (current.chatLaunchPick) {
             store.updatePendingWorktreeCreation(current.creationId, {
+              chatCodexEdits,
               chatLaunchPick: {
                 agent: current.chatLaunchPick.agent,
                 options: { ...current.chatLaunchPick.options, [id]: encoded }
@@ -246,6 +254,7 @@ export function usePendingNativeChatOptions(
             })
           } else {
             store.updatePendingWorktreeCreation(current.creationId, {
+              chatCodexEdits,
               chatSessionOptions: { [id]: encoded }
             })
           }

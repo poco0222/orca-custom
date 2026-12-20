@@ -1,3 +1,7 @@
+import type { OrchestrationDb } from '../../orchestration/db/orchestration-db'
+import { getStructuredAgentSessionHost } from '../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
+import { isStructuredWorkerChat } from '../../orchestration/terminal-authority/structured-sessions/structured-worker-custody'
+import { codexChatAccountKey } from '../../agent-session/environment/structured-agent-account-home'
 import { publishedLegacyChatPermissionMode } from '../../../../shared/agent-launch/permissions/agent-chat-permission-mode'
 import { getClaudeAgentViewService } from '../../../claude/agent-view/agent-view-service'
 import { getAppEnvironment } from '../../../../shared/app-lifecycle/app-environment'
@@ -55,7 +59,7 @@ export class RuntimeClientSettingsController {
   constructor(
     private readonly store: Pick<
       RuntimeStore,
-      'getSettings' | 'updateSettings' | 'runDurableMutation'
+      'getSettings' | 'updateSettings' | 'runDurableMutation' | 'listAutomationRuns'
     > | null,
     private readonly notifyReposChanged: (() => void) | undefined = undefined,
     private readonly isHeadless: () => boolean = () => false
@@ -248,17 +252,49 @@ export class RuntimeClientSettingsController {
     return this.get()
   }
 
-  updateNativeChatSessionOptions(mutation: NativeChatSessionOptionSettingsMutation): void {
+  private chatPickTail = Promise.resolve()
+
+  async updateNativeChatSessionOptions(
+    mutation: NativeChatSessionOptionSettingsMutation,
+    db: OrchestrationDb | null
+  ): Promise<void> {
     if (!this.store?.getSettings || !this.store.updateSettings) {
       throw new Error('runtime_unavailable')
     }
-    const next = applyNativeChatSessionOptionSettingsMutation(
-      this.store.getSettings().nativeChatSessionOptions,
-      mutation
-    )
-    if (next) {
-      this.store.updateSettings({ nativeChatSessionOptions: next }, { notifyListeners: true })
+    const settings = this.store.getSettings()
+    if (mutation.type !== 'apply-picks' || !mutation.sessionId || mutation.agent !== 'codex') {
+      return
     }
+    const record = getStructuredAgentSessionHost()?.deps.store.getRecord(mutation.sessionId)
+    if (
+      !record ||
+      record.provider !== 'codex' ||
+      record.forkedFrom ||
+      (!record.launchedAccount && record.providerHandleChain.length > 0) ||
+      record.providerHandleChain[0]?.origin === 'adopted' ||
+      isStructuredWorkerChat(db, record) ||
+      this.store.listAutomationRuns?.().some((run) => run.chatSessionId === record.sessionId)
+    ) {
+      return
+    }
+    const home = record.launchedAccount?.accountHome ?? record.accountHome
+    const model = record.options?.model
+    const picks =
+      model && !mutation.picks.some((pick) => pick.optionId === 'model')
+        ? mutation.picks.map((pick) => ({ ...pick, modelId: model }))
+        : mutation.picks
+    // Capture the binding before waiting, but merge into the latest settings in pick order.
+    const store = this.store
+    const update = this.chatPickTail.then(async () => {
+      const key = await codexChatAccountKey(home, record.location, settings.codexManagedAccounts)
+      const saved = store.getSettings().nativeChatSessionOptions
+      const next = applyNativeChatSessionOptionSettingsMutation(saved, { ...mutation, picks }, key)
+      if (next) {
+        store.updateSettings?.({ nativeChatSessionOptions: next }, { notifyListeners: true })
+      }
+    })
+    this.chatPickTail = update.catch(() => {})
+    return update
   }
 
   /** `hermesOnly` leaves other agents alone; a full reconcile queued after it covers Hermes too. */

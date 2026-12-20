@@ -86,6 +86,14 @@ export function structuredLaunchOptionOverlay(
   return selectionController(state).overlay()
 }
 
+/** The action or a held pick named the model; effort, speed or permission alone leave it to the host. */
+export function structuredLaunchChoosesModel(
+  state: StructuredLaunchState,
+  overlay: Readonly<Record<string, string>> = structuredLaunchOptionOverlay(state)
+): boolean {
+  return state.selection.explicit?.model !== undefined || overlay.model !== undefined
+}
+
 /** Hold picks only before publication; published/missing launches use the normal session option path. */
 export function holdStructuredAgentSessionLaunchOption(
   sessionId: string,
@@ -109,14 +117,26 @@ export function holdStructuredAgentSessionLaunchOption(
         state.intent.params.resumeFrom !== undefined
       )[0]
     : undefined
-  const model = picker ? (pick?.modelId ?? null) : (state.selection.seed?.model ?? null)
+  // A new Codex chat's seed model can lag the host: a value picked without a chosen model stays
+  // under it without becoming the default, and one picked after a chosen model follows that model.
+  const codexLaunch =
+    state.intent.agent === 'codex' &&
+    !state.intent.params.resumeFrom &&
+    !state.intent.params.forkFrom
+  const chosenModel = codexLaunch
+    ? (structuredLaunchOptionOverlay(state).model ?? state.selection.explicit?.model)
+    : undefined
+  const model = picker
+    ? (pick?.modelId ?? null)
+    : (chosenModel ?? state.selection.seed?.model ?? null)
+  const keepsLaunchModel = codexLaunch && id !== 'model' && chosenModel === undefined
   const operation = selectionController(state).issue(
     id,
     encoded,
     model,
     undefined,
     undefined,
-    pick?.adoptModelAsLaunchDefault === false ? false : undefined
+    pick?.adoptModelAsLaunchDefault === false || keepsLaunchModel ? false : undefined
   )
   const receipt = receipts.get(state)
   if (receipt) {

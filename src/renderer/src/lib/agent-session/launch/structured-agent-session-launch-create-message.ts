@@ -27,6 +27,7 @@ import {
   applyStructuredLaunchHeldOptions,
   applyStructuredLaunchExplicitOptions,
   holdStructuredLaunchCreatePicks,
+  structuredLaunchChoosesModel,
   structuredLaunchOptionOverlay,
   settleStructuredLaunchCreateOptions
 } from './structured-agent-session-launch-options'
@@ -47,11 +48,15 @@ export function prepareStructuredLaunchCreateMessage(
   if (!hostTakesExplicitOptions) {
     omitStructuredLaunchPermissionMode(state)
   }
-  // Options without a model overlay the host's remembered model selection.
+  // Options without a model overlay the host's remembered model selection. A Codex model picked
+  // while the launch is pending replaces it too, so the remembered effort cannot outlive the switch.
   const optionsMode: StructuredAgentSessionCreateParams['optionsMode'] =
     !intent.params.forkFrom &&
     hostTakesExplicitOptions &&
-    state.selection.explicit?.model !== undefined
+    (state.selection.explicit?.model !== undefined ||
+      (intent.agent === 'codex' &&
+        !intent.params.resumeFrom &&
+        structuredLaunchChoosesModel(state)))
       ? 'replace-model-selection'
       : undefined
   if (intent.createMessageSupport !== true) {
@@ -158,6 +163,8 @@ function structuredLaunchCreateOptions(
     { ...requested, ...overlay },
     state.selection.explicit
   )
+  // A Codex seed can lag the host: the opening turn pins a pair only when a model was chosen.
+  const sendSelection = intent.agent !== 'codex' || structuredLaunchChoosesModel(state, overlay)
   const drawn = structuredAgentSessionDrawnValues(view)
   // Model and effort remain raw action input; tier retains its existing display projection.
   const held = Object.fromEntries(
@@ -190,7 +197,7 @@ function structuredLaunchCreateOptions(
     (intent.seedOptions !== undefined || state.selection.explicit?.model !== undefined)
   return {
     ...(Object.keys(options).length ? { options } : {}),
-    ...(intent.sendSelectionSupport && hasLaunchBase
+    ...(intent.sendSelectionSupport && hasLaunchBase && sendSelection
       ? { selection: structuredAgentSessionMessageSelection(view) }
       : {})
   }

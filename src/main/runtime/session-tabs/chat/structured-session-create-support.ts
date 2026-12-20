@@ -18,6 +18,7 @@ import {
 import type { AgentSessionAttachParams } from '../../../native-chat/agent-session-wire/acquisition/structured-agent-session-attach'
 import { resolveHostStructuredAgentLaunchEnvironment } from '../../agent-session/launch/structured-agent-launch-support'
 import { structuredAgentCreateSupportAt } from '../../agent-session/launch/structured-agent-create-support-at'
+import { codexChatSeed } from '../../agent-session/environment/structured-agent-account-home'
 import type { StructuredAgentCreateSupportOptions } from '../../agent-session/launch/structured-agent-create-support-at'
 import { structuredAgentRuntimeMetadata } from '../../agent-session/installation/structured-agent-runtime-metadata'
 import { structuredLaunchSeedOptions } from '../../../../shared/native-chat/input/session-options/native-chat-session-option-defaults'
@@ -49,15 +50,15 @@ export abstract class OrcaRuntimeWithGetStructuredAgentSessionCreateSupport exte
     agent: StructuredAgentId,
     options?: StructuredAgentCreateSupportOptions
   ): ReturnType<typeof structuredAgentCreateSupportAt> {
-    const accountHome = () => this.resolveStructuredAgentAccountHome(agent, 'read')
+    const accountHome = (location: AgentSessionAttachParams['location']) =>
+      this.resolveStructuredAgentAccountHome(agent, 'read', { location })
     const at = { ...options, agent, runtime: this, accountHome }
     if (typeof place === 'string') {
-      const target = () => this.resolveRuntimeFileTarget(place)
       const location = await this.resolveStructuredAgentSessionLocation(place)
       return structuredAgentCreateSupportAt({
         ...at,
         location,
-        workspacePath: async () => (await target()).worktree.path
+        workspacePath: async () => (await this.resolveRuntimeFileTarget(place)).worktree.path
       })
     }
     const repo = await this.resolveRepoSelector(place.repo)
@@ -174,11 +175,8 @@ export abstract class OrcaRuntimeWithGetStructuredAgentSessionCreateSupport exte
     await this.accounts.prepareHostAgentLaunch(input.agent)
     const settings = this.requireStore().getSettings()
     const launchEnv = this.structuredAgentLaunchEnv(input.agent, settings)
-    const options = structuredLaunchSeedOptions(
-      {
-        ...settings,
-        agentLaunchChoices: input.resumeFrom ? undefined : settings.agentLaunchChoices
-      },
+    let options = structuredLaunchSeedOptions(
+      input.resumeFrom ? { ...settings, agentLaunchChoices: undefined } : settings,
       input.agent
     )
     const location = await this.resolveStructuredAgentSessionLocation(input.worktree)
@@ -205,6 +203,9 @@ export abstract class OrcaRuntimeWithGetStructuredAgentSessionCreateSupport exte
       : ''
     const permissionMode = options?.[AGENT_CHAT_PERMISSION_MODE_OPTION_ID]
     const selectedAccountHome = await resolveAccountHome({ launchEnv, location }, permissionMode)
+    if (input.agent === 'codex' && input.seedSource === 'chat' && !resumeFrom) {
+      options = await codexChatSeed(this.requireStore(), location, selectedAccountHome)
+    }
     // Adoption pins the transcript's actual account home; fresh-create defaults may open a blank conversation under the old name.
     const adoption =
       resumeFrom && transcriptImport

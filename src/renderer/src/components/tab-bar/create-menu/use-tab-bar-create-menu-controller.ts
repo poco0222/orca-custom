@@ -97,7 +97,8 @@ export function useTabBarCreateMenuController({
     worktreeId,
     agentMenu,
     newTabMenuOpen && showAgentLaunchItems,
-    selectedPickerAgent
+    selectedPickerAgent,
+    'chat'
   )
   const windowsShellEntries = useMemo(() => {
     if (hostShells) {
@@ -175,6 +176,7 @@ export function useTabBarCreateMenuController({
     worktreeId,
     groupId: resolvedGroupId,
     launchSource: 'tab_bar_quick_launch',
+    rememberInteractivePicks: true,
     onFocusTerminal: queueTerminalTabFocusAfterNewTabMenuClose,
     onFocusHostTerminal: queueNewActiveTerminalFocusAfterNewTabMenuClose,
     onFocusChat: (tabId) =>

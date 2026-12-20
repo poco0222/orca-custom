@@ -69,22 +69,54 @@ export function resolveStructuredLaunchSeedOptions(
   return narrowStructuredLaunchSeedOptions(resolveNativeChatSessionOptionDefaults(persisted, agent))
 }
 
-/** A new chat's seed: the Settings > Agents default plus the permission default narrowed to the agent. */
+type LocalCodexSelection = Partial<
+  Pick<GlobalSettings, 'activeCodexManagedAccountId' | 'activeCodexManagedAccountIdsByRuntime'>
+>
+
+function localCodexAccountKey(settings: LocalCodexSelection | null | undefined): string | null {
+  if (!settings) {
+    return null
+  }
+  const id =
+    settings.activeCodexManagedAccountIdsByRuntime?.host ?? settings.activeCodexManagedAccountId
+  return id === null ? 'system' : id ? `acct:${id}` : null
+}
+
+/** Only interactive Codex chats fall back to a remembered pair when Settings leaves the model open. */
 export function structuredLaunchSeedOptions(
   settings:
     | (Pick<
         GlobalSettings,
         'nativeChatSessionOptions' | 'nativeChatPermissionMode' | 'agentLaunchChoices'
       > &
-        NewChatPermissionSettings)
+        NewChatPermissionSettings &
+        LocalCodexSelection)
     | null
     | undefined,
-  agent: AgentType
+  agent: AgentType,
+  source: 'chat' | 'configured' = 'configured',
+  accountKey: string | null = localCodexAccountKey(settings)
 ): Record<string, string> | undefined {
+  const remembered =
+    accountKey &&
+    source === 'chat' &&
+    agent === 'codex' &&
+    !settings?.agentLaunchChoices?.codex?.model
+      ? resolveStructuredLaunchSeedOptions(
+          { codex: settings?.nativeChatSessionOptions?.codex?.interactiveByAccount?.[accountKey] },
+          agent
+        )
+      : undefined
   const choices = isTuiAgent(agent)
     ? resolveAgentChoiceLayers({
         agent,
         argumentOwner: 'defaults',
+        remembered: remembered?.model
+          ? {
+              model: remembered.model,
+              options: remembered.effort ? { effort: remembered.effort } : {}
+            }
+          : undefined,
         defaults: settings?.agentLaunchChoices?.[agent]
       })
     : undefined
@@ -155,14 +187,37 @@ export function applyNativeChatSessionOptionPicks(args: {
 /** Applies user picks; null means the saved selection stays unchanged. */
 export function applyNativeChatSessionOptionSettingsMutation(
   persisted: PersistedNativeChatSessionOptions | null | undefined,
-  mutation: NativeChatSessionOptionSettingsMutation
+  mutation: NativeChatSessionOptionSettingsMutation,
+  accountKey: string | null = null
 ): PersistedNativeChatSessionOptions | null {
   if (mutation.type === 'apply-picks') {
-    return applyNativeChatSessionOptionPicks({
-      persisted,
-      agent: mutation.agent,
-      picks: mutation.picks
+    if (mutation.agent !== 'codex') {
+      return applyNativeChatSessionOptionPicks({
+        persisted,
+        agent: mutation.agent,
+        picks: mutation.picks
+      })
+    }
+    const picks = mutation.picks.filter(
+      ({ optionId, value }) =>
+        (optionId === 'model' || optionId === 'effort') && typeof value === 'string' && value.trim()
+    )
+    if (!accountKey || !picks.length) {
+      return null
+    }
+    const codex = persisted?.codex
+    const next = applyNativeChatSessionOptionPicks({
+      persisted: { codex: codex?.interactiveByAccount?.[accountKey] },
+      agent: 'codex',
+      picks
     })
+    return {
+      ...persisted,
+      codex: {
+        ...codex,
+        interactiveByAccount: { ...codex?.interactiveByAccount, [accountKey]: next.codex ?? {} }
+      }
+    }
   }
   // Older clients still send catalog-based clearing; observations cannot change a saved pick.
   return null

@@ -1,3 +1,4 @@
+import { readGuestCodexAccountHome } from './guest-codex-account-homes'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
   chmodSync,
@@ -33,6 +34,20 @@ describe('assertOwnedHostCodexManagedHomePath', () => {
   afterEach(() => {
     rmSync(rootDir, { recursive: true, force: true })
   })
+
+  it.skipIf(process.platform === 'win32')(
+    'checks the guest account marker before using its home',
+    async () => {
+      const dir = join(rootDir, '.local', 'share', 'orca', 'codex-accounts', 'guest', 'home')
+      mkdirSync(dir, { recursive: true })
+      const marker = join(dir, '.orca-managed-home')
+      writeFileSync(marker, 'other')
+      expect(await readGuestCodexAccountHome(dir, rootDir)).toBeNull()
+      writeFileSync(marker, 'guest')
+      expect(await readGuestCodexAccountHome(dir, rootDir)).toBe(realpathSync(dir))
+      expect(await readGuestCodexAccountHome(dir, userDataDir)).toBeNull()
+    }
+  )
 
   it('rejects an account path redirected into the sandboxed system Codex home', () => {
     const systemAccountHome = join(systemHomePath, 'account-1', 'home')

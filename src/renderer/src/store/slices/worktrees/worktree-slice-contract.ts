@@ -204,6 +204,7 @@ export type WorktreeSlice = {
       request?: PendingWorktreeCreation['request']
       chatSessionOptions?: Readonly<Record<string, string>>
       chatLaunchPick?: PendingWorktreeCreation['chatLaunchPick']
+      chatCodexEdits?: PendingWorktreeCreation['chatCodexEdits']
       provisioningLog?: string
       environmentCheck?: PendingWorktreeCreation['environmentCheck']
       checkoutProgress?: PendingWorktreeCreation['checkoutProgress']

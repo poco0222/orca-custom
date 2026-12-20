@@ -37,7 +37,10 @@ export type AgentModelCatalogSource = (() => boolean) & {
 
 export type AgentModelCatalogService = {
   captureRead: (params: AgentModelCatalogReadParams) => AgentModelCatalogReadOperation
-  snapshot: (params: AgentModelCatalogReadParams) => AgentSessionModelCatalogResult
+  snapshot: (
+    params: AgentModelCatalogReadParams,
+    expectedBase?: string
+  ) => AgentSessionModelCatalogResult
   demand: (params: AgentModelCatalogReadParams) => Promise<void>
   /** Explicitly resolves saved scope without listing or refreshing the environment. */
   prepareSaved: (params: AgentModelCatalogReadParams) => Promise<AgentSessionModelCatalogResult>

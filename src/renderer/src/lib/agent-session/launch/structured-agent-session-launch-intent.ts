@@ -66,7 +66,9 @@ function launchSeedOptions(
     owner.target.kind === 'local'
       ? structuredLaunchSeedOptions(
           resumeFrom ? { ...state.settings, agentLaunchChoices: undefined } : state.settings,
-          agent
+          agent,
+          // Only a new interactive chat reads the remembered Codex pair; the account comes from settings.
+          resumeFrom ? 'configured' : 'chat'
         )
       : resumeFrom
         ? undefined
