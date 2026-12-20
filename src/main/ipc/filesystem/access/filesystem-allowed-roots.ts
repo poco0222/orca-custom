@@ -11,7 +11,7 @@ import { getCachedWslHome } from '../../../wsl/discovery/wsl-home-cache'
 import {
   getStoreAllowedRootsCache,
   readValidCachedAllowedRoots,
-  storeCachedAllowedRoots
+  validateAndCacheAllowedRoots
 } from './allowed-roots-cache'
 import { getWorktreeMirrorDistroForRuntime } from '../../../workspaces/execution-host/project-runtime-git-options'
 import { resolveLocalProjectRuntimesForRepos } from '../../../workspaces/execution-host/local-project-runtime-resolution'
@@ -131,7 +131,14 @@ export function resolveUnanchoredWorkspaceRoot(
 const ALLOWED_ROOT_WSL_HOME_DEADLINE_MS = 5_000
 
 /** Async because a root mirrored into WSL needs the distro's home, and a synchronous probe blocks main. */
-export async function getAllowedRoots(store: RuntimeStore): Promise<readonly string[]> {
+export function getAllowedRoots(store: RuntimeStore): Promise<readonly string[]> {
+  return resolveAllowedRoots(store, 2)
+}
+
+async function resolveAllowedRoots(
+  store: RuntimeStore,
+  retries: number
+): Promise<readonly string[]> {
   const cache = getStoreAllowedRootsCache(store)
   const settings = store.getSettings()
   const platform = process.platform
@@ -169,6 +176,7 @@ export async function getAllowedRoots(store: RuntimeStore): Promise<readonly str
     ...localProjectMemberRoots,
     ...getLocalTaskFolderRoots(store)
   ]
+  let changedWslHome = false
   let uncachedWslMirror = false
   let usedDeadlineFallback = false
   const mirroredWslHomes = new Map<string, string>()
@@ -182,9 +190,13 @@ export async function getAllowedRoots(store: RuntimeStore): Promise<readonly str
       const projectRuntimeByRepoId = resolveLocalProjectRuntimesForRepos(store, localRepos)
       const readWslHome = async (distro: string): Promise<string | null> => {
         const home = await wslHomeUnlessStopped(distro)
-        if (home && getCachedWslHome(distro) === home) {
+        const cachedHome = getCachedWslHome(distro)
+        if (home && cachedHome === home) {
+          const previous = mirroredWslHomes.get(distro)
+          changedWslHome ||= previous !== undefined && previous !== home
           mirroredWslHomes.set(distro, home)
         } else {
+          changedWslHome ||= Boolean(home && cachedHome && cachedHome !== home)
           uncachedWslMirror = true
         }
         return home
@@ -211,25 +223,28 @@ export async function getAllowedRoots(store: RuntimeStore): Promise<readonly str
       roots.push(...workspaceRoots.map((root) => resolve(root)))
     }
   }
-  if ((cache && cache.revision !== startRevision) || getWslDiscoveryRevision() !== wslRevision) {
+  const frozenRoots = Object.freeze(roots)
+  if (
+    !changedWslHome &&
+    validateAndCacheAllowedRoots(
+      cache,
+      store,
+      {
+        startRevision,
+        settings,
+        platform,
+        cwd,
+        wslRevision,
+        wslHomes: mirroredWslHomes,
+        roots: frozenRoots
+      },
+      !uncachedWslMirror && !usedDeadlineFallback
+    )
+  ) {
+    return frozenRoots
+  }
+  if (retries === 0) {
     throw new Error('Allowed roots changed during workspace resolution')
   }
-  for (const [distro, home] of mirroredWslHomes) {
-    if (getCachedWslHome(distro) !== home) {
-      throw new Error('WSL home changed during workspace resolution')
-    }
-  }
-  const frozenRoots = Object.freeze(roots)
-  if (!uncachedWslMirror && !usedDeadlineFallback) {
-    storeCachedAllowedRoots(cache, store, {
-      startRevision,
-      settings,
-      platform,
-      cwd,
-      wslRevision,
-      wslHomes: mirroredWslHomes,
-      roots: frozenRoots
-    })
-  }
-  return frozenRoots
+  return resolveAllowedRoots(store, retries - 1)
 }

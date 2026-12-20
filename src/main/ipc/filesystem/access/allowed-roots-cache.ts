@@ -77,7 +77,7 @@ export function readValidCachedAllowedRoots(
   return cached.roots
 }
 
-export function storeCachedAllowedRoots(
+export function validateAndCacheAllowedRoots(
   cache: AllowedRootsStoreCache | null,
   store: RuntimeStore,
   snapshot: {
@@ -88,17 +88,29 @@ export function storeCachedAllowedRoots(
     wslRevision: number
     wslHomes: ReadonlyMap<string, string>
     roots: readonly string[]
-  }
-): void {
+  },
+  cacheable: boolean
+): boolean {
+  // A failed settings flush can restore the previous directory without a write notification.
+  const currentSettings = store.getSettings()
   if (
-    !cache ||
-    cache.revision !== snapshot.startRevision ||
-    store.getSettings() !== snapshot.settings ||
+    (cache
+      ? cache.revision !== snapshot.startRevision || currentSettings !== snapshot.settings
+      : currentSettings.workspaceDir !== snapshot.settings.workspaceDir ||
+        currentSettings.nestWorkspaces !== snapshot.settings.nestWorkspaces) ||
     process.platform !== snapshot.platform ||
     process.cwd() !== snapshot.cwd ||
     getWslDiscoveryRevision() !== snapshot.wslRevision
   ) {
-    return
+    return false
+  }
+  for (const [distro, home] of snapshot.wslHomes) {
+    if (getCachedWslHome(distro) !== home) {
+      return false
+    }
+  }
+  if (!cache || !cacheable) {
+    return true
   }
   cache.cached = {
     revision: snapshot.startRevision,
@@ -109,4 +121,5 @@ export function storeCachedAllowedRoots(
     wslHomes: Array.from(snapshot.wslHomes.entries()),
     roots: snapshot.roots
   }
+  return true
 }

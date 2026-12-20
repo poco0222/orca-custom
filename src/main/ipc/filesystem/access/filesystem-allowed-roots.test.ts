@@ -18,6 +18,8 @@ import {
   rememberWslHome
 } from '../../../wsl/discovery/wsl-home-cache'
 import type * as WslHomeUnlessStopped from '../../../wsl/discovery/wsl-home-unless-stopped'
+import { ProfileStateSqliteAuthority } from '../../../persistence/profile-state/profile-state-sqlite-authority'
+import * as worktreeLogic from '../../worktrees/paths/worktree-logic'
 import { getAllowedRoots } from './filesystem-allowed-roots'
 
 const wslHomeMocks = vi.hoisted(
@@ -156,7 +158,7 @@ describe('getAllowedRoots cache invalidation', () => {
     expect(await getAllowedRoots(store)).not.toContain(taskFolderDir)
   })
 
-  it('rejects an in-flight snapshot when a task folder is revoked during workspace resolution', async () => {
+  function createWorkspaceStore() {
     const store = createStore()
     store.updateSettings({ workspaceDir: resolve('/workspaces') })
     store.addRepo({
@@ -166,6 +168,64 @@ describe('getAllowedRoots cache invalidation', () => {
       badgeColor: '#000000',
       addedAt: NOW
     })
+    return store
+  }
+
+  it('recomputes after a concurrent theme, catalog or WSL discovery change', async () => {
+    const store = createWorkspaceStore()
+    const pending = getAllowedRoots(store)
+    store.updateSettings({ theme: 'light' })
+    store.addRepo({
+      id: 'repo-b',
+      path: resolve('/repos/b'),
+      displayName: 'Repo B',
+      badgeColor: '#000000',
+      addedAt: NOW
+    })
+    notifyWslDiscoveryChanged()
+    expect(await pending).toContain(resolve('/repos/b'))
+  })
+
+  it('discards a workspace directory rolled back after a failed settings flush', async () => {
+    const store = createWorkspaceStore()
+    await store.flushPendingOrThrowAsync()
+    const transient = resolve('/unconfirmed')
+    let pending!: Promise<readonly string[]>
+    let release!: (root: string) => void
+    vi.spyOn(worktreeLogic, 'computeWorkspaceRootWithin').mockImplementationOnce(
+      () =>
+        new Promise<string>((resolveRoot) => {
+          release = resolveRoot
+        })
+    )
+    vi.spyOn(
+      ProfileStateSqliteAuthority.prototype,
+      'writeSerializedDomains'
+    ).mockImplementationOnce(() => {
+      pending = getAllowedRoots(store)
+      throw new Error('settings write failed')
+    })
+    await expect(store.updateSettingsAndFlush({ workspaceDir: transient })).rejects.toThrow(
+      'settings write failed'
+    )
+    release(transient)
+    expect(await pending).not.toContain(transient)
+    expect(await pending).toContain(resolve('/workspaces'))
+    expect(await getAllowedRoots(store)).not.toContain(transient)
+  })
+
+  it('fails closed when discovery changes throughout every attempt', async () => {
+    const store = createWorkspaceStore()
+    const getRepos = store.getRepos.bind(store)
+    vi.spyOn(store, 'getRepos').mockImplementation(() => {
+      notifyWslDiscoveryChanged()
+      return getRepos()
+    })
+    await expect(getAllowedRoots(store)).rejects.toThrow('Allowed roots changed')
+  })
+
+  it('excludes a task folder revoked during workspace resolution', async () => {
+    const store = createWorkspaceStore()
     const wt = hostWorktreeTarget({
       id: `repo-a::${resolve('/work/wt-1')}`,
       hostId: LOCAL_EXECUTION_HOST_ID
@@ -174,7 +234,7 @@ describe('getAllowedRoots cache invalidation', () => {
     store.setWorktreeMeta(wt, { taskFolderRoot })
     const pending = getAllowedRoots(store)
     store.setWorktreeMetaBatch([{ target: wt, meta: { taskFolderRoot: undefined } }])
-    await expect(pending).rejects.toThrow('Allowed roots changed')
+    expect(await pending).not.toContain(taskFolderRoot)
     expect(await getAllowedRoots(store)).not.toContain(taskFolderRoot)
   })
 
@@ -310,6 +370,14 @@ describe('getAllowedRoots cache invalidation', () => {
 
       // Once all probes resolve without hitting a deadline, the complete snapshot is cached.
       expect(await getAllowedRoots(store)).toBe(secondRoots)
+
+      notifyWslDiscoveryChanged()
+      const pending = getAllowedRoots(store)
+      const movedHome = '\\\\wsl.localhost\\Ubuntu\\home\\moved'
+      rememberWslHome('Ubuntu', movedHome)
+      const movedRoots = await pending
+      expect(movedRoots).not.toContain(ubuntuMirroredRoot)
+      expect(movedRoots).toContain(resolve(win32.join(movedHome, 'orca', 'workspaces')))
     } finally {
       Object.defineProperty(process, 'platform', platformDescriptor)
     }
