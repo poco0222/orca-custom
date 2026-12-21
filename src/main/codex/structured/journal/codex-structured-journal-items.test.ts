@@ -239,11 +239,18 @@ it('journals a Codex model switch in its turn, recognizes it as a notice, and ke
 
 function textTurnRecorder() {
   const rows = new Map<string, string>()
+  const firstWrite = new Map<string, number | undefined>()
   const tombstones: string[] = []
   const translator = createCodexJournalTranslator({
     primaryThreadId: () => 't',
     sink: {
-      appendItem: (identity, body) => rows.set(agentJournalItemKey(identity), JSON.stringify(body)),
+      appendItem: (identity, body, options) => {
+        const key = agentJournalItemKey(identity)
+        if (!rows.has(key)) {
+          firstWrite.set(key, options.observedAt)
+        }
+        rows.set(key, JSON.stringify(body))
+      },
       appendTombstone: (identity) => {
         tombstones.push(agentJournalItemKey(identity))
         rows.delete(agentJournalItemKey(identity))
@@ -251,12 +258,13 @@ function textTurnRecorder() {
       publish: () => {}
     }
   })
-  const send = (method: string, params: Record<string, unknown>) =>
+  const send = (method: string, params: Record<string, unknown>, observedAt?: number) =>
     translator.handle({
       type: 'notification',
       sessionId: 's',
       threadId: 't',
       method,
+      observedAt,
       params: { threadId: 't', turnId: 'turn-1', ...params }
     })
   const message = (method: string, id: string, text = '', extra: Record<string, unknown> = {}) =>
@@ -270,7 +278,7 @@ function textTurnRecorder() {
     translator.flush()
     return [...rows].filter(([key]) => key.startsWith('codex:'))
   }
-  return { tombstones, translator, send, message, delta, completeTurn }
+  return { rows, firstWrite, tombstones, translator, send, message, delta, completeTurn }
 }
 
 it('discards explicit-retry drafts once the next attempt streams, reusing their ordinal', () => {
@@ -389,5 +397,66 @@ it.each(['normal', 'failed', 'empty', 'replacement'])(
     expect(rows.map(([, body]) => body).join()).toContain(
       scenario === 'replacement' ? 'New answer' : 'Saved prefix'
     )
+  }
+)
+
+it.each(['started', 'part', 'reasoning', 'plan'])(
+  'retires abandoned text on the first real retry output (%s)',
+  (mode) => {
+    const rec = textTurnRecorder()
+    const type = mode === 'plan' ? 'plan' : 'reasoning'
+    rec.send('item/started', { item: { type, id: 'old', text: 'Old draft' } })
+    rec.send('error', { willRetry: true })
+    const item = { type: 'reasoning', id: 'new', summary: [] }
+    if (mode === 'part' || mode === 'started') {
+      if (mode === 'started') {
+        rec.send('item/started', { item })
+      } else {
+        rec.send('item/reasoning/summaryPartAdded', { itemId: item.id })
+      }
+      rec.send('item/reasoning/summaryTextDelta', { itemId: item.id, delta: '  ' })
+      rec.translator.flush()
+      expect(rec.tombstones).toEqual([])
+      rec.send('item/reasoning/summaryTextDelta', { itemId: item.id, delta: 'New output' })
+    } else {
+      rec.message('item/started', 'new')
+      expect(rec.tombstones).toEqual([])
+      rec.delta('new', 'New output')
+    }
+    expect(rec.tombstones).toHaveLength(1)
+    if (mode === 'part' || mode === 'started') {
+      rec.send('item/completed', { item })
+    }
+    rec.completeTurn()
+    expect([...rec.rows.values()].join()).toContain('New output')
+    expect([...rec.rows.values()].join()).not.toContain('Old draft')
+  }
+)
+
+it.each(['failed', 'interrupted', 'ended'])(
+  'settles a restarted stream before its id is reused (%s)',
+  (end) => {
+    const rec = textTurnRecorder()
+    rec.message('item/started', 'old')
+    rec.delta('old', 'Old draft')
+    rec.send('error', { willRetry: true })
+    rec.send('item/started', { item: { type: 'agentMessage', id: 'msg_0', text: '' } }, 1234)
+    rec.delta('msg_0', 'First answer')
+    if (end === 'ended') {
+      rec.translator.handle({ type: 'ended', sessionId: 's', reason: 'exit' })
+    } else {
+      rec.completeTurn(end)
+    }
+    expect(rec.firstWrite.get('codex:t:turn-1:1')).toBe(1234)
+    rec.send('turn/started', { turnId: 'turn-2', turn: { id: 'turn-2' } })
+    rec.send('item/agentMessage/delta', {
+      turnId: 'turn-2',
+      itemId: 'msg_0',
+      delta: 'Second answer'
+    })
+    rec.translator.flush()
+    expect(rec.rows.get('codex:t:turn-1:1')).toContain('First answer')
+    expect(rec.rows.get('codex:t:turn-1:1')).not.toContain('Second answer')
+    expect(rec.rows.get('codex:t:turn-2:0')).toContain('Second answer')
   }
 )

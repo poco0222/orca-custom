@@ -169,6 +169,9 @@ function createCodexTranslation(
         }
         contextUsage.sessionSettled(event.sessionId, settledTurnIds)
         clearActivity()
+        for (const active of items.activeItems.values()) {
+          items.streams.forget(active.threadId, active.item.id)
+        }
         items.activeItems.clear()
         items.openText.clear()
         prompts.pending.clear()

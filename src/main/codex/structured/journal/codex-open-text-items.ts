@@ -10,6 +10,7 @@ import { codexStructuredItemKey } from '../items/codex-structured-item-stream-bo
 import type { CodexStructuredItemStreams } from '../items/codex-structured-item-stream-contracts'
 import {
   CODEX_ITEM_STREAM_TYPES,
+  REASONING_PART_METHOD,
   readCodexItemStreamRecord,
   readCodexItemStreamString
 } from '../items/codex-structured-item-stream-events'
@@ -35,6 +36,7 @@ type OpenCodexTextItem = {
   type: string
   identity: AgentJournalItemIdentity
   persisted: boolean
+  hasOutput: boolean
   /** Open when Codex announced a retry; discarded once the next attempt produces output. */
   abandoned: boolean
 }
@@ -52,6 +54,11 @@ export type CodexOpenTextItemsStore = {
   streams: Pick<CodexStructuredItemStreams, 'forget' | 'handle'>
   activeItems: Map<string, CodexActiveJournalItem>
   identities: Map<string, AgentJournalItemIdentity>
+  trackTextStream(
+    threadId: string,
+    turnId: string | null,
+    item: CodexThreadItem
+  ): CodexJournalTranslationAdmission
   ordinals: CodexTurnOrdinals
 }
 
@@ -103,6 +110,7 @@ export class CodexOpenTextItems {
       type: item.type,
       identity,
       persisted: existing?.persisted === true || persisted,
+      hasOutput: persisted,
       abandoned: false
     }
     thread.items.set(item.id, entry)
@@ -166,43 +174,72 @@ export class CodexOpenTextItems {
       if (item?.type === 'userMessage' && turnId !== null) {
         this.forgetTurn(event.threadId, turnId)
       }
-      if (item && SUPERSEDING_TEXT_TYPES.has(item.type) && !isAsyncDelivery(item)) {
-        if (codexItemBody(item)) {
-          const admission = this.discardReplaced(event.threadId, turnId, item.type, item.id)
-          if (!admission.accepted) {
-            return { handled: true, admission }
-          }
-        } else if (!thread.items.has(item.id)) {
-          // Defer the replacement's ordinal until text arrives, keeping the draft on failure.
-          for (const entry of thread.turns.get(turnId)?.values() ?? []) {
-            if (entry.type === item.type && !continues(entry.itemId, item.id)) {
-              return { handled: true, admission: CODEX_JOURNAL_ADMITTED }
-            }
-          }
+      if (
+        item &&
+        CODEX_TEXT_ITEM_TYPES.has(item.type) &&
+        !isAsyncDelivery(item) &&
+        codexItemBody(item)
+      ) {
+        const admission = this.discardReplaced(event.threadId, turnId, item.type, item.id)
+        if (!admission.accepted) {
+          return { handled: true, admission }
         }
       }
     }
-    const itemType = thread ? TEXT_DELTA_TYPES.get(event.method) : undefined
-    if (thread && itemType) {
+    const itemType =
+      event.method === REASONING_PART_METHOD ? 'reasoning' : TEXT_DELTA_TYPES.get(event.method)
+    if (itemType && !this.historyImport) {
       const params = readCodexItemStreamRecord(event.params)
       const itemId = readCodexItemStreamString(params, 'itemId')
-      // A tracked item already discarded what it replaces when it was noted.
-      if (itemId && !thread.items.has(itemId)) {
-        if (!readCodexItemStreamString(params, 'delta')) {
-          return { handled: true, admission: CODEX_JOURNAL_ADMITTED }
-        }
-        const active = this.store.activeItems.get(codexStructuredItemKey(event.threadId, itemId))
-        if (active && isAsyncDelivery(active.item)) {
-          return this.store.streams.handle(event.threadId, event.method, event.params)
-        }
-        const turnId = this.turnIdOf(event)
-        const admission = this.discardReplaced(event.threadId, turnId, itemType, itemId)
+      const delta =
+        event.method === REASONING_PART_METHOD ? null : readCodexItemStreamString(params, 'delta')
+      if (event.method !== REASONING_PART_METHOD && !delta) {
+        return { handled: true, admission: CODEX_JOURNAL_ADMITTED }
+      }
+      if (itemId && !thread?.items.get(itemId)?.hasOutput) {
+        const admission = this.prepareDelta(event, itemType, itemId, delta)
         if (!admission.accepted) {
           return { handled: true, admission }
         }
       }
     }
     return this.store.streams.handle(event.threadId, event.method, event.params)
+  }
+
+  private prepareDelta(
+    event: NotificationEvent,
+    type: string,
+    id: string,
+    delta: string | null
+  ): CodexJournalTranslationAdmission {
+    const threadId = event.threadId
+    const tracked = this.threads.get(threadId)?.items.get(id)
+    // Async deliveries and steered replies remain active but cannot replace other drafts.
+    if (
+      tracked?.abandoned ||
+      (!tracked && this.store.activeItems.has(codexStructuredItemKey(threadId, id)))
+    ) {
+      return CODEX_JOURNAL_ADMITTED
+    }
+    const turnId = tracked ? tracked.turnId : this.turnIdOf(event)
+    const output = type === 'reasoning' ? delta?.trim() : delta
+    if (output) {
+      const admission = this.discardReplaced(threadId, turnId, type, id)
+      if (!admission.accepted) {
+        return admission
+      }
+    }
+    if (!tracked) {
+      const admission = this.store.trackTextStream(threadId, turnId, { type, id })
+      if (!admission.accepted) {
+        return admission
+      }
+    }
+    const entry = tracked ?? this.threads.get(threadId)?.items.get(id)
+    if (entry && output) {
+      entry.hasOutput = true
+    }
+    return CODEX_JOURNAL_ADMITTED
   }
 
   private turnIdOf(event: NotificationEvent): string | null {
@@ -238,10 +275,13 @@ export class CodexOpenTextItems {
         matches.push(entry)
       }
     }
-    return this.discard(matches)
+    return this.discard(matches, turn.get(itemId))
   }
 
-  private discard(matches: readonly OpenCodexTextItem[]): CodexJournalTranslationAdmission {
+  private discard(
+    matches: readonly OpenCodexTextItem[],
+    replacement?: OpenCodexTextItem
+  ): CodexJournalTranslationAdmission {
     if (matches.length === 0) {
       return CODEX_JOURNAL_ADMITTED
     }
@@ -261,7 +301,16 @@ export class CodexOpenTextItems {
       this.store.identities.delete(key)
       this.delete(entry.threadId, entry.itemId)
       if (entry.turnId !== null) {
-        this.store.ordinals.release(entry.threadId, entry.turnId, entry.itemId)
+        const pending = replacement?.persisted ? undefined : replacement
+        const ordinal = this.store.ordinals.release(
+          entry.threadId,
+          entry.turnId,
+          entry.itemId,
+          pending?.itemId
+        )
+        if (ordinal !== undefined && pending?.identity.provider === 'codex') {
+          pending.identity.ordinal = ordinal
+        }
       }
     }
     return tombstoned ? publishCodexLifecycle(this.sink) : CODEX_JOURNAL_ADMITTED

@@ -79,11 +79,7 @@ export class CodexJournalItems {
       maxRetainedBytes: deps.maxRetainedBytes,
       schedule: deps.schedule,
       turnIdFor: (threadId, params) => readCodexTurnId(params) ?? this.activeTurn(threadId),
-      identityFor: (threadId, turnId, item) => {
-        const identity = this.identityFor(threadId, turnId, item)
-        this.openText.note(threadId, turnId, item, identity, false)
-        return identity
-      },
+      identityFor: (threadId, turnId, item) => this.identityFor(threadId, turnId, item),
       attributionFor: deps.attributionFor,
       onPersisted: (threadId, itemId) => this.openText.markPersisted(threadId, itemId)
     })
@@ -149,46 +145,33 @@ export class CodexJournalItems {
         .toString('utf8')
       this.details.set(itemKey, boundedCommand)
     }
-    if (!translated.body) {
-      if (event.method === 'item/completed') {
-        this.streams.forget(event.threadId, item.id)
-        this.activeItems.delete(itemKey)
-        this.openText.delete(event.threadId, item.id)
-      } else {
-        const admission = this.trimActiveState(this.growsActiveSet(itemKey, item))
-        if (!admission.accepted) {
-          return { handled: true, admission }
+    if (translated.body) {
+      // Coalescing can delay the first write until completion; preserve the item's start time.
+      const startedAt = event.method === 'item/completed' ? active?.startedAt : receivedAt
+      const admission = appendCodexTranslatedItem(
+        this.deps.sink,
+        event.method,
+        identity,
+        translated,
+        {
+          ...this.deps.attributionFor(event.threadId, turnId),
+          ...(startedAt === undefined ? {} : { observedAt: startedAt })
         }
-        // Preserve the start time while the row waits for its first text.
-        this.track(event.threadId, turnId, item, identity, receivedAt)
+      )
+      if (!admission.accepted) {
+        return { handled: true, admission }
       }
-      return { handled: true, admission: CODEX_JOURNAL_ADMITTED }
-    }
-    // Coalescing can delay the first write until completion; preserve the item's start time.
-    const startedAt = event.method === 'item/completed' ? active?.startedAt : receivedAt
-    const admission = appendCodexTranslatedItem(
-      this.deps.sink,
-      event.method,
-      identity,
-      translated,
-      {
-        ...this.deps.attributionFor(event.threadId, turnId),
-        ...(startedAt === undefined ? {} : { observedAt: startedAt })
+      const body = translated.body
+      // Live non-message rows are keyed by item id alone: each write claims the row from an earlier
+      // turn's call whose app is still being captured.
+      if (source === 'live' && identity.provider === 'orca') {
+        this.deps.mcpApps?.observe(event.threadId, turnId, item, (mcpApp) => {
+          if (body?.kind === 'tool-call') {
+            const options = this.deps.attributionFor(event.threadId, turnId)
+            writeMcpAppRow(this.deps.sink, identity, { ...body, mcpApp }, options)
+          }
+        })
       }
-    )
-    if (!admission.accepted) {
-      return { handled: true, admission }
-    }
-    const body = translated.body
-    // Live non-message rows are keyed by item id alone: each write claims the row from an earlier
-    // turn's call whose app is still being captured.
-    if (source === 'live' && identity.provider === 'orca') {
-      this.deps.mcpApps?.observe(event.threadId, turnId, item, (mcpApp) => {
-        if (body?.kind === 'tool-call') {
-          const options = this.deps.attributionFor(event.threadId, turnId)
-          writeMcpAppRow(this.deps.sink, identity, { ...body, mcpApp }, options)
-        }
-      })
     }
     if (event.method === 'item/completed') {
       this.streams.forget(event.threadId, item.id)
@@ -199,7 +182,7 @@ export class CodexJournalItems {
       if (!trimAdmission.accepted) {
         return { handled: true, admission: trimAdmission }
       }
-      this.track(event.threadId, turnId, item, identity, receivedAt, true)
+      this.track(event.threadId, turnId, item, identity, receivedAt, !!translated.body)
     }
     return { handled: true, admission: CODEX_JOURNAL_ADMITTED }
   }
@@ -215,6 +198,18 @@ export class CodexJournalItems {
   /** A kept agent's running command: later output streams onto its row with its saved fields. */
   seedRunning(thread: string, turn: string, item: CodexThreadItem, id?: AgentJournalItemIdentity) {
     return this.track(thread, turn, item, id ?? this.identityFor(thread, turn, item))
+  }
+
+  trackTextStream(
+    threadId: string,
+    turnId: string | null,
+    item: CodexThreadItem
+  ): CodexJournalTranslationAdmission {
+    const admission = this.trimActiveState(true)
+    if (admission.accepted) {
+      this.track(threadId, turnId, item, this.identityFor(threadId, turnId, item))
+    }
+    return admission
   }
 
   private track(

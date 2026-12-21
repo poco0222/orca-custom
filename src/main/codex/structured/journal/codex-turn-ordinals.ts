@@ -130,7 +130,12 @@ export class CodexTurnOrdinals {
     return ordinal
   }
 
-  release(threadId: string, turnId: string, codexItemId: string): void {
+  release(
+    threadId: string,
+    turnId: string,
+    codexItemId: string,
+    replacementId?: string
+  ): number | undefined {
     const turn = this.turns.get(this.turnKey(threadId, turnId))
     if (!turn || !turn.active) {
       return
@@ -144,7 +149,16 @@ export class CodexTurnOrdinals {
     this.retainedBytes = Math.max(0, this.retainedBytes - Buffer.byteLength(itemKey, 'utf8'))
     if (ordinal === turn.next - 1) {
       turn.next = ordinal
+    } else if (replacementId && ordinal === turn.next - 2) {
+      // An empty start reserved the next slot. Move only that unpublished tail.
+      const nextKey = this.keyPart(replacementId)
+      if (turn.assigned.get(nextKey) === ordinal + 1) {
+        turn.assigned.set(nextKey, ordinal)
+        turn.next -= 1
+        return ordinal
+      }
     }
+    return undefined
   }
 
   forgetTurn(threadId: string, turnId: string): void {
