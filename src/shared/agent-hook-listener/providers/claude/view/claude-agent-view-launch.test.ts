@@ -41,12 +41,74 @@ describe('withClaudeAgentViewPlugin', () => {
     ).toBe(
       `claude --allow-dangerously-skip-permissions --model opus --plugin-dir '${MAC_PLUGIN_DIR}'`
     )
+
+    expect(
+      withClaudeAgentViewPlugin('claude --verbose --resume abc', MAC_PLUGIN_DIR, 'posix')
+    ).toBe(`claude --verbose --resume abc --plugin-dir '${MAC_PLUGIN_DIR}'`)
   })
 
   it('appends --plugin-dir on a bare claude launch', () => {
     expect(withClaudeAgentViewPlugin('claude', '/tmp/plugin', 'posix')).toBe(
       "claude --plugin-dir '/tmp/plugin'"
     )
+  })
+
+  it('leaves --plugin-dir out of claude auth login (#74369)', () => {
+    expect(withClaudeAgentViewPlugin('claude auth login', MAC_PLUGIN_DIR, 'posix')).toBe(
+      'claude auth login'
+    )
+    expect(withClaudeAgentViewPlugin('claude auth login', WIN_PLUGIN_DIR, 'cmd')).toBe(
+      'claude auth login'
+    )
+    expect(withClaudeAgentViewPlugin('& claude auth login', WIN_PLUGIN_DIR, 'powershell')).toBe(
+      '& claude auth login'
+    )
+    expect(
+      withClaudeAgentViewPlugin("claude --model opus 'auth' login", MAC_PLUGIN_DIR, 'posix')
+    ).toBe("claude --model opus 'auth' login")
+  })
+
+  it('leaves --plugin-dir out of sign-in behind account and setup prefixes or a full executable path', () => {
+    expect(
+      withClaudeAgentViewPlugin(
+        "CLAUDE_CONFIG_DIR='/tmp/acct a' claude auth login",
+        MAC_PLUGIN_DIR,
+        'posix'
+      )
+    ).toBe("CLAUDE_CONFIG_DIR='/tmp/acct a' claude auth login")
+    expect(
+      withClaudeAgentViewPlugin(
+        "cd '/repo' && env -u ORCA_CLAUDE_PROFILE_POINTER '/opt/bin/claude' 'auth' 'login'",
+        MAC_PLUGIN_DIR,
+        'posix'
+      )
+    ).toBe("cd '/repo' && env -u ORCA_CLAUDE_PROFILE_POINTER '/opt/bin/claude' 'auth' 'login'")
+    expect(
+      withClaudeAgentViewPlugin("& 'C:\\bin\\claude.exe' auth login", WIN_PLUGIN_DIR, 'powershell')
+    ).toBe("& 'C:\\bin\\claude.exe' auth login")
+    for (const sub of ['auth status', 'setup-token', 'mcp list', 'doctor', 'update']) {
+      expect(withClaudeAgentViewPlugin(`claude ${sub}`, '/p', 'posix')).toBe(`claude ${sub}`)
+    }
+  })
+
+  it('still adds --plugin-dir to sessions whose prompt or account prefix only mentions auth', () => {
+    expect(withClaudeAgentViewPlugin("claude 'auth login'", '/p', 'posix')).toBe(
+      "claude 'auth login' --plugin-dir '/p'"
+    )
+    expect(
+      withClaudeAgentViewPlugin(
+        "CLAUDE_CONFIG_DIR='/tmp/acct a' claude --resume abc",
+        MAC_PLUGIN_DIR,
+        'posix'
+      )
+    ).toBe(`CLAUDE_CONFIG_DIR='/tmp/acct a' claude --resume abc --plugin-dir '${MAC_PLUGIN_DIR}'`)
+  })
+
+  it('keeps wrapped sign-in launches it cannot see into unchanged', () => {
+    const wrapped = `sh -c 'unset ORCA_CLAUDE_PROFILE_POINTER; exec claude auth login'`
+    expect(withClaudeAgentViewPlugin(wrapped, '/p', 'posix')).toBe(wrapped)
+    const exec = "exec env CLAUDE_CONFIG_DIR='/tmp/acct' claude auth login"
+    expect(withClaudeAgentViewPlugin(exec, '/p', 'posix')).toBe(exec)
   })
 
   it('places --plugin-dir before a real -- option terminator while ignoring -- used as an option value', () => {
