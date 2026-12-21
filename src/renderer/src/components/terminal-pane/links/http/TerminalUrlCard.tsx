@@ -4,7 +4,7 @@ import { Globe, ShieldAlert } from 'lucide-react'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
-import { useAppStore } from '@/store'
+import { useAppStateView } from '@/store/retained-views/app-state-view'
 import { readRepoSlugCache, repoSlugCacheKey } from '@/lib/workspace/catalog/repo-slug-cache'
 import { NativeChatLinkPeekProvider } from '@/components/native-chat/links/previews/native-chat-link-peek-context'
 import { useUrlPeekBody } from '@/components/native-chat/links/previews/use-url-peek-body'
@@ -45,14 +45,15 @@ export default function TerminalUrlCard({
   worktreeId: string
 }): React.ReactNode {
   const [requested, setRequested] = useState(false)
+  const view = useAppStateView()
   // Classified once per hover from local state only; no provider mounts before this says so.
   const policy = useMemo<TerminalUrlPreviewPolicy>(() => {
-    const owners = knownGitHubOwners(useAppStore.getState().repos)
+    const owners = knownGitHubOwners(view.getState().repos)
     return terminalUrlPreviewPolicy(preview.href, {
       sourceKind: preview.sourceKind,
       isKnownOwner: (owner) => owners.has(owner)
     })
-  }, [preview.href, preview.sourceKind])
+  }, [view, preview.href, preview.sourceKind])
   if (policy.kind === 'none') {
     return null
   }
