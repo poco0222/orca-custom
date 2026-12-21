@@ -12,7 +12,9 @@ export function ensurePostMigrationColumns(db: Database.Database): void {
     ['messages', ['answer_sender_snapshot', 'reply_to', 'whole_offer_operation_id']],
     ['federation_relay_items', ['answer_sender_report']],
     ['message_dispatch_provenance', ['sender_snapshot']],
-    ['dispatch_contexts', ['creator_answer_delivery_id']]
+    ['dispatch_contexts', ['creator_answer_delivery_id']],
+    // Old rows have no provenance, even if a supplied title happens to match the first spec line.
+    ['tasks', ['task_title_source']]
   ] as const) {
     const existing = new Set(
       db

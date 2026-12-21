@@ -54,4 +54,6 @@ export type SectionHeaderArgs = {
   hasHeaderTopSpacing: boolean
   collapsibleHeaderKeys: ReadonlySet<string>
   measureVirtualRowElement: (element: HTMLDivElement | null) => void
+  // Slide while another project is dragged across this one.
+  projectDragOffset?: number
 }

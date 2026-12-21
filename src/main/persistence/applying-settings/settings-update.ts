@@ -61,6 +61,13 @@ export function updateSettings(
   options: { notifyListeners?: boolean; originWebContentsId?: number } = {}
 ): GlobalSettings {
   const sanitizedUpdates = normalizeWorkspaceDirSetting(stripRetiredGlobalSettings(updates))
+  if (
+    updates.nativeChatAutoName === false ||
+    ('openAiChatNamingEnabledAt' in updates &&
+      (updates.nativeChatAutoName ?? operations.state.settings.nativeChatAutoName) === false)
+  ) {
+    sanitizedUpdates.openAiChatNamingEnabledAt = 0
+  }
   applyProviderAccountOrderUpdate(operations.state.settings, sanitizedUpdates)
   applyAutomaticAccountSwitchSettingsUpdate(operations.state.settings, updates, sanitizedUpdates)
   if (

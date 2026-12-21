@@ -68,8 +68,8 @@ export function journalSqlReads(
       (await read({ kind: 'running-request', stopSettle, exit })).request,
     rewindTarget: async (itemId) => (await read({ kind: 'rewind-target', itemId })).target,
     rewindCut: async (target) => (await read({ kind: 'rewind-cut', target })).cut,
-    namingPrompt: async (hostStartedAt) =>
-      (await read({ kind: 'naming-prompt', hostStartedAt })).prompt,
+    namingPrompt: async (hostStartedAt, proof) =>
+      (await read({ kind: 'naming-prompt', hostStartedAt, proof })).prompt,
     automationRun: async (messageId, inputIds) =>
       (await read({ kind: 'automation-run', messageId, inputIds })).snapshot,
     botMemorySources: async (after) => (await read({ kind: 'bot-memory-sources', after })).sources,

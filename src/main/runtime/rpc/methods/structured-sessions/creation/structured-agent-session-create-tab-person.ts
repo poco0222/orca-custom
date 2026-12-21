@@ -19,14 +19,36 @@ export function withCreateTabPerson(
   runtime: AttachPersonRuntime,
   prepared: PreparedStructuredAgentSessionCreate,
   person: NewChatTabPerson,
-  { stampsActsFor, author }: { stampsActsFor?: true; author?: ChatAuthor }
+  {
+    stampsActsFor,
+    author,
+    namingDispatchId,
+    automation
+  }: { automation?: true; stampsActsFor?: true; author?: ChatAuthor; namingDispatchId?: string }
 ): Omit<PreparedStructuredAgentSessionCreate, 'tab'> & { tab: PersonTab | null } {
   const tab = person === 'no-one' || !prepared.tab ? null : { ...prepared.tab, person }
   const workspaceId = prepared.tab?.workspaceId ?? prepared.attachParams.location.workspaceId
-  const attachParams =
+  let attachParams =
     person === 'no-one'
       ? { ...prepared.attachParams, hostTab: false as const }
       : withAttachPerson(runtime, prepared.attachParams, workspaceId, person, stampsActsFor, author)
+  if (
+    !automation &&
+    (stampsActsFor || namingDispatchId) &&
+    person === 'owner' &&
+    !attachParams.adopt &&
+    !attachParams.fork &&
+    !attachParams.providerHandle &&
+    !prepared.atRest?.userConversationName
+  ) {
+    const batch = prepared.host.deps?.conversationNaming?.creationBatch?.(attachParams.location)
+    if (batch) {
+      attachParams = {
+        ...attachParams,
+        openAiNaming: { batch, dispatchId: namingDispatchId }
+      }
+    }
+  }
   return { ...prepared, tab, attachParams }
 }
 

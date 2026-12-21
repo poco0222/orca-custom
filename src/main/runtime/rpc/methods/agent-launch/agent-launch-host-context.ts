@@ -5,6 +5,7 @@ import type { RpcContext } from '../../core'
  *  `signal` (its caller gave up) stops the launch at its next boundary. */
 export type HostLaunchContext = RpcContext & {
   agentLaunchPolicy?: {
+    automation?: true
     onSurfacePublished?: (surface: AgentLaunchResult) => void
     signal?: AbortSignal
     deliverTerminalPromptAfterStart?: true

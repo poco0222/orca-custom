@@ -25,7 +25,11 @@ import { attachDragPointerWindowListeners } from './drag-pointer-match'
 import { swallowNextClickOnDragHandle } from './header-drag-click-swallow'
 import { useHeaderDragBodyCursor } from './header-drag-body-cursor'
 import { dropProjectOutsideWindow } from './sidebar-window-drop'
+import { liftProjectHeader } from './project-header-drag-preview'
+import { updateSidebarDragPreviewPosition } from './worktree-sidebar-pointer-drag-dom'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
+import type { GroupHeaderRow } from '../../../../../../shared/sidebar-list/row-types'
+import { getRenderRowKey } from '../listing/render-row'
 
 // Virtualized rows can unmount during drag; pointer events and cached header geometry avoid stale drop targets.
 
@@ -110,16 +114,16 @@ export function useRepoHeaderDrag({
   const applyDrop = useCallback(
     (repoId: string, drop: { dropIndex: number; dropIndicatorY: number } | null) => {
       latestDropIndexRef.current = drop?.dropIndex ?? null
-      const nextState: RepoDragState = drop
-        ? { draggingRepoId: repoId, ...drop }
-        : { draggingRepoId: repoId, dropIndex: null, dropIndicatorY: null }
-      setState((prev) =>
-        prev.draggingRepoId === nextState.draggingRepoId &&
-        prev.dropIndex === nextState.dropIndex &&
-        prev.dropIndicatorY === nextState.dropIndicatorY
+      setState((prev) => {
+        const nextState: RepoDragState = drop
+          ? { draggingRepoId: repoId, ...drop, source: prev.source }
+          : { draggingRepoId: repoId, dropIndex: null, dropIndicatorY: null, source: prev.source }
+        return prev.draggingRepoId === nextState.draggingRepoId &&
+          prev.dropIndex === nextState.dropIndex &&
+          prev.dropIndicatorY === nextState.dropIndicatorY
           ? prev
           : nextState
-      )
+      })
     },
     []
   )
@@ -146,6 +150,8 @@ export function useRepoHeaderDrag({
       } catch {
         // Pointer cancellation or unmount may already have released capture.
       }
+      session.preview?.preview.remove()
+      session.preview = null
       if (session.promoted) {
         clickSwallowTimeoutRef.current = swallowNextClickOnDragHandle(session.handleEl)
       }
@@ -171,6 +177,8 @@ export function useRepoHeaderDrag({
         onCommitRepoOrder: onCommitRepoOrderRef.current,
         onCommitProjectGroupOrder: onCommitProjectGroupOrderRef.current
       })
+      // The drop lands where its slot was drawn; unfolding must not replay an anchor taken on the lifted row.
+      supersedeVirtualizedScrollAnchorRestore(getContainerRef.current())
     },
     [cancelAutoscroll]
   )
@@ -188,7 +196,7 @@ export function useRepoHeaderDrag({
       const previousFrameTime = autoscrollLastFrameTimeRef.current ?? frameTime
       autoscrollLastFrameTimeRef.current = frameTime
       const autoscroll = getWorktreeSidebarDragAutoscroll({
-        point: { clientX: 0, clientY: session.latestPointerY },
+        point: { clientX: session.latestPointerX, clientY: session.latestPointerY },
         containerRect: container.getBoundingClientRect(),
         scrollTop: container.scrollTop,
         scrollHeight: container.scrollHeight,
@@ -199,8 +207,9 @@ export function useRepoHeaderDrag({
         supersedeVirtualizedScrollAnchorRestore(container, autoscroll.scrollTop)
         container.scrollTop = autoscroll.scrollTop
         requestVirtualizedScrollAnchorRecord(container)
-        refreshHeaderRects()
       }
+      // The lifted section folds after promotion; re-read headers so a still pointer drops on the folded layout.
+      refreshHeaderRects()
 
       applyDrop(session.repo.id, computeDrop(session.latestPointerY))
 
@@ -228,6 +237,7 @@ export function useRepoHeaderDrag({
           endDrag(false)
           return
         }
+        session.latestPointerX = e.clientX
         session.latestPointerY = e.clientY
         if (!session.promoted) {
           const dx = e.clientX - session.startX
@@ -246,7 +256,19 @@ export function useRepoHeaderDrag({
             } catch {}
           }
           refreshHeaderRects()
-          setState({ draggingRepoId: session.repo.id, dropIndex: null, dropIndicatorY: null })
+          setState({
+            draggingRepoId: session.repo.id,
+            dropIndex: null,
+            dropIndicatorY: null,
+            source: liftProjectHeader(session, getContainerRef.current(), e)
+          })
+        }
+        if (session.preview) {
+          updateSidebarDragPreviewPosition({
+            ...session.preview,
+            pointerX: e.clientX,
+            pointerY: e.clientY
+          })
         }
         refreshHeaderRects()
         applyDrop(session.repo.id, computeDrop(e.clientY))
@@ -279,20 +301,26 @@ export function useRepoHeaderDrag({
 
   useHeaderDragBodyCursor(state.draggingRepoId !== null)
 
-  const onHandlePointerDown = useCallback((event: React.PointerEvent<HTMLElement>, repo: Repo) => {
-    const session = createProjectHeaderDragSession({
-      event,
-      repo,
-      rootProjectHeaderKeys: rootDragRef.current.rootProjectHeaderKeys,
-      sidebarRepoHeaderIdsByBucket: sidebarRepoHeaderIdsByBucketRef.current,
-      getScrollContainer: getContainerRef.current
-    })
-    if (!session) {
-      return
-    }
-    dragSessionRef.current = session
-    setSessionArmed(true)
-  }, [])
+  useEffect(() => () => dragSessionRef.current?.preview?.preview.remove(), [])
+
+  const onHandlePointerDown = useCallback(
+    (event: React.PointerEvent<HTMLElement>, repo: Repo, row?: GroupHeaderRow) => {
+      const session = createProjectHeaderDragSession({
+        event,
+        repo,
+        rootProjectHeaderKeys: rootDragRef.current.rootProjectHeaderKeys,
+        sidebarRepoHeaderIdsByBucket: sidebarRepoHeaderIdsByBucketRef.current,
+        getScrollContainer: getContainerRef.current
+      })
+      if (!session) {
+        return
+      }
+      session.rowKey = row && getRenderRowKey(row)
+      dragSessionRef.current = session
+      setSessionArmed(true)
+    },
+    []
+  )
 
   return { state, onHandlePointerDown }
 }

@@ -46,8 +46,49 @@ function trimPersistedExpansions(): void {
   }
 }
 
-function readExpansionState(key: HostScopedWorktreeKey): WorktreeAgentExpansionState {
+function readPersistedExpansionState(key: HostScopedWorktreeKey): WorktreeAgentExpansionState {
   return expansionByKey.get(key) ?? DEFAULT_EXPANSION_STATE
+}
+
+// A lifted card shows its agent list folded without touching the saved disclosure.
+const heldCollapsedCounts = new Map<HostScopedWorktreeKey, number>()
+const heldCollapsedViews = new WeakMap<WorktreeAgentExpansionState, WorktreeAgentExpansionState>()
+
+function readExpansionState(key: HostScopedWorktreeKey): WorktreeAgentExpansionState {
+  const base = readPersistedExpansionState(key)
+  if (!heldCollapsedCounts.has(key) || !base.compactRootListExpanded) {
+    return base
+  }
+  let view = heldCollapsedViews.get(base)
+  if (!view) {
+    view = { ...base, compactRootListExpanded: false }
+    heldCollapsedViews.set(base, view)
+  }
+  return view
+}
+
+/** Shows a card's agent list folded until the returned release runs; the saved disclosure is untouched. */
+export function holdWorktreeAgentListCollapsed(
+  worktreeId: string,
+  executionHostId: ExecutionHostId | undefined
+): () => void {
+  const key = expansionKey(worktreeId, executionHostId)
+  heldCollapsedCounts.set(key, (heldCollapsedCounts.get(key) ?? 0) + 1)
+  notifyExpansion(key)
+  let released = false
+  return () => {
+    if (released) {
+      return
+    }
+    released = true
+    const count = (heldCollapsedCounts.get(key) ?? 1) - 1
+    if (count > 0) {
+      heldCollapsedCounts.set(key, count)
+    } else {
+      heldCollapsedCounts.delete(key)
+    }
+    notifyExpansion(key)
+  }
 }
 
 function persistExpansionState(
@@ -74,7 +115,7 @@ export function expandWorktreeAgentList(
   executionHostId: ExecutionHostId | undefined
 ): void {
   const key = expansionKey(worktreeId, executionHostId)
-  const base = readExpansionState(key)
+  const base = readPersistedExpansionState(key)
   if (base.compactRootListExpanded) {
     return
   }
@@ -149,7 +190,7 @@ export function useWorktreeAgentExpansionState(
 
   const toggleLineageParent = useCallback(
     (paneKey: string) => {
-      const base = readExpansionState(key)
+      const base = readPersistedExpansionState(key)
       commit({ ...base, expandedLineageParents: toggleKey(base.expandedLineageParents, paneKey) })
     },
     [commit, key]
@@ -157,7 +198,7 @@ export function useWorktreeAgentExpansionState(
 
   const toggleIdleChildGroup = useCallback(
     (parentPaneKey: string) => {
-      const base = readExpansionState(key)
+      const base = readPersistedExpansionState(key)
       commit({
         ...base,
         expandedIdleChildGroups: toggleKey(base.expandedIdleChildGroups, parentPaneKey)
@@ -167,7 +208,7 @@ export function useWorktreeAgentExpansionState(
   )
 
   const toggleCompactRootList = useCallback(() => {
-    const base = readExpansionState(key)
+    const base = readPersistedExpansionState(key)
     commit({ ...base, compactRootListExpanded: !base.compactRootListExpanded })
   }, [commit, key])
 
@@ -183,6 +224,7 @@ export function useWorktreeAgentExpansionState(
 
 export function clearWorktreeAgentExpansionStateForTests(): void {
   expansionByKey.clear()
+  heldCollapsedCounts.clear()
 }
 
 export function seedWorktreeAgentExpansionStateForTests(

@@ -188,7 +188,16 @@ export class StructuredAgentSessionStatusFeed {
     options?: { replay?: boolean }
   ): void {
     const record = this.deps.getConversation(sessionId)
-    this.retireSettledChildrenOnNewTurn(sessionId, session, projection.acceptedSendKey)
+    const awaitingName =
+      record?.openAiNaming && !record.openAiNaming.consumed && !record.conversationName
+    const lastSend = this.acceptedSends.get(sessionId)
+    const acceptanceChanged = lastSend !== projection.acceptedSendKey
+    this.acceptedSends.set(sessionId, projection.acceptedSendKey)
+    if (lastSend !== undefined && acceptanceChanged) {
+      this.ownership.admitChildWork(this.deps, sessionId, session, [
+        { type: 'turn-started', observedAt: this.deps.now() }
+      ])
+    }
     const switchHold = this.deps.switchHoldsEnd?.(sessionId, projection.usageLimitCut) ?? false
     const pendingSwitch = switchHold !== false && switchHold !== 'moved'
     const usageLimitContinue = pendingSwitch
@@ -220,7 +229,9 @@ export class StructuredAgentSessionStatusFeed {
     const publication = this.published.get(sessionId)
     const previous = publication?.summary
     const summaryChanged = !previous || !structuredStatusSummariesEqual(previous, summary)
-    const inputChanged = publication?.firstInputSubmissionKey !== projection.firstInputSubmissionKey
+    const inputChanged =
+      (awaitingName && acceptanceChanged) ||
+      publication?.firstInputSubmissionKey !== projection.firstInputSubmissionKey
     const reportOnly = !inputChanged && permissionReportOnly(previous, summary)
     if (!summaryChanged && !inputChanged) {
       if (publication) {
@@ -247,24 +258,9 @@ export class StructuredAgentSessionStatusFeed {
     notifyStructuredStatusObservers(this.deps, held, withoutUsageLimitSwitch(previous), {
       reportOnly,
       replay: options?.replay === true,
+      ...(awaitingName ? { acceptedSendKey: projection.acceptedSendKey } : {}),
       firstInputSubmissionKey: projection.firstInputSubmissionKey
     })
-  }
-
-  /** Retain settled children until the next accepted send to reject late revival and allow final outcomes.
-   * Live work keeps its owner; provider exit settles unknown, while host release removes all records. */
-  private retireSettledChildrenOnNewTurn(
-    sessionId: string,
-    session: StatusFeedSession,
-    acceptedSendKey: string
-  ): void {
-    const previous = this.acceptedSends.get(sessionId)
-    this.acceptedSends.set(sessionId, acceptedSendKey)
-    if (previous !== undefined && acceptedSendKey !== previous) {
-      this.ownership.admitChildWork(this.deps, sessionId, session, [
-        { type: 'turn-started', observedAt: this.deps.now() }
-      ])
-    }
   }
 
   /** Exclude per-tick usage from global broadcasts; chat background channels retain it. */

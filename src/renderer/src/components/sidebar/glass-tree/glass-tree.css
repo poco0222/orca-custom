@@ -598,6 +598,10 @@
     );
   }
 }
+/* A lifted card's glass travels with its floating copy; the tree's own pieces for it stay hidden meanwhile. */
+[data-glass-tree] [data-glass-tree-layer] [data-worktree-drag-lifted] {
+  visibility: hidden;
+}
 [data-glass-tree] :is([data-glass-select], [data-glass-marker])[data-mode='none'] {
   display: none;
 }

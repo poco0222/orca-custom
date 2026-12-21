@@ -182,5 +182,6 @@ export type CompareAndSetConversationName = (
   sessionId: string,
   name: string | null,
   expected?: string | null,
-  contextId?: string | null
+  contextId?: string | null,
+  consumeNamingBatch?: number
 ) => Promise<AgentSessionRecord | null>

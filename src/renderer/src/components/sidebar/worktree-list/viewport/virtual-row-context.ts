@@ -49,6 +49,7 @@ type BuildArgs = {
   getCachedFolderWorkspacePathStatus: ReturnType<typeof useFolderWorkspacePathStatusRows>
   getLineageToggleHandler: (groupKey: string) => LineageToggleHandler
   toggleGroupWithScrollAnchor: (groupKey: string) => void
+  projectDragOffsetOf: (rowIndex: number) => number
   onRowClickCapture: (event: React.MouseEvent<HTMLDivElement>) => void
   onRowPointerDown: (
     event: React.PointerEvent<HTMLDivElement>,
@@ -73,6 +74,7 @@ export function buildWorktreeVirtualRowContext(args: BuildArgs): WorktreeVirtual
     workspaceStatuses: props.workspaceStatuses,
     activeWorktreeId: props.activeWorktreeId,
     worktreeDragState: runtime.worktreeDragState,
+    projectDragOffsetOf: args.projectDragOffsetOf,
     orderedHostIds: headerDrag.orderedHostIds,
     hostDrag: headerDrag.hostDrag,
     toggleGroupWithScrollAnchor: args.toggleGroupWithScrollAnchor,

@@ -17,7 +17,8 @@ export const getChatNamingSearchEntry = createLocalizedCatalog((): SettingsSearc
       'settings.chat.names.antigravity',
       'Generate chat titles with Antigravity'
     ),
-    ...translateSearchKeyword('settings.chat.names.searchTemplate', 'command template')
+    ...translateSearchKeyword('settings.chat.names.searchTemplate', 'command template'),
+    ...translateSearchKeyword('settings.chat.names.openAi', 'Generate chat titles with OpenAI')
   ]
 }))
 

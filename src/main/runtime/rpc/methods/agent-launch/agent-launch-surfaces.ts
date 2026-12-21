@@ -119,6 +119,7 @@ export function agentLaunchSurfaceFactory(
         agent,
         person: callerTabPerson(context.callerScope),
         stampsActsFor: true,
+        automation: context.agentLaunchPolicy?.automation,
         author: chatAuthorOf(context.callerScope),
         ...(seeded?.model ? { optionsMode: 'replace-model-selection' as const } : {}),
         ...(seeded ? { options: seeded } : {}),

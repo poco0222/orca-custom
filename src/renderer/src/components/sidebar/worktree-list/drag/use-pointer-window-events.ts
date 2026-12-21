@@ -6,6 +6,7 @@ import type {
 } from './drop-commit-context'
 import { commitWorktreePointerDrop } from './pointer-commit'
 import type { WorktreePointerDrag } from './row-state'
+import { releaseWorktreePointerDragLift } from './worktree-drag-lift'
 import { addAppKeyListener, removeAppKeyListener } from '@/lib/keyboard/app-keyboard-router'
 import {
   matchesDragPointerEnd,
@@ -31,9 +32,25 @@ export function useWorktreePointerDragWindowEvents(args: {
     onWorkspaceBoardDragPreviewCommit,
     onDropWorktreesOnWorkspaceBoard
   } = args
-  const { worktreePointerDragRef, clearWorktreeDrag } = args.runtime
+  const { worktreePointerDragRef, suppressWorktreeClickUntilRef, clearWorktreeDrag } = args.runtime
 
   useEffect(() => {
+    // A press cancelled while held (Esc, blur) still ends in a release over the card; that click must not act.
+    let abandonedPointerId: number | null = null
+    const abandon = (): void => {
+      const drag = worktreePointerDragRef.current
+      if (!drag) {
+        return
+      }
+      abandonedPointerId = drag.lift || drag.active ? drag.pointerId : null
+      clearWorktreeDrag()
+    }
+    // A new press is its own gesture: only the click of the release that ended the last one is swallowed.
+    const handlePointerDown = (): void => {
+      abandonedPointerId = null
+      suppressWorktreeClickUntilRef.current = 0
+    }
+
     const handlePointerMove = (event: PointerEvent): void => {
       const drag = worktreePointerDragRef.current
       if (!drag || !matchesDragPointerMove(drag, event)) {
@@ -55,17 +72,29 @@ export function useWorktreePointerDragWindowEvents(args: {
 
     const handlePointerUp = (event: PointerEvent): void => {
       const drag = worktreePointerDragRef.current
+      if (!drag && abandonedPointerId === event.pointerId) {
+        abandonedPointerId = null
+        suppressWorktreeClickUntilRef.current = window.performance.now() + 500
+        return
+      }
       if (!drag || !matchesDragPointerEnd(drag, event)) {
         return
       }
       drag.currentX = event.clientX
       drag.currentY = event.clientY
       if (!drag.active) {
+        if (drag.lift) {
+          // A still hold folded the card; letting go unfolds it, and its click must not fold or open it again.
+          suppressWorktreeClickUntilRef.current = window.performance.now() + 500
+        }
+        releaseWorktreePointerDragLift(drag)
         worktreePointerDragRef.current = null
         return
       }
       event.preventDefault()
       event.stopPropagation()
+      // However long the drag, the release's click (on the card when dropped back over it) must not toggle it.
+      suppressWorktreeClickUntilRef.current = window.performance.now() + 500
       commitWorktreePointerDrop({
         event,
         drag,
@@ -89,10 +118,12 @@ export function useWorktreePointerDragWindowEvents(args: {
       }
       event.preventDefault()
       event.stopPropagation()
-      clearWorktreeDrag()
+      abandon()
     }
 
     addAppKeyListener('keydown', handleKeyDown)
+    window.addEventListener('blur', abandon)
+    window.addEventListener('pointerdown', handlePointerDown, { capture: true })
     const stopTrackingPenContacts = trackIndependentPenContacts(
       () => worktreePointerDragRef.current
     )
@@ -101,6 +132,8 @@ export function useWorktreePointerDragWindowEvents(args: {
     window.addEventListener('pointercancel', handlePointerCancel, { capture: true })
     return () => {
       removeAppKeyListener('keydown', handleKeyDown)
+      window.removeEventListener('blur', abandon)
+      window.removeEventListener('pointerdown', handlePointerDown, { capture: true })
       stopTrackingPenContacts()
       window.removeEventListener('pointermove', handlePointerMove, { capture: true })
       window.removeEventListener('pointerup', handlePointerUp, { capture: true })
@@ -113,6 +146,7 @@ export function useWorktreePointerDragWindowEvents(args: {
     onDropWorktreesOnWorkspaceBoard,
     onWorkspaceBoardDragPreviewCommit,
     scheduleWorktreePointerDragFrame,
+    suppressWorktreeClickUntilRef,
     worktreePointerDragRef
   ])
 }

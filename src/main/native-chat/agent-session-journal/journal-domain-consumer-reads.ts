@@ -5,10 +5,8 @@ import type {
   AgentJournalSnapshot,
   AgentJournalSubmission
 } from '../../../shared/agent-session/journal/agent-session-journal-types'
-import { firstStructuredChatNamingPrompt } from '../../../shared/native-chat/transcript/structured-chat-naming-eligibility'
-import { firstStructuredAgentSessionPrompt } from '../../../shared/agent-session/requests/structured-agent-session-first-prompt'
 import { agentJournalSubmissionKey } from '../../../shared/agent-session/journal/agent-session-journal-item-key'
-import { journalDomainSubmission, journalDomainInputForItem } from './journal-domain-status-inputs'
+import { journalDomainSubmission } from './journal-domain-status-inputs'
 import { journalDomainQueueRow } from './journal-domain-queue-rows'
 import { automationResultNoteOf } from '../../../shared/bots/bot-automation-result-note'
 import type { BotMemorySources } from '../../../shared/bots/bot-memory-source'
@@ -39,8 +37,9 @@ import {
   readJournalDomainTurnAttribution,
   type JournalTurnAttribution
 } from './journal-domain-turn-attribution'
+import { namingPrompt, type NamingInputProof } from './journal-naming-prompt'
 export type JournalConsumerRead =
-  | { kind: 'naming-prompt'; hostStartedAt?: number }
+  | { kind: 'naming-prompt'; hostStartedAt?: number; proof?: NamingInputProof }
   | { kind: 'automation-run'; messageId: string; inputIds: readonly string[] }
   /** Where a bot chat's person messages after `after` came from; all of them when null. */
   | { kind: 'bot-memory-sources'; after: number | null }
@@ -106,7 +105,10 @@ export function readJournalDomainConsumer(
       .get(...scope.prefix)?.sequence ?? 0
   )
   if (operation.kind === 'naming-prompt') {
-    return { kind: operation.kind, prompt: namingPrompt(scope, floor, operation.hostStartedAt) }
+    return {
+      kind: operation.kind,
+      prompt: namingPrompt(scope, floor, operation.hostStartedAt, operation.proof)
+    }
   }
   if (operation.kind === 'bot-memory-sources') {
     return {
@@ -229,56 +231,6 @@ export function readJournalDomainConsumer(
         )
         .map((entry) => entry.item)
     }
-  }
-}
-
-function namingPrompt(scope: JournalSqlScope, floor: number, hostStartedAt?: number): string {
-  let after = [floor, -1, -1]
-  for (;;) {
-    const rows = scope.db
-      .prepare(`SELECT payload_json,sequence,sequence_index,ordinal FROM journal_items
-      INDEXED BY journal_items_root_position WHERE session_id=? AND epoch=? AND hidden=0 AND root=1
-      AND kind='message' AND message_role='user' AND command_entry=0 AND sequence>?
-      AND (sequence,sequence_index,ordinal)>(?,?,?) ORDER BY sequence,sequence_index,ordinal LIMIT ?`)
-      .all(...scope.prefix, floor, ...after, hostStartedAt === undefined ? 128 : 2)
-    const items = rows.map((row) =>
-      scope.decode<AgentJournalRenderItem>(scope.examined(row).payload_json)
-    )
-    if (hostStartedAt !== undefined) {
-      if (items.length !== 1) {
-        return ''
-      }
-      const first = items[0]
-      const alias = scope.db
-        .prepare(`SELECT item_id FROM journal_item_aliases
-        WHERE session_id=? AND epoch=? AND provider_item_id=?`)
-        .get(...scope.prefix, first.itemId)
-      const input = journalDomainInputForItem(
-        scope,
-        alias ? String(scope.examined(alias).item_id) : first.itemId
-      )
-      const send =
-        input &&
-        (input.providerItemId === first.itemId ||
-          agentJournalSubmissionKey(input.clientMessageId) === first.itemId)
-          ? input
-          : undefined
-      return firstStructuredChatNamingPrompt(
-        {
-          sessionId: scope.sessionId,
-          cursor: journalDomainContextHead(scope.db, scope),
-          items,
-          submissions: send && (floor === 0 || (send.acceptedSequence ?? 0) > floor) ? [send] : []
-        },
-        hostStartedAt
-      )
-    }
-    const prompt = firstStructuredAgentSessionPrompt(items)
-    if (prompt || rows.length < 128) {
-      return prompt
-    }
-    const last = rows.at(-1)!
-    after = [Number(last.sequence), Number(last.sequence_index), Number(last.ordinal)]
   }
 }
 

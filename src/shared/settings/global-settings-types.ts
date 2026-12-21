@@ -206,6 +206,8 @@ export type GlobalSettings = GlobalSettingsBase & {
   terminalUrlMiddleClickBehavior?: 'open' | 'actions' | 'none'
   /** Resume working structured chats after restart; on for new profiles, off for profiles that predate the default. Off still lists them for review before token spending. */
   nativeChatResumeWorkOnRestart?: boolean
+  /** Local opt-in timestamp, zero/off, or -1 when OpenAI credits ran out. */
+  openAiChatNamingEnabledAt?: number
   /** Queue follow-ups while the agent works on capable hosts; off for new profiles, on for older ones. */
   nativeChatQueueFollowUps?: boolean
   /** Teach newly started native chats to create inline visuals; absent means on. */

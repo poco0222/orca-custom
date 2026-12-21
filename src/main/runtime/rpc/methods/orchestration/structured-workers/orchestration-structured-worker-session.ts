@@ -119,12 +119,8 @@ async function seedListedAntigravityFamily(
 }
 
 /** Whom a new worker chat acts for, stamped before it is founded, once its host can tell it is new. */
-async function stampWorkerChat(
-  runtime: OrcaRuntimeService,
-  worktreeId: string,
-  sessionId: string,
-  dispatchId: string
-): Promise<void> {
+async function stampWorkerChat(args: NewWorkerSession, sessionId: string): Promise<void> {
+  const { runtime, worktreeId, dispatchId } = args
   const dispatch = runtime.getOrchestrationDb().getDispatchContextById(dispatchId)
   if (dispatch) {
     await runtime.ensureStructuredAgentSessionHost()
@@ -132,7 +128,8 @@ async function stampWorkerChat(
   }
 }
 
-export async function createStructuredWorkerSession(args: {
+type NewWorkerSession = {
+  allowTaskNaming?: boolean
   runtime: OrcaRuntimeService
   worktreeId: string
   agent: TuiAgent
@@ -140,7 +137,8 @@ export async function createStructuredWorkerSession(args: {
   /** The dispatch's model, effort and inherited chat permission seeds. */
   options?: Readonly<Record<string, string>>
   person: NewChatTabPerson
-}): Promise<{
+}
+export async function createStructuredWorkerSession(args: NewWorkerSession): Promise<{
   identity: StructuredWorkerIdentity
   host: StructuredAgentSessionHost
   /** The lease the create was admitted at. */
@@ -162,7 +160,7 @@ export async function createStructuredWorkerSession(args: {
   })
   let created: Awaited<ReturnType<typeof createStructuredAgentSessionForWorktree>> | undefined
   try {
-    await stampWorkerChat(args.runtime, args.worktreeId, sessionId, args.dispatchId)
+    await stampWorkerChat(args, sessionId)
     created = await createStructuredAgentSessionForWorktree({
       runtime: args.runtime,
       ensureHost: async () => {
@@ -180,6 +178,7 @@ export async function createStructuredWorkerSession(args: {
       worktree: `id:${args.worktreeId}`,
       agent: args.agent,
       person: args.person,
+      namingDispatchId: args.allowTaskNaming ? args.dispatchId : undefined,
       // Absent, the host seeds the user's saved selection — the same fallback a chat gets.
       ...(args.options ? { options: args.options } : {}),
       // A named model replaces the saved selection so another model's options cannot ride along.

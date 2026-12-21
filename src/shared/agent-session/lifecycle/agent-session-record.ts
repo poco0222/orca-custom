@@ -157,6 +157,7 @@ export type AgentSessionRecord = AgentSessionProviderSwitchFields & {
    *  never replaces a user's name, and a window's pre-upgrade tab rename only fills a name Orca
    *  chose. */
   conversationNameSource?: 'user'
+  openAiNaming?: { batch: number; dispatchId?: string; consumed?: true }
   /** Last title reported for the active provider session so restarts ignore unchanged snapshots. */
   providerConversationTitle?: AgentSessionProviderConversationTitle
   /** When the user's Sleep stopped this chat; the next admitted send clears it. */

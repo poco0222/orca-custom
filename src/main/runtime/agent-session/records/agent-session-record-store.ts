@@ -37,7 +37,7 @@ import {
   collectAgentSessionRestartProbes,
   type AgentSessionRestartProbeArgs
 } from '../ownership/agent-session-restart-reconciliation'
-import type { AgentSessionRecordCommand } from './agent-session-record-command'
+import { nameCommand, type AgentSessionRecordCommand } from './agent-session-record-command'
 import type { DeletedChat } from '../../../native-chat/chat-deletion/deleted-chats'
 import { AgentSessionRecordForgets } from './agent-session-record-forgets'
 import type {
@@ -221,11 +221,8 @@ export class AgentSessionRecordStore extends AgentSessionRecordForgets {
     this.updateRecord(sessionId, { kind: 'user-name', name, write, now: Date.now(), expectation })
 
   // A teammate's Home keeps the title reads give it: never renamed.
-  compareAndSetConversationName: CompareAndSetConversationName = (id, ...rest) =>
-    this.titles.isHome(id) ? Promise.resolve(null) : this.nameIfCurrent(id, ...rest)
-
-  private nameIfCurrent: CompareAndSetConversationName = (id, name, expected, contextId = null) =>
-    this.updateRecord(id, { kind: 'name-if-current', name, expected, contextId, now: Date.now() })
+  compareAndSetConversationName: CompareAndSetConversationName = (id, ...args) =>
+    this.titles.isHome(id) ? Promise.resolve(null) : this.updateRecord(id, nameCommand(...args))
 
   pinLaunchDirectory = (sessionId: string, launchDirectory: string): Promise<AgentSessionRecord> =>
     this.updateRecord(sessionId, { kind: 'launch-directory', launchDirectory, now: Date.now() })

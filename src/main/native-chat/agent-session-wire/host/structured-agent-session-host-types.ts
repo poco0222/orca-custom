@@ -39,10 +39,7 @@ import type {
   SwitchAccountHomeResolver
 } from '../../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
 import type { UsageLimitAccountScope } from '../recovery/structured-agent-session-usage-limit-account-scope'
-import type {
-  AgentSessionNamingError,
-  AgentSessionStatusSummary
-} from '../../../../shared/agent-session/agent-session-wire'
+import type { AgentSessionStatusSummary } from '../../../../shared/agent-session/agent-session-wire'
 import type { JournalWriterCommit } from '../../agent-session-journal/journal-writer-changes'
 import type { AgentSessionWireRefusal } from '../../../../shared/agent-session/failures/agent-session-wire-refusals'
 import type { AgentSessionRecordStore } from '../../../runtime/agent-session/records/agent-session-record-store'
@@ -357,9 +354,11 @@ export type QuietTurnEnd = (id: string, out: 'success' | 'failure', ul?: boolean
 export type SetUserConversationName = StructuredAgentSessionConversationNaming['setUserName']
 
 /** Published only while the chat is still named forName. */
-export type StructuredChatNamingFailure = AgentSessionNamingError & { forName: string }
+export type { StructuredChatNamingFailure } from '../../conversation-naming/structured-chat-naming-types'
+import type { StructuredChatNamingFailure } from '../../conversation-naming/structured-chat-naming-types'
 
 export type StructuredAgentSessionConversationNaming = {
+  creationBatch?: (location: AgentSessionRecord['location']) => number | undefined
   publishName: (workspaceId: string, sessionId: string) => void
   activeSessionIds: () => string[]
   failure: (sessionId: string) => StructuredChatNamingFailure | undefined

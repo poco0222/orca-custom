@@ -3,6 +3,7 @@ import type React from 'react'
 import type { WorkspaceStatus } from '../../../../../../shared/worktree/types'
 import { clearWorkspaceKanbanSidebarDropTargetVisual } from '../../workspace-board/drag/workspace-kanban-sidebar-drop'
 import { setSidebarPointerDragDocumentStyles } from './worktree-sidebar-pointer-drag-dom'
+import { releaseWorktreePointerDragLift } from './worktree-drag-lift'
 import type {
   WorktreeSidebarDragPoint,
   WorktreeSidebarDragSession
@@ -65,6 +66,7 @@ export function useWorktreeDragRuntime(args: {
     if (drag.frameId !== null) {
       window.cancelAnimationFrame(drag.frameId)
     }
+    releaseWorktreePointerDragLift(drag)
     drag.preview?.remove()
     worktreePointerDragRef.current = null
     setSidebarPointerDragDocumentStyles(false)

@@ -1,3 +1,4 @@
+import type { NamingInputProof } from './journal-naming-prompt'
 import type { NativeChatTaskList } from '../../../shared/native-chat/input/task-lists/native-chat-task-list'
 import type { JournalTurnAttribution } from './journal-domain-turn-attribution'
 import type { JournalRequestFailureRead, JournalRequestMark } from './journal-request-failure'
@@ -50,7 +51,7 @@ export type JournalSqlReads = AgentSessionJournalReads & {
   ): Promise<JournalRequestMark | null>
   rewindTarget(itemId: string): Promise<JournalRewindTarget>
   rewindCut(target: JournalRewindSelection): Promise<JournalRewindCut | null>
-  namingPrompt(hostStartedAt?: number): Promise<string>
+  namingPrompt(hostStartedAt?: number, proof?: NamingInputProof): Promise<string>
   automationRun(messageId: string, inputIds: readonly string[]): Promise<AgentJournalSnapshot>
   /** Where a bot chat's person messages after `after` came from (all when null), never the rows. */
   botMemorySources(after: number | null): Promise<BotMemorySources>

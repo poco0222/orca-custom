@@ -73,6 +73,7 @@ export type AgentSessionRecordCommand =
     }
   | {
       kind: 'name-if-current'
+      consumeNamingBatch?: number
       name: string | null
       expected?: string | null
       contextId: string | null
@@ -160,6 +161,9 @@ export function applyAgentSessionRecordCommand(
     case 'name-if-current':
       if (
         record.conversationNameSource === 'user' ||
+        (command.consumeNamingBatch !== undefined &&
+          (record.openAiNaming?.batch !== command.consumeNamingBatch ||
+            record.openAiNaming.consumed)) ||
         (command.expected !== undefined &&
           (record.conversationName ?? null) !== command.expected) ||
         (record.providerContextBoundary?.operationId ?? null) !== command.contextId
@@ -167,6 +171,9 @@ export function applyAgentSessionRecordCommand(
         return { record, result: null }
       }
       next = setAgentSessionRecordConversationName(record, command.name, command.now)
+      if (command.consumeNamingBatch !== undefined && record.openAiNaming) {
+        next = { ...next, openAiNaming: { ...record.openAiNaming, consumed: true } }
+      }
       break
     case 'launch-directory':
       next = pinAgentSessionRecordLaunchDirectory(record, command.launchDirectory, command.now)
@@ -273,4 +280,20 @@ export function applyAgentSessionRecordCommand(
           : record
   }
   return { record: next, result: next }
+}
+
+export function nameCommand(
+  name: string | null,
+  expected?: string | null,
+  contextId: string | null = null,
+  consumeNamingBatch?: number
+) {
+  return {
+    kind: 'name-if-current' as const,
+    name,
+    expected,
+    contextId,
+    consumeNamingBatch,
+    now: Date.now()
+  }
 }

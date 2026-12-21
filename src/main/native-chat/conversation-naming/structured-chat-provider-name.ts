@@ -1,3 +1,4 @@
+import { activeNamingBatch } from './openai-chat-name'
 import { normalizeAgentSessionConversationName } from '../../../shared/agent-session/conversation-naming/agent-session-conversation-name'
 import type { StructuredChatNamingDeps } from './structured-chat-naming-types'
 
@@ -18,6 +19,10 @@ export function createStructuredChatProviderNamer(
       !record ||
       normalized === null ||
       deps.getSettings().nativeChatAutoName === false ||
+      (record.openAiNaming &&
+        !record.providerContextBoundary &&
+        (record.openAiNaming.consumed ||
+          record.openAiNaming.batch === activeNamingBatch(deps.getSettings()))) ||
       record.conversationNameSource === 'user' ||
       deps.isBotHomeChat?.(record) === true ||
       deps.isWorkerChat?.(record) === true ||

@@ -186,6 +186,8 @@ export async function commitStructuredAgentSessionCreate(args: {
   /** A person's own create (a client's, a launch): whom it acts for is stamped as it is created.
    *  A bot's chat records its own; a worker's person is its Run's. */
   stampsActsFor?: true
+  namingDispatchId?: string
+  automation?: true
   /** Whom a person's own create is by when not whose list it lands in (`chatAuthorOf`). */
   author?: ChatAuthor
 }): Promise<AgentSessionMutationResult<AgentSessionAttachResult>> {
@@ -292,6 +294,8 @@ export async function createStructuredAgentSessionForWorktree(args: {
   /** Whom the chat's tab is for, decided by the creator (`commitStructuredAgentSessionCreate`). */
   person: NewChatTabPerson
   stampsActsFor?: true
+  namingDispatchId?: string
+  automation?: true
   author?: ChatAuthor
   firstMessage?: StructuredAgentSessionFirstMessage
   signal?: AbortSignal

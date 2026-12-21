@@ -2531,7 +2531,13 @@
         "antigravityApiKey": "Envia a primeira mensagem de cada chat ao Antigravity para dar nome ao chat, com cobrança na sua chave de API do Gemini.",
         "antigravityAgentPlatform": "Envia a primeira mensagem de cada chat ao Antigravity para dar nome ao chat, com cobrança no seu projeto do Google Cloud.",
         "antigravityGoogle": "Envia a primeira mensagem de cada chat ao Antigravity para dar nome ao chat, o que usa a cota do Antigravity da sua conta Google.",
-        "followsThisComputer": "{{host}} segue a configuração deste computador. Escolha este computador no menu Host na parte superior de Configurações para alterá-la."
+        "followsThisComputer": "{{host}} segue a configuração deste computador. Escolha este computador no menu Host na parte superior de Configurações para alterá-la.",
+        "openAi": "Gerar títulos de chat com a OpenAI",
+        "openAiDescription": "Substitui neste computador o método de nomes abaixo. A primeira mensagem de cada novo chat, incluindo chats delegados, é enviada uma vez à API da OpenAI para gerar um título curto, usando a chave da transcrição de voz. Cobrado do seu saldo da API, que não pode ser limitado a créditos gratuitos.",
+        "openAiPaused": "Pausado porque o saldo da API da OpenAI acabou. Você pode reativar quando houver saldo novamente.",
+        "openAiResume": "Retomar",
+        "openAiKeyMissing": "Requer a chave da API da OpenAI usada na transcrição de voz.",
+        "openAiAddKey": "Adicionar nas configurações de voz"
       },
       "providers": {
         "title": "Provedores",

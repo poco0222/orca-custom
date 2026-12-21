@@ -15,7 +15,8 @@ export function publishSettingsChanges(
     const next = new Map<string, unknown>(Object.entries(settings))
     // A writer may resend a value it did not change, as an equal but new object.
     const keys = Object.keys(updates).filter(
-      (key) => !isDeepStrictEqual(previous.get(key), next.get(key))
+      (key) =>
+        key !== 'openAiChatNamingEnabledAt' && !isDeepStrictEqual(previous.get(key), next.get(key))
     )
     previous = next
     if (keys.length > 0) {

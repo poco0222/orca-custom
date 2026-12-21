@@ -1,3 +1,5 @@
+import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
+import type { WorktreeDragLift } from './worktree-drag-lift'
 import type { DraggedWorktreeCopies } from './dragged-worktree-copies'
 import type { DragPointerSession } from './drag-pointer-match'
 import type { WorkspaceKanbanCardTrackedDropTarget } from '../../workspace-board/drag/workspace-kanban-card-pointer-drag-dom'
@@ -59,6 +61,10 @@ export type WorktreePointerDrag = DragPointerSession & {
   reorderIntent: { dropIndex: number; pointerY: number; startedAt: number } | null
   latestBoardDropTarget: WorkspaceKanbanCardTrackedDropTarget | null
   latestStatusDropTarget: WorktreeSidebarTrackedStatusDropTarget | null
+  /** Pending still-press fold of an open card, and the fold once it ran. */
+  liftTimer?: number | null
+  lift?: WorktreeDragLift | null
+  executionHostId?: ExecutionHostId
 }
 
 export type WorktreeSidebarLineageDropTarget = WorktreeSidebarStatusDropTarget & {

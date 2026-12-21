@@ -4,17 +4,31 @@ import type { PointerEvent } from 'react'
 
 import type { ProjectHeaderDragBucketKey, ProjectHeaderDragRect } from './project-header-drop'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
+import type { GroupHeaderRow } from '../../../../../../shared/sidebar-list/row-types'
+
+/** The lifted header's row, so the list can fold its rows away and open its slot among the others. */
+export type ProjectHeaderDragSource = {
+  rowKey: string
+  bucketKey: ProjectHeaderDragBucketKey
+  rootProjectHeaderKeys?: readonly string[]
+  rootProjectHeaderHostId?: string
+  entryCount: number
+  // Row top in the scroller's viewport at lift; a pinned header keeps it while its rows fold away.
+  viewportTop: number
+}
 
 export type RepoDragState = {
   draggingRepoId: string | null
   dropIndex: number | null
   dropIndicatorY: number | null
+  source?: ProjectHeaderDragSource | null
 }
 
 export const INITIAL_REPO_DRAG_STATE: RepoDragState = {
   draggingRepoId: null,
   dropIndex: null,
-  dropIndicatorY: null
+  dropIndicatorY: null,
+  source: null
 }
 
 export type UseRepoHeaderDragArgs = RootProjectHeaderDrag & {
@@ -30,7 +44,7 @@ export type UseRepoHeaderDragArgs = RootProjectHeaderDrag & {
 
 export type RepoHeaderDragController = {
   state: RepoDragState
-  onHandlePointerDown: (event: PointerEvent<HTMLElement>, repo: Repo) => void
+  onHandlePointerDown: (event: PointerEvent<HTMLElement>, repo: Repo, row?: GroupHeaderRow) => void
 }
 
 export type ProjectHeaderDragSession = DragPointerSession & {
@@ -44,8 +58,11 @@ export type ProjectHeaderDragSession = DragPointerSession & {
   handleEl: HTMLElement
   startX: number
   startY: number
+  latestPointerX: number
   latestPointerY: number
   promoted: boolean
+  rowKey?: string
+  preview?: { preview: HTMLElement; offsetX: number; offsetY: number } | null
 }
 
 export const PROJECT_HEADER_DRAG_THRESHOLD_PX = 4

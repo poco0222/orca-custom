@@ -21,9 +21,28 @@ type WorkerSurfaceFactoryArgs = {
   db: OrchestrationDb
   dispatchId: string
   taskId: string
+  params: { task?: string; spec?: string; taskTitle?: string; adoptTaskId?: string }
   parentPermission?: CoordinatorChatPermission
   launch: { preferences?: AgentLaunchPreferences }
   effects: WorkerEffect[]
+}
+
+export function allowWorkerTaskNaming({
+  db,
+  taskId,
+  params
+}: Pick<WorkerSurfaceFactoryArgs, 'db' | 'taskId' | 'params'>): boolean {
+  if (params.taskTitle?.trim() || params.adoptTaskId) {
+    return false
+  }
+  if (params.spec) {
+    return true
+  }
+  return (
+    params.task === taskId &&
+    db.db.prepare('SELECT task_title_source FROM tasks WHERE id = ?').get(taskId)
+      ?.task_title_source === 'derived'
+  )
 }
 
 /** Create worker-specific background chat/redrive/mailbox or worker-task terminal without moving the sidebar. */
@@ -52,6 +71,7 @@ export function workerSurfaceFactory(
         worktreeId,
         agent,
         dispatchId: args.dispatchId,
+        allowTaskNaming: allowWorkerTaskNaming(args),
         parentPermission: args.parentPermission,
         ...(args.launch.preferences ? { launchPreferences: args.launch.preferences } : {}),
         effects: args.effects,

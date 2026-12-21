@@ -1,3 +1,5 @@
+import type { AgentSessionNamingError } from '../../../shared/agent-session/agent-session-wire'
+import type { NamingInputProof } from '../agent-session-journal/journal-naming-prompt'
 import type { AgentSessionRecord } from '../../../shared/agent-session/lifecycle/agent-session-record'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
 import type { AgentSessionRecordStore } from '../../runtime/agent-session/records/agent-session-record-store'
@@ -17,9 +19,23 @@ export type StructuredChatNamingDeps = {
   > | null
   getSettings: () => Pick<
     GlobalSettings,
-    'nativeChatAutoName' | 'sourceControlAi' | 'antigravityChatNaming'
+    'openAiChatNamingEnabledAt' | 'nativeChatAutoName' | 'sourceControlAi' | 'antigravityChatNaming'
   >
-  readFirstPrompt: (sessionId: string, hostStartedAt: number) => Promise<string>
+  isBotWorkspace?: (workspaceId: string) => boolean
+  workerNamingTask?: (
+    sessionId: string,
+    dispatchId: string
+  ) => { id: string; spec: string; title: string | null } | undefined
+  generateOpenAi?: (
+    prompt: string,
+    stillCurrent: () => boolean
+  ) => Promise<{ name: string } | { exhausted: true } | null>
+  pauseOpenAi?: (batch: number) => void
+  readFirstPrompt: (
+    sessionId: string,
+    hostStartedAt: number,
+    proof?: NamingInputProof
+  ) => Promise<string>
   /** The current context's first prompt, for a name the user asked for again. */
   readJournalFirstPrompt: (sessionId: string) => Promise<string>
   now?: () => number
@@ -35,3 +51,5 @@ export type StructuredChatNamingDeps = {
   logger: StructuredAgentSessionLogger
   wait?: (ms: number) => Promise<void>
 }
+
+export type StructuredChatNamingFailure = AgentSessionNamingError & { forName: string }

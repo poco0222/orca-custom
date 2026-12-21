@@ -18,6 +18,7 @@ export type AgentSessionRecordIdentity = Pick<
   | 'forkedFrom'
   | 'conversationName'
   | 'conversationNameSource'
+  | 'openAiNaming'
 >
 
 export function agentSessionRecordIdentityFields(
@@ -44,6 +45,7 @@ export function agentSessionRecordIdentityFields(
     ...(conversationName && identity.conversationNameSource
       ? { conversationNameSource: identity.conversationNameSource }
       : {}),
+    ...(identity.openAiNaming ? { openAiNaming: identity.openAiNaming } : {}),
     createdAt: now,
     updatedAt: now
   }

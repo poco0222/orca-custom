@@ -15,6 +15,8 @@ import {
 } from '../../../native-chat/agent-session-wire/host/structured-agent-session-logger'
 import { maybeAutoRenameWorkspaceOnFirstStructuredTurn } from '../../../agent-hooks/first-work/first-work-structured-session-rename'
 import { firstWorkRenameDeps } from '../../../agent-hooks/first-work/first-work-rename-runtime'
+import { workerTaskTitle } from '../../orchestration/workers/identity/worker-identity'
+import { structuredWorkerProcessIncarnation } from '../../orchestration/terminal-authority/structured-sessions/structured-worker-incarnation'
 import { createStructuredChatNamingHandler } from '../../../native-chat/structured-chat-naming'
 import { structuredChatNamingDeps } from '../naming/structured-chat-naming-runtime'
 import { getProfileUserDataPath } from '../../../orca-profiles/profile-storage-paths'
@@ -163,6 +165,15 @@ export async function ensureRuntimeStructuredAgentSessionHost(
               agent,
               context.requireStore().getSettings()
             ),
+          workerNamingTask: (sessionId, dispatchId) => {
+            const db = context.getOrchestrationDbIfAvailable()
+            const dispatch = db?.getDispatchContextById(dispatchId)
+            if (dispatch?.process_incarnation !== structuredWorkerProcessIncarnation(sessionId)) {
+              return undefined
+            }
+            const task = db?.getTask(dispatch.task_id)
+            return task && { id: task.id, spec: task.spec, title: workerTaskTitle(task) }
+          },
           workerTaskTitle: (record) =>
             structuredWorkerOpenTaskTitle(context.getOrchestrationDbIfAvailable(), record),
           isWorkerChat: (record) =>

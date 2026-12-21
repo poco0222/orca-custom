@@ -41,5 +41,6 @@ describe('launchAutomationChatAgent', () => {
   ])('keeps a %s disabled-agent refusal in its own words', async (_, refusal) => {
     launchAgentOnHost.mockRejectedValueOnce(refusal)
     await expect(launch()).rejects.toThrow(DISABLED)
+    expect(launchAgentOnHost.mock.lastCall?.[2]).toMatchObject({ automation: true })
   })
 })

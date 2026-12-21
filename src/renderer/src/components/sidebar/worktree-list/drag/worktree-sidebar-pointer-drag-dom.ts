@@ -60,11 +60,13 @@ export function updateSidebarDragPreviewPosition(args: {
   offsetX: number
   offsetY: number
 }): void {
-  const nesting = args.preview.hasAttribute('data-worktree-sidebar-nesting')
+  // A lifted workspace keeps its grab point; the destination shows by its own ring beside the card.
+  const lifted = args.preview.dataset.worktreeSidebarDragPreviewKind === 'workspace'
+  const nesting = !lifted && args.preview.hasAttribute('data-worktree-sidebar-nesting')
   // Keep the destination title visible while the pointer rests inside it.
   const x = nesting ? args.pointerX + 16 : args.pointerX - args.offsetX
   const y = nesting ? args.pointerY + 16 : args.pointerY - args.offsetY
-  args.preview.style.transform = `translate3d(${x}px, ${y}px, 0) scale(1.015)`
+  args.preview.style.transform = `translate3d(${x}px, ${y}px, 0)${lifted ? '' : ' scale(1.015)'}`
 }
 
 export function createSidebarDragPreview(args: {

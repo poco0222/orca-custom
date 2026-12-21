@@ -43,6 +43,10 @@ import { selectDrawnWorktreeCardStyle } from '@/store/appearance/worktree-card-s
 import { useWindowOwnershipIndex } from '@/lib/workspace/ownership/window-ownership-index'
 import { useGlassTreeMode } from '../../glass-tree/use-glass-tree-mode'
 import { GlassTreeLayer } from '../../glass-tree/GlassTreeLayer'
+import {
+  useProjectHeaderDragFold,
+  useProjectHeaderDragLayout
+} from './use-project-header-drag-layout'
 
 const EMPTY_HOST_OPTIONS: NonNullable<VirtualizedWorktreeViewportProps['hostOptions']> = []
 
@@ -54,8 +58,11 @@ const WORKTREE_SIDEBAR_SCROLL_STYLE: React.CSSProperties = {
 const EMPTY_DRAG_UNITS_BY_ROW: ReadonlyMap<number, { identity: string }> = new Map()
 
 export const VirtualizedWorktreeViewport = React.memo(function VirtualizedWorktreeViewport(
-  props: VirtualizedWorktreeViewportProps
+  viewportProps: VirtualizedWorktreeViewportProps
 ) {
+  // A lifted project header folds its own rows for the drag; every row consumer sees the folded list.
+  const dragFold = useProjectHeaderDragFold(viewportProps)
+  const { props } = dragFold
   const t = useTranslate()
   useUiLanguageRevision()
   const glassTree = useGlassTreeMode()
@@ -326,6 +333,8 @@ export const VirtualizedWorktreeViewport = React.memo(function VirtualizedWorktr
     [markDirectScrollInput]
   )
 
+  const projectDrag = useProjectHeaderDragLayout(headerDrag, dragFold, virtualization, scrollRef)
+
   const draggingWorktreeId = runtime.worktreeDragState.draggingWorktreeId
   const hiddenDragRanges = useDraggedSubtreeRanges(projection, draggingWorktreeId)
   const rowContext = buildWorktreeVirtualRowContext({
@@ -359,7 +368,8 @@ export const VirtualizedWorktreeViewport = React.memo(function VirtualizedWorktr
     getLineageToggleHandler,
     toggleGroupWithScrollAnchor,
     onRowClickCapture: handleWorktreeRowClickCapture,
-    onRowPointerDown: handleWorktreeRowPointerDown
+    onRowPointerDown: handleWorktreeRowPointerDown,
+    projectDragOffsetOf: projectDrag.offsetOf
   })
 
   return (
@@ -399,12 +409,13 @@ export const VirtualizedWorktreeViewport = React.memo(function VirtualizedWorktr
           role="presentation"
           data-worktree-sidebar-content
           className="relative w-full"
-          style={{ height: `${virtualization.virtualizer.getTotalSize()}px` }}
+          {...projectDrag.contentProps}
         >
           {glassTree ? <GlassTreeLayer /> : null}
           {renderWorktreeSidebarDropIndicators({
             headerDrag,
-            worktreeDragState: runtime.worktreeDragState
+            worktreeDragState: runtime.worktreeDragState,
+            projectDragIndicatorY: projectDrag.indicatorY
           })}
           {renderWorktreeVirtualRows(rowContext, virtualItems, t)}
         </div>

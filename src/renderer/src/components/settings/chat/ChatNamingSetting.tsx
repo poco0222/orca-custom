@@ -28,6 +28,7 @@ import {
   useSettingsHostLabel
 } from '../host-scope/use-host-setting'
 import { CHAT_NAME_AGENT_SECTION_ID, getChatNamingSearchEntry } from './chat-naming-search'
+import { OpenAiChatNamingSetting } from './OpenAiChatNamingSetting'
 
 type ChatNamingSettingProps = {
   settings: GlobalSettings
@@ -66,6 +67,22 @@ export function ChatNamingSetting({
     updateFailedMessage: getHostSettingUpdateFailedMessage(hostLabel, t)
   })
   const enabled = autoName.setting.state === 'ready' && autoName.setting.value
+  // OpenAI naming is local-only and rides on this computer's switch; remote hosts never see it.
+  const isLocal = hostScope.target.kind === 'local'
+  const toggleAutoName = (): void => {
+    if (enabled && isLocal && (settings.openAiChatNamingEnabledAt ?? 0) !== 0) {
+      // One patch so the OpenAI batch is cleared together with the switch it depends on.
+      void Promise.resolve(
+        updateSettings({ nativeChatAutoName: false, openAiChatNamingEnabledAt: 0 })
+      ).catch((error) =>
+        toast.error(getHostSettingUpdateFailedMessage(hostLabel, t), {
+          description: error instanceof Error ? error.message : String(error)
+        })
+      )
+      return
+    }
+    void autoName.update(!enabled)
+  }
   const {
     config,
     recipe,
@@ -156,10 +173,13 @@ export function ChatNamingSetting({
           disabled={
             followsThisComputer || !hostScope.available || autoName.setting.state !== 'ready'
           }
-          onChange={() => void autoName.update(!enabled)}
+          onChange={toggleAutoName}
         />
         <span ref={clearDirtyOnUnmount} />
       </SearchableSetting>
+      {isLocal && enabled ? (
+        <OpenAiChatNamingSetting settings={settings} updateSettings={updateSettings} />
+      ) : null}
       {/* Manual names need it too; a chosen naming agent names Antigravity chats instead. */}
       {!recipe?.agentId && !recipe?.agentArgs?.trim() ? (
         <SettingsSwitchRow

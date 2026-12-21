@@ -109,6 +109,7 @@ async function launchChat(
       },
       { runtime, caller: AUTOMATION_AGENT_CALLER },
       {
+        automation: true,
         onSurfacePublished: (surface) => {
           published = publishedLaunchTarget(runtime, surface)
         },

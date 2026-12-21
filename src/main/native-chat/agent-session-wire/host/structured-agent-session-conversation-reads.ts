@@ -1,3 +1,4 @@
+import type { NamingInputProof } from '../../agent-session-journal/journal-naming-prompt'
 import { optionCatalogAgent } from '../../../../shared/agent-session/options/option-catalog-agent'
 import { agentSessionLeaseOwnerVerdict } from '../../../../shared/agent-session/lifecycle/leases/agent-session-lease-adjudication'
 import { holdStructuredMailSources } from '../observations/structured-agent-session-mail-sources'
@@ -97,8 +98,8 @@ export function createStructuredAgentSessionConversationReads(context: () => Rea
       const { deps, sessions } = context()
       return hostStructuredAgentSessionCurrentWork({ store: deps.store, sessions }, sessionId)
     },
-    namingPrompt: async (sessionId: string, hostStartedAt?: number) =>
-      (await journalOf(sessionId)).reads.namingPrompt(hostStartedAt),
+    namingPrompt: async (sessionId: string, hostStartedAt?: number, proof?: NamingInputProof) =>
+      (await journalOf(sessionId)).reads.namingPrompt(hostStartedAt, proof),
     approvalPrompt: async (sessionId: string, itemId: string) =>
       (await journalOf(sessionId)).reads.item(itemId),
     automationRun: async (sessionId: string, messageId: string, inputIds: readonly string[]) =>

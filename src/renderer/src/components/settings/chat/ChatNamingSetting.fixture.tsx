@@ -35,3 +35,28 @@ export const apiKey = defineFixture({
   store: withSettings({ antigravityChatAuth: { method: 'gemini-api-key' } }),
   render: () => <ChatNamingPreview />
 })
+
+const stubOpenAiKey = (configured: boolean) => (): void => {
+  window.api.speech.getOpenAiApiKeyStatus = async () => ({ configured, protection: null })
+}
+// The key status comes from the stubbed speech bridge, as in the app.
+const openAiStore = (openAiChatNamingEnabledAt: number) =>
+  withSettings({ openAiChatNamingEnabledAt })
+export const openAiOn = defineFixture({
+  width: 720,
+  store: openAiStore(1_766_000_000_000),
+  setup: stubOpenAiKey(true),
+  render: () => <ChatNamingPreview />
+})
+export const openAiPaused = defineFixture({
+  width: 390,
+  store: openAiStore(-1),
+  setup: stubOpenAiKey(true),
+  render: () => <ChatNamingPreview />
+})
+export const openAiNoKey = defineFixture({
+  width: 720,
+  store: openAiStore(0),
+  setup: stubOpenAiKey(false),
+  render: () => <ChatNamingPreview />
+})

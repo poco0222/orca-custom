@@ -1,3 +1,7 @@
+import {
+  generateOpenAiChatName,
+  activeNamingBatch
+} from '../../../native-chat/conversation-naming/openai-chat-name'
 import type { Bot } from '../../../../shared/bot-types'
 import { botHomeOfSession } from '../../../../shared/bots/bot-home-of'
 import { botOfHomeWorkspace } from '../../../../shared/bots/bot-homes'
@@ -31,6 +35,7 @@ type StructuredChatNamingRuntime = {
   ) => Promise<{ path: string; executionHostId: ExecutionHostId }>
   resolveNamingEnvironment: (agent: string) => Promise<Record<string, string>>
   getAgentEnvResolvers: () => CommitMessageAgentEnvironmentResolvers | undefined
+  workerNamingTask?: StructuredChatNamingDeps['workerNamingTask']
   workerTaskTitle: StructuredChatNamingDeps['workerTaskTitle']
   isWorkerChat?: StructuredChatNamingDeps['isWorkerChat']
   retitleOpenTab: StructuredChatNamingDeps['onNamed']
@@ -38,6 +43,10 @@ type StructuredChatNamingRuntime = {
 
 export function structuredChatNamingDeps(
   getStore: () => {
+    updateSettings?: (
+      updates: Partial<GlobalSettings>,
+      options: { notifyListeners: boolean }
+    ) => unknown
     getBots?: () => readonly Bot[]
     getSettings: () => Parameters<typeof resolveTextGenerationParams>[0] &
       AgentLaunchProfileSettings &
@@ -50,9 +59,22 @@ export function structuredChatNamingDeps(
   return {
     getStore: () => getStructuredAgentSessionHost()?.deps.store ?? null,
     getSettings: () => getStore().getSettings(),
-    readFirstPrompt: async (sessionId, hostStartedAt) => {
+    workerNamingTask: runtime.workerNamingTask,
+    isBotWorkspace: (workspaceId) =>
+      !!botOfHomeWorkspace(getStore().getBots?.() ?? [], workspaceId),
+    generateOpenAi: async (prompt, current) => {
+      const { readOpenAiSpeechApiKey } = await import('../../../speech/openai-api-key-store')
+      return generateOpenAiChatName(prompt, current, readOpenAiSpeechApiKey)
+    },
+    pauseOpenAi: (batch) => {
+      const store = getStore()
+      if (activeNamingBatch(store.getSettings()) === batch) {
+        store.updateSettings?.({ openAiChatNamingEnabledAt: -1 }, { notifyListeners: true })
+      }
+    },
+    readFirstPrompt: async (sessionId, hostStartedAt, proof) => {
       const host = getStructuredAgentSessionHost()
-      return host ? host.namingPrompt(sessionId, hostStartedAt) : ''
+      return host ? host.namingPrompt(sessionId, hostStartedAt, proof) : ''
     },
     readJournalFirstPrompt: async (sessionId) => {
       const host = getStructuredAgentSessionHost()

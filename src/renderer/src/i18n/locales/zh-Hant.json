@@ -1121,7 +1121,13 @@
         "antigravityApiKey": "將每個聊天的第一則訊息傳送給 Antigravity 來命名，費用計入你的 Gemini API 金鑰。",
         "antigravityAgentPlatform": "將每個聊天的第一則訊息傳送給 Antigravity 來命名，費用計入你的 Google Cloud 專案。",
         "antigravityGoogle": "將每個聊天的第一則訊息傳送給 Antigravity 來命名，會使用你的 Google 帳戶的 Antigravity 配額。",
-        "followsThisComputer": "{{host}} 沿用這台電腦的設定。請在「設定」頂端的「主機」選單中選擇這台電腦以變更此設定。"
+        "followsThisComputer": "{{host}} 沿用這台電腦的設定。請在「設定」頂端的「主機」選單中選擇這台電腦以變更此設定。",
+        "openAi": "用 OpenAI 產生聊天標題",
+        "openAiDescription": "在本機取代下方的命名方式。每個新聊天（含委派聊天）的第一則訊息會傳送一次給 OpenAI API 產生簡短標題，使用語音轉寫的金鑰。費用從你的 API 餘額扣除，無法限定只用贈金。",
+        "openAiPaused": "OpenAI API 餘額已用完，已暫停。餘額恢復後可重新啟用。",
+        "openAiResume": "恢復",
+        "openAiKeyMissing": "需要語音轉寫使用的 OpenAI API 金鑰。",
+        "openAiAddKey": "前往語音設定新增"
       },
       "providers": {
         "title": "提供者",

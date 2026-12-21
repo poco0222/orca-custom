@@ -5,14 +5,18 @@ import type { useWorktreeSidebarHeaderDrag } from '../drag/use-header-drag'
 export function renderWorktreeSidebarDropIndicators(args: {
   headerDrag: ReturnType<typeof useWorktreeSidebarHeaderDrag>
   worktreeDragState: ReturnType<typeof useWorktreeDragRuntime>['worktreeDragState']
+  // The opened slot's center while sections slide; it replaces the unshifted boundary line.
+  projectDragIndicatorY?: number | null
 }): React.ReactNode {
   const { headerDrag, worktreeDragState } = args
+  const repoIndicatorY = args.projectDragIndicatorY ?? headerDrag.repoDrag.state.dropIndicatorY
   return (
     <>
       {headerDrag.canReorderRepoHeaders &&
       headerDrag.repoDrag.state.draggingRepoId !== null &&
-      headerDrag.repoDrag.state.dropIndicatorY !== null ? (
-        <WorktreeSidebarDropIndicator y={headerDrag.repoDrag.state.dropIndicatorY} />
+      headerDrag.repoDrag.state.dropIndicatorY !== null &&
+      repoIndicatorY !== null ? (
+        <WorktreeSidebarDropIndicator y={repoIndicatorY} />
       ) : null}
       {headerDrag.canReorderProjectGroupHeaders &&
       headerDrag.projectGroupDrag.state.draggingGroupId !== null &&

@@ -50,6 +50,7 @@ import { RepoHeaderMenuScope, RepoHeaderRepoButtons } from './repo-header-projec
 import { shouldIgnoreRepoHeaderToggle, toggleSectionHeaderCollapse } from './header-event-guards'
 import { SectionHeaderCollapseAffordance } from './SectionHeaderCollapseAffordance'
 import { getWorktreeOptionId } from './option-dom'
+import { isLiftedProjectHeader } from '../drag/project-header-drag-shift'
 
 import type { Translate } from '@/i18n/use-translate'
 
@@ -57,7 +58,7 @@ export function renderWorktreeSectionHeaderRow(
   args: SectionHeaderArgs,
   t?: Translate
 ): React.JSX.Element {
-  const { ctx, row, vItem, isActiveStickyHeader } = args
+  const { ctx, row, vItem, isActiveStickyHeader, projectDragOffset: slide = 0 } = args
   const { headerDrag } = ctx
   const isRepoHeader = ctx.groupBy === 'repo' && row.repo !== undefined
   const isProjectGroupHeader = ctx.groupBy === 'repo' && row.projectGroup !== undefined
@@ -118,9 +119,7 @@ export function renderWorktreeSectionHeaderRow(
       : (headerDrag.sidebarProjectGroupHeaderIdsByBucket.get(projectGroupHeaderBucketKey)?.length ??
           0) > 1)
   )
-  const isDraggingThis =
-    headerDrag.canReorderRepoHeaders &&
-    headerDrag.repoDrag.state.draggingRepoId === projectIdForHeader
+  const isDraggingThis = isLiftedProjectHeader(headerDrag, projectIdForHeader, row)
   const isDraggingThisProjectGroup =
     headerDrag.canReorderProjectGroupHeaders &&
     headerDrag.projectGroupDrag.state.draggingGroupId === projectGroupDragIdForHeader
@@ -189,7 +188,7 @@ export function renderWorktreeSectionHeaderRow(
             )
           : 'absolute top-0'
       )}
-      {...getStickyHeaderRowProps(isActiveStickyHeader, vItem.start, args.stickyPush)}
+      {...getStickyHeaderRowProps(isActiveStickyHeader, vItem.start + slide, args.stickyPush)}
     >
       <ProjectHeaderHostTooltip label={label} context={hostContext}>
         <RepoHeaderMenuScope
@@ -246,7 +245,8 @@ export function renderWorktreeSectionHeaderRow(
                 'cursor-pointer',
               ctx.highlightedRevealRowKey === row.key &&
                 'rounded-md bg-worktree-sidebar-accent ring-1 ring-worktree-sidebar-ring/50',
-              (isDraggingThis || isDraggingThisProjectGroup) &&
+              isDraggingThis && 'pointer-events-none opacity-0',
+              isDraggingThisProjectGroup &&
                 'bg-accent/80 ring-1 ring-ring/40 shadow-md rounded-md scale-[1.01]',
               headerWorkspaceStatus &&
                 ctx.dragOverStatus === headerWorkspaceStatus &&
@@ -284,7 +284,7 @@ export function renderWorktreeSectionHeaderRow(
             }
             onPointerDown={
               isDraggableRepoHeader && headerRepo
-                ? (event) => headerDrag.repoDrag.onHandlePointerDown(event, headerRepo)
+                ? (event) => headerDrag.repoDrag.onHandlePointerDown(event, headerRepo, row)
                 : isDraggableProjectGroupHeader && projectGroupDragIdForHeader
                   ? (event) =>
                       headerDrag.projectGroupDrag.onHandlePointerDown(

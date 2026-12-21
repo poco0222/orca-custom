@@ -52,6 +52,7 @@ export type AgentSessionAttachParams = {
   /** Retain native in params because fingerprints include it. */
   runtimeKind: 'native'
   /** Host-only create defaults; remote schemas reject these. */
+  openAiNaming?: AgentSessionRecord['openAiNaming']
   fork?: {
     sessionId: string
     itemId: string
@@ -213,6 +214,13 @@ export function reserveRequestFor(input: {
   const { params, authority } = input
   return {
     sessionId: input.sessionId,
+    ...(params.openAiNaming &&
+    !params.adopt &&
+    !params.fork &&
+    !input.userConversationName &&
+    params.envelope.expectedRuntimeFence === null
+      ? { openAiNaming: params.openAiNaming }
+      : {}),
     location: params.location,
     provider: params.provider,
     accountHome: params.accountHome,

@@ -38,6 +38,9 @@ const NEXT_MESSAGE_OPENING =
   'The saved chat history below provides context for the new user message that follows it.'
 const READ_ONLY_LINE =
   'The prior provider session is read-only context; do not resume or modify it.'
+export function isAgentSessionContinuationPrompt(prompt: string): boolean {
+  return prompt.startsWith(CONTINUE_OPENING) || prompt.startsWith(NEXT_MESSAGE_OPENING)
+}
 const AGENT_LABEL = 'Original agent: '
 const TITLE_LABEL = 'Session: '
 

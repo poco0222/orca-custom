@@ -5,11 +5,16 @@ import { parseWorkspaceKey } from '../../../../../../shared/workspace/identity/w
 import { getWorktreeHostIdentity } from '../../../../../../shared/worktree/host-qualified-identity'
 import { hasWorkspaceKanbanSidebarDropBoard } from '../../workspace-board/drag/workspace-kanban-sidebar-drop'
 import {
-  createSidebarDragPreview,
   isSidebarPointerDragBlocked,
   setSidebarPointerDragDocumentStyles
 } from './worktree-sidebar-pointer-drag-dom'
 import { getWorktreeSidebarDragGrab } from './worktree-sidebar-drag-geometry'
+import { armWorktreeLiftHold, foldOnWorktreeDragStart } from './worktree-drag-lift'
+import { takeReleaseClick } from './worktree-drag-lift-dom'
+import {
+  dropWorktreePointerDragOnUnmount,
+  liftWorktreeDragSource
+} from './worktree-drag-lift-preview'
 import { NOOP_WORKSPACE_BOARD_DRAG_PREVIEW_CALLBACK } from './drop-commit-context'
 import type {
   ShouldShowWorkspaceBoardDropIndicator,
@@ -110,12 +115,8 @@ export function useWorktreePointerDrag(args: {
 
   const beginWorktreePointerDrag = useCallback(
     (drag: WorktreePointerDrag) => {
-      const { preview, offsetX, offsetY, height } = createSidebarDragPreview({
-        sourceRow: drag.sourceRow,
-        pointerX: drag.currentX,
-        pointerY: drag.currentY,
-        draggedCount: drag.draggedIds.length
-      })
+      foldOnWorktreeDragStart(drag)
+      const { preview, offsetX, offsetY, height } = liftWorktreeDragSource(drag)
       drag.active = true
       drag.preview = preview
       drag.previewOffsetX = offsetX
@@ -207,7 +208,11 @@ export function useWorktreePointerDrag(args: {
         reorderDraggedKeys,
         worktreeKey
       )
+      const liftTimer = armWorktreeLiftHold(sourceRow, event, () => worktreePointerDragRef.current)
       worktreePointerDragRef.current = {
+        liftTimer,
+        lift: null,
+        executionHostId: worktree.hostId,
         pointerId: event.pointerId,
         pointerType: event.pointerType,
         aliasedPointerId: null,
@@ -252,7 +257,7 @@ export function useWorktreePointerDrag(args: {
 
   const handleWorktreeRowClickCapture = useCallback(
     (event: React.MouseEvent<HTMLDivElement>) => {
-      if (window.performance.now() >= suppressWorktreeClickUntilRef.current) {
+      if (!takeReleaseClick(suppressWorktreeClickUntilRef, event)) {
         return
       }
       event.preventDefault()
@@ -270,9 +275,14 @@ export function useWorktreePointerDrag(args: {
     onDropWorktreesOnWorkspaceBoard
   })
 
+  useEffect(
+    () => () => dropWorktreePointerDragOnUnmount(worktreePointerDragRef),
+    [worktreePointerDragRef]
+  )
+
   useEffect(() => {
     const handleClick = (event: MouseEvent): void => {
-      if (window.performance.now() >= suppressWorktreeClickUntilRef.current) {
+      if (!takeReleaseClick(suppressWorktreeClickUntilRef, event)) {
         return
       }
       event.preventDefault()

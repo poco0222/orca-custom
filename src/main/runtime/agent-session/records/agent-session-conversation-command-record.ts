@@ -40,6 +40,7 @@ export function commitConversationClearRecord(
     throw agentSessionRefusalError('agent_session_ownership_unknown', { reason: 'leaseMoved' })
   }
   const {
+    openAiNaming: _openAiNaming,
     providerHandoff: _providerHandoff,
     providerSwitchDivider: _clearedDivider,
     providerConversationTitle: _clearedProviderTitle,

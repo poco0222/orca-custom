@@ -77,7 +77,13 @@
         "antigravityApiKey": "名前を付けるために各チャットの最初のメッセージを Antigravity に送信します。料金は Gemini API キーに請求されます。",
         "antigravityAgentPlatform": "名前を付けるために各チャットの最初のメッセージを Antigravity に送信します。料金は Google Cloud プロジェクトに請求されます。",
         "antigravityGoogle": "名前を付けるために各チャットの最初のメッセージを Antigravity に送信します。Google アカウントの Antigravity クォータを使用します。",
-        "followsThisComputer": "{{host}} はこのコンピューターの設定に従います。変更するには、設定の上部にあるホストメニューからこのコンピューターを選択してください。"
+        "followsThisComputer": "{{host}} はこのコンピューターの設定に従います。変更するには、設定の上部にあるホストメニューからこのコンピューターを選択してください。",
+        "openAi": "OpenAI でチャットのタイトルを生成",
+        "openAiDescription": "このコンピューターで下の命名方法の代わりに使います。新しいチャット（委任チャットを含む）の最初のメッセージを OpenAI API に一度送信して短いタイトルを付けます。音声文字起こしのキーを使用します。料金は API 残高から引かれ、無料クレジットだけに限定することはできません。",
+        "openAiPaused": "OpenAI API の残高がなくなったため一時停止しました。残高が戻ったら再び有効にできます。",
+        "openAiResume": "再開",
+        "openAiKeyMissing": "音声文字起こしで使う OpenAI API キーが必要です。",
+        "openAiAddKey": "音声設定で追加"
       },
       "providers": {
         "title": "プロバイダー",

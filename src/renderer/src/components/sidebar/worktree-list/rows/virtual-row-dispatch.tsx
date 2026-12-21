@@ -52,6 +52,8 @@ export type WorktreeVirtualRowContext = {
   workspaceStatuses: readonly WorkspaceStatusDefinition[]
   activeWorktreeId: string | null
   worktreeDragState: WorktreeRowDragState
+  // Slide of a row while a project header is dragged across it; 0 otherwise.
+  projectDragOffsetOf: (rowIndex: number) => number
   orderedHostIds: readonly string[]
   hostDrag: ReturnType<typeof useHostHeaderDrag>
   toggleGroupWithScrollAnchor: (groupKey: string) => void
@@ -77,7 +79,10 @@ function renderHostHeaderVirtualRow(
   vItem: VirtualItem
 ): React.JSX.Element {
   // Incoming hosts must cover the outgoing sticky group before they pin.
-  const isActiveStickyHost = ctx.activeStickyRef.current.hostIndex === vItem.index
+  // A section sliding aside unpins for the drag, so its header moves with its rows.
+  const projectDragOffset = ctx.projectDragOffsetOf(vItem.index)
+  const isActiveStickyHost =
+    ctx.activeStickyRef.current.hostIndex === vItem.index && projectDragOffset === 0
   const hasHeaderTopSpacing = shouldUseHeaderTopSpacing({
     rows: ctx.renderRows,
     index: vItem.index,
@@ -100,7 +105,7 @@ function renderHostHeaderVirtualRow(
       )}
       {...getStickyHeaderRowProps(
         isActiveStickyHost,
-        vItem.start,
+        vItem.start + projectDragOffset,
         ctx.activeStickyRef.current.hostPush
       )}
     >
@@ -137,12 +142,19 @@ export function renderWorktreeVirtualRow(
   }
 
   if (row.type === 'header') {
+    // A lifted header leaves an empty slot, and a sliding one moves with its rows; neither stays pinned.
+    const projectDragOffset = ctx.projectDragOffsetOf(vItem.index)
+    const isActiveStickyHeader =
+      ctx.activeStickyRef.current.groupIndex === vItem.index &&
+      projectDragOffset === 0 &&
+      ctx.header.headerDrag.repoDrag.state.source?.rowKey !== getRenderRowKey(row)
     return renderWorktreeSectionHeaderRow(
       {
         ctx: ctx.header,
         row,
         vItem,
-        isActiveStickyHeader: ctx.activeStickyRef.current.groupIndex === vItem.index,
+        isActiveStickyHeader,
+        projectDragOffset,
         hasStickyHost: ctx.activeStickyRef.current.hostIndex !== null,
         stickyPush: ctx.activeStickyRef.current.groupPush,
         hasHeaderTopSpacing: shouldUseHeaderTopSpacing({
@@ -157,10 +169,15 @@ export function renderWorktreeVirtualRow(
     )
   }
 
+  const projectDragOffset = ctx.projectDragOffsetOf(vItem.index)
+  // Notice rows only place themselves from start; nothing measures their start for a drop.
+  const noticeItem =
+    projectDragOffset === 0 ? vItem : { ...vItem, start: vItem.start + projectDragOffset }
+
   if (row.type === 'imported-worktrees-card') {
     return renderImportedWorktreesVirtualRow({
       row,
-      vItem,
+      vItem: noticeItem,
       measureVirtualRowElement: ctx.measureVirtualRowElement,
       actionStateByProjectId: ctx.importedWorktreeCardActionState,
       onShow: ctx.onShowImportedWorktrees,
@@ -171,7 +188,7 @@ export function renderWorktreeVirtualRow(
   if (row.type === 'new-external-worktrees-inbox') {
     return renderNewExternalWorktreesInboxVirtualRow({
       row,
-      vItem,
+      vItem: noticeItem,
       measureVirtualRowElement: ctx.measureVirtualRowElement,
       actionState: ctx.newExternalWorktreeInboxActionState.get(row.repo.id),
       onReview: ctx.onOpenWorktreeVisibility,
@@ -182,7 +199,7 @@ export function renderWorktreeVirtualRow(
   if (row.type === 'pending-creation') {
     return renderPendingCreationVirtualRow({
       row,
-      vItem,
+      vItem: noticeItem,
       measureVirtualRowElement: ctx.measureVirtualRowElement
     })
   }
@@ -190,7 +207,7 @@ export function renderWorktreeVirtualRow(
   if (row.type === 'project-window-marker') {
     return renderProjectWindowMarkerVirtualRow({
       row,
-      vItem,
+      vItem: noticeItem,
       measureVirtualRowElement: ctx.measureVirtualRowElement
     })
   }
@@ -208,11 +225,11 @@ export function renderWorktreeVirtualRow(
   const sourceHidden =
     itemKey !== null && ctx.worktreeDragState.draggingWorktreeId !== null && guidesInDraggedRange
   const itemPreviewOffset =
-    (itemKey
+    ((itemKey
       ? ctx.worktreeDragState.previewOffsetsByWorktreeId.get(
           ctx.dragUnitsByRow.get(vItem.index)?.identity ?? itemKey
         )
-      : 0) ?? 0
+      : 0) ?? 0) + projectDragOffset
   const activeFamily = ctx.activeFamilyRoots.has(frame.root)
   const familyHidden = ctx.hiddenDragRanges.some(
     ({ start, end }) => frame.root >= start && frame.root <= end
@@ -324,11 +341,11 @@ export function renderActiveFamilyBackdrops(
     const familyHidden = ctx.hiddenDragRanges.some(({ start, end }) => root >= start && root <= end)
     const rootKey = rootRow.type === 'item' ? getWorktreeHostIdentity(rootRow.worktree) : null
     const rootPreviewOffset =
-      (rootKey
+      ((rootKey
         ? ctx.worktreeDragState.previewOffsetsByWorktreeId.get(
             ctx.dragUnitsByRow.get(root)?.identity ?? rootKey
           )
-        : 0) ?? 0
+        : 0) ?? 0) + ctx.projectDragOffsetOf(root)
     const familyVariant =
       rootRow.type === 'item' &&
       isActiveSidebarWorkspace(rootRow.worktree, {

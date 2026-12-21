@@ -10,12 +10,8 @@ import {
 import type { StructuredAgentSessionStatusObserverOptions } from './agent-session-wire/observations/structured-agent-session-status-observation'
 import type { AgentSessionRecord } from '../../shared/agent-session/lifecycle/agent-session-record'
 import type { AgentSessionStatusSummary } from '../../shared/agent-session/agent-session-wire'
-import {
-  clampConversationNameFirstPrompt,
-  conversationNameSeed
-} from '../../shared/source-control/ai/generation/conversation-name-generation'
-import { hasStructuredChatPromptText } from '../../shared/agent-session/requests/structured-agent-session-first-prompt'
-import { readAgentSessionContinuationSourceTitle } from '../../shared/agent-session/conversation-context/agent-session-continuation'
+import { createNamingPreparation } from './conversation-naming/structured-chat-naming-prepare'
+import { activeNamingBatch, newChatNamingBatch } from './conversation-naming/openai-chat-name'
 import { ownRetainedString } from '../../shared/text/own-retained-string'
 import { sliceAtCodeUnitLimit } from '../../shared/text/surrogate-safe-text-slice'
 import {
@@ -27,7 +23,6 @@ import type {
   StructuredChatNamingFailure
 } from './agent-session-wire/host/structured-agent-session-host-types'
 import { neverThrowingStructuredAgentSessionLogger } from './agent-session-wire/host/structured-agent-session-logger'
-import { keepsAutomaticGeneration } from './conversation-naming/structured-chat-automatic-generation'
 import { createStructuredChatProviderNamer } from './conversation-naming/structured-chat-provider-name'
 
 const GENERATION_RETRY_DELAYS_MS = [2000, 4000]
@@ -38,6 +33,7 @@ type NamingStore = NonNullable<ReturnType<StructuredChatNamingDeps['getStore']>>
 type NamingRunFailure = Exclude<StructuredChatNameGeneration, null | { name: string }>
 export function createStructuredChatNamingHandler(deps: StructuredChatNamingDeps) {
   const contextId = (chat: AgentSessionRecord) => chat.providerContextBoundary?.operationId ?? null
+  const awaitingAcceptance = new Map<string, string>()
   const attempted = new Map<string, string | null>()
   const failures = new Map<
     string,
@@ -69,14 +65,29 @@ export function createStructuredChatNamingHandler(deps: StructuredChatNamingDeps
     return (
       !!store &&
       generationStillCurrent(store, request.record) &&
-      (!request.automatic || deps.getSettings().nativeChatAutoName !== false)
+      (!request.automatic || deps.getSettings().nativeChatAutoName !== false) &&
+      (!request.inputKey ||
+        request.record.openAiNaming?.batch === activeNamingBatch(deps.getSettings()))
     )
   }
   const work = createStructuredChatNamingWork({
     applicable,
-    prepare,
+    prepare: createNamingPreparation(deps, hostStartedAt, applicable, setName, refresh),
     execute: async (request, firstPrompt) => {
       if (!applicable(request)) {
+        return
+      }
+      if (request.inputKey && request.record.openAiNaming) {
+        const { batch } = request.record.openAiNaming
+        const result = await deps.generateOpenAi?.(firstPrompt, () => applicable(request))
+        const store = deps.getStore()
+        if (result && 'exhausted' in result) {
+          if (activeNamingBatch(deps.getSettings()) === batch) {
+            deps.pauseOpenAi?.(batch)
+          }
+        } else if (result && store && applicable(request)) {
+          await setName(store, request.record, result.name)
+        }
         return
       }
       const name = await generateName(
@@ -182,64 +193,16 @@ export function createStructuredChatNamingHandler(deps: StructuredChatNamingDeps
       contextId(current) === contextId(record)
     )
   }
-  async function prepare(
-    request: NamingRequest,
-    desiredRequest: () => NamingRequest | undefined
-  ): Promise<NamingRequest | null> {
-    const store = deps.getStore()
-    if (!store || desiredRequest() !== request || !applicable(request)) {
-      return null
-    }
-    const { record, automatic } = request
-    if (automatic && record.conversationName !== undefined) {
-      return null
-    }
-    const workerTask =
-      automatic && !record.providerContextBoundary ? deps.workerTaskTitle(record) : null
-    if (workerTask) {
-      if (workerTask.title) {
-        await setName(store, record, workerTask.title)
-      }
-      return null
-    }
-    let firstPrompt = await (automatic
-      ? deps.readFirstPrompt(record.sessionId, hostStartedAt)
-      : deps.readJournalFirstPrompt(record.sessionId))
-    firstPrompt = ownRetainedString(clampConversationNameFirstPrompt(firstPrompt))
-    if (!hasStructuredChatPromptText(firstPrompt) || !applicable(request)) {
-      return null
-    }
-    if (!automatic) {
-      return { ...request, firstPrompt }
-    }
-    const seeded = await store.compareAndSetConversationName(
-      record.sessionId,
-      readAgentSessionContinuationSourceTitle(firstPrompt) ?? conversationNameSeed(firstPrompt),
-      null,
-      contextId(record)
-    )
-    if (!seeded?.conversationName) {
-      return null
-    }
-    request.record = seeded
-    request.firstPrompt = firstPrompt
-    refresh(seeded.location.workspaceId, seeded.sessionId)
-    const nextRequest = desiredRequest()
-    if (nextRequest && nextRequest !== request && !nextRequest.automatic) {
-      return { ...nextRequest, record: seeded }
-    }
-    return nextRequest === request && keepsAutomaticGeneration(deps.getSettings(), request.record)
-      ? request
-      : null
-  }
   const observe = (
     summary: AgentSessionStatusSummary,
     options: StructuredAgentSessionStatusObserverOptions
   ): void => {
+    const key = options.firstInputSubmissionKey
+    const started = summary.status === 'working' || summary.status === 'attention'
     if (
       options.replay ||
-      options.firstInputSubmissionKey === null ||
-      summary.status !== 'working'
+      key === null ||
+      (!started && (!key || awaitingAcceptance.get(summary.sessionId) !== key))
     ) {
       return
     }
@@ -248,13 +211,44 @@ export function createStructuredChatNamingHandler(deps: StructuredChatNamingDeps
       if (!record || attempted.get(summary.sessionId) === contextId(record)) {
         return
       }
-      attempted.set(summary.sessionId, contextId(record))
-      work.run(record, true)
+      const ticket = record.openAiNaming
+      if (
+        ticket?.batch &&
+        !record.providerContextBoundary &&
+        ticket.batch === newChatNamingBatch(deps, record.location)
+      ) {
+        if (
+          !key ||
+          ticket.consumed ||
+          record.conversationName ||
+          record.forkedFrom ||
+          record.conversationNameSource === 'user' ||
+          deps.isBotHomeChat?.(record) ||
+          (!ticket.dispatchId && deps.isWorkerChat?.(record))
+        ) {
+          return
+        }
+        if (options.acceptedSendKey !== undefined) {
+          const [epoch, id] = JSON.parse(key)
+          if (options.acceptedSendKey !== `${epoch}:${id}`) {
+            // The first working/attention status can precede acceptance, even for an already idle turn.
+            awaitingAcceptance.set(summary.sessionId, key)
+            return
+          }
+        }
+        attempted.set(summary.sessionId, contextId(record))
+        awaitingAcceptance.delete(summary.sessionId)
+        work.run(record, true, key)
+      } else if (summary.status === 'working') {
+        attempted.set(summary.sessionId, contextId(record))
+        work.run(record, true)
+      }
     } catch (error) {
       warn(summary.sessionId, error)
     }
   }
   const naming: StructuredAgentSessionConversationNaming = {
+    creationBatch: (location) => newChatNamingBatch(deps, location),
     publishName: refresh,
     activeSessionIds: work.activeSessionIds,
     failure,

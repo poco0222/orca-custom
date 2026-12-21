@@ -58,9 +58,9 @@ export function createTask(
       `INSERT INTO tasks (
          id, run_id, parent_id, created_by_terminal_handle, created_by_pane_key,
          created_by_process_incarnation, created_by_run_generation,
-         task_title, display_name, spec, status, deps
+         task_title, task_title_source, display_name, spec, status, deps
        ) VALUES (
-         ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+         ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
          CASE WHEN EXISTS (
            SELECT 1
            FROM json_each(?) requested
@@ -81,6 +81,7 @@ export function createTask(
       task.createdByProcessIncarnation ?? null,
       task.createdByRunGeneration ?? null,
       display.taskTitle || null,
+      task.taskTitle?.trim() ? 'explicit' : 'derived',
       display.displayName || null,
       task.spec,
       depsJson,
@@ -190,7 +191,7 @@ export function listTasksWithDispatch(
   const where = whereClauses.length > 0 ? `WHERE ${whereClauses.join(' AND ')}` : ''
   const sql = `
     SELECT
-      t.*,
+      ${selectColumns(TASK_COLUMNS, 't')},
       d.assignee_handle AS assignee_handle,
       d.id              AS dispatch_id
     FROM tasks t

@@ -1,6 +1,11 @@
 import type { AgentSessionRecord } from '../../../shared/agent-session/lifecycle/agent-session-record'
 
-export type NamingRequest = { record: AgentSessionRecord; automatic: boolean; firstPrompt?: string }
+export type NamingRequest = {
+  record: AgentSessionRecord
+  automatic: boolean
+  inputKey?: string
+  firstPrompt?: string
+}
 type NamingJob = { desired?: NamingRequest; executing?: NamingRequest; preparing: boolean }
 
 export function createStructuredChatNamingWork(deps: {
@@ -34,7 +39,7 @@ export function createStructuredChatNamingWork(deps: {
     }
   }
   return {
-    run(record: AgentSessionRecord, automatic: boolean) {
+    run(record: AgentSessionRecord, automatic: boolean, inputKey?: string) {
       const { sessionId } = record
       const job: NamingJob = jobs.get(sessionId) ?? { preparing: false }
       const pending = job.desired ?? job.executing
@@ -49,7 +54,7 @@ export function createStructuredChatNamingWork(deps: {
       ) {
         return
       }
-      job.desired = { record, automatic }
+      job.desired = { record, automatic, inputKey }
       jobs.set(sessionId, job)
       if (!job.preparing) {
         job.preparing = true

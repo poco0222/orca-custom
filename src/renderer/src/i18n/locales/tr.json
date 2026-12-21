@@ -1112,7 +1112,13 @@
         "configuredCliAgentUnknown": "Yapılandırılmış CLI ajanını kullan",
         "clearCliArguments": "Her sohbetin kendi ajanını kullanmak için CLI bağımsız değişkenlerini temizleyin.",
         "cliArgumentsPlaceholder": "Adlandırma için yapılandırılan CLI ajanına iletilecek isteğe bağlı bağımsız değişkenler",
-        "followsThisComputer": "{{host}}, bu bilgisayarın ayarını izler. Değiştirmek için Ayarlar bölümünün üst kısmındaki Ana Makine menüsünden bu bilgisayarı seçin."
+        "followsThisComputer": "{{host}}, bu bilgisayarın ayarını izler. Değiştirmek için Ayarlar bölümünün üst kısmındaki Ana Makine menüsünden bu bilgisayarı seçin.",
+        "openAi": "Sohbet başlıklarını OpenAI ile oluştur",
+        "openAiDescription": "Bu bilgisayarda aşağıdaki adlandırma yönteminin yerine geçer. Her yeni sohbetin, devredilen sohbetler dahil, ilk mesajı kısa bir başlık için OpenAI API'ye bir kez gönderilir ve ses yazıya dökme anahtarı kullanılır. Ücret API bakiyenizden düşülür; yalnızca ücretsiz kredilerle sınırlanamaz.",
+        "openAiPaused": "OpenAI API bakiyeniz tükendiği için duraklatıldı. Bakiye yeniden kullanılabilir olduğunda tekrar açabilirsiniz.",
+        "openAiResume": "Devam ettir",
+        "openAiKeyMissing": "Ses yazıya dökmede kullanılan OpenAI API anahtarı gerekir.",
+        "openAiAddKey": "Ses ayarlarından ekle"
       },
       "providers": {
         "title": "Sağlayıcılar",
