@@ -1,5 +1,12 @@
-import { expect, it } from 'vitest'
-import { parseClaudeOAuthCredentialsJson } from './claude-oauth-credentials'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { expect, it, vi } from 'vitest'
+import { nyClaudeHome, workSlot } from '../../../claude-accounts/runtime-auth/primary-claude'
+import {
+  parseClaudeOAuthCredentialsJson,
+  readClaudeOAuthCredentials
+} from './claude-oauth-credentials'
 
 it('reads the stored access token expiry as epoch ms and ignores a null one', () => {
   const read = (expiresAt: number | null) =>
@@ -31,4 +38,42 @@ it('marks cleared subscription records separately from empty credentials', () =>
   expect(clearedSubscription.hasSubscriptionRecord).toBe(true)
   expect(clearedSubscription.planType).toBe('max_20x')
   expect(empty.hasSubscriptionRecord).toBeUndefined()
+})
+
+vi.mock('../../../claude-accounts/runtime-auth/primary-claude', () => ({
+  nyClaudeHome: vi.fn(),
+  workSlot: vi.fn()
+}))
+vi.mock('../../../claude-accounts/runtime-auth/keychain', () => ({
+  readActiveClaudeKeychainCredentialsStrict: async () =>
+    JSON.stringify({ claudeAiOauth: { accessToken: 'token', subscriptionType: 'pro' } })
+}))
+
+it('updates only the matching isolated plan label after a Pro to Max upgrade', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'claude-plan-'))
+  const read = (home: string) =>
+    readClaudeOAuthCredentials({ keychainConfigDir: home, credentialsFileConfigDir: home })
+  try {
+    vi.spyOn(process, 'platform', 'get').mockReturnValue('darwin')
+    vi.mocked(nyClaudeHome).mockReturnValue(dir)
+    const oauthAccount = {
+      organizationType: 'claude_max',
+      organizationRateLimitTier: 'default_claude_max_5x'
+    }
+    await writeFile(join(dir, '.claude.json'), JSON.stringify({ oauthAccount }))
+    expect(await read(dir)).toMatchObject({ planType: 'max_5x', token: 'token' })
+    expect((await read(join(dir, 'work'))).planType).toBe('pro')
+    vi.mocked(nyClaudeHome).mockReturnValue(undefined)
+    expect((await read(dir)).planType).toBe('pro')
+    vi.mocked(workSlot).mockReturnValue({ dir, launcher: 'test' })
+    expect((await read(dir)).planType).toBe('max_5x')
+    oauthAccount.organizationType = 'claude_pro'
+    await writeFile(join(dir, '.claude.json'), JSON.stringify({ oauthAccount }))
+    expect((await read(dir)).planType).toBe('pro')
+    await writeFile(join(dir, '.claude.json'), '{')
+    expect((await read(dir)).planType).toBe('pro')
+  } finally {
+    vi.restoreAllMocks()
+    await rm(dir, { recursive: true, force: true })
+  }
 })

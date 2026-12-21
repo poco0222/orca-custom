@@ -8,6 +8,8 @@ import { lazyZodSchema } from '../../../../shared/schema/lazy-zod-schema'
 import { parseJsonWithoutByteOrderMark } from '../../../../shared/text/byte-order-mark'
 import { isDefinitiveAbsence } from '../../../../shared/errors/definitive-filesystem-absence'
 import { readActiveClaudeKeychainCredentialsStrict } from '../../../claude-accounts/runtime-auth/keychain'
+import { nyClaudeHome, workSlot } from '../../../claude-accounts/runtime-auth/primary-claude'
+import { readClaudeStateObjectAsync } from '../../../claude-accounts/sign-in/claude-state-login'
 import type { ClaudeRuntimeAuthPreparation } from '../../../claude-accounts/runtime-auth/runtime-auth-types'
 import { readUserClaudeConfigDir } from '../../../claude-accounts/profiles/claude-profile-paths'
 import { getClaudeProfileRouter } from '../../../claude-accounts/profiles/routing/claude-profile-installed-router'
@@ -117,6 +119,13 @@ export async function readClaudeCredentialsFromStrictKeychain(
     }
   }
 }
+const maxProfile = lazyZodSchema(() =>
+  z.object({
+    organizationType: z.literal('claude_max'),
+    organizationRateLimitTier: z.string().regex(/^default_claude_max_[1-9]\d*x$/i)
+  })
+)
+
 async function readClaudeKeychainCredentials(
   options?: ClaudeOAuthCredentialReadOptions
 ): Promise<ClaudeOAuthCredentialReadResult> {
@@ -128,6 +137,21 @@ async function readClaudeKeychainCredentials(
     'scoped-keychain',
     options.forRenewalCheck
   )
+  // Claude Code can update the isolated profile before rewriting the Keychain plan label.
+  const dir = options.keychainConfigDir
+  if (
+    scoped.token &&
+    scoped.planType === 'pro' &&
+    !options.forRenewalCheck &&
+    dir === options.credentialsFileConfigDir &&
+    (dir === nyClaudeHome() || dir === workSlot()?.dir)
+  ) {
+    const state = await readClaudeStateObjectAsync(path.join(dir, '.claude.json'))
+    const account = maxProfile.safeParse(state.kind === 'parsed' && state.value?.oauthAccount)
+    if (account.success) {
+      scoped.planType = readClaudePlanType('max', account.data.organizationRateLimitTier)
+    }
+  }
   if (scoped.token || !options.unsuffixedKeychainFallback) {
     return scoped
   }

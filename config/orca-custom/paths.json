@@ -497,6 +497,7 @@
   "src/main/providers/accounts/provider-account-services.ts",
   "src/main/providers/accounts/provider-live-usage-accounts.ts",
   "src/main/rate-limits/providers/claude/claude-active-usage-fetch.ts",
+  "src/main/rate-limits/providers/claude/claude-oauth-credentials.test.ts",
   "src/main/rate-limits/providers/claude/claude-oauth-credentials.ts",
   "src/main/rate-limits/providers/claude/claude-oauth-usage-request.ts",
   "src/main/rate-limits/providers/claude/claude-primary-usage-proxy.test.ts",
