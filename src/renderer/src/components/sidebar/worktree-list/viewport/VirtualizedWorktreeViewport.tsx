@@ -45,6 +45,7 @@ import { useGlassTreeMode } from '../../glass-tree/use-glass-tree-mode'
 import { GlassTreeLayer } from '../../glass-tree/GlassTreeLayer'
 import {
   useProjectHeaderDragFold,
+  readProjectHeaderDragGeometry,
   useProjectHeaderDragLayout
 } from './use-project-header-drag-layout'
 
@@ -333,7 +334,9 @@ export const VirtualizedWorktreeViewport = React.memo(function VirtualizedWorktr
     [markDirectScrollInput]
   )
 
-  const projectDrag = useProjectHeaderDragLayout(headerDrag, dragFold, virtualization, scrollRef)
+  // Read in this uncompiled owner, so the compiled drag layout never caches on the mutable virtualizer.
+  const dragGeometry = readProjectHeaderDragGeometry(virtualization.virtualizer)
+  const projectDrag = useProjectHeaderDragLayout(headerDrag, dragFold, dragGeometry, scrollRef)
 
   const draggingWorktreeId = runtime.worktreeDragState.draggingWorktreeId
   const hiddenDragRanges = useDraggedSubtreeRanges(projection, draggingWorktreeId)

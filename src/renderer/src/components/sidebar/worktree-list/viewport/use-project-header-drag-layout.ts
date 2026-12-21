@@ -1,4 +1,5 @@
-import { useCallback, useLayoutEffect, useMemo, useState } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import type { VirtualItem } from '@tanstack/react-virtual'
 import { supersedeVirtualizedScrollAnchorRestore } from '@/lib/list-interaction/virtualized-scrolling/requestVirtualizedScrollAnchorRecord'
 import { getRenderRowKey, type RenderRow } from '../listing/render-row'
 import type { WorktreeSidebarHeaderDrag } from '../drag/use-header-drag'
@@ -30,6 +31,26 @@ export function useProjectHeaderDragFold<TProps extends { rows: TRow[] }, TRow e
   return { props: folded, foldedRowKey, setFoldedRowKey }
 }
 
+/** One render's read of the virtualizer; the instance mutates in place, so only its uncompiled owner may read it. */
+export type ProjectHeaderDragGeometry = {
+  virtualItems: readonly VirtualItem[]
+  /** Read after virtualItems: the virtualizer swaps in a new cache whenever a row is remeasured. */
+  measurements: readonly VirtualItem[]
+  totalSize: number
+}
+
+export function readProjectHeaderDragGeometry(
+  virtualizer: WorktreeListVirtualizer['virtualizer']
+): ProjectHeaderDragGeometry {
+  // getVirtualItems first: it refreshes the measurements cache read next.
+  const virtualItems = virtualizer.getVirtualItems()
+  return {
+    virtualItems,
+    measurements: virtualizer.measurementsCache,
+    totalSize: virtualizer.getTotalSize()
+  }
+}
+
 export type ProjectHeaderDragLayout = {
   offsetOf: (rowIndex: number) => number
   indicatorY: number | null
@@ -46,13 +67,12 @@ export type ProjectHeaderDragLayout = {
 export function useProjectHeaderDragLayout(
   headerDrag: Pick<WorktreeSidebarHeaderDrag, 'canReorderRepoHeaders' | 'repoDrag'>,
   fold: ProjectHeaderDragFold<{ rows: readonly RenderRow[] }>,
-  virtualization: WorktreeListVirtualizer,
+  geometry: ProjectHeaderDragGeometry,
   scrollRef: React.RefObject<HTMLDivElement | null>
 ): ProjectHeaderDragLayout {
   const { state } = headerDrag.repoDrag
-  const { virtualizer } = virtualization
+  const { virtualItems, measurements, totalSize } = geometry
   const { rows } = fold.props
-  const virtualItems = virtualizer.getVirtualItems()
   const source = headerDrag.canReorderRepoHeaders ? (state.source ?? null) : null
   const liftedRowKey = source?.rowKey ?? null
   const { setFoldedRowKey } = fold
@@ -68,14 +88,19 @@ export function useProjectHeaderDragLayout(
     [folded, rows, source]
   )
 
+  // Once per fold: later layout changes belong to the drag, not to the lift.
+  const anchoredRowKey = useRef<string | null>(null)
   useLayoutEffect(() => {
     if (!folded || !source) {
-      setMinContentHeight(null)
-      setSliding(false)
+      anchoredRowKey.current = null
       return
     }
+    if (anchoredRowKey.current === source.rowKey) {
+      return
+    }
+    anchoredRowKey.current = source.rowKey
     const container = scrollRef.current
-    const start = virtualizer.measurementsCache[sourceRow]?.start
+    const start = measurements[sourceRow]?.start
     if (container && start !== undefined) {
       const target = Math.max(0, start - source.viewportTop)
       if (Math.abs(target - container.scrollTop) > 0.5) {
@@ -90,10 +115,16 @@ export function useProjectHeaderDragLayout(
         container.scrollTop = target
       }
     }
+  }, [folded, measurements, scrollRef, source, sourceRow])
+
+  useLayoutEffect(() => {
+    if (!folded) {
+      setMinContentHeight(null)
+      setSliding(false)
+      return
+    }
     const frame = window.requestAnimationFrame(() => setSliding(true))
     return () => window.cancelAnimationFrame(frame)
-    // Once per fold: later layout changes belong to the drag, not to the lift.
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [folded])
 
   const entryRows = useMemo(
@@ -103,25 +134,24 @@ export function useProjectHeaderDragLayout(
 
   // Rendered starts can carry a held scroll correction; place the gap on the rows as drawn.
   const first = virtualItems[0]
-  const measuredFirst = first ? virtualizer.measurementsCache[first.index]?.start : undefined
+  const measuredFirst = first ? measurements[first.index]?.start : undefined
   const heldShift = first && measuredFirst !== undefined ? first.start - measuredFirst : 0
 
   const shift = useMemo(() => {
     if (!folded || sourceRow === -1 || entryRows.length === 0 || state.dropIndex === null) {
       return null
     }
-    const cache = virtualizer.measurementsCache
     return computeProjectHeaderDragShift({
       rows,
       entryRows,
       sourceRow,
       dropIndex: state.dropIndex,
       startOf: (index) =>
-        (index >= cache.length ? (cache.at(-1)?.end ?? 0) : (cache[index]?.start ?? 0)) + heldShift
+        (index >= measurements.length
+          ? (measurements.at(-1)?.end ?? 0)
+          : (measurements[index]?.start ?? 0)) + heldShift
     })
-    // virtualItems tracks measurement updates that the cache mutates in place.
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [entryRows, folded, heldShift, rows, sourceRow, state.dropIndex, virtualItems, virtualizer])
+  }, [entryRows, folded, heldShift, measurements, rows, sourceRow, state.dropIndex])
 
   // The glass layer redraws only when kicked; carry it through each slide.
   const slideKey = shift ? `${shift.first}:${shift.last}:${shift.offset}` : ''
@@ -143,7 +173,7 @@ export function useProjectHeaderDragLayout(
     contentProps: {
       'data-worktree-project-drag-sliding': folded && sliding ? '' : undefined,
       style: {
-        height: `${virtualizer.getTotalSize()}px`,
+        height: `${totalSize}px`,
         minHeight: (source ? minContentHeight : null) ?? undefined
       }
     }
