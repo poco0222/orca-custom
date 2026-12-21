@@ -43,6 +43,7 @@ export function renderLinearIssueChipsLayout(
     localEstimate,
     handleEstimateChange,
     estimateInput,
+    estimateField,
     setEstimateInput,
     handleEstimateSubmit,
     assigneePending,
@@ -176,6 +177,7 @@ export function renderLinearIssueChipsLayout(
               ))}
             </div>
             <Input
+              {...estimateField.props}
               value={estimateInput}
               onChange={(event) => setEstimateInput(event.target.value)}
               onKeyDown={(event) => {
@@ -188,6 +190,7 @@ export function renderLinearIssueChipsLayout(
               placeholder={t('auto.components.LinearItemDrawer.fbb90300e2', 'Custom estimate')}
               className="h-8 text-sm"
             />
+            {estimateField.hint}
             <div className="flex items-center justify-between gap-2">
               <Button
                 type="button"

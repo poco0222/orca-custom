@@ -24,7 +24,7 @@ import {
 } from '../../../../shared/execution-host/execution-host'
 import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folder-workspace-types'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
-import { BotAvatar } from './BotAvatar'
+import { BotSidebarFace } from './BotSidebarFace'
 import { BotHoverNeedsYou } from './BotHoverNeedsYou'
 import { BotHoverLatestLine, botHostDownText, useBotRowLine } from './BotRowActivityLine'
 import { useBotSoulDescription } from './bot-soul-description'
@@ -101,7 +101,12 @@ export function BotHoverDetails({
   return (
     <div className="flex flex-col">
       <div className="flex items-start gap-2.5">
-        <BotAvatar bot={bot} className="size-10 rounded-lg text-sm" />
+        <BotSidebarFace
+          bot={bot}
+          size={40}
+          shape="squircle"
+          className="size-10 rounded-lg text-sm"
+        />
         <div className="flex min-w-0 flex-1 flex-col gap-1 self-center">
           <div className="flex min-w-0 items-center gap-1.5">
             <BotHoverHostIcon

@@ -28,7 +28,7 @@ import { extractPinnedVirtualRange } from '@/lib/list-interaction/pinned-virtual
 import { structuredAgentSessionOwnerForTab } from '@/runtime/native-chat/session-ownership/structured-agent-session-owner'
 import { useAppStore } from '@/store'
 import { selectFrontTab } from '@/store/slices/tabs/active-tab-selection'
-import { BotAvatar } from './BotAvatar'
+import { BotSidebarFace } from './BotSidebarFace'
 import { BotHoverDetails, useBotRowDetails } from './BotHoverDetails'
 import { openBotHomePanelFromSidebar } from './BotRow'
 import { BotRowContextMenuContent } from './BotRowContextMenu'
@@ -311,7 +311,12 @@ export function BotCollapsedPreview({
                           onClick={() => openChat(fact.bot)}
                           onContextMenu={() => setOpenCardKey(null)}
                         >
-                          <BotAvatar bot={fact.bot} className="size-5 rounded-full text-2xs" />
+                          <BotSidebarFace
+                            bot={fact.bot}
+                            size={20}
+                            shape="circle"
+                            className="size-5 rounded-full text-2xs"
+                          />
                           {index >= firstFull && index < endFull ? (
                             <BotPreviewPip signal={signal} />
                           ) : null}

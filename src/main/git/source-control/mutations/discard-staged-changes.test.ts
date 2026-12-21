@@ -1,4 +1,14 @@
-import { mkdir, mkdtemp, readFile, rename, rm, utimes, writeFile } from 'node:fs/promises'
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  readlink,
+  rename,
+  rm,
+  symlink,
+  utimes,
+  writeFile
+} from 'node:fs/promises'
 import { execFileSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -114,6 +124,66 @@ describe('discardStagedChanges', () => {
     expect(await read('new.txt')).toBe('content\nedited after the rename\n')
     expect(status()).toBe('?? new.txt\n')
   })
+
+  it('keeps unstaged edits to a staged case-only rename on a case-insensitive volume', async ({
+    skip
+  }) => {
+    await write('Readme.md', 'original\n')
+    if (!exists('README.md')) {
+      skip()
+      return
+    }
+    commitAll()
+    git('mv', '-f', 'Readme.md', 'README.md')
+    await write('README.md', 'original\nkeep this edit\n')
+
+    await discardStagedChanges(repo, ['README.md', 'Readme.md'])
+
+    expect(await read('README.md')).toBe('original\nkeep this edit\n')
+    expect(status()).toBe(' M Readme.md\n')
+
+    // Only the old name is staged here, so the selection never mentions the edited file.
+    git('rm', '-q', '--cached', 'Readme.md')
+    await discardStagedChanges(repo, ['Readme.md'])
+    expect(await read('README.md')).toBe('original\nkeep this edit\n')
+  })
+
+  it('preserves edited bytes in a mixed batch and restores distinct old names on sensitive disks', async () => {
+    await write('First', 'base')
+    await write('Second', 'base')
+    const sensitive = !exists('FIRST')
+    commitAll()
+    git('mv', '-f', 'First', 'FIRST')
+    git('mv', '-f', 'Second', 'SECOND')
+    const bytes = Buffer.from([0, 255, 13, 10, 97])
+    await writeFile(path.join(repo, 'FIRST'), bytes)
+
+    await discardStagedChanges(repo, ['First', 'FIRST', 'Second', 'SECOND'])
+
+    const actual = await readFile(path.join(repo, 'FIRST'))
+    expect(actual.length).toBe(bytes.length)
+    expect(actual.equals(bytes)).toBe(true)
+    expect(await read('Second')).toBe('base')
+    if (sensitive) {
+      expect(await read('First')).toBe('base')
+      expect(exists('SECOND')).toBe(false)
+    }
+  })
+
+  it.skipIf(process.platform === 'win32')(
+    'keeps an edited dangling symlink after a case-only rename',
+    async () => {
+      await symlink('missing', path.join(repo, 'Link'))
+      commitAll()
+      git('mv', '-f', 'Link', 'LINK')
+      await rm(path.join(repo, 'LINK'))
+      await symlink('other-missing', path.join(repo, 'LINK'))
+
+      await discardStagedChanges(repo, ['Link', 'LINK'])
+
+      expect(await readlink(path.join(repo, 'LINK'))).toBe('other-missing')
+    }
+  )
 
   it('removes a staged new file without unstaged edits and keeps one with them', async () => {
     await write('base.txt', 'base\n')

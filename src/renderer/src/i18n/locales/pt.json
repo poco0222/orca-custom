@@ -9902,7 +9902,6 @@
           "pairingQrError": "Este código de pareamento não pôde ser renderizado como código QR. Em vez disso, cole-o no Orca Mobile.",
           "pairingCodeReady": "Código de pareamento pronto",
           "copyPairingCode": "Copiar código de pareamento",
-          "diagnosticsCopied": "Diagnósticos copiados",
           "diagnosticsCopyFailed": "Falha ao copiar diagnósticos",
           "5e2c7a1f84": "Enquanto você usa um terminal no celular, o Orca o reduz para caber na tela. Ao fechar o aplicativo ou trocar para outro, isto controla se ele mantém o tamanho do celular (para que ferramentas interativas de CLI não reorganizem o conteúdo) ou volta ao tamanho do computador. Você sempre pode usar Restaurar ou Restaurar todos no aviso para redimensionar manualmente.",
           "codeRefreshesAutomatically": "O código é atualizado automaticamente. Um código copiado funciona por até 10 minutos.",
@@ -13019,7 +13018,6 @@
             "c03d7c952f": "adicionado por eles",
             "5b176fa431": "ambos excluídos",
             "31f6d46278": "Não resolvido",
-            "2c417432b7": "Resolvido localmente",
             "f3a8b2c1d0e5": "Digite um título para {{value0}}.",
             "e2b7a1c0d9f4": "Falha ao criar {{value0}}",
             "hugeRepoIgnorePrompt": "Este repositório tem muitas alterações ativas. Adicionar \"{{value0}}\" ao .gitignore?",
@@ -19926,7 +19924,6 @@
           "4c8bd11c1a": "Falha ao gerar o código de pareamento",
           "4e1eb5d55c": "Falha ao revogar o dispositivo",
           "255372e6e8": "Dispositivo revogado",
-          "diagnosticsCopied": "Diagnósticos copiados",
           "diagnosticsCopyFailed": "Falha ao copiar os diagnósticos"
         },
         "MobileRelayMintFailureNotice": {
@@ -28827,8 +28824,6 @@
     "searchAllModelsAndAgents": "Pesquisar todos os modelos e agentes",
     "moreModelsWithCount": "Mais modelos ({{total}})",
     "select": "Selecionar agente",
-    "promptPlaceholder": "Adicione um prompt (opcional): / para skills, @ para arquivos",
-    "promptPlaceholderFilesOnly": "Adicione um prompt (opcional): @ para arquivos",
     "workspaceStartupFailed": "Não foi possível iniciar {{agent}}. Verifique os argumentos desta configuração e tente novamente.",
     "sameAsTextDefault": "Igual ao padrão · {{value0}}",
     "effortDefault": "Padrão",

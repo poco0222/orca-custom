@@ -10,7 +10,7 @@ import {
   type TokenizeCustomCommandResult
 } from './source-control/ai/generation/commit-message-prompt'
 import { englishTranslate, type CopyTranslate } from './i18n/english-translate'
-import { parse as parseJsonc, type ParseError } from 'jsonc-parser'
+import { createScanner, parse as parseJsonc, type ParseError } from 'jsonc-parser'
 import { agentMcpConfigEntry, type AgentMcpConfigEntry } from './mcp/agent-mcp-config-entry'
 import {
   McpAddCommandError,
@@ -78,10 +78,16 @@ export function parseBotToolPaste(
   return { name: input.name, command: input.command, args, ...(env ? { env } : {}) }
 }
 
+function skipLeadingJsonComments(text: string): string {
+  const scanner = createScanner(text, true)
+  scanner.scan()
+  return text.slice(scanner.getTokenOffset())
+}
+
 function pastedConfigServers(text: string): AgentMcpConfigEntry[] | null {
   const errors: ParseError[] = []
-  // A copied `"name": {…}` fragment is the inside of an mcpServers block.
-  const raw: unknown = parseJsonc(text.startsWith('"') ? `{${text}}` : text, errors, {
+  // Close copied entries on a new line so a trailing // comment cannot swallow the brace.
+  const raw: unknown = parseJsonc(text.startsWith('"') ? `{${text}\n}` : text, errors, {
     allowTrailingComma: true
   })
   if (errors.length > 0 || typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
@@ -240,9 +246,10 @@ export function parseMcpServersPaste(
 ): BotToolServer[] {
   const text = source.trim()
   let servers: BotToolServer[]
+  const config = skipLeadingJsonComments(text)
   // A quoted executable path (a Windows "Program Files" one) is a command, not a JSON fragment.
-  if (text.startsWith('{') || /^"[^"\\]*"\s*:/.test(text)) {
-    const read = pastedConfigServers(text)
+  if (config.startsWith('{') || /^"[^"\\]*"\s*:/.test(config)) {
+    const read = pastedConfigServers(config)
     if (read === null) {
       throw new Error(t('mcpServers.paste.badJson', 'Check the pasted JSON: it doesn’t parse.'))
     }

@@ -25,6 +25,7 @@ import type { GroupHeaderRow } from '../../../../../../shared/sidebar-list/row-t
 import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
 import { glassHeaderData, headerWorktrees, shownHosts } from '../../glass-tree/glass-header-data'
 export { glassHeaderData }
+export { ProjectHeaderFace } from './ProjectHeaderFace'
 
 type Header = Pick<GroupHeaderRow, 'hostId' | 'hostRepos' | 'repoIds'> & { repo: Repo }
 type Props = { header: Header; collapsed: boolean; expand: () => void }

@@ -7,7 +7,8 @@ import {
   BOT_GROUP_FACE_SLOT,
   type BotGroupFace
 } from '../../../../shared/bots/bot-group-face-layout'
-import { BotAvatar, BotAvatarTile } from './BotAvatar'
+import { BotAvatarTile } from './BotAvatar'
+import { BotSidebarFace } from './BotSidebarFace'
 
 /** A group's overlapping member circles, laid out by one of the face layouts. */
 export function BotGroupFaces({
@@ -27,9 +28,11 @@ export function BotGroupFaces({
       {faces.map((face, index) => {
         const style = botGroupFaceStyle(face, faces.slice(index + 1))
         return 'member' in face.face ? (
-          <BotAvatar
+          <BotSidebarFace
             key={face.key}
             bot={face.face.member}
+            size={face.size}
+            shape="circle"
             className="absolute rounded-full"
             style={style}
           />

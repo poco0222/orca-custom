@@ -15,7 +15,6 @@ export function BotSidebarSectionHeader({
   windowScoped,
   reorderable,
   collapsed,
-  collapseLabel,
   preview,
   toggleBots,
   collapseAll,
@@ -38,7 +37,6 @@ export function BotSidebarSectionHeader({
   windowScoped: boolean
   reorderable: boolean
   collapsed: boolean
-  collapseLabel: string
   preview: { total: number; attention: number; unread: number; working: number }
   toggleBots: () => void
   collapseAll: ReturnType<typeof useBotCollapseAll>
@@ -59,6 +57,9 @@ export function BotSidebarSectionHeader({
   onNewGroup: () => void
 }): React.JSX.Element {
   const t = useTranslate()
+  const collapseLabel = collapsed
+    ? t('bots.section.expand', 'Expand Bots')
+    : t('bots.section.collapse', 'Collapse Bots')
   return (
     <SidebarSectionHeader
       title={t('bots.section.title', 'Bots')}

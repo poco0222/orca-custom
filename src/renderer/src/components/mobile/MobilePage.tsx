@@ -156,9 +156,9 @@ export default function MobilePage(): React.JSX.Element {
     [connectionMode, updateSettings, setConnectionMode]
   )
 
-  const copyRelayDiagnostics = useCallback(async (): Promise<void> => {
+  const copyRelayDiagnostics = useCallback(async (): Promise<boolean> => {
     if (relayMintFailure == null) {
-      return
+      return false
     }
     // Why: users share this payload — the selected address would leak a LAN/Tailscale IP or hostname.
     const payload = {
@@ -169,11 +169,7 @@ export default function MobilePage(): React.JSX.Element {
     }
     try {
       await window.api.ui.writeClipboardText(JSON.stringify(payload, null, 2))
-      if (mountedRef.current) {
-        toast.success(
-          translate('auto.components.mobile.MobilePage.diagnosticsCopied', 'Diagnostics copied')
-        )
-      }
+      return true
     } catch {
       if (mountedRef.current) {
         toast.error(
@@ -183,6 +179,7 @@ export default function MobilePage(): React.JSX.Element {
           )
         )
       }
+      return false
     }
   }, [connectionMode, mountedRef, relayMintFailure])
 
@@ -382,7 +379,7 @@ export default function MobilePage(): React.JSX.Element {
       }
       onUseLan={() => handleConnectionModeChange('local-only')}
       onRetryRelay={() => void generatePairing(true)}
-      onCopyRelayDiagnostics={() => void copyRelayDiagnostics()}
+      onCopyRelayDiagnostics={copyRelayDiagnostics}
       platform={platform}
       refreshingNetworkInterfaces={refreshingNetworkInterfaces}
       revokeDevice={(id) => void revokeDevice(id)}

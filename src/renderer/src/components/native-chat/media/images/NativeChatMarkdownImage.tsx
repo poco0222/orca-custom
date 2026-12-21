@@ -25,6 +25,7 @@ import {
 } from './native-chat-markdown-image-owner'
 import { nativeChatLinkActions } from '../../links/actions/native-chat-link-target-actions'
 import { NativeChatImageActionsMenu } from './NativeChatImageActionsMenu'
+import { NativeChatImageDownloadButton } from './NativeChatImageDownloadButton'
 import {
   NativeChatGalleryMessageContext,
   useNativeChatGalleryRecord,
@@ -228,6 +229,8 @@ function NativeChatMarkdownImagePreview({ src, alt }: MarkdownImageProps): React
   const copyAttributes = {
     'data-native-chat-copy-image-src': copyableNativeChatImageSrc(displaySrc)
   }
+  // Download waits for the shown image to load, so a failed or stale source offers none.
+  const downloadSrc = displaySrc && displaySrc === loadedImageSrc ? displaySrc : undefined
 
   return (
     <ExpandableMarkdownImage
@@ -308,17 +311,28 @@ function NativeChatMarkdownImagePreview({ src, alt }: MarkdownImageProps): React
         },
         onInteractOutside: keepPreviewOpenForChatMenu,
         ...copyAttributes,
-        toolbarActions: canOfferActions ? (
-          <NativeChatImageActionsMenu
-            href={imageHref}
-            fileLinkContext={fileLinkContext}
-            isFile={Boolean(target)}
-            open={menuOpen}
-            onOpenChange={setMenuOpen}
-            onRun={runAction}
-            restoresFocus={() => !handingOff.current && open}
-          />
-        ) : null
+        toolbarActions: (
+          <>
+            {downloadSrc ? (
+              <NativeChatImageDownloadButton
+                src={downloadSrc}
+                title={title}
+                source={target ? { path: target.absolutePath } : { url: src }}
+              />
+            ) : null}
+            {canOfferActions ? (
+              <NativeChatImageActionsMenu
+                href={imageHref}
+                fileLinkContext={fileLinkContext}
+                isFile={Boolean(target)}
+                open={menuOpen}
+                onOpenChange={setMenuOpen}
+                onRun={runAction}
+                restoresFocus={() => !handingOff.current && open}
+              />
+            ) : null}
+          </>
+        )
       }}
     />
   )

@@ -670,6 +670,62 @@
   margin-left: 2px;
 }
 
+/* Launch card, task first: the prompt is the card's top, so the field draws no box of its own and
+ * keeps attach and dictation beside the text. A row that hid on blur shrank the card under the
+ * pointer and swallowed the model button's click. */
+[data-agent-launch-card] .group\/composer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+[data-agent-launch-card] .group\/composer > [data-native-chat-composer-attachments] {
+  width: 100%;
+}
+
+[data-agent-launch-card] .group\/composer > .group\/suggestion {
+  flex: 1 1 0%;
+  min-width: 0;
+}
+
+[data-agent-launch-card] .group\/composer > .group\/suggestion + div {
+  display: flex;
+  flex-shrink: 0;
+  padding-top: 0;
+}
+
+[data-agent-launch-card] .group\/suggestion [contenteditable] {
+  min-height: 3rem;
+  max-height: calc(10lh + 0.5rem);
+}
+
+/* The card's model button names the model as the chat composer does. */
+[data-agent-launch-model] [data-osp-part='brand'] {
+  display: inline-flex;
+  flex: none;
+}
+
+[data-agent-launch-model] [data-osp-part='model-name'] {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--foreground);
+}
+
+[data-agent-launch-model] [data-osp-part='route'] {
+  flex: none;
+  padding: 0 4px;
+  border-radius: 4px;
+  font-size: 10px;
+  line-height: 15px;
+  letter-spacing: 0.02em;
+  background: color-mix(in oklch, var(--foreground) 7%, transparent);
+}
+
 /* ── Effort + speed panel ──
  * One 24px pill light band with a knob of the same diameter; colour, halo and in-band dust rise with the level.
  * Speed is a glass segmented control below it and only changes the dust tempo. */
@@ -1304,4 +1360,21 @@ html[data-reduce-effects] [data-composer-field='glass'] .native-chat-composer-ca
 }
 [data-slot='popover-content'][data-osp-panel='effort'] [role='radiogroup'] button {
   min-width: 0;
+}
+
+/* Launch card's model popover: cmdk marks the keyboard, search and pointer target data-selected, not
+ * data-input='kbd', so the reset above cleared it in light mode. Outranks main.css's .dark palette
+ * rule too, so one treatment reads in both themes and the current row stays distinct. */
+[data-slot='popover-content'][data-osp-panel='launch']
+  [cmdk-item][data-slot='command-item'][data-selected='true'] {
+  color: var(--osp-fg);
+  background: var(--osp-hover);
+  box-shadow: inset 0 0 0 1px var(--osp-focus-line);
+}
+[data-slot='popover-content'][data-osp-panel='launch']
+  [cmdk-item][data-slot='command-item'][data-selected='true'][data-current='true'] {
+  background: var(--osp-state);
+  box-shadow:
+    inset 0 1px 0 var(--osp-state-rim),
+    inset 0 0 0 1px var(--osp-focus-line);
 }

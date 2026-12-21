@@ -4,7 +4,7 @@ import {
   getRootProjectHeaderKey,
   getRootProjectHeaderOccurrenceKey
 } from '../drag/root-project-header-drop'
-import { ProjectAgentSignal, glassHeaderData } from './ProjectAgentSignal'
+import { ProjectAgentSignal, ProjectHeaderFace, glassHeaderData } from './ProjectAgentSignal'
 import React from 'react'
 import { ProjectHeaderHostLabel, ProjectHeaderHostTooltip } from './ProjectHeaderHostLabel'
 
@@ -328,7 +328,9 @@ export function renderWorktreeSectionHeaderRow(
                     repoHeaderColor ? 'text-muted-foreground' : headerVisual.tone
                   )}
                 >
-                  {row.repo && repoHeaderColor ? (
+                  {row.repo && !row.repo.repoIcon ? (
+                    <ProjectHeaderFace header={{ ...row, repo: row.repo }} />
+                  ) : row.repo && repoHeaderColor ? (
                     // Same resolved mark as the workspace cards, so auto colors and clash boxes match.
                     <RepoMark repo={row.repo} size="md" />
                   ) : row.repo ? (

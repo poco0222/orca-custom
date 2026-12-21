@@ -97,6 +97,11 @@ export function useTabAgentMenuLaunch({
       const { agent } = row
       const entry = getCatalogEntry(agent)
       const label = entry?.label ?? agent
+      const launchCarriesCallerPrompt =
+        prompt !== undefined ||
+        onPromptHandedOff !== undefined ||
+        launchSource === 'notes_send' ||
+        launchSource === 'diff_notes_send'
       const surface = row.kind === 'chat' ? ('chat' as const) : ('terminal' as const)
       const inputs = draft
         ? agentPickerFreshLaunchInputs(
@@ -129,7 +134,8 @@ export function useTabAgentMenuLaunch({
       if (!result || 'refused' in result) {
         return false
       }
-      if (rememberInteractivePicks && row.kind === 'chat' && prompt === undefined) {
+      // A task typed into the launch card is still the user's pick; notes and handoffs never are.
+      if (rememberInteractivePicks && row.kind === 'chat' && !launchCarriesCallerPrompt) {
         rememberCodexLaunchEdits({
           target: structuredAgentSessionTargetForHost(row.executionHostId),
           edits: pickerCodexLaunchEdits(draft, preset, launchedChatOptions(inputs)),

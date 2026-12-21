@@ -14,7 +14,7 @@ import type { BotGroup } from '../../../../shared/bots/bot-group'
 import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folder-workspace-types'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
-import { BotAvatar } from './BotAvatar'
+import { BotSidebarFace } from './BotSidebarFace'
 import { botRowLineAge, BotHoverLatestLine, BotRowLineView } from './BotRowActivityLine'
 import type { BotRowLine } from './bot-row-activity-line'
 import { botGroupStatus } from '../../../../shared/bots/bot-group-status'
@@ -183,7 +183,12 @@ function BotGroupHoverDetails({
       <div className="flex flex-col gap-1.5">
         {members.map((bot) => (
           <div key={bot.id} className="flex items-center gap-2 text-xs text-foreground">
-            <BotAvatar bot={bot} className="size-5 rounded text-2xs" />
+            <BotSidebarFace
+              bot={bot}
+              size={20}
+              shape="squircle"
+              className="size-5 rounded text-2xs"
+            />
             <span className="min-w-0 truncate">{bot.name}</span>
           </div>
         ))}

@@ -19,6 +19,11 @@ function scan(...chunks: string[]): { text: string; csiCalls: [string, string, s
 }
 
 describe('createTerminalEscapeScanner', () => {
+  it('consumes intermediate ESC sequences whole, including across chunks', () => {
+    expect(scan('a\x1b(', '\x1b[31m后文')).toEqual({ text: 'a后文', csiCalls: [['', '31', 'm']] })
+    expect(scan('before\x1b(B \x1b $', 'Bafter').text).toBe('before after')
+  })
+
   it('consumes CSI sequences with colon subparameters without leaking them into text', () => {
     expect(scan('\x1b[4:3munderlined\x1b[4:0m \x1b[38:2::255:85:85mred\x1b[0m')).toEqual({
       text: 'underlined red',

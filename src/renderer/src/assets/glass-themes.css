@@ -2327,7 +2327,10 @@ SOFTWARE.
     }
 
     [data-slot='dropdown-menu-content']:has(.tab-entry-omnibox),
-    [data-slot='dropdown-menu-sub-content']:has([data-agent-launch-setup]),
+    [data-slot='dropdown-menu-sub-content']:has(
+      [data-agent-launch-setup],
+      [data-agent-launch-card]
+    ),
     .split-pane-landing > [data-slot='command'] {
       --create-key: var(--write-accent, var(--primary));
       --create-line: color-mix(in srgb, var(--create-key) 14%, transparent);

@@ -16,6 +16,7 @@ import { keybindingMatchesInput } from '../../../../../../../shared/keybindings/
 import type { NativeChatFileLinkContext } from '../../../links/actions/native-chat-file-link-context'
 import { copyableNativeChatImageSrc, keepPreviewOpenForChatMenu } from '../native-chat-image-copy'
 import { NativeChatImageActionsMenu } from '../NativeChatImageActionsMenu'
+import { NativeChatImageDownloadButton } from '../NativeChatImageDownloadButton'
 import type { NativeChatGalleryEntry } from './native-chat-image-gallery-capture'
 import type { NativeChatGalleryCloseReason } from './NativeChatImageGallery'
 
@@ -89,10 +90,8 @@ export function NativeChatImageGalleryDialog({
   const failed = !decoded || (!readable && read.status === 'failed')
   // Copy waits for this entry's image to load: a loading or failed image offers none.
   const [loaded, setLoaded] = useState<{ key: string; src: string } | null>(null)
-  const copySrc =
-    src && loaded?.key === entry.key && loaded.src === src
-      ? copyableNativeChatImageSrc(src)
-      : undefined
+  const loadedOriginal = src && loaded?.key === entry.key && loaded.src === src ? src : undefined
+  const copySrc = loadedOriginal ? copyableNativeChatImageSrc(loadedOriginal) : undefined
 
   // Pin the next image before the previous one lets go: releasing can prune and revoke it.
   const lease = useRef<(() => void) | undefined>(undefined)
@@ -267,6 +266,17 @@ export function NativeChatImageGalleryDialog({
       }
       toolbarActions={
         <>
+          {loadedOriginal ? (
+            <NativeChatImageDownloadButton
+              src={loadedOriginal}
+              title={image.title}
+              source={
+                image.source.kind === 'local'
+                  ? { path: image.source.filePath }
+                  : { url: image.source.url }
+              }
+            />
+          ) : null}
           {annotate ? (
             <Tooltip>
               <TooltipTrigger asChild>

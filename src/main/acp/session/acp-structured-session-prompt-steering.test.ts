@@ -1,3 +1,4 @@
+import { batchRequest } from '../../native-chat/agent-session-wire/host/testing/structured-agent-session-queue-batch.test-fixture'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -613,4 +614,46 @@ describe('ACP concurrent session/prompt steering', () => {
       })
     }
   )
+})
+
+it('never interrupts or steers a different ACP turn for a stale live batch', async () => {
+  const { adapter, methods } = await openAntigravityChat()
+  const blocks = [{ type: 'text' as const, text: 'batch' }]
+  const body = { kind: 'message' as const, role: 'user' as const, blocks }
+  const base = { sessionId: HOST_TEST_SESSION, fence: 1, clientMessageId: 'b', body }
+  const out = { outcome: { state: 'rejected', rejection: { neverReachedAgent: true } } }
+  await expect(adapter.dispatch({ ...base, liveTurnId: 'stale' })).rejects.toMatchObject(out)
+  expect(methods()).toEqual([PROMPT])
+})
+
+it('joins two queued cards in one ACP prompt while the original prompt stays open', async () => {
+  const chat = await openAntigravityChat()
+  for (const text of ['alpha', 'beta']) {
+    expect(await chat.rig.send(text, 'queue-if-active').result).toMatchObject({ ok: true })
+  }
+  const history = await chat.rig.host.history({ sessionId: HOST_TEST_SESSION, direction: 'tail' })
+  if (!history.ok) {
+    throw new Error('history refused')
+  }
+  const turn = history.page.items.find(
+    ({ body }) => body.kind === 'turn' && body.state === 'running'
+  )?.body
+  if (turn?.kind !== 'turn') {
+    throw new Error('Missing active turn')
+  }
+  const cards = history.page.queuedMessages!
+  const request = batchRequest(chat.rig, {
+    revision: cards[0]!.batchRevision!,
+    messageIds: cards.map((card) => card.messageId),
+    liveTurnId: turn.turnId
+  })
+  const reply = await request()
+  expect(reply).toMatchObject({ ok: true })
+  const steer = await chat.request(PROMPT, 1)
+  expect(steer.params).toMatchObject({
+    prompt: [{ type: 'text', text: 'Queued #1\n\nalpha\n\n---\n\nQueued #2\n\nbeta' }]
+  })
+  expect(chat.methods()).toEqual([PROMPT, PROMPT])
+  await chat.finish()
+  chat.agent.reply(steer, { stopReason: 'end_turn' })
 })

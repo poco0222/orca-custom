@@ -9989,7 +9989,6 @@
           "pairingQrError": "이 페어링 코드를 QR 코드로 표시할 수 없습니다. 대신 Orca Mobile에 복사하세요.",
           "pairingCodeReady": "페어링 코드 준비됨",
           "copyPairingCode": "페어링 코드 복사",
-          "diagnosticsCopied": "진단이 복사되었습니다.",
           "diagnosticsCopyFailed": "진단을 복사하지 못했습니다.",
           "5e2c7a1f84": "휴대폰에서 터미널을 사용하는 동안 Orca는 휴대폰 화면에 맞게 터미널을 축소합니다. 앱을 닫거나 다른 앱으로 전환할 때, 휴대폰 화면 크기를 유지할지(대화형 CLI 도구의 레이아웃 재배치 방지) 아니면 데스크톱 크기로 다시 조정할지 제어합니다. 배너에서 언제든지 '복원' 또는 '모두 복원'을 사용해 수동으로 크기를 조정할 수 있습니다.",
           "codeRefreshesAutomatically": "코드는 자동으로 새로고침됩니다. 복사한 코드는 최대 10분 동안 사용할 수 있습니다.",
@@ -15773,7 +15772,6 @@
             "c03d7c952f": "상대 쪽에서 추가됨",
             "5b176fa431": "양쪽에서 삭제됨",
             "31f6d46278": "미해결",
-            "2c417432b7": "로컬에서 해결됨",
             "f3a8b2c1d0e5": "{{value0}} 제목을 입력하세요.",
             "e2b7a1c0d9f4": "{{value0}} 생성에 실패했습니다",
             "hugeRepoIgnorePrompt": "이 저장소에 활성 변경 사항이 너무 많습니다. \"{{value0}}\"을(를) .gitignore에 추가하시겠습니까?",
@@ -17276,7 +17274,6 @@
           "4c8bd11c1a": "페어링 코드를 생성하지 못했습니다.",
           "4e1eb5d55c": "기기의 연결 권한을 해제하지 못했습니다.",
           "255372e6e8": "기기의 연결 권한을 해제했습니다.",
-          "diagnosticsCopied": "진단이 복사되었습니다.",
           "diagnosticsCopyFailed": "진단을 복사하지 못했습니다."
         },
         "MobilePageToolbar": {
@@ -28400,8 +28397,6 @@
     "searchAllModelsAndAgents": "모든 모델과 에이전트 검색",
     "moreModelsWithCount": "모델 더 보기 ({{total}})",
     "select": "에이전트 선택",
-    "promptPlaceholder": "프롬프트 추가(선택사항): 스킬은 /, 파일은 @",
-    "promptPlaceholderFilesOnly": "프롬프트 추가(선택사항): 파일은 @",
     "agentNotInstalled": "{{agent}}이(가) 이 컴퓨터에 설치되어 있지 않습니다.",
     "agentNotInstalledOnHost": "{{agent}}이(가) 이 호스트에 설치되어 있지 않습니다.",
     "installAgent": "{{agent}} 설치",

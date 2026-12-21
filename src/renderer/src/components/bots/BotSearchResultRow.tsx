@@ -32,7 +32,7 @@ import {
   botAvatarBadgeCutout,
   useBotAvatarBadgeSleeping
 } from './bot-avatar-status-badge'
-import { BotAvatar } from './BotAvatar'
+import { BotSidebarFace } from './BotSidebarFace'
 import { BotGroupFaces } from './BotGroupFaces'
 import { BotGroupContextMenuBody, BotRowContextMenuBody } from './BotRowContextMenu'
 import { botSidebarEntryKey } from './bot-sidebar-entry-keys'
@@ -273,8 +273,10 @@ function BotResultPicture({
         !windowMarker && (bot.paused || offline) && 'opacity-60'
       )}
     >
-      <BotAvatar
+      <BotSidebarFace
         bot={bot}
+        size={32}
+        shape="squircle"
         className="size-8 rounded-md text-sm"
         style={botAvatarBadgeCutout(badge)}
       />

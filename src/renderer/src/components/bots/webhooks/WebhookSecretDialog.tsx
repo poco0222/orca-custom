@@ -1,3 +1,4 @@
+import { CopyActionButton } from '@/components/clipboard/CopyActionButton'
 import React, { useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -132,13 +133,15 @@ function SecretForm({
           <Button variant="ghost" onClick={onDone}>
             {t('bots.webhooks.secret.done', 'Done')}
           </Button>
-          <Button
-            onClick={() =>
-              void copyWebhookSecret(generated, t('bots.webhooks.secret.copied', 'Secret copied'))
+          <CopyActionButton
+            copy={() =>
+              copyWebhookSecret(generated, t('bots.webhooks.secret.copied', 'Secret copied'), {
+                quiet: true
+              })
             }
           >
             {t('bots.webhooks.secret.copy', 'Copy secret')}
-          </Button>
+          </CopyActionButton>
         </DialogFooter>
       </>
     )

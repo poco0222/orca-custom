@@ -23,6 +23,9 @@ const TAILWIND_ENTRY = 'src/renderer/src/assets/main.css'
 const PLAIN_CSS = ['src/renderer/*.css', 'src/shared/*.css']
 // Package stylesheets imported from renderer JS (xterm is also compiled in through main.css).
 const VENDOR_CSS = [
+  '@winkfold/avatars/styles/blocks.css',
+  '@winkfold/avatars/styles/doodles.css',
+  '@winkfold/avatars/styles/stamps.css',
   '@xterm/xterm/css/xterm.css',
   'katex/dist/katex.min.css',
   'pdfjs-dist/web/pdf_viewer.css'

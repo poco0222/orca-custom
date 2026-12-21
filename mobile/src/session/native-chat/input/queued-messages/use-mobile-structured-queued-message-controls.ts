@@ -29,6 +29,7 @@ import {
 } from './mobile-structured-queued-message-cards'
 import {
   useMobileQueuedBatch,
+  type MobileQueuedBatchTurn,
   type MobileStructuredAgentMutate
 } from '../../agent-session/use-mobile-structured-agent-mutation'
 import type { RpcClient } from '../../../../transport/rpc/rpc-client-contract'
@@ -86,7 +87,10 @@ export function useMobileStructuredQueuedMessageControls(args: {
   /** The queue is the host's current one, not a saved or reloading copy. */
   queueCurrent: boolean
   batchCapable?: boolean
+  batchLiveCapable?: boolean
+  /** A turn runs or the queue is about to send its next card. */
   batchWorking?: boolean
+  batchTurn?: MobileQueuedBatchTurn
   batchPromptOpen?: boolean
   batchStopping?: boolean
   queuedMessages: readonly AgentSessionQueuedMessage[] | null
@@ -101,16 +105,8 @@ export function useMobileStructuredQueuedMessageControls(args: {
   onActionResolved?: () => void
 }): MobileStructuredQueuedMessageControls {
   const t = useMobileTranslation()
-  const {
-    agentWorking = false,
-    appendComposerText,
-    mutate,
-    onActionResolved,
-    onSendError,
-    queuePause,
-    sessionKey,
-    submissions
-  } = args
+  const { appendComposerText, mutate, onActionResolved, onSendError } = args
+  const { agentWorking = false, queuePause, sessionKey, submissions } = args
   const queueSource = useMemo(() => createQueueBatchCardSource(), [])
   const queuedMessages = queueSource(args.queuedMessages)
   const queuePaused = queuePause !== null

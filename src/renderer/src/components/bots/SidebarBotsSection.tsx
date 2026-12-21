@@ -37,6 +37,7 @@ import {
   LazyNewBotDialog
 } from './lazy-bot-dialogs'
 import { useBotPreviewFacts } from './BotCollapsedPreview'
+import { BotFacesScope } from './BotSidebarFace'
 import {
   botPreviewSignal,
   summarizeBotPreview
@@ -248,11 +249,8 @@ export function SidebarBotsSection({
       appStoreActions.toggleCollapsedGroup(BOTS_GROUP_KEY)
     }
   }
-  const collapseLabel = collapsed
-    ? t('bots.section.expand', 'Expand Bots')
-    : t('bots.section.collapse', 'Collapse Bots')
 
-  return (
+  const body = (
     // The sidebar's SidebarBotsSplit owns this section's height cap.
     // While searching it fills the held split, so the search area can center an empty result.
     <div
@@ -272,7 +270,6 @@ export function SidebarBotsSection({
           windowScoped={windowScoped}
           reorderable={reorderable}
           collapsed={collapsed}
-          collapseLabel={collapseLabel}
           preview={preview}
           toggleBots={toggleBots}
           collapseAll={collapseAll}
@@ -420,4 +417,5 @@ export function SidebarBotsSection({
       ) : null}
     </div>
   )
+  return <BotFacesScope bots={allBots} facts={savedFacts} hidden={poppedOutEntryKeys} body={body} />
 }

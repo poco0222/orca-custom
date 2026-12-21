@@ -2,6 +2,8 @@ import { Dust, Bolt, glassStyle } from './NativeChatGlassIcons'
 import {
   NativeChatGlassTarget,
   selectedTier,
+  glassSpeedOption,
+  speedName,
   focusSlider,
   type TargetOptions
 } from './NativeChatGlassTarget'
@@ -31,11 +33,9 @@ import {
 } from './native-chat-effort-levels'
 import { useNativeChatPickerFocusReturn } from '../../../composer/focus/native-chat-picker-focus-return'
 
-const speedName = (value: string) =>
-  value === 'priority' ? 'fast' : value === 'default' ? 'standard' : value
-
 export function NativeChatGlassEffort({
   options: live,
+  modelSource,
   target,
   pendingIds,
   onSet,
@@ -45,6 +45,8 @@ export function NativeChatGlassEffort({
 }: {
   target?: NativeChatHarnessSwitchControl
   options: readonly SessionOptionDescriptor[]
+  /** Where the live model's value came from; see `selectedTier`. */
+  modelSource?: SessionOptionDescriptor['valueSource']
   pendingIds: ReadonlySet<string>
   onSet: (row: SessionOptionDescriptor, value: SessionOptionValue) => void
   focusComposer?: () => void
@@ -79,9 +81,7 @@ export function NativeChatGlassEffort({
     ? (picked?.options ?? (cached && cached.selection === selection ? cached.options : []))
     : live
   const effort = options.find((o) => o.id === 'effort' && !o.action)
-  const speed =
-    options.find((o) => o.id === 'serviceTier' && !o.action) ??
-    options.find((o) => o.id === 'fastMode' && !o.action)
+  const speed = glassSpeedOption(options)
   const choices = effort?.kind.type === 'select' ? effort.kind.choices : []
   const { stops: levels, ultracode } = effortSliderLevels(choices)
   const reason = nativeChatSessionOptionDisabledReason(effort?.disabledReason, say)
@@ -104,7 +104,7 @@ export function NativeChatGlassEffort({
   }
   const underlying = effortLevelUnderUltracode(levels, remembered)
   const index = levels.findIndex((l) => l.value === (ultra ? underlying : current))
-  const tier = selectedTier(speed, target)
+  const tier = selectedTier(speed, target, modelSource)
   const speedIndex = tiers.findIndex((l) => l.value === tier)
   const name = speedName(tier ?? 'default')
   const n = Math.max(1, levels.length - 1)

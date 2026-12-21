@@ -63,6 +63,9 @@ export function useStructuredAgentSessionQueuedMessages(args: {
   hasPendingPrompt: boolean
   /** A turn is running, whoever started it, or the queue is about to send its next card. */
   isWorking: boolean
+  /** The running turn, which Send all may join once the host takes it. */
+  turnId?: string | null
+  queueSendsNext?: boolean
   /** The chat's current agent, used to tag cards that switch to another agent. */
   chatAgent?: string
   steerInterrupts: boolean
@@ -239,6 +242,7 @@ export function useStructuredAgentSessionQueuedMessages(args: {
     reordered,
     editing: editingMessageId !== undefined,
     busy: !clearCapable || queuePending !== null,
+    stableMessages: queuedMessages,
     run: useCallback(
       (messageIds, action) =>
         readInFlight().size === 0

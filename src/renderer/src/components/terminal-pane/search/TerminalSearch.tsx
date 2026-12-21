@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, useCallback } from 'react'
 import { ChevronUp, ChevronDown, X, CaseSensitive, Regex } from 'lucide-react'
 import type { SearchAddon } from '@xterm/addon-search'
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/class-names'
 import type { SearchState } from '@/components/terminal-pane/input/keyboard/terminal-keyboard-shortcut-matching'
 import { useTranslate } from '@/i18n/use-translate'
 import { getFindRequestQuery } from '@/lib/text-search/find-query-bounds'
@@ -29,6 +30,15 @@ function clearTerminalSearch(searchAddon: SearchAddon | null): void {
   searchAddon.findNext('')
 }
 
+function validPattern(query: string): boolean {
+  try {
+    RegExp(query)
+    return true
+  } catch {
+    return false
+  }
+}
+
 export default function TerminalSearch({
   isOpen,
   onClose,
@@ -42,7 +52,12 @@ export default function TerminalSearch({
   const [regex, setRegex] = useState(false)
   const [results, setResults] = useState(EMPTY_RESULTS)
   const hasSearchedRef = useRef(false)
-  const requestQuery = getFindRequestQuery(query)
+  const term = getFindRequestQuery(query)
+  const error =
+    term !== null && regex && !validPattern(term)
+      ? t('terminal.find.invalidRegex', 'Invalid regex')
+      : null
+  const requestQuery = error ? null : term
 
   const searchOptions = useCallback(
     (incremental: boolean = false) =>
@@ -98,6 +113,7 @@ export default function TerminalSearch({
 
   useEffect(() => {
     // Global match-navigation shortcuts read the same query as the panel.
+    const previousSearch = searchStateRef.current
     searchStateRef.current = { query: requestQuery ?? '', caseSensitive, regex }
 
     if (!isOpen || !requestQuery) {
@@ -108,6 +124,10 @@ export default function TerminalSearch({
       return
     }
     if (searchAddon) {
+      if (previousSearch.caseSensitive !== caseSensitive || previousSearch.regex !== regex) {
+        // xterm can reuse highlights for the same query even after the matching options change.
+        searchAddon.clearDecorations()
+      }
       hasSearchedRef.current = true
       safeFind(
         (term, options) => searchAddon.findNext(term, options),
@@ -169,6 +189,7 @@ export default function TerminalSearch({
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         placeholder={t('auto.components.TerminalSearch.e07012f26e', 'Search...')}
+        aria-invalid={!!error}
         className="min-w-0 flex-1 border-none bg-transparent text-sm text-popover-foreground outline-none placeholder:text-muted-foreground"
       />
 
@@ -196,8 +217,14 @@ export default function TerminalSearch({
         <Regex size={14} />
       </Button>
 
-      <span className="shrink-0 whitespace-nowrap px-1 text-xs tabular-nums text-muted-foreground">
-        {matchStatus}
+      <span
+        role="status"
+        className={cn(
+          'shrink-0 whitespace-nowrap px-1 text-xs tabular-nums',
+          error ? 'text-destructive' : 'text-muted-foreground'
+        )}
+      >
+        {error ?? matchStatus}
       </span>
 
       <div className="mx-0.5 h-4 w-px bg-border" />

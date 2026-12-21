@@ -136,9 +136,21 @@ export function hasGlassOptions(options: readonly SessionOptionDescriptor[]) {
   )
 }
 
+export const speedName = (value: string) =>
+  value === 'priority' ? 'fast' : value === 'default' ? 'standard' : value
+
+export function glassSpeedOption(options: readonly SessionOptionDescriptor[]) {
+  return (
+    options.find((o) => o.id === 'serviceTier' && !o.action) ??
+    options.find((o) => o.id === 'fastMode' && !o.action)
+  )
+}
+
 export function selectedTier(
   speed: SessionOptionDescriptor | undefined,
-  target?: NativeChatHarnessSwitchControl
+  target?: NativeChatHarnessSwitchControl,
+  /** The live session's model source; target rows describe another agent, so it is ignored there. */
+  modelSource?: SessionOptionDescriptor['valueSource']
 ) {
   const pending = target?.pickedTargetSelection?.options ?? target?.pendingSwitch
   if (pending?.serviceTier) {
@@ -147,8 +159,19 @@ export function selectedTier(
   if (pending?.fastMode !== undefined) {
     return pending.fastMode === 'true' ? 'priority' : 'default'
   }
-  if (!speed || speed.valueSource === 'unknown') {
+  if (!speed) {
     return undefined
+  }
+  if (speed.valueSource === 'unknown') {
+    // Why: Codex reports no tier until one is set, and with the agent's own default model nothing
+    // overrides it, so the turn runs Standard. An explicit or unknown model may carry its own tier.
+    return !target &&
+      modelSource === 'default' &&
+      speed.id === 'serviceTier' &&
+      speed.kind.type === 'select' &&
+      speed.kind.currentValue === undefined
+      ? 'default'
+      : undefined
   }
   if (speed.kind.type === 'boolean') {
     return speed.kind.currentValue ? 'priority' : 'default'
