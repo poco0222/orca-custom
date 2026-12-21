@@ -914,7 +914,19 @@
       "serverBusyRetryingInAttempts": "服务器繁忙 · {{duration}}后重试 ({{attempt}}/{{maxAttempts}})",
       "serverBusyRetryingIn": "服务器繁忙 · {{duration}}后重试",
       "serverBusyRetryingAttempts": "服务器繁忙 · 正在重试 ({{attempt}}/{{maxAttempts}})",
-      "serverBusyRetrying": "服务器繁忙 · 正在重试"
+      "serverBusyRetrying": "服务器繁忙 · 正在重试",
+      "connectionProblemRetryingInAttempts": "连接异常 · {{duration}}后重试 ({{attempt}}/{{maxAttempts}})",
+      "connectionProblemRetryingIn": "连接异常 · {{duration}}后重试",
+      "connectionProblemRetryingAttempts": "连接异常 · 正在重试 ({{attempt}}/{{maxAttempts}})",
+      "connectionProblemRetrying": "连接异常 · 正在重试",
+      "temporaryErrorRetryingInAttempts": "临时错误 · {{duration}}后重试 ({{attempt}}/{{maxAttempts}})",
+      "temporaryErrorRetryingIn": "临时错误 · {{duration}}后重试",
+      "temporaryErrorRetryingAttempts": "临时错误 · 正在重试 ({{attempt}}/{{maxAttempts}})",
+      "temporaryErrorRetrying": "临时错误 · 正在重试",
+      "temporaryErrorWithHttpStatusRetryingInAttempts": "临时错误 (HTTP {{httpStatus}}) · {{duration}}后重试 ({{attempt}}/{{maxAttempts}})",
+      "temporaryErrorWithHttpStatusRetryingIn": "临时错误 (HTTP {{httpStatus}}) · {{duration}}后重试",
+      "temporaryErrorWithHttpStatusRetryingAttempts": "临时错误 (HTTP {{httpStatus}}) · 正在重试 ({{attempt}}/{{maxAttempts}})",
+      "temporaryErrorWithHttpStatusRetrying": "临时错误 (HTTP {{httpStatus}}) · 正在重试"
     },
     "usageLimit": {
       "reached": "{{agent}} 已达到使用上限",

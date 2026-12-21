@@ -1,6 +1,6 @@
 import { resolveHistoryDependencies } from './codex-history-dependencies'
 import { codexHistoryAddresses } from './codex-history-addresses'
-import { savedTurnFacts, retainedSize } from './codex-history-workspace'
+import { savedTurnFacts, retainedSize, truncatesSavedReply } from './codex-history-workspace'
 import { constrainSavedHistoryItem } from './codex-history-saved-constraints'
 import { historySourceItem } from './codex-history-item-values'
 import {
@@ -93,9 +93,11 @@ export function createCodexHistoryObservations(input: {
           .filter((key) => turn[key] != null)
           .map((key) => [key, turn[key]])
       )
-      // A saved start is Orca's receipt time, which rarely equals Codex's: its status still counts.
       target.reported = next.status ?? target.reported
-      const constraints = { ...target.source, ...savedTurnFacts(target.saved) }
+      const constraints = {
+        ...target.source,
+        ...savedTurnFacts(target.saved, terminalHistoryStatus(next.status))
+      }
       const validTurn =
         compatibleHistoryStatus(constraints.status, next.status) &&
         !(constraints.completedAt != null && next.status === 'inProgress') &&
@@ -216,6 +218,9 @@ export function createCodexHistoryObservations(input: {
           continue
         }
         if (!validTurn && chosen.saved && !previous && !historyItemFinality(observed)) {
+          continue
+        }
+        if (truncatesSavedReply(chosen.saved, observed, next.status)) {
           continue
         }
         const constrained = native ? observed : constrainSavedHistoryItem(chosen.saved, observed)

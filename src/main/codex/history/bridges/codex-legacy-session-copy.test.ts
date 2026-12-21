@@ -25,6 +25,7 @@ import {
   settleLegacySessionCopyName,
   swapLegacySessionCopy
 } from './codex-legacy-session-copy'
+import { holdCodexRolloutForDeletion } from '../rollouts/codex-rollout-deletion-guard'
 import { legacyCopyLocks } from './codex-legacy-session-copy-lock-holder'
 import {
   prepareCodexAccountRestartResume,
@@ -36,10 +37,25 @@ const renameHook = vi.hoisted((): { beforeAside: (() => void) | null; failAsideS
   failAsideStat: false
 }))
 
+const bridgeHooks = vi.hoisted(() => ({ denyMarker: false, raceLink: false }))
+
 vi.mock('node:fs/promises', async (importOriginal) => {
   const actual = await importOriginal<typeof NodeFsPromises>()
   return {
     ...actual,
+    stat: (...args: Parameters<typeof actual.stat>) => {
+      if (bridgeHooks.denyMarker && basename(String(args[0])) === '.orca-session-copies') {
+        return Promise.reject(Object.assign(new Error('denied'), { code: 'EACCES' }))
+      }
+      return actual.stat(...args)
+    },
+    link: async (from: string, to: string) => {
+      if (bridgeHooks.raceLink) {
+        bridgeHooks.raceLink = false
+        symlinkSync(from, to)
+      }
+      return actual.link(from, to)
+    },
     lstat: (...args: Parameters<typeof actual.lstat>) => {
       if (renameHook.failAsideStat && /\.orca-legacy-copy\.\d+$/.test(String(args[0]))) {
         renameHook.failAsideStat = false
@@ -139,6 +155,8 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  bridgeHooks.denyMarker = false
+  bridgeHooks.raceLink = false
   vi.unstubAllEnvs()
   rmSync(root, { recursive: true, force: true })
 })
@@ -403,6 +421,48 @@ describe('legacy session copy swap', () => {
     await bridgePass()
 
     expect(readFileSync(copyPath, 'utf-8')).toBe(`${OLD_TURNS}{"late":true}\n`)
+  })
+
+  it('never hides a moved copy when the marker root denies access', async () => {
+    legacyCopy(OLD_TURNS, OLD_TURNS + NEW_TURNS)
+    const aside = `${copyPath}.orca-legacy-copy.1`
+    renameSync(copyPath, aside)
+    bridgeHooks.denyMarker = true
+    await expect(bridgePass()).rejects.toMatchObject({ code: 'EACCES' })
+    expect(existsSync(copyPath)).toBe(false)
+    expect(readFileSync(aside, 'utf8')).toBe(OLD_TURNS + NEW_TURNS)
+  })
+
+  it.skipIf(process.platform === 'win32')(
+    'rechecks a symlink that wins the link race and upgrades only a matching target',
+    async () => {
+      writeFile(sourcePath, OLD_TURNS)
+      bridgeHooks.raceLink = true
+      await bridgePass()
+      expect(lstatSync(copyPath).ino).toBe(lstatSync(sourcePath).ino)
+      rmSync(copyPath)
+      const other = `${sourcePath}.other`
+      writeFile(other, NEW_TURNS)
+      symlinkSync(other, copyPath)
+      await bridgePass()
+      expect(lstatSync(copyPath).isSymbolicLink()).toBe(true)
+      expect(readFileSync(copyPath, 'utf8')).toBe(NEW_TURNS)
+    }
+  )
+
+  it('respects a deletion hold on the plain twin and keeps an independent managed continuation', async () => {
+    writeFile(`${sourcePath}.zst`, OLD_TURNS)
+    writeFile(copyPath, NEW_TURNS)
+    const release = await holdCodexRolloutForDeletion(sourcePath)
+    try {
+      await bridgePass()
+      expect(existsSync(`${copyPath}.zst`)).toBe(false)
+    } finally {
+      release()
+    }
+    await bridgePass()
+    expect(readFileSync(`${copyPath}.zst`, 'utf8')).toBe(OLD_TURNS)
+    expect(readFileSync(copyPath, 'utf8')).toBe(NEW_TURNS)
   })
 
   it('leaves the name empty while the marker of a copy moved aside cannot be read', async () => {

@@ -69,6 +69,12 @@ it('finds old matches past 64 MiB of prose with the reader reply limit enforced'
     match: { itemId: 'm1', occurrence: 1, index: 1 }
   })
   expect(otherQuery).toMatchObject({ complete: true, totalMatches: 0 })
+  expect((await find({ query: 'needle', anchor: 38 })).match).toEqual({
+    itemId: 'm1',
+    sequence: 1,
+    occurrence: 0,
+    index: 0
+  })
   expect(journal.countReads).toEqual(['m2', 'm2'])
 }, 120_000)
 
@@ -86,27 +92,34 @@ it('counts equivalent quote and sigma forms across journal rows', async () => {
   expect((await find("it's")).totalMatches).toBe(1)
 })
 
-it('cancels a first-hit scan during a single oversized row', async () => {
-  journal = findJournal()
-  journal.say(1, 'user', 'a'.repeat(3 * 2 ** 20 - 1))
-  const controller = new AbortController()
-  const findTexts = journal.reads.findTexts
-  journal.reads.findTexts = async (...args) => {
-    const result = await findTexts(...args)
-    setImmediate(() => controller.abort(new Error('Find closed')))
-    return result
-  }
-  await expect(
-    findInStructuredAgentSession(
+it.each([true, undefined] as const)(
+  'cancels an oversized row with firstOnly=%s',
+  async (firstOnly) => {
+    journal = findJournal()
+    journal.say(1, 'user', 'a'.repeat(3 * 2 ** 20 - 1))
+    const controller = new AbortController()
+    const findTexts = journal.reads.findTexts
+    journal.reads.findTexts = async (...args) => {
+      const result = await findTexts(...args)
+      setImmediate(() => controller.abort(new Error('Find closed')))
+      return result
+    }
+    await expect(
+      findInStructuredAgentSession(
+        journal.reads,
+        `cancel-during-row-${firstOnly}`,
+        { query: 'a', firstOnly },
+        controller.signal
+      )
+    ).rejects.toThrow('Find closed')
+    journal.reads.findTexts = findTexts
+    const result = await findInStructuredAgentSession(
       journal.reads,
-      'cancel-during-row',
-      { query: 'a', firstOnly: true },
-      controller.signal
+      `cancel-during-row-${firstOnly}`,
+      {
+        query: 'aaa'
+      }
     )
-  ).rejects.toThrow('Find closed')
-  journal.reads.findTexts = findTexts
-  const result = await findInStructuredAgentSession(journal.reads, 'cancel-during-row', {
-    query: 'aaa'
-  })
-  expect(result.totalMatches).toBe(1_048_575)
-})
+    expect(result.totalMatches).toBe(1_048_575)
+  }
+)

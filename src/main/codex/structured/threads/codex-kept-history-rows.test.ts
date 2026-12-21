@@ -1,9 +1,17 @@
 import { expect, it } from 'vitest'
+import type { AgentJournalMessageItem } from '../../../../shared/agent-session/journal/agent-session-journal-types'
+import { agentSessionSendBodyFingerprint } from '../../../../shared/agent-session/requests/structured-agent-session-send-mutation'
 import { readTestJournalItems } from '../../../native-chat/agent-session-journal/journal-observation.test-support'
 import { createCodexJournalTranslator } from '../journal/codex-structured-journal-translation'
 import { healLegacyKeptCodexMcpElicitations, reopenKeptCodexState } from './codex-kept-reopen'
 import { openKeptCodexState } from './codex-kept-snapshot'
-import { chat, SESSION, THREAD } from './codex-thread-catch-up-contract-test-fixture'
+import {
+  chat,
+  SESSION,
+  STARTED_AT,
+  THREAD,
+  turn
+} from './codex-thread-catch-up-contract-test-fixture'
 
 type Chat = Awaited<ReturnType<typeof chat>>
 
@@ -238,4 +246,112 @@ it('logs and reports 0 healed when tombstone admission is rejected', async () =>
   expect(count).toBe(0)
   expect(errors).toHaveLength(1)
   expect(String(errors[0])).toContain('closed')
+})
+
+/** Streams `turn-0` live until its reply holds `partial`, then stops listening. */
+async function streamRunningTurn(
+  c: Chat,
+  clock: { now: number },
+  partial: string,
+  compact = false
+) {
+  const body: AgentJournalMessageItem = {
+    kind: 'message',
+    role: 'user',
+    blocks: [{ type: 'text', text: 'ask 0' }]
+  }
+  const clientMessageId = 'send-0'
+  await c.journal.appendSubmission({
+    clientMessageId,
+    body,
+    payloadFingerprint: agentSessionSendBodyFingerprint(SESSION, body),
+    fence: 1,
+    handoverRecorded: true
+  })
+  const translator = createCodexJournalTranslator({
+    sink: c.deferred.sink,
+    sessionId: SESSION,
+    primaryThreadId: () => THREAD,
+    now: () => clock.now
+  })
+  const send = (method: string, params: Record<string, unknown>) =>
+    translator.handle({
+      type: 'notification',
+      sessionId: SESSION,
+      threadId: THREAD,
+      method,
+      params: { threadId: THREAD, ...params }
+    })
+  const turnId = 'turn-0'
+  send('turn/started', { turn: { id: turnId, status: 'inProgress', startedAt: STARTED_AT } })
+  const prompt = { type: 'userMessage', id: 'u-0', clientId: clientMessageId, content: body.blocks }
+  send('item/started', { turnId, item: prompt })
+  send('item/completed', { turnId, item: prompt })
+  await c.journal.resolveDispatch({
+    clientMessageId,
+    fence: 1,
+    state: 'accepted',
+    providerIdentity: { provider: 'codex', threadId: THREAD, turnId, ordinal: 0 }
+  })
+  const reply = { type: 'agentMessage', id: 'a-0', text: '' }
+  send('item/started', { turnId, item: reply })
+  send('item/agentMessage/delta', { turnId, itemId: reply.id, delta: partial })
+  translator.flush()
+  if (compact) {
+    const item = { type: 'contextCompaction', id: 'compact' }
+    send('error', { turnId, willRetry: true })
+    send('item/started', { turnId, item })
+    send('item/completed', { turnId, item })
+  }
+  await c.deferred.drained()
+  translator.dispose()
+  return { prompt, reply }
+}
+
+it('settles a streamed running reply only from a terminal Codex history turn', async () => {
+  const clock = { now: STARTED_AT * 1000 + 125 }
+  const c = await chat(clock)
+  const { prompt, reply } = await streamRunningTurn(c, clock, 'answer so')
+  clock.now += 60_000
+
+  // An in-progress snapshot may lag the streamed text, so it must not shorten it.
+  const running = { ...turn(0), status: 'inProgress', completedAt: undefined }
+  await c.open([{ ...running, items: [prompt, { ...reply, text: 'answer' }] }], {
+    liveTurns: true
+  })
+  expect(await c.texts()).toEqual(['user:ask 0', 'assistant:answer so'])
+
+  // Codex 0.154 reports completion on the turn without a timestamp on the message.
+  const completed = { ...turn(0), items: [prompt, { ...reply, text: 'answer 0' }] }
+  await c.open([completed], { liveTurns: true })
+  await c.reopen()
+  await c.open([completed], { liveTurns: true })
+  expect(await c.texts()).toEqual(['user:ask 0', 'assistant:answer 0'])
+})
+
+it.each([
+  ['completed', 'prefix final', 'prefix final'],
+  ['failed', 'pre', 'prefix'],
+  ['interrupted', 'pre', 'prefix'],
+  ['failed', 'prefix final', 'prefix final'],
+  ['interrupted', 'prefix final', 'prefix final']
+])('recovers a compacted reply after %s with history text %s', async (status, text, expected) => {
+  const clock = { now: STARTED_AT * 1000 + 125 }
+  const c = await chat(clock)
+  const { prompt, reply } = await streamRunningTurn(c, clock, 'prefix', true)
+  clock.now += 60_000
+  const history = { ...turn(0), status, items: [prompt, { ...reply, text }] }
+  for (let i = 0; i < 2; i++) {
+    await c.open([history], { liveTurns: true })
+    await c.reopen()
+    const lifecycle = (await readTestJournalItems(c.journal)).find(
+      (row) => row.body.kind === 'turn'
+    )
+    expect(lifecycle?.body).toMatchObject(
+      status === 'interrupted'
+        ? { state: 'interrupted' }
+        : { state: 'completed', outcome: status === 'failed' ? 'failure' : 'success' }
+    )
+    expect(await c.texts()).toEqual(['user:ask 0', `assistant:${expected}`, '(compaction)'])
+  }
 })

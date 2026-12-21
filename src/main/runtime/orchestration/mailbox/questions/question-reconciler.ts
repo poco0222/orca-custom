@@ -30,9 +30,19 @@ export type QuestionReconcilerDeps = {
   terminalParty(ptyId: string): string | null
 }
 
+type TerminalTaker = { ptyId: string; paneKeys: readonly string[]; awaitingTurn: Set<string> }
+
+type LiveTerminal = ReturnType<QuestionPartyReads['terminal']>
+
+function sameTerminal(prior: TerminalTaker, live: LiveTerminal): boolean {
+  return live?.ptyId === prior.ptyId && prior.paneKeys.every((key) => live.paneKeys.includes(key))
+}
+
 export class QuestionReconciler {
   /** Takers holding a question whose asker may be owed a notice. */
   private readonly awaiting = new Set<string>()
+  /** Terminal takers' pty and panes, kept past a disconnect, and asks held for their next turn. */
+  private readonly terminalTakers = new Map<string, TerminalTaker>()
   /** Linked workers (and their helpers), to the takers whose questions they were started for. */
   private readonly linked = new Map<string, Set<string>>()
   /** Mailboxes whose mail held a taker at its last decision. */
@@ -80,8 +90,23 @@ export class QuestionReconciler {
 
   terminalChanged(party: string | null, working: boolean): void {
     if (party && this.watching()) {
+      if (working) {
+        this.terminalTakers.get(party)?.awaitingTurn.clear()
+      }
       this.partyChanged(party, working)
     }
+  }
+
+  /** A pane's phase changed: re-decides the terminal takers it showed other than `party`. */
+  paneChanged(paneKey: string, party: string | null): void {
+    this.revisitTerminalTakers(
+      (taker, terminal) => taker !== party && terminal.paneKeys.includes(paneKey)
+    )
+  }
+
+  /** A PTY can disconnect without another agent phase. Re-read its original taker's facts. */
+  ptyChanged(ptyId: string | null): void {
+    this.revisitTerminalTakers((_, terminal) => ptyId === null || terminal.ptyId === ptyId)
   }
 
   /** Decides this taker's questions, after any decision already running for it. */
@@ -115,18 +140,53 @@ export class QuestionReconciler {
 
   /** Whether any question waits on an edge; false skips every lookup. */
   watching(): boolean {
-    return this.awaiting.size > 0 || this.linked.size > 0 || this.changing.size > 0
+    return this.awaiting.size + this.terminalTakers.size + this.linked.size + this.changing.size > 0
   }
 
   private changed(key: string): void {
     this.changing.forEach((keys) => keys.add(key))
   }
 
+  private revisitTerminalTakers(match: (taker: string, terminal: TerminalTaker) => boolean): void {
+    for (const [taker, terminal] of this.terminalTakers) {
+      if (match(taker, terminal)) {
+        const current = this.deps.reads.terminal(taker.slice('terminal:'.length))
+        if (!sameTerminal(terminal, current)) {
+          terminal.awaitingTurn.clear()
+        }
+        this.partyChanged(taker, false)
+      }
+    }
+  }
+
+  /** Tracks a terminal taker; questions its idle terminal took in a turn wait for that turn. */
+  private noteTerminalTake(taker: string, ids: readonly string[], inTurn: boolean): void {
+    this.changed(`party:${taker}`)
+    const terminal = this.deps.reads.terminal(taker.slice('terminal:'.length))
+    if (!terminal?.takesInput || terminal.asking) {
+      return
+    }
+    const { ptyId, paneKeys, working } = terminal
+    const prior = !working && this.terminalTakers.get(taker)
+    const awaitingTurn =
+      prior && sameTerminal(prior, terminal) ? prior.awaitingTurn : new Set<string>()
+    if (inTurn && !working) {
+      // The read or submit that wakes this terminal can precede its working hook.
+      ids.forEach((id) => awaitingTurn.add(id))
+    }
+    this.terminalTakers.set(taker, { ptyId, paneKeys, awaitingTurn })
+  }
+
   private onEdge(edge: QuestionEdge): void {
     switch (edge.kind) {
       case 'take':
-        this.request(edge.taker)
-        return
+        if (edge.taker.startsWith('terminal:')) {
+          this.noteTerminalTake(edge.taker, edge.ids, edge.inTurn)
+        }
+        return this.request(edge.taker)
+      case 'coordinator':
+        this.terminalTakers.get(edge.taker)?.awaitingTurn.delete(edge.messageId)
+        return this.request(edge.taker)
       case 'dispatch':
         this.changed(`dispatch:${edge.id}`)
         if (this.awaiting.size > 0) {
@@ -135,8 +195,10 @@ export class QuestionReconciler {
         return
       case 'mailbox':
         return this.mailboxChanged(edge.mailbox)
-      case 'pane':
-        return this.terminalChanged(this.deps.terminalParty(edge.ptyId), false)
+      case 'pane': {
+        const party = this.deps.terminalParty(edge.ptyId)
+        return party ? this.terminalChanged(party, false) : this.ptyChanged(edge.ptyId)
+      }
       case 'reachable':
         if (this.awaiting.size > 0) {
           remoteAskTakers(this.db, edge.environmentId).forEach((taker) => this.request(taker))
@@ -190,6 +252,7 @@ export class QuestionReconciler {
     const awaiting = awaitingQuestions(this.db, taker)
     const questions = awaiting.map((question) => question.messageId)
     if (questions.length === 0) {
+      this.terminalTakers.delete(taker)
       this.forget(taker)
       this.unverified.delete(taker)
       return
@@ -227,6 +290,11 @@ export class QuestionReconciler {
     if (changedWhileRead('party')) {
       this.request(taker)
     } else if (!changedWhileRead('running')) {
+      // A delivery pass hands a terminal no mail once it is gone or stops taking input.
+      const turnCanStart = facts.mailboxes(taker).length > 0
+      if (facts.running(taker) || !turnCanStart) {
+        this.terminalTakers.get(taker)?.awaitingTurn.clear()
+      }
       this.record(taker, parties, facts, this.tell(taker, facts, write))
       return
     }
@@ -240,6 +308,9 @@ export class QuestionReconciler {
       this.db,
       facts,
       (notice) => {
+        if (this.terminalTakers.get(taker)?.awaitingTurn.has(notice.messageId)) {
+          return 'held'
+        }
         const result = write(notice)
         unverified ||= result === 'unverified'
         return result
@@ -263,6 +334,7 @@ export class QuestionReconciler {
   ): void {
     this.forget(taker)
     if (held.length === 0) {
+      this.terminalTakers.delete(taker)
       return
     }
     this.awaiting.add(taker)
