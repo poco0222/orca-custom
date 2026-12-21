@@ -97,11 +97,7 @@ function RetiredHarness({
   virtualizer: FakeVirtualizer
   transcriptKey: string
 }): null {
-  useNativeChatRetiredMeasurements({
-    itemKeys,
-    virtualizer: asVirtualizer(virtualizer),
-    transcriptKey
-  })
+  useNativeChatRetiredMeasurements(itemKeys, asVirtualizer(virtualizer), transcriptKey)
   return null
 }
 
