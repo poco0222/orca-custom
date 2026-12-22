@@ -33850,8 +33850,8 @@
     "readyTitle": "Orca v{{v}} 준비 완료",
     "restart": "다시 시작",
     "customPreparing": "{{version}} 준비 중",
-    "customAvailable": "Orca {{version}} 사용 가능",
-    "customReady": "Orca {{version}} 준비 완료"
+    "customAvailable": "Custom {{version}} 사용 가능",
+    "customReady": "Custom {{version}} 준비 완료"
   },
   "window": {
     "workspaceHeader": {

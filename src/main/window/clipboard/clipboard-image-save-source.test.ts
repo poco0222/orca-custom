@@ -3,7 +3,7 @@ import {
   CLIPBOARD_IMAGE_MAX_SOURCE_BYTES,
   CLIPBOARD_IMAGE_TOO_LARGE_ERROR
 } from '../../../shared/clipboard/clipboard-image'
-import { pasteEventImagePng } from './clipboard-image-save-source'
+import { pasteEventImagePng, readClipboardImagePng } from './clipboard-image-save-source'
 import { saveRequestedClipboardImage } from './clipboard-image-save-request'
 
 const decoded = vi.hoisted(() => ({
@@ -41,6 +41,19 @@ function pngHeader(width: number, height: number): Uint8Array {
   view.setUint32(20, height)
   return bytes
 }
+
+it.runIf(process.platform === 'darwin')('reads an Apple PNG hidden beside a file URL', async () => {
+  nativeClipboard.read.mockResolvedValueOnce([
+    {
+      types: [
+        'text/uri-list',
+        'electron application/osclipboard;format="Apple PNG pasteboard type"'
+      ],
+      getType: async () => new Blob([new Uint8Array([2])])
+    }
+  ])
+  expect(await readClipboardImagePng()).toEqual(Buffer.from('png-of-clipboard'))
+})
 
 describe('pasteEventImagePng', () => {
   it('encodes the paste event bytes as the saved PNG', async () => {

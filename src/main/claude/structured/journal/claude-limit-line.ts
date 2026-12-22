@@ -26,7 +26,13 @@ export function claudeLimitLine(text: string, now: number): AgentSessionUsageLim
   if (!hit) {
     return null
   }
-  const window = / session /.test(hit) ? 'session' : / weekly /.test(hit) ? 'weekly' : undefined
+  const window = / session /.test(hit)
+    ? 'session'
+    : / weekly /.test(hit)
+      ? 'weekly'
+      : / your (?:opus|sonnet|fable) limit$/.test(hit)
+        ? 'weeklyModel'
+        : undefined
   const resetsAt = usageLimitResetsAt(claudeResetAt(trimmed, now), now)
   return { ...(window ? { window } : {}), ...(resetsAt ? { resetsAt } : {}) }
 }

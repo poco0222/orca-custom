@@ -190,21 +190,13 @@ it('preserves media resolvers and falls back for rich Jira tables', () => {
 })
 
 it('keeps Jira smart links active and ordinary hard breaks readable', () => {
-  expect(
-    adfToMarkdownText({
-      type: 'doc',
-      content: [
-        {
-          type: 'paragraph',
-          content: [
-            { type: 'inlineCard', attrs: { url: 'https://example.com/a_b?x=1&y=2' } },
-            { type: 'hardBreak' },
-            { type: 'text', text: 'next line' }
-          ]
-        }
-      ]
-    })
-  ).toBe('https://example.com/a_b?x=1&y=2\nnext line')
+  const content = [
+    { type: 'inlineCard', attrs: { url: 'https://example.com/a_b?x=1&y=2' } },
+    { type: 'hardBreak' },
+    { type: 'text', text: 'next line' }
+  ]
+  const doc = { type: 'doc', content: [{ type: 'paragraph', content }] }
+  expect(adfToMarkdownText(doc)).toBe('https://example.com/a_b?x=1&y=2\nnext line')
 })
 
 it('renders inline Jira dates as UTC calendar dates and skips unusable timestamps', () => {
@@ -284,7 +276,17 @@ it('preserves existing parenthesized and www links and split literal entities', 
 
 it('preserves prose-separated URLs, IPv6 authorities and surrounding literal delimiters', () => {
   const values = [
+    ['https://example.com/wiki/API文档', '<https://example.com/wiki/API>文档'],
     ['https://a.com。https://b.com', '<https://a.com>。<https://b.com>'],
+    [
+      '文字 https://a.com中文https://b.com/y中文 suffix',
+      '文字 <https://a.com>中文<https://b.com/y>中文 suffix'
+    ],
+    [
+      'https://a.com中文www.b.com/y中文',
+      '<https://a.com>中文[www.b.com/y](http://www.b.com/y)中文'
+    ],
+    ['wordhttps://a.com/x 中文https://b.com/y', 'wordhttps://a.com/x 中文https://b.com/y'],
     [
       'http://[::1]。next http://user@[::1]:8080/path',
       '<http://[::1]>。next <http://user@[::1]:8080/path>'
@@ -451,6 +453,13 @@ it('keeps bare-link destinations separate from escaped text and mark delimiters'
       text: '<https://example.com>',
       linkText: 'https://example.com',
       href: 'https://example.com'
+    },
+    {
+      content: [{ type: 'inlineCard', attrs: { url: 'https://example.com/wiki/API文档' } }],
+      markdown: '[https://example.com/wiki/API文档](https://example.com/wiki/API文档)',
+      text: 'https://example.com/wiki/API文档',
+      linkText: 'https://example.com/wiki/API文档',
+      href: 'https://example.com/wiki/API文档'
     },
     {
       content: [

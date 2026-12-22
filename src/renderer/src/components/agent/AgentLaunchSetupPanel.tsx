@@ -119,8 +119,7 @@ export function AgentLaunchSetupPanel(props: AgentLaunchSetupPanelProps) {
     props.onSearchQueryChange?.(query)
   }
   const state = useAgentLaunchSetupState(entry, draft, disabled, props.effortDefault ?? true)
-  const { models, currentModel, hasModels, catalogPending, catalogMessage, modelInArguments } =
-    state
+  const { models, currentModel, hasModels, catalogPending, catalogMessage } = state
   useDemandSetupModelEfforts(entry, currentModel)
   const installed = entry.surfaces.length > 0
   const { searching, results, agentResults, choices, choiceResults, startKey } =
@@ -137,11 +136,12 @@ export function AgentLaunchSetupPanel(props: AgentLaunchSetupPanelProps) {
     models.some((model) => model.id === currentModel && model.isLegacy)
   )
   const modelRows = agentLaunchSetupModelRows(
+    entry.agent,
     searching ? [] : models,
     currentModel,
     modelQuery,
     legacyExpanded,
-    modelInArguments
+    state.modelInArguments
   )
   const modelList = useRef<HTMLDivElement>(null)
   const listScrollReveal = useScrollRevealScrollbar()
@@ -162,7 +162,7 @@ export function AgentLaunchSetupPanel(props: AgentLaunchSetupPanelProps) {
   const enterSurface = offeredSurface(entry, mode === 'select' ? draft.surface : undefined)
   const renderModelRow = (model: (typeof modelRows.rows)[number]) => {
     const current =
-      !browsing && (model.unlisted || (currentModel === model.id && !modelInArguments))
+      !browsing && (model.unlisted || (currentModel === model.id && !state.modelInArguments))
     return (
       <AgentPickerModelRow
         key={model.id}
@@ -326,7 +326,7 @@ export function AgentLaunchSetupPanel(props: AgentLaunchSetupPanelProps) {
                     <AgentLaunchTextModelDefault
                       entry={entry}
                       disabled={state.modelDisabled}
-                      modelInArguments={modelInArguments}
+                      modelInArguments={state.modelInArguments}
                       onSelect={pickModel}
                     />
                     {!hasModels &&

@@ -1004,7 +1004,7 @@ module.exports = {
             {
               from: 'config/orca-custom',
               to: 'orca-custom',
-              filter: ['update.mjs', 'install.py', 'policy.mjs']
+              filter: ['update.mjs', 'install.py', 'policy.mjs', 'display-version.json']
             },
             {
               from: '.tmp/orca-custom',

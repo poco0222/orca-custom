@@ -11,6 +11,7 @@ import {
   customUpdateKey,
   customUpdateTarget,
   customUpdateText,
+  customVersionText,
   dismissCustomUpdate,
   readCustomUpdate,
   restartToCustomUpdate,
@@ -31,7 +32,7 @@ export function CustomUpdatePill(): React.JSX.Element | null {
     return null
   }
   const { phase } = custom
-  const version = custom.version ?? ''
+  const version = customVersionText(custom)
   const target = customUpdateTarget(custom)
   const refusal = ui.refusal?.key === customUpdateKey(custom) ? ui.refusal.text : null
   const working = phase === 'checking' || phase === 'building' || phase === 'installing'
@@ -46,9 +47,9 @@ export function CustomUpdatePill(): React.JSX.Element | null {
         : phase === 'installing'
           ? t('settings.customUpdate.installing', 'Restarting to update…')
           : phase === 'available'
-            ? t('sidebarPill.customAvailable', 'Orca {{version}} available', { version })
+            ? t('sidebarPill.customAvailable', 'Custom {{version}} available', { version })
             : phase === 'ready' || target
-              ? t('sidebarPill.customReady', 'Orca {{version}} ready', { version })
+              ? t('sidebarPill.customReady', 'Custom {{version}} ready', { version })
               : t('settings.customUpdate.failedTitle', "Update didn't finish")
   const [Icon, iconClass] = working
     ? [Loader2, 'animate-spin text-muted-foreground motion-reduce:animate-none']

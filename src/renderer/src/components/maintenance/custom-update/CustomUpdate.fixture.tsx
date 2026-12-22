@@ -23,6 +23,8 @@ type Opts = {
   /** Check, prepare and cancel requests reject, as an untrusted sender or failed setup would. */
   reject?: boolean
   toaster?: boolean
+  /** The running package predates display labels. */
+  legacy?: boolean
 }
 const setCustom = (custom: CustomUpdate): void =>
   useAppStore.setState({ updateStatus: { state: 'idle', custom } })
@@ -67,7 +69,10 @@ function surfaces(custom: CustomUpdate, opts: Opts = {}) {
           <CustomUpdatePill />
         </div>
         <div className="rounded-md border px-3">
-          <CustomUpdateSettingsRow appVersion="1.4.310" />
+          <CustomUpdateSettingsRow
+            appVersion="1.4.311"
+            displayVersion={opts.legacy ? null : { display: '1.4.318 RC1 (r37)', base: '1.4.311' }}
+          />
         </div>
         <CustomUpdateCard />
         {opts.toaster && <Toaster />}
@@ -107,6 +112,11 @@ export const preparing = surfaces(building, { engaged: true, probe: { accepted: 
 export const preparingZh = surfaces(building, { engaged: true, locale: 'zh' })
 export const readyToRestart = surfaces(ready, { probe: { accepted: true } })
 export const readyZh = surfaces(ready, { locale: 'zh' })
+export const readyLabelledZh = surfaces(
+  { ...ready, version: '1.4.311-r38', displayVersion: '1.4.318 RC1 (r38)' },
+  { locale: 'zh' }
+)
+export const readyLegacy = surfaces({ ...ready, version: '1.4.311-r38' }, { legacy: true })
 export const readyBusy = surfaces(
   { ...ready, digest: `${DIGEST}-busy` },
   { probe: { accepted: false, reason: 'busy' }, click: 'Restart and update' }

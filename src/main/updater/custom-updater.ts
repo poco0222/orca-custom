@@ -8,8 +8,10 @@ import {
   isTarget,
   confirmTrial,
   finishCustomQuit,
-  isCustomUpdateQuit
+  isCustomUpdateQuit,
+  updatesRoot
 } from './custom-install'
+import { candidateDisplayVersion } from './custom-display-version'
 import { command, shutdown, stopCommands, startInstall, prepareRestart } from './custom-command'
 import type * as Updates from '../../shared/updater/update-status-types'
 import { sendToAllFullWindows } from '../window/app-window-routing'
@@ -50,7 +52,9 @@ async function checkLocalPackage(manual: boolean): Promise<void> {
     if (!manual) {
       await command('clean')
     }
-    const result = await command('ready')
+    const ready = await command('ready')
+    const displayVersion = await candidateDisplayVersion(updatesRoot(), ready.version)
+    const result = displayVersion ? { ...ready, displayVersion } : ready
     if (job.manual) {
       publish(result, true)
     } else if (result.phase === 'ready') {
@@ -135,7 +139,7 @@ export async function installCustomUpdate(
     return { accepted: false, reason: 'busy' }
   }
   installing = offer
-  publish({ phase: 'installing', version, digest })
+  publish({ phase: 'installing', version, digest, displayVersion: offer.displayVersion })
   void startInstall(options, version, digest, () => installing === offer).catch(
     (error: unknown) => {
       if (installing === offer) {

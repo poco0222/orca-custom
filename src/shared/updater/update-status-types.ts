@@ -146,7 +146,10 @@ export type UpdateStatus = (
     phase: 'checking' | 'current' | 'available' | 'building' | 'ready' | 'error' | 'installing'
     stage?: 'fetch' | 'verify'
     digest?: string
+    /** Real release id; the install handshake matches on it. */
     version?: string
+    /** Shown instead of `version`; never compared. */
+    displayVersion?: string
     message?: string
   }
   source?: UpdateSource
@@ -157,6 +160,9 @@ export type UpdateStatus = (
   /** macOS desktop has staged this version for installation on a normal quit. */
   installOnQuit?: true
 }
+
+/** `base` is the official release the custom build is really made from. */
+export type CustomDisplayVersion = { display: string; base: string }
 
 export type ReleaseBuildListResult =
   | { ok: true; channel: ReleaseChannel; builds: ReleaseBuild[] }

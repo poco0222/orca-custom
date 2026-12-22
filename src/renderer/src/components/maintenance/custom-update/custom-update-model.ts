@@ -24,6 +24,11 @@ export function customUpdateTarget(custom: CustomUpdate | undefined): CustomUpda
     : null
 }
 
+/** Display only; targets and keys always use the real release id. */
+export function customVersionText(custom: CustomUpdate | undefined): string {
+  return custom?.displayVersion ?? custom?.version ?? ''
+}
+
 export function customUpdateKey(custom: CustomUpdate | undefined): string {
   return custom ? [custom.phase, custom.version, custom.digest, custom.message].join('|') : ''
 }
@@ -46,7 +51,7 @@ export function customStageStep(stage: CustomUpdateStage | undefined): string {
 }
 
 export function customUpdateText(custom: CustomUpdate | undefined, t: Translate = translate) {
-  const version = custom?.version ?? ''
+  const version = customVersionText(custom)
   switch (custom?.phase) {
     case 'checking':
       return t('settings.customUpdate.checking', 'Checking for a local package…')

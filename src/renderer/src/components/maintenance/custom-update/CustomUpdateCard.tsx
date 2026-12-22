@@ -13,6 +13,7 @@ import {
   customUpdateKey,
   customUpdateTarget,
   customUpdateText,
+  customVersionText,
   dismissCustomUpdate,
   isCustomUpdateCardVisible,
   readCustomUpdate,
@@ -39,7 +40,7 @@ export function CustomUpdateCard(): React.JSX.Element | null {
     return null
   }
   const { phase } = custom
-  const version = custom.version ?? ''
+  const version = customVersionText(custom)
   const target = customUpdateTarget(custom)
   const refusal = ui.refusal?.key === customUpdateKey(custom) ? ui.refusal.text : null
   const close = () => dismissCustomUpdate('card', custom)

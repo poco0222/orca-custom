@@ -2679,6 +2679,7 @@
       },
       "checkFailed": "Couldn't check for updates.",
       "productName": "Orca Custom",
+      "basis": "Current version, based on official Orca {{version}}",
       "idle": "Installs an update package prepared on this Mac. You choose when to restart.",
       "check": "Check local package",
       "keywordLocal": "local",
@@ -33984,8 +33985,8 @@
     "readyTitle": "Orca v{{v}} ready",
     "restart": "Restart",
     "customPreparing": "Preparing {{version}}",
-    "customAvailable": "Orca {{version}} available",
-    "customReady": "Orca {{version}} ready"
+    "customAvailable": "Custom {{version}} available",
+    "customReady": "Custom {{version}} ready"
   },
   "agentOptions": {
     "modelDescription": {

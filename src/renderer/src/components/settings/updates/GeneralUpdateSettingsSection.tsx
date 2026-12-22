@@ -1,4 +1,5 @@
 import { CUSTOM_BUILD } from '../../../../../shared/custom-build'
+import type { CustomDisplayVersion } from '../../../../../shared/updater/update-status-types'
 import { CustomUpdateSettingsRow } from './CustomUpdateSettingsRow'
 import type React from 'react'
 import { useEffect, useState } from 'react'
@@ -51,6 +52,7 @@ export function GeneralUpdateSettingsSection({
   }
 
   const [appVersion, setAppVersion] = useState<string | null>(null)
+  const [displayVersion, setDisplayVersion] = useState<CustomDisplayVersion | null>(null)
   const installTarget = useAppStoreKey('retainedUpdateTarget')
   const appIcon = useAppStoreKey('settings', (settings) => settings?.appIcon)
   const automaticUpdateMode = useAppStoreKey('settings', (settings) =>
@@ -91,6 +93,13 @@ export function GeneralUpdateSettingsSection({
         setAppVersion(version)
       }
     })
+    if (CUSTOM_BUILD && !isWebClientLocation()) {
+      void window.api.updater.getCustomDisplayVersion?.().then((version) => {
+        if (!cancelled) {
+          setDisplayVersion(version)
+        }
+      })
+    }
     return () => {
       cancelled = true
     }
@@ -134,7 +143,7 @@ export function GeneralUpdateSettingsSection({
           keywords={getCustomUpdateSearchEntry().keywords}
           forceVisible={showAllRows}
         >
-          <CustomUpdateSettingsRow appVersion={appVersion} />
+          <CustomUpdateSettingsRow appVersion={appVersion} displayVersion={displayVersion} />
         </SearchableSetting>
       </SettingsGroup>
     )

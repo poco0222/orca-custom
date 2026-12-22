@@ -1,4 +1,5 @@
 import type {
+  CustomDisplayVersion,
   InstallReadiness,
   LinuxPackageInstallInstructions,
   QuitAndInstallAdmission,
@@ -10,6 +11,8 @@ import type { ReleaseChannel } from '../../../shared/updater/release-channel'
 
 export type UpdaterApi = {
   getVersion: () => Promise<string>
+  /** Orca Custom desktop only; `getVersion` stays the real compatibility version. */
+  getCustomDisplayVersion?: () => Promise<CustomDisplayVersion | null>
   getStatus: () => Promise<UpdateStatus>
   check: (options?: UpdateCheckOptions) => Promise<void>
   download: () => Promise<void>

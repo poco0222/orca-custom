@@ -1,7 +1,9 @@
+import type { CustomDisplayVersion } from '../../shared/updater/update-status-types'
 import { translateMain } from '../i18n/main-i18n'
 export type GpuAccelerationAboutPanelOptions = {
   appName: string
   appVersion: string
+  customVersion?: CustomDisplayVersion | null
   platform: NodeJS.Platform
   gpuFallbackActive: boolean
   gpuFeatureStatus: Pick<Electron.GPUFeatureStatus, 'gpu_compositing'> | null
@@ -37,6 +39,7 @@ export function describeGpuAcceleration(
 export function createGpuAccelerationAboutPanelOptions({
   appName,
   appVersion,
+  customVersion,
   platform,
   gpuFallbackActive,
   gpuFeatureStatus
@@ -46,7 +49,8 @@ export function createGpuAccelerationAboutPanelOptions({
   })
   return {
     applicationName: appName,
-    applicationVersion: appVersion,
+    applicationVersion: customVersion?.display ?? appVersion,
+    ...(customVersion ? { version: `Orca ${customVersion.base}` } : {}),
     ...(platform === 'linux' ? { copyright: status } : { credits: status })
   }
 }

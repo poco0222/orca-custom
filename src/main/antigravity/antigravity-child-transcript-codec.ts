@@ -265,21 +265,18 @@ export function buildChildStepUpdates(
       content: { type: 'text', text: entry.thinking }
     })
   }
-  if (entry.tool_calls && entry.tool_calls.length > 0) {
-    for (let idx = 0; idx < entry.tool_calls.length; idx += 1) {
-      const call = entry.tool_calls[idx]
-      const name = call.name?.trim() || 'tool'
-      const args = unquoteArgsRecord(call.args)
-      updates.push({
-        sessionUpdate: 'tool_call',
-        toolCallId: `${childId}:s${stepIndex}:${idx}`,
-        name,
-        title: formatChildToolTitle(name, args),
-        kind: inferToolKind(name),
-        status: 'completed',
-        rawInput: args
-      })
-    }
+  for (const [idx, call] of (entry.tool_calls ?? []).entries()) {
+    const name = call.name?.trim() || 'tool'
+    const args = unquoteArgsRecord(call.args)
+    updates.push({
+      sessionUpdate: 'tool_call',
+      toolCallId: `${childId}:s${stepIndex}:${idx}`,
+      name,
+      title: formatChildToolTitle(name, args),
+      kind: inferToolKind(name),
+      status: 'completed',
+      rawInput: args
+    })
   }
   if (entry.content?.trim()) {
     updates.push({
@@ -311,6 +308,10 @@ export async function drainChildTranscript(
   for (const entry of parseTranscriptLines(lines)) {
     addedTokens +=
       (entry.input_tokens ?? 0) + (entry.cache_read_tokens ?? 0) + (entry.output_tokens ?? 0)
+    // agy appends a content-less SYSTEM_SDK message after a reply; it brings no new work.
+    if (entry.type === 'SYSTEM_MESSAGE' && !entry.content) {
+      continue
+    }
     if (entry.type !== 'PLANNER_RESPONSE') {
       turnEnded = false
       continue

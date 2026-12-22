@@ -118,7 +118,8 @@ export async function openCodexStructuredSession(
     )
   )
   current()
-  start.setPrimaryThreadId(opened.threadId)
+  const { threadId } = opened
+  start.setPrimaryThreadId(threadId)
   attempt.window.appliedSettings.observe(opened)
   const returnedTurns = Array.isArray(opened.thread?.turns) ? opened.thread.turns : []
   // A kept app-server's output since the last ack is replayed in order instead of history catch-up.
@@ -142,7 +143,7 @@ export async function openCodexStructuredSession(
     (returnedTurns.length > 0 || (launch.resumeThreadId !== null && !opened.supersededThreadId))
   ) {
     await waitForPromiseWithSignal(
-      catchUp(input.events, opened.threadId, {
+      catchUp(input.events, threadId, {
         returnedTurns,
         paginate: opened.historyMode === 'paginated' || returnedTurns.length === 0,
         liveTurns: rebuilt,
@@ -150,7 +151,7 @@ export async function openCodexStructuredSession(
         ...(rebuilt
           ? {
               onSpawn: (child, turnId, item) =>
-                leads.spawned.set(child, { threadId: opened.threadId, turnId, item }),
+                leads.spawned.set(child, { threadId, turnId, item }),
               onHelperCards: (cards) => Object.assign(leads, cards),
               onTurnIds: (turnIds, turnStarts) => Object.assign(leads, { turnIds, turnStarts })
             }
@@ -180,7 +181,7 @@ export async function openCodexStructuredSession(
             connection,
             translator,
             sessionId,
-            threadId: opened.threadId,
+            threadId,
             journal: events?.journalHistory?.() ?? null,
             timeoutMs: deps.requestTimeoutMs ?? DEFAULT_CODEX_REQUEST_TIMEOUT_MS,
             signal: openInput.signal,
@@ -220,7 +221,7 @@ export async function openCodexStructuredSession(
     launchedCli,
     connection,
     ...codexSessionLifecycle(input.fence, generation),
-    threadId: opened.threadId,
+    threadId,
     historyMode: opened.historyMode,
     permissions: {
       acquiredMode: input.permissionMode ?? 'ask',
@@ -232,7 +233,7 @@ export async function openCodexStructuredSession(
     // A kept turn still running is Stop's to interrupt, as when it started live.
     activeTurnIds: new Set(
       keptTurns.flatMap((turn) =>
-        turn.threadId === opened.threadId && turn.status === 'inProgress' ? [turn.turnId] : []
+        turn.threadId === threadId && turn.status === 'inProgress' ? [turn.turnId] : []
       )
     ),
     abortedTurnIds: new Set(),
@@ -254,7 +255,7 @@ export async function openCodexStructuredSession(
     dispatchEchoes: start.dispatchEchoes,
     translator,
     backgroundTasks: new CodexBackgroundTaskTracker(
-      opened.threadId,
+      threadId,
       start.subagentExecutions,
       codexChildWorkSink(sessionId, deps, input.events)
     ),
@@ -294,7 +295,7 @@ export async function openCodexStructuredSession(
   session.skillReport.refresh()
   return {
     link: codexProviderHandleLink({
-      threadId: opened.threadId,
+      threadId,
       ...(opened.supersededThreadId
         ? { resumed: false, supersedesThreadId: opened.supersededThreadId }
         : { resumed: launch.resumeThreadId !== null }),

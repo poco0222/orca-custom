@@ -1605,6 +1605,7 @@
       },
       "checkFailed": "无法检查更新。",
       "productName": "Orca Custom",
+      "basis": "当前版本，基于官方 Orca {{version}}",
       "idle": "安装本机已准备好的更新包，由你决定何时重启。",
       "check": "检查本地安装包",
       "keywordLocal": "本地",
@@ -33903,8 +33904,8 @@
     "readyTitle": "Orca v{{v}} 已就绪",
     "restart": "重启",
     "customPreparing": "正在准备 {{version}}",
-    "customAvailable": "Orca {{version}} 可更新",
-    "customReady": "Orca {{version}} 已就绪"
+    "customAvailable": "Custom {{version}} 可更新",
+    "customReady": "Custom {{version}} 已就绪"
   },
   "window": {
     "workspaceHeader": {

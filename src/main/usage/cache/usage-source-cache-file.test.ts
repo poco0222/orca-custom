@@ -4,6 +4,8 @@ import { join } from 'node:path'
 import { gunzipSync } from 'node:zlib'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
+  canKeepCodexUsageCache,
+  loadUsageSourceCache,
   readUsageSourceCache,
   splitUsageCacheFile,
   usageSourceCachePath,
@@ -88,6 +90,21 @@ describe('usage source cache file', () => {
     const padding = 'p'.repeat(65535 - Buffer.byteLength(prefix))
     writeFileSync(ref.path, `${prefix}${padding}😀é"}]}`)
     expect(await readUsageSourceCache(ref)).toEqual([{ path: `${padding}😀é` }])
+  })
+
+  it('only reuses the original gzip with unchanged Codex records', async () => {
+    const ref = {
+      path: join(directory, 'sources.json'),
+      schemaVersion: 7,
+      worktreeFingerprint: 'w'
+    }
+    const records = [{ path: 'a.jsonl', ownedEventKeys: ['x'.repeat(1024 * 1024)] }]
+    await writeUsageSourceCache(ref, records)
+    const loaded = await loadUsageSourceCache(ref)
+    expect(await canKeepCodexUsageCache(ref.path, loaded, loaded.sources)).toBe(true)
+    expect(await canKeepCodexUsageCache(ref.path, loaded, records)).toBe(false)
+    await writeUsageSourceCache(ref, records)
+    expect(await canKeepCodexUsageCache(ref.path, loaded, loaded.sources)).toBe(false)
   })
 
   it('never reuses a source prefix from a truncated or trailing-invalid document', async () => {

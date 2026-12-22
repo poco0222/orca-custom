@@ -1,3 +1,4 @@
+import type { CustomDisplayVersion } from '../../../../../shared/updater/update-status-types'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useTranslate } from '@/i18n/use-translate'
 import { SettingsRow } from '../form-controls/SettingsFormControls'
@@ -13,9 +14,11 @@ import {
 } from '../../maintenance/custom-update/custom-update-model'
 
 export function CustomUpdateSettingsRow({
-  appVersion
+  appVersion,
+  displayVersion
 }: {
   appVersion: string | null
+  displayVersion?: CustomDisplayVersion | null
 }): React.JSX.Element {
   const t = useTranslate()
   const custom = useAppStoreKey('updateStatus', readCustomUpdate)
@@ -26,9 +29,18 @@ export function CustomUpdateSettingsRow({
   const refusal = ui.refusal?.key === customUpdateKey(custom) ? ui.refusal.text : null
   return (
     <SettingsRow
-      label={['Orca Custom', appVersion].filter(Boolean).join(' ')}
+      label={['Orca Custom', displayVersion?.display ?? appVersion].filter(Boolean).join(' ')}
       description={
         <span aria-live="polite" className="flex flex-col gap-0.5">
+          {displayVersion && (
+            <span>
+              {t(
+                'settings.customUpdate.basis',
+                'Current version, based on official Orca {{version}}',
+                { version: displayVersion.base }
+              )}
+            </span>
+          )}
           <span>
             {customUpdateText(custom, t) ||
               t(

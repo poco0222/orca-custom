@@ -122,6 +122,16 @@ it('reads a reset the CLI names as a day at a time', () => {
   })
 })
 
+it.each(['Opus', 'Sonnet', 'Fable'])('reads the %s limit line as a model week', (model) => {
+  const limits = new ClaudeUsageLimits()
+  const text = `You've hit your ${model} limit · resets Oct 17 at 3am (UTC)`
+  const expected = { window: 'weeklyModel', resetsAt: Date.parse('2026-10-17T03:00:00Z') }
+  const row = limits.assistant(limitAssistant(text), NOW)
+  expect(row?.failure.usageLimit).toEqual(expected)
+  const result = limits.result({ result: text }, NOW, true, { cause: 'quota' })
+  expect(result?.failure.usageLimit).toEqual(expected)
+})
+
 it("never lets the result's limit line override a login failure the turn already typed", () => {
   const row = new ClaudeUsageLimits().result(
     { type: 'result', is_error: true, result: "You've hit your limit · resets 3pm" },

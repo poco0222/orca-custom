@@ -34477,8 +34477,8 @@
     "readyTitle": "Orca v{{v}} listo",
     "restart": "Reiniciar",
     "customPreparing": "Preparando {{version}}",
-    "customAvailable": "Orca {{version}} disponible",
-    "customReady": "Orca {{version}} lista"
+    "customAvailable": "Custom {{version}} disponible",
+    "customReady": "Custom {{version}} lista"
   },
   "window": {
     "workspaceHeader": {

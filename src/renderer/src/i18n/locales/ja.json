@@ -33850,8 +33850,8 @@
     "readyTitle": "Orca v{{v}} の準備完了",
     "restart": "再起動",
     "customPreparing": "{{version}} を準備中",
-    "customAvailable": "Orca {{version}} が利用可能",
-    "customReady": "Orca {{version}} 準備完了"
+    "customAvailable": "Custom {{version}} が利用可能",
+    "customReady": "Custom {{version}} 準備完了"
   },
   "window": {
     "workspaceHeader": {

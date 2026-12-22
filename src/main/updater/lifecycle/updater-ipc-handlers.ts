@@ -11,11 +11,13 @@ import { isFullTrustUIRenderer, isFullTrustUIRendererMainFrame } from '../../ipc
 import { updaterErrorMessage } from './updater-coded-error'
 import { updaterCodedMessage } from '../../../shared/updater/updater-failure-copy'
 import { getLoadedUpdateStatus, loadUpdaterService } from '../updater-service-slot'
+import { currentCustomDisplayVersion } from '../custom-display-version'
 import { ensureAutoUpdaterConfigured } from './main-window-updater'
 
 const UPDATER_IPC_CHANNELS = [
   'updater:getStatus',
   'updater:getVersion',
+  'updater:getCustomDisplayVersion',
   'updater:check',
   'updater:download',
   'updater:quitAndInstall',
@@ -51,6 +53,7 @@ export function registerUpdaterHandlers(): void {
     return (await loadUpdaterService()).downloadUpdate()
   })
   if (CUSTOM_BUILD) {
+    ipcMain.handle('updater:getCustomDisplayVersion', () => currentCustomDisplayVersion())
     ipcMain.handle('updater:cancelCustomUpdate', async (event) => {
       const updater = await import('../custom-updater')
       assertTrustedUpdaterRecoverySender(event)
