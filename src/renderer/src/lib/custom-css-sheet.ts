@@ -1,3 +1,4 @@
+import { upgradeLegacyIconMasks } from './custom-css-legacy-icons'
 import { setGlassActive } from './glass-theme'
 import { fetchesCustomCssResource } from '../../../shared/custom-css'
 
@@ -40,6 +41,7 @@ export function buildCustomCssSheet(css: string): CSSStyleSheet {
   const sheet = new CSSStyleSheet()
   sheet.replaceSync(css)
   stripResourceFetches(sheet)
+  upgradeLegacyIconMasks(sheet)
   return sheet
 }
 

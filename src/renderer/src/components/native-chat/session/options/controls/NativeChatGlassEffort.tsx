@@ -1,4 +1,4 @@
-import { Dust, Bolt, glassStyle } from './NativeChatGlassIcons'
+import { Dust, Bolt, EffortStar, glassStyle } from './NativeChatGlassIcons'
 import {
   NativeChatGlassTarget,
   selectedTier,
@@ -188,9 +188,7 @@ export function NativeChatGlassEffort({
           title={[title, reason, speedReason].filter(Boolean).join(' · ')}
           style={glassStyle({ '--ef': Math.max(index, 0) / n })}
         >
-          <svg data-osp-part="star" width="13" height="13" viewBox="0 0 13 13" aria-hidden="true">
-            <path d="M6.5 0.6 7.25 5.75 11.9 6.5 7.25 7.25 6.5 12.4 5.75 7.25 1.1 6.5 5.75 5.75Z" />
-          </svg>
+          <EffortStar />
           {hasLevel && (
             <span data-osp-part="level-box">
               <span data-osp-part="level">{level}</span>

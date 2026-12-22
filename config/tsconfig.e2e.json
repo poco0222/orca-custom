@@ -20,6 +20,7 @@
     "paths": {
       "@renderer/*": ["../src/renderer/src/*"],
       "@/*": ["../src/renderer/src/*"],
+      "lucide-react": ["../src/renderer/src/components/icons/hugeicons/hugeicons.ts"],
       // Shared schemas and mobile readers must use one Zod type identity even when
       // mobile's independent lockfile installs a different patch version.
       "zod": ["../node_modules/zod"],

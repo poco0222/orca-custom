@@ -1,28 +1,32 @@
-import {
-  requestVirtualizedScrollAnchorRecord,
-  supersedeVirtualizedScrollAnchorRestore
-} from '@/lib/list-interaction/virtualized-scrolling/requestVirtualizedScrollAnchorRecord'
-import { measureRootProjectHeaderDragRects } from './root-project-header-drop'
+import { supersedeVirtualizedScrollAnchorRestore } from '@/lib/list-interaction/virtualized-scrolling/requestVirtualizedScrollAnchorRecord'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
+import { flushSync } from 'react-dom'
+import { animateSectionToggle } from '../rows/animate-section-toggle'
 import {
-  computeProjectHeaderDropPreview,
-  measureProjectHeaderDragRects
-} from './project-header-drop'
+  autoscrollProjectHeaderDrag,
+  measureProjectHeaderSessionRects
+} from './project-header-drag-measure'
+import {
+  getProjectHeaderLandingEntry,
+  isProjectHeaderHomeSlot,
+  resolveProjectHeaderDropTarget
+} from './project-header-drop-target'
 import { commitProjectHeaderDragDrop } from './project-header-drag-commit'
 import {
   INITIAL_REPO_DRAG_STATE,
   PROJECT_HEADER_DRAG_THRESHOLD_PX,
+  withProjectHeaderDrop,
   type ProjectHeaderDragSession,
   type RepoDragState,
   type RepoHeaderDragController,
   type UseRepoHeaderDragArgs
 } from './project-header-drag-contract'
 import { createProjectHeaderDragSession } from './project-header-drag-start'
-import { getWorktreeSidebarDragAutoscroll } from './worktree-sidebar-drag-autoscroll'
+import type { WorktreeSidebarDragRect } from './worktree-sidebar-drag-autoscroll'
 import { hasPointerBeenReleased } from './header-drag-pointer-release'
 import { attachDragPointerWindowListeners } from './drag-pointer-match'
-import { swallowNextClickOnDragHandle } from './header-drag-click-swallow'
+import { swallowHeldPressClick, swallowNextClickOnDragHandle } from './header-drag-click-swallow'
 import { useHeaderDragBodyCursor } from './header-drag-body-cursor'
 import { dropProjectOutsideWindow } from './sidebar-window-drop'
 import { liftProjectHeader } from './project-header-drag-preview'
@@ -30,6 +34,9 @@ import { updateSidebarDragPreviewPosition } from './worktree-sidebar-pointer-dra
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import type { GroupHeaderRow } from '../../../../../../shared/sidebar-list/row-types'
 import { getRenderRowKey } from '../listing/render-row'
+
+import { useProjectHeaderDragEscape } from './use-project-header-drag-escape'
+import { useProjectHeaderLanding } from './use-project-header-landing'
 
 // Virtualized rows can unmount during drag; pointer events and cached header geometry avoid stale drop targets.
 
@@ -73,23 +80,14 @@ export function useRepoHeaderDrag({
   const autoscrollFrameIdRef = useRef<number | null>(null)
 
   const dragSessionRef = useRef<ProjectHeaderDragSession | null>(null)
-  const clickSwallowTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const sectionRectsRef = useRef<readonly WorktreeSidebarDragRect[] | null>(null)
 
   const refreshHeaderRects = useCallback(() => {
     const container = getContainerRef.current()
     const session = dragSessionRef.current
-    if (!container || !session) {
-      return []
+    if (container && session) {
+      session.headerRects = measureProjectHeaderSessionRects(container, session)
     }
-    const rects = session.rootProjectHeaderKeys
-      ? measureRootProjectHeaderDragRects(
-          container,
-          session.rootProjectHeaderKeys,
-          session.rootProjectHeaderHostId
-        ).map((rect) => ({ ...rect, repoId: rect.key }))
-      : measureProjectHeaderDragRects(container, session.bucketKey)
-    session.headerRects = rects
-    return rects
   }, [])
 
   const computeDrop = useCallback(
@@ -99,13 +97,12 @@ export function useRepoHeaderDrag({
       if (!session || !container) {
         return null
       }
-      return computeProjectHeaderDropPreview({
+      return resolveProjectHeaderDropTarget({
+        session,
+        sectionRects: sectionRectsRef.current,
         pointerY,
         containerTop: container.getBoundingClientRect().top,
-        scrollTop: container.scrollTop,
-        rects: session.headerRects,
-        sidebarRepoHeaderIds: session.sidebarRepoHeaderIds,
-        contentBottom: container.scrollHeight
+        scrollTop: container.scrollTop
       })
     },
     []
@@ -114,16 +111,7 @@ export function useRepoHeaderDrag({
   const applyDrop = useCallback(
     (repoId: string, drop: { dropIndex: number; dropIndicatorY: number } | null) => {
       latestDropIndexRef.current = drop?.dropIndex ?? null
-      setState((prev) => {
-        const nextState: RepoDragState = drop
-          ? { draggingRepoId: repoId, ...drop, source: prev.source }
-          : { draggingRepoId: repoId, dropIndex: null, dropIndicatorY: null, source: prev.source }
-        return prev.draggingRepoId === nextState.draggingRepoId &&
-          prev.dropIndex === nextState.dropIndex &&
-          prev.dropIndicatorY === nextState.dropIndicatorY
-          ? prev
-          : nextState
-      })
+      setState((prev) => withProjectHeaderDrop(prev, repoId, drop))
     },
     []
   )
@@ -136,13 +124,17 @@ export function useRepoHeaderDrag({
     autoscrollLastFrameTimeRef.current = null
   }, [])
 
+  const settle = useCallback(() => {
+    setState(INITIAL_REPO_DRAG_STATE)
+    setSessionArmed(false)
+  }, [])
+  const landing = useProjectHeaderLanding(getScrollContainer, settle)
+
   const endDrag = useCallback(
     (commit: boolean) => {
       cancelAutoscroll()
       const session = dragSessionRef.current
       if (!session) {
-        setState(INITIAL_REPO_DRAG_STATE)
-        setSessionArmed(false)
         return
       }
       try {
@@ -153,17 +145,29 @@ export function useRepoHeaderDrag({
       session.preview?.preview.remove()
       session.preview = null
       if (session.promoted) {
-        clickSwallowTimeoutRef.current = swallowNextClickOnDragHandle(session.handleEl)
+        swallowNextClickOnDragHandle(session.handleEl)
       }
+      const dropIndex = commit && session.promoted ? latestDropIndexRef.current : null
       const sidebarDropIndex =
-        commit && session.promoted && latestDropIndexRef.current !== null
-          ? latestDropIndexRef.current
-          : null
+        dropIndex === null || isProjectHeaderHomeSlot(session, dropIndex) ? null : dropIndex
       dragSessionRef.current = null
-      setState(INITIAL_REPO_DRAG_STATE)
-      setSessionArmed(false)
       if (sidebarDropIndex === null) {
+        if (session.promoted) {
+          // Nothing moved: the rows unfold under their header and the others slide back.
+          supersedeVirtualizedScrollAnchorRestore(getContainerRef.current())
+          animateSectionToggle({ currentTarget: session.handleEl }, true, () => flushSync(settle))
+        } else {
+          settle()
+        }
         return
+      }
+      if (sectionRectsRef.current && session.rowKey !== undefined) {
+        landing.begin(session.rowKey)
+        const landingEntry = getProjectHeaderLandingEntry(session, sidebarDropIndex)
+        setState((prev) => ({ ...prev, dropIndicatorY: null, landingEntry }))
+        setSessionArmed(false)
+      } else {
+        settle()
       }
 
       commitProjectHeaderDragDrop({
@@ -177,11 +181,21 @@ export function useRepoHeaderDrag({
         onCommitRepoOrder: onCommitRepoOrderRef.current,
         onCommitProjectGroupOrder: onCommitProjectGroupOrderRef.current
       })
-      // The drop lands where its slot was drawn; unfolding must not replay an anchor taken on the lifted row.
+      // The drop lands where its slot was drawn; the new order must not replay an anchor taken on the lifted row.
       supersedeVirtualizedScrollAnchorRestore(getContainerRef.current())
     },
-    [cancelAutoscroll]
+    [cancelAutoscroll, landing, settle]
   )
+
+  const isLifted = useCallback(() => dragSessionRef.current?.promoted === true, [])
+  const cancelDrag = useCallback(() => {
+    const session = dragSessionRef.current
+    endDrag(false)
+    if (session?.promoted) {
+      swallowHeldPressClick(session.handleEl)
+    }
+  }, [endDrag])
+  useProjectHeaderDragEscape(sessionArmed, isLifted, cancelDrag)
 
   const runAutoscrollFrame = useCallback(
     function runFrame(frameTime: number) {
@@ -195,19 +209,7 @@ export function useRepoHeaderDrag({
 
       const previousFrameTime = autoscrollLastFrameTimeRef.current ?? frameTime
       autoscrollLastFrameTimeRef.current = frameTime
-      const autoscroll = getWorktreeSidebarDragAutoscroll({
-        point: { clientX: session.latestPointerX, clientY: session.latestPointerY },
-        containerRect: container.getBoundingClientRect(),
-        scrollTop: container.scrollTop,
-        scrollHeight: container.scrollHeight,
-        clientHeight: container.clientHeight,
-        elapsedMs: frameTime - previousFrameTime
-      })
-      if (autoscroll) {
-        supersedeVirtualizedScrollAnchorRestore(container, autoscroll.scrollTop)
-        container.scrollTop = autoscroll.scrollTop
-        requestVirtualizedScrollAnchorRecord(container)
-      }
+      autoscrollProjectHeaderDrag(session, container, frameTime - previousFrameTime)
       // The lifted section folds after promotion; re-read headers so a still pointer drops on the folded layout.
       refreshHeaderRects()
 
@@ -240,12 +242,8 @@ export function useRepoHeaderDrag({
         session.latestPointerX = e.clientX
         session.latestPointerY = e.clientY
         if (!session.promoted) {
-          const dx = e.clientX - session.startX
-          const dy = e.clientY - session.startY
-          if (
-            dx * dx + dy * dy <
-            PROJECT_HEADER_DRAG_THRESHOLD_PX * PROJECT_HEADER_DRAG_THRESHOLD_PX
-          ) {
+          const distance = Math.hypot(e.clientX - session.startX, e.clientY - session.startY)
+          if (distance < PROJECT_HEADER_DRAG_THRESHOLD_PX) {
             return
           }
           session.promoted = true
@@ -256,12 +254,18 @@ export function useRepoHeaderDrag({
             } catch {}
           }
           refreshHeaderRects()
-          setState({
-            draggingRepoId: session.repo.id,
-            dropIndex: null,
-            dropIndicatorY: null,
-            source: liftProjectHeader(session, getContainerRef.current(), e)
-          })
+          const source = liftProjectHeader(session, getContainerRef.current(), e)
+          // The lifted section folds as a header click folds it, so the rows below glide up instead of jumping.
+          animateSectionToggle({ currentTarget: session.handleEl }, false, () =>
+            flushSync(() =>
+              setState({
+                draggingRepoId: session.repo.id,
+                dropIndex: null,
+                dropIndicatorY: null,
+                source
+              })
+            )
+          )
         }
         if (session.preview) {
           updateSidebarDragPreviewPosition({
@@ -279,19 +283,16 @@ export function useRepoHeaderDrag({
         const moved = commit && session?.promoted && dropProjectOutsideWindow(event, session.repo)
         endDrag(commit && !moved)
       },
-      onCancel: () => endDrag(false)
+      onCancel: cancelDrag
     })
     return () => {
       detachListeners()
       cancelAutoscroll()
-      if (clickSwallowTimeoutRef.current !== null) {
-        clearTimeout(clickSwallowTimeoutRef.current)
-        clickSwallowTimeoutRef.current = null
-      }
     }
   }, [
     applyDrop,
     cancelAutoscroll,
+    cancelDrag,
     computeDrop,
     endDrag,
     ensureAutoscroll,
@@ -299,12 +300,15 @@ export function useRepoHeaderDrag({
     sessionArmed
   ])
 
-  useHeaderDragBodyCursor(state.draggingRepoId !== null)
+  useHeaderDragBodyCursor(state.draggingRepoId !== null && state.landingEntry === undefined)
 
   useEffect(() => () => dragSessionRef.current?.preview?.preview.remove(), [])
 
   const onHandlePointerDown = useCallback(
     (event: React.PointerEvent<HTMLElement>, repo: Repo, row?: GroupHeaderRow) => {
+      if (landing.isLanding()) {
+        return
+      }
       const session = createProjectHeaderDragSession({
         event,
         repo,
@@ -319,8 +323,8 @@ export function useRepoHeaderDrag({
       dragSessionRef.current = session
       setSessionArmed(true)
     },
-    []
+    [landing]
   )
 
-  return { state, onHandlePointerDown }
+  return { state, sectionRectsRef, onLanded: landing.finish, onHandlePointerDown }
 }

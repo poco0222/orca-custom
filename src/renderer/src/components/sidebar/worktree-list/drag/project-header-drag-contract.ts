@@ -1,6 +1,11 @@
 import type { DragPointerSession } from './drag-pointer-match'
 import type { RootProjectHeaderDrag } from './root-project-header-drop'
-import type { PointerEvent } from 'react'
+import type { PointerEvent, RefObject } from 'react'
+import type { WorktreeSidebarDragRect } from './worktree-sidebar-drag-autoscroll'
+import type {
+  WorktreeSidebarDragGrab,
+  WorktreeSidebarDropAnchor
+} from './worktree-sidebar-drag-geometry'
 
 import type { ProjectHeaderDragBucketKey, ProjectHeaderDragRect } from './project-header-drop'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
@@ -22,6 +27,8 @@ export type RepoDragState = {
   dropIndex: number | null
   dropIndicatorY: number | null
   source?: ProjectHeaderDragSource | null
+  /** After a moving drop: the entry index the saved order will give the project, held folded in its slot until then. */
+  landingEntry?: number
 }
 
 export const INITIAL_REPO_DRAG_STATE: RepoDragState = {
@@ -29,6 +36,20 @@ export const INITIAL_REPO_DRAG_STATE: RepoDragState = {
   dropIndex: null,
   dropIndicatorY: null,
   source: null
+}
+
+export function withProjectHeaderDrop(
+  prev: RepoDragState,
+  draggingRepoId: string,
+  drop: { dropIndex: number; dropIndicatorY: number } | null
+): RepoDragState {
+  const dropIndex = drop?.dropIndex ?? null
+  const dropIndicatorY = drop?.dropIndicatorY ?? null
+  return prev.draggingRepoId === draggingRepoId &&
+    prev.dropIndex === dropIndex &&
+    prev.dropIndicatorY === dropIndicatorY
+    ? prev
+    : { draggingRepoId, dropIndex, dropIndicatorY, source: prev.source }
 }
 
 export type UseRepoHeaderDragArgs = RootProjectHeaderDrag & {
@@ -44,6 +65,10 @@ export type UseRepoHeaderDragArgs = RootProjectHeaderDrag & {
 
 export type RepoHeaderDragController = {
   state: RepoDragState
+  /** The list drew the saved order with the project folded in its slot. */
+  onLanded: () => void
+  /** Every drop entry's section as the folded list lays it out; null until the list has folded the lifted one. */
+  sectionRectsRef: RefObject<readonly WorktreeSidebarDragRect[] | null>
   onHandlePointerDown: (event: PointerEvent<HTMLElement>, repo: Repo, row?: GroupHeaderRow) => void
 }
 
@@ -62,7 +87,9 @@ export type ProjectHeaderDragSession = DragPointerSession & {
   latestPointerY: number
   promoted: boolean
   rowKey?: string
-  preview?: { preview: HTMLElement; offsetX: number; offsetY: number } | null
+  preview?: { preview: HTMLElement; offsetX: number; offsetY: number; height: number } | null
+  grab?: WorktreeSidebarDragGrab | null
+  anchor?: WorktreeSidebarDropAnchor | null
 }
 
 export const PROJECT_HEADER_DRAG_THRESHOLD_PX = 4

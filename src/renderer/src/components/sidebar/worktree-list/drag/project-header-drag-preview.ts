@@ -3,7 +3,12 @@ import type {
   ProjectHeaderDragSession,
   ProjectHeaderDragSource
 } from './project-header-drag-contract'
-import { createSidebarDragPreview } from './worktree-sidebar-pointer-drag-dom'
+import { createGlassLiftShell } from './worktree-drag-lift-preview'
+import {
+  createSidebarDragPreview,
+  updateSidebarDragPreviewPosition
+} from './worktree-sidebar-pointer-drag-dom'
+import { getWorktreeSidebarDragGrab } from './worktree-sidebar-drag-geometry'
 
 // The copy must not answer header, drop or glass-layer queries, nor offer the row's actions.
 const PREVIEW_STRIPPED_ATTRIBUTES = [
@@ -25,39 +30,30 @@ const PREVIEW_STRIPPED_ATTRIBUTES = [
   'data-workspace-pin-drop-target'
 ]
 const PREVIEW_REMOVED_SELECTOR = '[data-repo-header-actions], [data-repo-header-action]'
-// The same marks the in-place lift drew, so the app look and a theme's lift (keyed on them) carry over.
-const PREVIEW_LIFT_CLASSES = ['bg-accent/80', 'ring-1', 'ring-ring/40', 'shadow-md', 'rounded-md']
 
-/** A floating copy of a project header that follows the pointer from where it was grabbed. */
+/** A floating copy of a project header that follows the pointer from where it was grabbed, drawn as a lifted card is. */
 export function createProjectHeaderDragPreview(args: {
   header: HTMLElement
   pointerX: number
   pointerY: number
-}): { preview: HTMLElement; offsetX: number; offsetY: number } {
-  const shown = createSidebarDragPreview({
-    sourceRow: args.header,
-    pointerX: args.pointerX,
-    pointerY: args.pointerY,
-    draggedCount: 1
-  })
+}): { preview: HTMLElement; offsetX: number; offsetY: number; height: number } {
+  const source = { sourceRow: args.header, pointerX: args.pointerX, pointerY: args.pointerY }
+  const glass = args.header.closest('[data-glass-tree]') !== null
+  const shown = glass
+    ? createGlassLiftShell({ ...source, kind: 'project' })
+    : createSidebarDragPreview({ ...source, draggedCount: 1 })
   const { preview } = shown
-  preview.setAttribute('data-worktree-sidebar-drag-preview-kind', 'project')
-  // Glass header rules are scoped to the list; the copy lives in body, so it carries the scope.
-  if (args.header.closest('[data-glass-tree]')) {
-    preview.setAttribute('data-glass-tree', '')
+  for (const element of preview.querySelectorAll(PREVIEW_REMOVED_SELECTOR)) {
+    element.remove()
   }
-  const clone = preview.firstElementChild
-  if (clone instanceof HTMLElement) {
-    clone.classList.add(...PREVIEW_LIFT_CLASSES)
-    clone.classList.remove('scale-[1.01]', 'opacity-0')
-    for (const element of [clone, ...clone.querySelectorAll<HTMLElement>('*')]) {
-      for (const attribute of PREVIEW_STRIPPED_ATTRIBUTES) {
-        element.removeAttribute(attribute)
-      }
+  for (const element of preview.querySelectorAll('*')) {
+    for (const attribute of PREVIEW_STRIPPED_ATTRIBUTES) {
+      element.removeAttribute(attribute)
     }
-    for (const element of clone.querySelectorAll(PREVIEW_REMOVED_SELECTOR)) {
-      element.remove()
-    }
+  }
+  if (glass) {
+    updateSidebarDragPreviewPosition({ ...source, ...shown })
+    document.body.appendChild(preview)
   }
   return shown
 }
@@ -76,6 +72,7 @@ export function liftProjectHeader(
     pointerX: pointer.clientX,
     pointerY: pointer.clientY
   })
+  session.grab = getWorktreeSidebarDragGrab(session.preview)
   if (!container || session.rowKey === undefined) {
     return null
   }

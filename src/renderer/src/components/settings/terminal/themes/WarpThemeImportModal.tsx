@@ -1,4 +1,4 @@
-import { FileUp, FolderOpen, Loader2 } from 'lucide-react'
+import { Check, FileUp, FolderOpen, Loader2 } from 'lucide-react'
 import type { WarpThemeImportPreviewTheme } from '../../../../../../shared/terminal-themes/terminal-custom-themes'
 import { Button } from '../../../ui/button'
 import {
@@ -183,13 +183,13 @@ export function WarpThemeImportModal({
                           <span
                             aria-hidden="true"
                             className={cn(
-                              'flex size-4 shrink-0 items-center justify-center rounded-sm border text-[10px] leading-none',
+                              'flex size-4 shrink-0 items-center justify-center rounded-sm border',
                               selected
                                 ? 'border-accent-foreground bg-accent-foreground text-accent'
                                 : 'border-border bg-background'
                             )}
                           >
-                            {selected ? '✓' : null}
+                            {selected ? <Check className="size-2.5" strokeWidth={3} /> : null}
                           </span>
                           <div className="min-w-0 flex-1">
                             <div className="flex min-w-0 items-center gap-2">

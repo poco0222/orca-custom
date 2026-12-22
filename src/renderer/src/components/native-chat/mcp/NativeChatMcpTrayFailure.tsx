@@ -1,3 +1,4 @@
+import { ChevronDown, ChevronUp } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 
@@ -61,6 +62,7 @@ export function McpTrayFailureStatus({
   if (!hasDetails) {
     return <span className="text-muted-foreground">{label}</span>
   }
+  const Chevron = open ? ChevronUp : ChevronDown
   return (
     <button
       type="button"
@@ -70,10 +72,7 @@ export function McpTrayFailureStatus({
       onClick={onToggle}
     >
       {label}
-      <span aria-hidden>
-        {'\u00a0'}
-        {open ? '▴' : '▾'}
-      </span>
+      <Chevron aria-hidden className="ml-1 inline-block size-3 align-[-0.125em]" />
     </button>
   )
 }

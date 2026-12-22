@@ -93,9 +93,7 @@ describe('computeProjectHeaderDragShift', () => {
           const offset = index >= shift!.first && index <= shift!.last ? shift!.offset : 0
           expect(starts[index]! + offset).toBe(committedStartByKey.get(getRenderRowKey(row)))
         })
-        expect(shift!.slotCenter).toBe(
-          committedStartByKey.get(getRenderRowKey(rows[sourceRow]!))! + HEADER / 2
-        )
+        expect(shift!.slotTop).toBe(committedStartByKey.get(getRenderRowKey(rows[sourceRow]!)))
       }
     }
   })

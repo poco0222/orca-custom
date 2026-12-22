@@ -1,4 +1,4 @@
-import { GitFork } from 'lucide-react'
+import { ChevronRight, GitFork } from 'lucide-react'
 import { useContext } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { NativeChatForkedFromContext } from '../actions/native-chat-fork-context'
@@ -43,9 +43,7 @@ export function NativeChatForkedFromRow({
           <GitFork aria-hidden className="size-3.5 shrink-0" />
           <span className="shrink-0">{label}</span>
           <span className="min-w-0 truncate font-semibold text-chat-foreground">{name}</span>
-          <span aria-hidden className="inline-block shrink-0 rtl:rotate-180">
-            ›
-          </span>
+          <ChevronRight aria-hidden className="size-3 shrink-0 rtl:rotate-180" />
         </button>
       ) : (
         <span className="min-w-0 truncate">

@@ -5,7 +5,7 @@ import type { useWorktreeSidebarHeaderDrag } from '../drag/use-header-drag'
 export function renderWorktreeSidebarDropIndicators(args: {
   headerDrag: ReturnType<typeof useWorktreeSidebarHeaderDrag>
   worktreeDragState: ReturnType<typeof useWorktreeDragRuntime>['worktreeDragState']
-  // The opened slot's center while sections slide; it replaces the unshifted boundary line.
+  // The opened slot's top edge while sections slide; it replaces the unshifted boundary line.
   projectDragIndicatorY?: number | null
 }): React.ReactNode {
   const { headerDrag, worktreeDragState } = args

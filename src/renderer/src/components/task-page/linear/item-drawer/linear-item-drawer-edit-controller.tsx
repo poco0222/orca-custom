@@ -5,6 +5,7 @@ import {
   taskProviderErrorMessage,
   taskProviderErrorText
 } from '@/lib/work-items/task-provider-error-copy'
+import { Check } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -229,17 +230,7 @@ export function useLinearIssueEditController({
         ? localLabels[0]
         : `${localLabels[0]} +${localLabels.length - 1}`
 
-  const checkIcon = (
-    <svg className="size-2.5" viewBox="0 0 12 12" fill="none">
-      <path
-        d="M2 6l3 3 5-5"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  )
+  const checkIcon = <Check className="size-2.5" strokeWidth={3} />
 
   return {
     layout,

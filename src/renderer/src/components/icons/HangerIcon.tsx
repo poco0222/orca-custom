@@ -1,20 +1,7 @@
-import type React from 'react'
+import { createHugeicon } from './hugeicons/create-hugeicon'
 
-/** A clothes hanger, drawn on lucide's 24 px grid and 2 px stroke (lucide has none). */
-export function HangerIcon({ className }: { className?: string }): React.JSX.Element {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-      className={className}
-    >
-      <path d="M10 6a2 2 0 1 1 2 2v1.5" />
-      <path d="M12 9.5 3.2 15.8A1.2 1.2 0 0 0 3.9 18h16.2a1.2 1.2 0 0 0 .7-2.2Z" />
-    </svg>
-  )
-}
+/** Hugeicons `hanger`. */
+export const HangerIcon = createHugeicon('hanger', [
+  'm4.126 15.367l6.002-3.377A3.7 3.7 0 0 1 12 11.5a3.7 3.7 0 0 1 1.872.49l6.002 3.377a2.208 2.208 0 0 1-1.082 4.133H5.208a2.208 2.208 0 0 1-1.082-4.133',
+  'M10 6.405c0-1.052.895-1.905 2-1.905s2 .853 2 1.905c0 .72-.42 1.346-1.038 1.67c-.489.256-.962.682-.962 1.235v2.19'
+])

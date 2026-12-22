@@ -1,3 +1,4 @@
+import { CalendarClock, ChevronRight, ListTodo, Plus, Settings } from 'lucide-react'
 import { cn } from '../../../lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
 
@@ -41,7 +42,7 @@ export function HomeSlide({ tapping }: { tapping: boolean }): React.JSX.Element 
           className="mp-icon-button"
           aria-label={t('auto.components.mobile.slides.HomeSlide.af761a0c0d', 'Settings')}
         >
-          <SettingsIcon />
+          <Settings />
         </button>
       </div>
 
@@ -83,7 +84,7 @@ export function HomeSlide({ tapping }: { tapping: boolean }): React.JSX.Element 
               </div>
             </div>
             <div className="mp-home-trailing">
-              <ChevronIcon />
+              <ChevronRight />
             </div>
           </div>
           <div className="mp-home-row is-tall-only">
@@ -99,17 +100,17 @@ export function HomeSlide({ tapping }: { tapping: boolean }): React.JSX.Element 
               </div>
             </div>
             <div className="mp-home-trailing">
-              <ChevronIcon />
+              <ChevronRight />
             </div>
           </div>
           <div className="mp-home-action-row is-tall-only">
-            <PlusIcon />
+            <Plus />
             {t('auto.components.mobile.slides.HomeSlide.aefd110ea5', 'Pair a desktop')}
           </div>
         </div>
 
         <HomeSectionRow
-          icon={<ListTodoIcon />}
+          icon={<ListTodo />}
           title={t('auto.components.mobile.slides.HomeSlide.a4c3f7b7aa', 'Tasks')}
           subtitle={t(
             'auto.components.mobile.slides.HomeSlide.aa44b4a6b2',
@@ -117,7 +118,7 @@ export function HomeSlide({ tapping }: { tapping: boolean }): React.JSX.Element 
           )}
         />
         <HomeSectionRow
-          icon={<CalendarClockIcon />}
+          icon={<CalendarClock />}
           title={t('auto.components.mobile.slides.HomeSlide.eda5c8d01b', 'Automations')}
           subtitle={t(
             'auto.components.mobile.slides.HomeSlide.cd2ad5b641',
@@ -128,7 +129,7 @@ export function HomeSlide({ tapping }: { tapping: boolean }): React.JSX.Element 
 
       <div className="mp-home-bottom-bar">
         <div className="mp-home-bar-button is-primary">
-          <PlusIcon />
+          <Plus />
           <span>{t('auto.components.mobile.slides.HomeSlide.d08ee9c466', 'New workspace')}</span>
         </div>
       </div>
@@ -161,7 +162,7 @@ function JumpBackInRow({
       </div>
       <div className="mp-home-trailing">
         {time}
-        <ChevronIcon />
+        <ChevronRight />
       </div>
     </div>
   )
@@ -188,7 +189,7 @@ function HomeSectionRow({
             <div className="mp-home-subtitle">{subtitle}</div>
           </div>
           <div className="mp-home-trailing">
-            <ChevronIcon />
+            <ChevronRight />
           </div>
         </div>
       </div>
@@ -202,57 +203,6 @@ function OrcaLogo(): React.JSX.Element {
       <g transform="translate(-6.6666669,-70.666669)">
         <path d="m 177.81311,248.33334 c 23.82304,-41.29793 40.54045,-66.84626 49.51207,-75.66667 6.81685,-6.70196 10.07373,-8.7374 20.07265,-12.54475 34.57822,-13.16655 61.04674,-26.78733 72.37222,-37.24295 9.62924,-8.88966 9.34286,-9.01142 -23.43671,-9.964 -35.71756,-1.03796 -43.72989,0.42119 -62.17546,11.323 -16.72118,9.88265 -34.20103,30.11225 -42.74704,49.47157 -2.57353,5.82985 -14.81294,44.3056 -27.96399,87.90747 -2.86036,9.48343 -3.02466,11.71633 -0.86213,11.71633 0.44382,0 7.29659,-11.25 15.22839,-25 z m -65.14644,-8.32267 C 120,239.3326 130.5,237.50979 136,235.95998 c 5.5,-1.5498 12.25,-3.13783 15,-3.52895 2.75,-0.39111 5,-0.95485 5,-1.25275 0,-0.29789 2.15135,-7.58487 4.78078,-16.19328 8.49209,-27.80201 12.21334,-40.41629 21.13747,-71.65166 4.81891,-16.86667 11.23502,-39.185 14.25802,-49.596301 5.12803,-17.66103 5.74763,-23.07037 2.64253,-23.07037 -1.84887,0 -4.07048,6.908293 -16.72243,52.000001 -21.78975,77.65896 -20.80806,74.74393 -26.84794,79.72251 -7.5925,6.25838 -25.03916,14.82524 -36.10856,17.73044 -17.0947,4.48656 -33.410599,3.86724 -53.116765,-2.01622 -18.569242,-5.54403 -23.142662,-5.80284 -33.639754,-1.9037 -5.875424,2.18242 -9.864152,5.04363 -16.716684,11.99127 -4.95,5.0187 -9.0000001,10.02884 -9.0000001,11.13364 0,1.75174 5.9276921,2.00299 46.3333351,1.96383 25.483334,-0.0247 52.333338,-0.59969 59.666668,-1.27777 z M 252.69513,104.63708 c 12.18267,-3.48651 15.77304,-7.895503 9.63821,-11.835773 -10.19296,-6.546726 -36.19849,-1.77301 -41.19436,7.561863 -1.2556,2.3461 -0.98698,3.2037 1.68353,5.375 2.69471,2.19098 4.59991,2.47691 12.53928,1.88189 5.14899,-0.3859 12.94899,-1.72824 17.33334,-2.98298 z" />
       </g>
-    </svg>
-  )
-}
-
-function SettingsIcon(): React.JSX.Element {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-      <circle cx="12" cy="12" r="3" />
-      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
-    </svg>
-  )
-}
-
-function ChevronIcon(): React.JSX.Element {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-      <path d="m9 18 6-6-6-6" />
-    </svg>
-  )
-}
-
-function ListTodoIcon(): React.JSX.Element {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-      <rect x="3" y="5" width="6" height="6" rx="1" />
-      <path d="m3 17 2 2 4-4" />
-      <path d="M13 6h8" />
-      <path d="M13 12h8" />
-      <path d="M13 18h8" />
-    </svg>
-  )
-}
-
-function CalendarClockIcon(): React.JSX.Element {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-      <path d="M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5" />
-      <path d="M16 2v4" />
-      <path d="M8 2v4" />
-      <path d="M3 10h5" />
-      <path d="M17.5 17.5 16 16.3V14" />
-      <circle cx="16" cy="16" r="6" />
-    </svg>
-  )
-}
-
-function PlusIcon(): React.JSX.Element {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-      <path d="M5 12h14" />
-      <path d="M12 5v14" />
     </svg>
   )
 }

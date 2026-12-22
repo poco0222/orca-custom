@@ -52,7 +52,17 @@ export function GoogleSetupReceipt({
   const t = useTranslate()
   return (
     <div className="mt-1 flex justify-end gap-1 text-xs text-chat-foreground-faint">
-      <span>{text}</span>
+      <span>
+        {/* Receipt copy opens with a text tick in every locale; draw it as the app's icon. */}
+        {text.startsWith('✓ ') ? (
+          <>
+            <Check aria-hidden className="me-1 inline size-3 align-[-2px]" />
+            {text.slice(2)}
+          </>
+        ) : (
+          text
+        )}
+      </span>
       {onChange ? (
         <>
           <span aria-hidden>·</span>

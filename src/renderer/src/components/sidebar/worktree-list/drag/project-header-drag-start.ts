@@ -1,12 +1,9 @@
-import {
-  getRootProjectHeaderDragKeys,
-  measureRootProjectHeaderDragRects
-} from './root-project-header-drop'
+import { getRootProjectHeaderDragKeys } from './root-project-header-drop'
+import { measureProjectHeaderSessionRects } from './project-header-drag-measure'
 import type { PointerEvent } from 'react'
 
 import {
   getProjectHeaderDragBucketKey,
-  measureProjectHeaderDragRects,
   type ProjectHeaderDragBucketKey
 } from './project-header-drop'
 import {
@@ -63,16 +60,11 @@ export function createProjectHeaderDragSession(args: {
     ignoredPenPointerIds: new Set(),
     rootProjectHeaderKeys,
     rootProjectHeaderHostId,
-    headerRects: rootProjectHeaderKeys
-      ? measureRootProjectHeaderDragRects(
-          container,
-          rootProjectHeaderKeys,
-          rootProjectHeaderHostId
-        ).map((rect) => ({
-          ...rect,
-          repoId: rect.key
-        }))
-      : measureProjectHeaderDragRects(container, bucketKey),
+    headerRects: measureProjectHeaderSessionRects(container, {
+      bucketKey,
+      rootProjectHeaderKeys,
+      rootProjectHeaderHostId
+    }),
     handleEl,
     startX: args.event.clientX,
     startY: args.event.clientY,

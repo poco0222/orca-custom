@@ -10,8 +10,8 @@ export type ProjectHeaderDragShift = {
   first: number
   last: number
   offset: number
-  // Center of the opened slot, where the lifted header lands.
-  slotCenter: number
+  // Top of the opened slot, where the lifted header lands.
+  slotTop: number
 }
 
 function headerDepth(row: RenderRow | undefined): number | null {
@@ -31,10 +31,25 @@ export function isLiftedProjectHeader(
   row: GroupHeaderRow
 ): boolean {
   const { state } = drag.repoDrag
-  if (!drag.canReorderRepoHeaders || state.draggingRepoId !== projectId) {
+  if (
+    !drag.canReorderRepoHeaders ||
+    state.draggingRepoId !== projectId ||
+    state.landingEntry !== undefined
+  ) {
     return false
   }
   return !state.source || state.source.rowKey === getRenderRowKey(row)
+}
+
+/** Marks the dragged project's row, which takes its slot at once instead of sliding there. */
+export function projectHeaderRowData(
+  drag: { repoDrag: { state: RepoDragState } },
+  row: GroupHeaderRow
+): { 'data-worktree-header-depth': number; 'data-worktree-project-drag-source'?: '' } {
+  const depth = { 'data-worktree-header-depth': row.projectGroupDepth ?? 0 }
+  return drag.repoDrag.state.source?.rowKey === getRenderRowKey(row)
+    ? { ...depth, 'data-worktree-project-drag-source': '' }
+    : depth
 }
 
 /** First row after a header's section: the next host, or a header no deeper than it. */
@@ -131,7 +146,7 @@ export function computeProjectHeaderDragShift(args: {
   const sourceEnd = getProjectHeaderSectionEndRow(rows, sourceRow)
   const slot = startOf(sourceEnd) - startOf(sourceRow)
   if (dropIndex === sourceEntry || dropIndex === sourceEntry + 1) {
-    return { first: 0, last: -1, offset: 0, slotCenter: startOf(sourceRow) + slot / 2 }
+    return { first: 0, last: -1, offset: 0, slotTop: startOf(sourceRow) }
   }
   if (dropIndex > sourceEntry) {
     const boundary =
@@ -142,9 +157,9 @@ export function computeProjectHeaderDragShift(args: {
       first: sourceEnd,
       last: boundary - 1,
       offset: -slot,
-      slotCenter: startOf(boundary) - slot / 2
+      slotTop: startOf(boundary) - slot
     }
   }
   const first = entryRows[dropIndex]!
-  return { first, last: sourceRow - 1, offset: slot, slotCenter: startOf(first) + slot / 2 }
+  return { first, last: sourceRow - 1, offset: slot, slotTop: startOf(first) }
 }

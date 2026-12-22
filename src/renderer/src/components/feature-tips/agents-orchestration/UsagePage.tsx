@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { JSX } from 'react'
+import { ChevronRight } from 'lucide-react'
 import { ClaudeIcon, OpenAIIcon } from '../../status-bar/accounts/provider-icons'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
@@ -174,15 +175,7 @@ function Popover(props: {
           )}
           aria-hidden
         >
-          <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
-            <path
-              d="M3 2 L7 5 L3 8"
-              stroke="currentColor"
-              strokeWidth="1.4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
+          <ChevronRight size={10} strokeWidth={3} />
         </span>
       </div>
       <div

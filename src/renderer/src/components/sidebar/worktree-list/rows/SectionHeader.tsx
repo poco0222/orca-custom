@@ -50,7 +50,7 @@ import { RepoHeaderMenuScope, RepoHeaderRepoButtons } from './repo-header-projec
 import { shouldIgnoreRepoHeaderToggle, toggleSectionHeaderCollapse } from './header-event-guards'
 import { SectionHeaderCollapseAffordance } from './SectionHeaderCollapseAffordance'
 import { getWorktreeOptionId } from './option-dom'
-import { isLiftedProjectHeader } from '../drag/project-header-drag-shift'
+import { isLiftedProjectHeader, projectHeaderRowData } from '../drag/project-header-drag-shift'
 
 import type { Translate } from '@/i18n/use-translate'
 
@@ -172,7 +172,7 @@ export function renderWorktreeSectionHeaderRow(
       data-worktree-virtual-row-key={String(vItem.key)}
       data-worktree-virtual-row-start={vItem.start}
       data-worktree-sticky-header=""
-      data-worktree-header-depth={row.projectGroupDepth ?? 0}
+      {...projectHeaderRowData(headerDrag, row)}
       data-worktree-sticky-header-active={isActiveStickyHeader ? '' : undefined}
       data-index={vItem.index}
       ref={args.measureVirtualRowElement}
@@ -245,7 +245,8 @@ export function renderWorktreeSectionHeaderRow(
                 'cursor-pointer',
               ctx.highlightedRevealRowKey === row.key &&
                 'rounded-md bg-worktree-sidebar-accent ring-1 ring-worktree-sidebar-ring/50',
-              isDraggingThis && 'pointer-events-none opacity-0',
+              // The copy already shows it: hide at once, never fading beside it.
+              isDraggingThis && 'pointer-events-none opacity-0 transition-none',
               isDraggingThisProjectGroup &&
                 'bg-accent/80 ring-1 ring-ring/40 shadow-md rounded-md scale-[1.01]',
               headerWorkspaceStatus &&

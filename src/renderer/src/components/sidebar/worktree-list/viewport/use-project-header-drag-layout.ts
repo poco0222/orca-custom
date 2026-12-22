@@ -6,7 +6,8 @@ import type { WorktreeSidebarHeaderDrag } from '../drag/use-header-drag'
 import {
   computeProjectHeaderDragShift,
   foldProjectHeaderDragSource,
-  getProjectHeaderDragEntryRows
+  getProjectHeaderDragEntryRows,
+  getProjectHeaderSectionEndRow
 } from '../drag/project-header-drag-shift'
 import type { WorktreeListVirtualizer } from './use-virtualizer'
 
@@ -137,8 +138,35 @@ export function useProjectHeaderDragLayout(
   const measuredFirst = first ? measurements[first.index]?.start : undefined
   const heldShift = first && measuredFirst !== undefined ? first.start - measuredFirst : 0
 
+  // The saved order now draws the dropped project in its slot, so nothing needs shifting any more.
+  const { landingEntry } = state
+  const landed =
+    landingEntry !== undefined &&
+    sourceRow !== -1 &&
+    entryRows.filter((row) => row < sourceRow).length === landingEntry
+  const { onLanded } = headerDrag.repoDrag
+  useLayoutEffect(() => {
+    if (landed) {
+      onLanded()
+    }
+  }, [landed, onLanded])
+
+  const startOf = useCallback(
+    (index: number) =>
+      (index >= measurements.length
+        ? (measurements.at(-1)?.end ?? 0)
+        : (measurements[index]?.start ?? 0)) + heldShift,
+    [heldShift, measurements]
+  )
+
   const shift = useMemo(() => {
-    if (!folded || sourceRow === -1 || entryRows.length === 0 || state.dropIndex === null) {
+    if (
+      !folded ||
+      landed ||
+      sourceRow === -1 ||
+      entryRows.length === 0 ||
+      state.dropIndex === null
+    ) {
       return null
     }
     return computeProjectHeaderDragShift({
@@ -146,12 +174,23 @@ export function useProjectHeaderDragLayout(
       entryRows,
       sourceRow,
       dropIndex: state.dropIndex,
-      startOf: (index) =>
-        (index >= measurements.length
-          ? (measurements.at(-1)?.end ?? 0)
-          : (measurements[index]?.start ?? 0)) + heldShift
+      startOf
     })
-  }, [entryRows, folded, heldShift, measurements, rows, sourceRow, state.dropIndex])
+  }, [entryRows, folded, landed, rows, sourceRow, startOf, state.dropIndex])
+
+  // The drop hit-tests the measured sections, mounted or not, that the shift above moves.
+  const { sectionRectsRef } = headerDrag.repoDrag
+  useLayoutEffect(() => {
+    sectionRectsRef.current =
+      entryRows.length === 0
+        ? null
+        : entryRows.map((row, groupIndex) => ({
+            worktreeId: getRenderRowKey(rows[row]!),
+            groupIndex,
+            top: startOf(row),
+            bottom: startOf(getProjectHeaderSectionEndRow(rows, row))
+          }))
+  }, [entryRows, rows, sectionRectsRef, startOf])
 
   // The glass layer redraws only when kicked; carry it through each slide.
   const slideKey = shift ? `${shift.first}:${shift.last}:${shift.offset}` : ''
@@ -162,14 +201,23 @@ export function useProjectHeaderDragLayout(
   }, [scrollRef, slideKey])
 
   const offsetOf = useCallback(
-    (rowIndex: number) =>
-      shift && rowIndex >= shift.first && rowIndex <= shift.last ? shift.offset : 0,
-    [shift]
+    (rowIndex: number) => {
+      if (!shift) {
+        return 0
+      }
+      // Dropped, not yet saved: the project itself shows in the opened slot.
+      if (rowIndex === sourceRow && landingEntry !== undefined) {
+        return shift.slotTop - startOf(sourceRow)
+      }
+      return rowIndex >= shift.first && rowIndex <= shift.last ? shift.offset : 0
+    },
+    [landingEntry, shift, sourceRow, startOf]
   )
 
   return {
     offsetOf: shift ? offsetOf : NO_OFFSET,
-    indicatorY: shift ? shift.slotCenter : null,
+    // The line sits on the opened slot's top edge, as it does for a workspace.
+    indicatorY: shift ? Math.max(0, shift.slotTop - 3) : null,
     contentProps: {
       'data-worktree-project-drag-sliding': folded && sliding ? '' : undefined,
       style: {

@@ -1,17 +1,24 @@
 import React from 'react'
+import { GitCommitHorizontal, GitPullRequest } from 'lucide-react'
 
 import '@/i18n/i18n'
 import '../activity/worktree-card-empty-inputs'
 
+/** Hugeicons "bell", filled: something is unread. */
 export function FilledBellIcon(props: React.ComponentProps<'svg'>): React.JSX.Element {
   return (
-    <svg viewBox="0 0 24 24" aria-hidden {...props}>
-      <path
-        fill="currentColor"
-        fillRule="evenodd"
-        clipRule="evenodd"
-        d="M5.25 9A6.75 6.75 0 0 1 12 2.25 6.75 6.75 0 0 1 18.75 9v3.75c0 .526.214 1.03.594 1.407l.53.532a.75.75 0 0 1-.53 1.28H4.656a.75.75 0 0 1-.53-1.28l.53-.532A1.989 1.989 0 0 0 5.25 12.75V9Zm6.75 12a3 3 0 0 0 2.996-2.825.75.75 0 0 0-.748-.8h-4.5a.75.75 0 0 0-.748.8A3 3 0 0 0 12 21Z"
-      />
+    <svg
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      stroke="currentColor"
+      strokeWidth={1.5}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+      {...props}
+    >
+      <path d="M4.437 18h15.125c.728 0 1.092 0 1.303-.105a1 1 0 0 0 .531-1.106c-.05-.23-.277-.514-.731-1.082l-.17-.213c-.456-.57-.684-.854-.877-1.153a7 7 0 0 1-1.082-3.087c-.037-.354-.037-.719-.037-1.448V8.5c0-.464 0-.696-.012-.892a6 6 0 0 0-5.595-5.595C12.696 2 12.464 2 11.999 2c-.464 0-.696 0-.892.013a6 6 0 0 0-5.595 5.595c-.012.196-.012.428-.012.892v1.306c0 .73 0 1.094-.037 1.448a7 7 0 0 1-1.082 3.087c-.193.299-.421.584-.877 1.153l-.17.213c-.454.568-.682.852-.731 1.082a1 1 0 0 0 .531 1.106c.21.105.575.105 1.303.105Z" />
+      <path d="M16 18a4 4 0 0 1-8 0" />
     </svg>
   )
 }
@@ -23,36 +30,10 @@ export function PullRequestIcon({
   className?: string
   'aria-hidden'?: React.AriaAttributes['aria-hidden']
 }): React.JSX.Element {
-  return (
-    <svg viewBox="0 0 16 16" aria-hidden={ariaHidden} fill="currentColor" className={className}>
-      <path
-        fillRule="evenodd"
-        d="M7.177 3.073L9.573.677A.25.25 0 0110 .854v4.792a.25.25 0 01-.427.177L7.177 3.427a.25.25 0 010-.354zM3.75 2.5a.75.75 0 100 1.5.75.75 0 000-1.5zm-2.25.75a2.25 2.25 0 113 2.122v5.256a2.25 2.25 0 11-1.5 0V5.372A2.25 2.25 0 011.5 3.25zM11 2.5h-1V4h1a1.5 1.5 0 011.5 1.5v5.628a2.25 2.25 0 101.5 0V5.5A3 3 0 0011 2.5zm1 10.25a.75.75 0 111.5 0 .75.75 0 01-1.5 0zM3.75 12a.75.75 0 100 1.5.75.75 0 000-1.5z"
-      />
-    </svg>
-  )
+  return <GitPullRequest aria-hidden={ariaHidden} className={className} />
 }
 
+/** The same glyph as DetachedHeadBadge: on a commit rather than a branch. */
 export function DetachedHeadIcon({ className }: { className?: string }): React.JSX.Element {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className={className}
-    >
-      <g transform="rotate(-16 12 9.2)">
-        <ellipse cx={12} cy={9.2} rx={5.2} ry={6.3} />
-        <path d="M7 8.6c1.6.6 3.3.9 5 .9s3.4-.3 5-.9" />
-        <path d="M12.4 3c.8 1.9 1 4.1 1 6.2s-.2 4.3-1 6.2" />
-      </g>
-      <circle cx={12} cy={20} r={1.7} fill="currentColor" />
-      <path d="M5.5 20h4.8" />
-      <path d="M13.7 20h4.8" />
-    </svg>
-  )
+  return <GitCommitHorizontal aria-hidden="true" className={className} />
 }

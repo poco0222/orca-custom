@@ -1,7 +1,7 @@
 import { glassProjectToggle } from '../../glass-tree/glass-tree-project-fold'
 
 export function animateSectionToggle(
-  event: React.MouseEvent | React.KeyboardEvent,
+  event: { currentTarget: Element },
   isHeaderCollapsed: boolean,
   toggle: () => void
 ): void {

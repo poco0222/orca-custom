@@ -45,7 +45,7 @@ export function installDiffCommentAddButtonOverlay({
   plus.title = addButtonLabel
   plus.setAttribute('aria-label', addButtonLabel)
   plus.innerHTML =
-    '<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg>'
+    '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16m8-8H4"/></svg>'
   plus.style.display = 'none'
   editorDomNode.appendChild(plus)
 

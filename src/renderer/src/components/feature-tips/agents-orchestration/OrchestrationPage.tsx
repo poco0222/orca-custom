@@ -31,6 +31,36 @@ const CHILD_ONE_CREATE_MS = ORCHESTRATION_CLI_COMMAND_TIMINGS_MS[0]
 const CHILD_TWO_CREATE_MS = ORCHESTRATION_CLI_COMMAND_TIMINGS_MS[1]
 const FIRST_DISPATCH_MS = ORCHESTRATION_CLI_COMMAND_TIMINGS_MS[2]
 
+/** Owns every timer and frame of one animation run; `cancel` releases them all. */
+function createTimeline(): {
+  later: (fn: () => void, ms: number) => void
+  nextFrame: (fn: () => void) => void
+  cancel: () => void
+} {
+  let cancelled = false
+  const timeouts: number[] = []
+  const frames = new Set<number>()
+  const later = (fn: () => void, ms: number): void => {
+    timeouts.push(window.setTimeout(() => !cancelled && fn(), ms))
+  }
+  const nextFrame = (fn: () => void): void => {
+    const frameId = requestAnimationFrame(() => {
+      frames.delete(frameId)
+      if (!cancelled) {
+        fn()
+      }
+    })
+    frames.add(frameId)
+  }
+  const cancel = (): void => {
+    cancelled = true
+    timeouts.forEach((id) => window.clearTimeout(id))
+    frames.forEach((id) => cancelAnimationFrame(id))
+    frames.clear()
+  }
+  return { later, nextFrame, cancel }
+}
+
 export function OrchestrationPage(props: {
   active: boolean
   reducedMotion: boolean
@@ -131,21 +161,7 @@ export function OrchestrationPage(props: {
       return () => cancelAnimationFrame(frameId)
     }
 
-    let cancelled = false
-    const timeouts: number[] = []
-    const frames = new Set<number>()
-    const later = (fn: () => void, ms: number): void => {
-      timeouts.push(window.setTimeout(() => !cancelled && fn(), ms))
-    }
-    const nextFrame = (fn: () => void): void => {
-      const frameId = requestAnimationFrame(() => {
-        frames.delete(frameId)
-        if (!cancelled) {
-          fn()
-        }
-      })
-      frames.add(frameId)
-    }
+    const { later, nextFrame, cancel } = createTimeline()
 
     const clearArrows = (): void => {
       const arrows = arrowsRef.current
@@ -180,8 +196,8 @@ export function OrchestrationPage(props: {
       bubble.innerHTML =
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
         'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden>' +
-        '<rect x="3" y="5" width="18" height="14" rx="2"/>' +
-        '<path d="M3 7l9 6 9-6"/></svg>'
+        '<path d="m21.5 8l-7.448 3.56a5 5 0 0 1-4.104 0L2.5 8"/>' +
+        '<path d="M9 4h6c3.3 0 4.95 0 5.975 1.025S22 7.7 22 11v2c0 3.3 0 4.95-1.025 5.975S18.3 20 15 20H9c-3.3 0-4.95 0-5.975-1.025S2 16.3 2 13v-2c0-3.3 0-4.95 1.025-5.975S5.7 4 9 4"/></svg>'
       layer.appendChild(bubble)
       forceLayoutReflow(bubble)
       nextFrame(() => bubble.classList.add('in-flight'))
@@ -251,10 +267,7 @@ export function OrchestrationPage(props: {
 
     const cleanupLayer = bubbleLayerRef.current
     return () => {
-      cancelled = true
-      timeouts.forEach((id) => window.clearTimeout(id))
-      frames.forEach((id) => cancelAnimationFrame(id))
-      frames.clear()
+      cancel()
       window.removeEventListener('resize', onResize)
       if (cleanupLayer) {
         cleanupLayer.innerHTML = ''

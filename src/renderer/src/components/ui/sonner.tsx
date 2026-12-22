@@ -3,7 +3,8 @@ import {
   InfoIcon,
   Loader2Icon,
   OctagonXIcon,
-  TriangleAlertIcon
+  TriangleAlertIcon,
+  XIcon
 } from 'lucide-react'
 import { useRef, type SyntheticEvent } from 'react'
 import { Toaster as Sonner, type ToasterProps } from 'sonner'
@@ -110,7 +111,8 @@ const Toaster = ({ toastOptions, ...props }: ToasterProps) => {
           info: <InfoIcon className="size-4" />,
           warning: <TriangleAlertIcon className="size-4" />,
           error: <OctagonXIcon className="size-4" />,
-          loading: <Loader2Icon className="size-4 animate-spin" />
+          loading: <Loader2Icon className="size-4 animate-spin" />,
+          close: <XIcon className="size-3" />
         }}
         style={TOASTER_STYLE}
         containerAriaLabel={t('auto.components.ui.sonner.notifications', 'Notifications')}

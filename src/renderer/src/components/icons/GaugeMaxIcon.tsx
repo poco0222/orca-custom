@@ -1,28 +1,8 @@
-import type React from 'react'
+import { createHugeicon } from './hugeicons/create-hugeicon'
 
-/** A gauge with its needle pinned past max: a usage limit hit. Drawn on lucide's 24 px grid and
- *  2 px stroke (lucide's gauge stops short of max). */
-export function GaugeMaxIcon({
-  className,
-  strokeWidth = 2
-}: {
-  className?: string
-  strokeWidth?: number
-}): React.JSX.Element {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={strokeWidth}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-      className={className}
-    >
-      <path d="M3.34 19a10 10 0 1 1 17.32 0" />
-      <path d="m12 14 5-5" />
-      <path d="M19 6l1.5-1.5" />
-    </svg>
-  )
-}
+/** Hugeicons `dashboard-speed-02` with its needle turned to max: a usage limit hit. */
+export const GaugeMaxIcon = createHugeicon('gauge-max', [
+  ['circle', { cx: 12, cy: 18, r: 3 }],
+  'm14.6 16.5 4.33-2.5',
+  'M22 13c0-5.523-4.477-10-10-10S2 7.477 2 13'
+])

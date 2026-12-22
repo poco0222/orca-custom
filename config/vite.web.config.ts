@@ -4,6 +4,7 @@ import { resolve } from 'node:path'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { createHugeiconsAliasPlugin } from './build-plugins/hugeicons-alias.ts'
 import { createKatexWoff2OnlyPlugin } from './build-plugins/katex-woff2-only.ts'
 import { createMinifyLocaleJsonPlugin } from './build-plugins/minify-locale-json.ts'
 import { createPdfjsViewerAssetsPlugin } from './build-plugins/pdfjs-viewer-assets.ts'
@@ -30,6 +31,7 @@ export default defineConfig({
   base: './',
   plugins: [
     createDarkBuildMarkerPlugin(),
+    createHugeiconsAliasPlugin(),
     react(reactPluginOptions()),
     tailwindcss(),
     createKatexWoff2OnlyPlugin(),

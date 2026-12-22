@@ -4973,10 +4973,10 @@ details[open]::details-content {
   opacity: 1;
 }
 
-/* A lifted glass-tree workspace: the row and the tree's own glass for it, no scale. Under that glass, in its exact
+/* A lifted glass-tree workspace or project: the row and the tree's own glass for it, no scale. Under that glass, in its exact
    shape, the sidebar's surface (what the glass sits on in the tree; laid over the opaque app background in case a
    theme makes the sidebar see-through) and a soft shadow, so rows passed over never read through it. */
-[data-worktree-sidebar-drag-preview='true'][data-worktree-sidebar-drag-preview-kind='workspace'] {
+[data-worktree-sidebar-drag-preview='true'][data-worktree-sidebar-drag-preview-kind] {
   border-radius: 0;
   opacity: 1;
   background: transparent;
@@ -5010,12 +5010,27 @@ details[open]::details-content {
     0 3px 8px -3px rgb(0 0 0 / 0.1);
 }
 
-/* Sections slide aside while a project header is dragged across them; reduced motion snaps instead. */
+/* A lifted project wears its own hover glass, on a surface of that glass's inset and corners. */
+[data-worktree-sidebar-drag-preview='true'][data-worktree-sidebar-drag-preview-kind='project'] {
+  [data-worktree-drag-lift-layer] {
+    inset: 2px 0 2px 4px;
+  }
+  [data-worktree-drag-lift-surface] {
+    inset: 0;
+  }
+  [data-glass-project][data-glass-project]::before {
+    border-radius: 12px;
+    opacity: 1;
+  }
+}
+
+/* Sections slide aside while a project header is dragged across them (it takes its own slot at once); reduced motion snaps instead. */
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-reduce-effects])
     [data-worktree-project-drag-sliding]
     > :is([data-worktree-virtual-row], [data-worktree-family-segment]):not(
-      [data-worktree-sticky-header-active]
+      [data-worktree-sticky-header-active],
+      [data-worktree-project-drag-source]
     ) {
     transition: transform 150ms ease-out;
   }

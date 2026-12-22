@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { LucideIcon } from 'lucide-react'
+import { ChevronRight, type LucideIcon } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 
 export function NativeChatPromptPill({
@@ -23,7 +23,7 @@ export function NativeChatPromptPill({
   muted?: boolean
   selected: boolean
   title?: string
-  /** What the pill names inside its label's owner, after `›` (a bot's chat); only it is cut short. */
+  /** What the pill names inside its label's owner, after a chevron (a bot's chat); only it is cut short. */
   detail?: ReactNode
   /** A control at the pill's end, such as a bot pill's ⌄. */
   trailing?: ReactNode
@@ -54,9 +54,7 @@ export function NativeChatPromptPill({
       </span>
       {detail === undefined ? null : (
         <>
-          <span aria-hidden className="shrink-0 opacity-70">
-            ›
-          </span>
+          <ChevronRight aria-hidden className="shrink-0 opacity-70" />
           <span aria-hidden={hidden} className="min-w-0 truncate">
             {detail}
           </span>

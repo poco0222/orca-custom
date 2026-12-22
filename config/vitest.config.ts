@@ -18,6 +18,7 @@ import { nodeRuntimePool } from './scripts/test-runtime/node-worker/vitest-node-
 import { readRunFilters } from './scripts/test-runtime/execution-policy/vitest-run-filters.mjs'
 import { createWorkspaceSourceResolver } from './scripts/workspace/source-exports/workspace-source-exports.mjs'
 import { moduleCacheResolutionKey } from './scripts/test-runtime/module-cache/vitest-module-cache-resolution-key.ts'
+import { createHugeiconsAliasPlugin } from './build-plugins/hugeicons-alias.ts'
 import { vitestReactCompiler } from './build-plugins/vitest-react-compiler.ts'
 
 const nodeRuntimeInclude = process.versions.bun
@@ -92,6 +93,7 @@ const transforms = {
       }
     } satisfies Plugin,
     ...(moduleCachePath ? [moduleCacheResolutionKey()] : []),
+    createHugeiconsAliasPlugin(),
     ...vitestReactCompiler(),
     {
       // Unit tests have no asset server; retain real catalog parsing through fetch(data:).

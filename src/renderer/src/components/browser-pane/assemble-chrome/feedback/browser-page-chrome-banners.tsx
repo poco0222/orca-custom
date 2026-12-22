@@ -149,7 +149,7 @@ export function BrowserPageChromeBanners({
             className="shrink-0 text-muted-foreground/60 hover:text-foreground"
             aria-label={t('auto.components.browser.pane.BrowserPane.2fdca7df09', 'Dismiss')}
           >
-            ✕
+            <X className="size-3" />
           </button>
         </div>
       ) : null}

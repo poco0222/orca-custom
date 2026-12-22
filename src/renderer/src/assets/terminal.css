@@ -266,11 +266,19 @@
 }
 
 .pane-drag-handle::after {
-  content: '···';
-  font-size: 10px;
-  letter-spacing: 1px;
-  line-height: 1;
-  color: rgba(255, 255, 255, 0.45);
+  content: '';
+  width: 12px;
+  height: 12px;
+  background: rgba(255, 255, 255, 0.45);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 12h.5m6.5 0h.5M5 12h.5m6.5 1a1 1 0 1 0 0-2a1 1 0 0 0 0 2m7 0a1 1 0 1 0 0-2a1 1 0 0 0 0 2M5 13a1 1 0 1 0 0-2a1 1 0 0 0 0 2'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+@media (forced-colors: active) {
+  .pane-drag-handle::after {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
 }
 
 .has-multiple-panes .pane-drag-handle {
@@ -568,11 +576,19 @@
 }
 
 .pane-title-drag-handle::after {
-  content: '...';
-  font-size: 10px;
-  line-height: 1;
-  letter-spacing: 0;
-  color: var(--orca-pane-title-button-hover-fg);
+  content: '';
+  width: 12px;
+  height: 12px;
+  background: var(--orca-pane-title-button-hover-fg);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 12h.5m6.5 0h.5M5 12h.5m6.5 1a1 1 0 1 0 0-2a1 1 0 0 0 0 2m7 0a1 1 0 1 0 0-2a1 1 0 0 0 0 2M5 13a1 1 0 1 0 0-2a1 1 0 0 0 0 2'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+@media (forced-colors: active) {
+  .pane-title-drag-handle::after {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
 }
 
 .pane-title-drag-handle:hover {

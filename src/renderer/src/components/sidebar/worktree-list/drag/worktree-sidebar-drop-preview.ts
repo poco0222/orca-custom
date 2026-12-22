@@ -88,7 +88,7 @@ function getWorktreeSidebarDropIndicatorY(args: {
 }
 
 /** Use closest projected centers so every slot remains reachable beside tall expanded cards. */
-function getWorktreeSidebarClosestCenterDropIndex(args: {
+export function getWorktreeSidebarClosestCenterDropIndex(args: {
   referenceY: number
   rects: readonly WorktreeSidebarDragRect[]
   activeIndex: number

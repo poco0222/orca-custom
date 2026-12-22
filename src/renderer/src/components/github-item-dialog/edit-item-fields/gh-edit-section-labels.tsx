@@ -1,21 +1,11 @@
 import React from 'react'
-import { ChevronDown, LoaderCircle, Pencil } from 'lucide-react'
+import { Check, ChevronDown, LoaderCircle, Pencil } from 'lucide-react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
 import { GitHubLabelsSettingsLink } from './github-labels-settings-link'
 
-const checkIcon = (
-  <svg className="size-2.5" viewBox="0 0 12 12" fill="none">
-    <path
-      d="M2 6l3 3 5-5"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </svg>
-)
+const checkIcon = <Check className="size-2.5" strokeWidth={3} />
 
 export function GHEditSectionLabelsColumn({
   localLabels,

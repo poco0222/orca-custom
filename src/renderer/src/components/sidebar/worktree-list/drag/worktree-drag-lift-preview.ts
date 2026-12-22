@@ -15,25 +15,28 @@ import {
 } from './worktree-sidebar-pointer-drag-dom'
 import { copyLiftedAttributes, ownSvgDefinitions } from './worktree-drag-lift-dom'
 
-/**
- * A pointer-following copy of a glass-tree card: its row as drawn, and the tree layer's glass for it (group glass,
- * selection glass, marker arc) mirrored every frame from the live layer, which hides its own pieces meanwhile.
- * No scale and no backing beyond the sidebar surface in the glass's own shape, with a soft shadow.
- */
-export function createWorktreeGlassLiftPreview(args: {
+/** The floating copy every glass-tree lift shares: the list's scopes, the surface under its glass, and the row itself. */
+export function createGlassLiftShell(args: {
   sourceRow: HTMLElement
-  worktreeKey: string
+  kind: 'workspace' | 'project'
   pointerX: number
   pointerY: number
-  draggedCount: number
-}): { preview: HTMLElement; offsetX: number; offsetY: number; height: number } {
+}): {
+  preview: HTMLElement
+  layer: HTMLElement
+  surface: HTMLElement
+  clone: HTMLElement
+  offsetX: number
+  offsetY: number
+  height: number
+} {
   const { sourceRow } = args
   const rect = sourceRow.getBoundingClientRect()
   const offsetX = Math.min(Math.max(args.pointerX - rect.left, 0), rect.width)
   const offsetY = Math.min(Math.max(args.pointerY - rect.top, 0), rect.height)
   const preview = document.createElement('div')
   preview.setAttribute('data-worktree-sidebar-drag-preview', 'true')
-  preview.setAttribute('data-worktree-sidebar-drag-preview-kind', 'workspace')
+  preview.setAttribute('data-worktree-sidebar-drag-preview-kind', args.kind)
   // The list's scopes, so rules keyed on the column and the glass tree draw the copy as they draw the row.
   preview.setAttribute('data-app-left-column', '')
   preview.setAttribute('data-glass-tree', '')
@@ -59,9 +62,7 @@ export function createWorktreeGlassLiftPreview(args: {
   layer.setAttribute('data-worktree-drag-lift-layer', '')
   const surface = document.createElement('div')
   surface.setAttribute('data-worktree-drag-lift-surface', '')
-  const groups = document.createElement('div')
-  const selection = document.createElement('div')
-  layer.append(surface, groups, selection)
+  layer.append(surface)
 
   const body = document.createElement('div')
   body.setAttribute('data-worktree-drag-lift-body', '')
@@ -71,6 +72,29 @@ export function createWorktreeGlassLiftPreview(args: {
   ownSvgDefinitions(sourceRow, clone, '-lift')
   body.appendChild(clone)
   preview.append(layer, body)
+  return { preview, layer, surface, clone, offsetX, offsetY, height: rect.height }
+}
+
+/**
+ * A pointer-following copy of a glass-tree card: its row as drawn, and the tree layer's glass for it (group glass,
+ * selection glass, marker arc) mirrored every frame from the live layer, which hides its own pieces meanwhile.
+ * No scale and no backing beyond the sidebar surface in the glass's own shape, with a soft shadow.
+ */
+export function createWorktreeGlassLiftPreview(args: {
+  sourceRow: HTMLElement
+  worktreeKey: string
+  pointerX: number
+  pointerY: number
+  draggedCount: number
+}): { preview: HTMLElement; offsetX: number; offsetY: number; height: number } {
+  const { sourceRow } = args
+  const { preview, layer, surface, clone, offsetX, offsetY } = createGlassLiftShell({
+    ...args,
+    kind: 'workspace'
+  })
+  const groups = document.createElement('div')
+  const selection = document.createElement('div')
+  layer.append(groups, selection)
 
   if (args.draggedCount > 1) {
     const badge = document.createElement('span')

@@ -93,19 +93,14 @@ function GenericTerminalIcon({ size = 14 }: { size?: number }): React.JSX.Elemen
       aria-hidden
     >
       <rect x="1.5" y="3" width="21" height="18" rx="2.5" fill="#000000" />
+      {/* Hugeicons "terminal", scaled into the tile. */}
       <path
-        d="M6 7.5 L11.5 12 L6 16.5"
+        d="M4 17s6-4.419 6-6s-6-6-6-6m8 14h8"
+        transform="translate(3.6 3.6) scale(0.7)"
         stroke="#ffffff"
-        strokeWidth="3.2"
+        strokeWidth="3.6"
         strokeLinecap="round"
         strokeLinejoin="round"
-        fill="none"
-      />
-      <path
-        d="M12.5 16.5 L18 16.5"
-        stroke="#ffffff"
-        strokeWidth="2.6"
-        strokeLinecap="round"
         fill="none"
       />
     </svg>

@@ -119,7 +119,8 @@ it('draws a created webhook automation with Copy URL in view, and copies the key
   await settle()
   await settle()
   expect(writes).toEqual([URL])
-  expect(container.textContent).toContain('✓ URL copied')
+  expect(container.textContent).toContain('URL copied')
+  expect(container.querySelector('.lucide-check')).not.toBeNull()
   expect(container.textContent).not.toContain(URL)
 })
 

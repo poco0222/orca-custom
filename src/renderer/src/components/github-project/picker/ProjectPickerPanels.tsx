@@ -1,5 +1,5 @@
 import React from 'react'
-import { AlertTriangle, Loader, Pin } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, Loader, Pin } from 'lucide-react'
 import { GhAuthErrorHelp } from '../auth-errors/GhAuthErrorHelp'
 import { projectViewErrorMessage } from '../auth-errors/project-view-error-copy'
 import { cn } from '@/lib/class-names'
@@ -96,9 +96,10 @@ export function ProjectViewPickStep({
         <button
           type="button"
           onClick={onBack}
-          className="text-xs text-muted-foreground hover:text-foreground"
+          className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
         >
-          {t('auto.components.github.project.ProjectPicker.a51b3337ab', '← Back')}
+          <ArrowLeft aria-hidden className="size-3" />
+          {t('auto.components.github.project.ProjectPicker.a51b3337ab', 'Back')}
         </button>
         <span className="text-xs font-medium">
           {t('auto.components.github.project.ProjectPicker.9bf55fa1e8', 'Choose a view')}

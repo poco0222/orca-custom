@@ -165,7 +165,8 @@
   "compilerOptions": {
     "paths": {
       "@renderer/*": ["../src/renderer/src/*"],
-      "@/*": ["../src/renderer/src/*"]
+      "@/*": ["../src/renderer/src/*"],
+      "lucide-react": ["../src/renderer/src/components/icons/hugeicons/hugeicons.ts"]
     }
   }
 }

@@ -1,20 +1,7 @@
-import type React from 'react'
+import { createHugeicon } from './hugeicons/create-hugeicon'
 
-/** Rounded square with an unread ring at its top-right corner, drawn on lucide's 24 px grid and 2 px stroke (lucide has none). */
-export function MarkUnreadIcon({ className }: { className?: string }): React.JSX.Element {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-      className={className}
-    >
-      <path d="M11 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-6" />
-      <circle cx="18" cy="6" r="3" />
-    </svg>
-  )
-}
+/** Hugeicons `notification-square`: a rounded square with an unread ring at its corner. */
+export const MarkUnreadIcon = createHugeicon('mark-unread', [
+  'M20.5 13.5c0 3.28 0 4.919-.814 6.081a4.5 4.5 0 0 1-1.105 1.105c-1.162.814-2.802.814-6.081.814h-1c-4.243 0-6.364 0-7.682-1.318S2.5 16.742 2.5 12.5v-1c0-3.28 0-4.919.814-6.081a4.5 4.5 0 0 1 1.105-1.105C5.58 3.5 7.22 3.5 10.5 3.5',
+  'M21.5 6a3.5 3.5 0 1 1-7 0a3.5 3.5 0 0 1 7 0'
+])

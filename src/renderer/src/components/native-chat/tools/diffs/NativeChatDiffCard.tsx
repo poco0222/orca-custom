@@ -1,7 +1,7 @@
 import { NativeChatExpandable } from '../../messages/disclosure/NativeChatExpandable'
 import { Suspense, useLayoutEffect, useMemo, useRef } from 'react'
 import { useNativeChatDisclosure } from '../../messages/disclosure/native-chat-disclosure-store'
-import { ChevronRight, FilePlus2, FileMinus2, FilePen } from 'lucide-react'
+import { ArrowRight, ChevronRight, FilePlus2, FileMinus2, FilePen } from 'lucide-react'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
 import { DiffLineCounts } from '../../../right-sidebar/source-control/listing/diff-line-counts'
@@ -94,7 +94,7 @@ export function NativeChatDiffCard({
                 {nativeChatEditFileBaseName(file.oldPath)}
               </span>
               <span className="sr-only">{file.oldPath}</span>
-              <span className="shrink-0 text-chat-foreground-faint">→</span>
+              <ArrowRight aria-hidden className="size-3 shrink-0 text-chat-foreground-faint" />
             </>
           ) : null}
           <NativeChatToolFileTarget

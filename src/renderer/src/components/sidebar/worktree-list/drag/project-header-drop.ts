@@ -1,9 +1,5 @@
 import { measureSidebarHeaderDragRect } from './sidebar-header-drag-geometry'
 import { getEffectiveProjectGroupManualRank } from '../../../../../../shared/project/groups/project-groups'
-import {
-  computeWorktreeSidebarHeaderDropPreview,
-  type WorktreeSidebarHeaderDropPreview
-} from './worktree-sidebar-header-drop-preview'
 import { getHeaderDragRepo, type Row } from '../../../../../../shared/sidebar-list/row-types'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 
@@ -18,8 +14,6 @@ export type ProjectHeaderDragRect = {
   bottom: number
   sectionBottom?: number
 }
-
-export type ProjectHeaderDropPreview = WorktreeSidebarHeaderDropPreview
 
 export function getProjectHeaderDragBucketKey(
   repo: Pick<Repo, 'projectGroupId'>
@@ -139,26 +133,6 @@ export function mapSidebarRepoDropIndexToAllRepoInsertAt(
     return allRepoIds.indexOf(lastId) + 1
   }
   return allRepoIds.indexOf(sidebarRepoHeaderIds[sidebarDropIndex]!)
-}
-
-export function computeProjectHeaderDropPreview(args: {
-  pointerY: number
-  containerTop: number
-  scrollTop: number
-  rects: readonly ProjectHeaderDragRect[]
-  sidebarRepoHeaderIds: readonly string[]
-  contentBottom?: number
-}): ProjectHeaderDropPreview | null {
-  const { rects, sidebarRepoHeaderIds } = args
-  return computeWorktreeSidebarHeaderDropPreview({
-    pointerY: args.pointerY,
-    containerTop: args.containerTop,
-    scrollTop: args.scrollTop,
-    rects,
-    headerCount: sidebarRepoHeaderIds.length,
-    getId: (rect) => rect.repoId,
-    contentBottom: args.contentBottom
-  })
 }
 
 export function applyAllRepoInsertAt(
