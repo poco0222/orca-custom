@@ -1,10 +1,8 @@
 import { resolve } from 'node:path'
 import type { Plugin } from 'vite'
 
-const HUGEICONS_ENTRY = resolve(
-  import.meta.dirname,
-  '../../src/renderer/src/components/icons/hugeicons/hugeicons.ts'
-)
+// From cwd, like its sibling plugins: electron-vite bundles the config, which rewrites import.meta.dirname.
+const HUGEICONS_ENTRY = resolve('src/renderer/src/components/icons/hugeicons/hugeicons.ts')
 
 /** The exact specifier only; tsconfig `paths` mirrors it, so an unmapped icon name fails typecheck and build. */
 export function createHugeiconsAliasPlugin(): Plugin {
