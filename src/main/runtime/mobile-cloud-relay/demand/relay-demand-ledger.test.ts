@@ -9,6 +9,7 @@ import { RelayDemandLedger } from './relay-demand-ledger'
 it('keeps legacy phones revocable without keeping Relay alive for them', () => {
   const dir = mkdtempSync(join(tmpdir(), 'orca-phone-demand-'))
   try {
+    const now = 1_800_000_000_000
     const registry = new DeviceRegistry(dir)
     const revokeOutbox = new RelayRevokeOutbox(dir)
     const ownerIdentityKey = 'owner'
@@ -20,9 +21,10 @@ it('keeps legacy phones revocable without keeping Relay alive for them', () => {
     registry.setRelayBinding(invite.deviceId, {
       ...binding,
       relayDeviceId: invite.deviceId,
-      inviteExpiresAt: Date.now() + 60000
+      inviteExpiresAt: now + 60000
     })
     const ledger = new RelayDemandLedger({
+      now: () => now,
       deviceRegistry: new DeviceRegistry(dir),
       revokeOutbox,
       relayHostId

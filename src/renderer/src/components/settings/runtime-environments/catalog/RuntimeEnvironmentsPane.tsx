@@ -89,7 +89,7 @@ export function RuntimeEnvironmentsPane({
     getEnvironmentLabel
   })
   const { removingId, removeError, setRemoveError, removeEnvironment } =
-    useRuntimeEnvironmentRemoval({ settings, mountedRef, loadEnvironments })
+    useRuntimeEnvironmentRemoval({ mountedRef, loadEnvironments })
 
   const environmentIdsKey = environments.map((environment) => environment.id).join('\n')
   useEffect(() => {
@@ -146,7 +146,7 @@ export function RuntimeEnvironmentsPane({
     if (!environment) {
       return
     }
-    void removeEnvironment(environment).then((removed) => {
+    void removeEnvironment(environment, removingActiveServer).then((removed) => {
       if (removed && mountedRef.current) {
         setPendingRemove(null)
       }

@@ -19,6 +19,31 @@ import { PublishedBotLinks } from './PublishedBotLinks'
 import { RetiredCredentials } from './RetiredCredentials'
 import { useRuntimeAccessGrants } from './use-runtime-access-grants'
 
+/** False when the phone may still have access. */
+async function revokePhoneAccess(
+  deviceId: string,
+  refreshPhones: (options: { force: true }) => Promise<unknown>
+): Promise<boolean> {
+  try {
+    const result = await window.api.mobile.revokeDevice({ deviceId })
+    if (!result.revoked && !result.alreadyRevoked) {
+      return false
+    }
+  } catch {
+    return false
+  }
+  try {
+    // Re-read, as another phone may have changed meanwhile.
+    await refreshPhones({ force: true })
+  } catch (error) {
+    console.error('mobile.listDevices failed after revoke', error)
+    replacePairedMobileDevices(
+      getPairedMobileDevicesSnapshot().filter((entry) => entry.deviceId !== deviceId)
+    )
+  }
+  return true
+}
+
 /**
  * Access given out earlier, to revoke. New access can't be made here, so phones and links show only
  * while some are left or can't be read; bot links are read from Orca Cloud when asked for. Keys saved
@@ -39,27 +64,13 @@ export function ExistingAccessSection(): React.JSX.Element {
 
   const revokePhone = async (device: PairedMobileDevice): Promise<void> => {
     setRevokingId(device.deviceId)
-    try {
-      const result = await window.api.mobile.revokeDevice({ deviceId: device.deviceId })
-      if (!result.revoked && !result.alreadyRevoked) {
-        throw new Error('mobile.revokeDevice returned revoked=false')
-      }
-      try {
-        // Re-read, as another phone may have changed meanwhile.
-        await refreshPhones({ force: true })
-      } catch (error) {
-        console.error('mobile.listDevices failed after revoke', error)
-        replacePairedMobileDevices(
-          getPairedMobileDevicesSnapshot().filter((entry) => entry.deviceId !== device.deviceId)
-        )
-      }
+    if (await revokePhoneAccess(device.deviceId, refreshPhones)) {
       toast.success(t('auto.components.settings.MobilePane.2e3dd0bc29', 'Device revoked'))
-    } catch {
+    } else {
       toast.error(t('auto.components.settings.MobilePane.870e1b5ca5', 'Failed to revoke device'))
-    } finally {
-      if (mountedRef.current) {
-        setRevokingId(null)
-      }
+    }
+    if (mountedRef.current) {
+      setRevokingId(null)
     }
   }
 
@@ -92,10 +103,9 @@ export function ExistingAccessSection(): React.JSX.Element {
             'Failed to revoke shared access.'
           )
       )
-    } finally {
-      if (mountedRef.current) {
-        setRevokingId(null)
-      }
+    }
+    if (mountedRef.current) {
+      setRevokingId(null)
     }
   }
 

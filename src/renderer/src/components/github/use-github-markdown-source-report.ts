@@ -18,6 +18,16 @@ const roundTrip = (markdown: string): string | null =>
     normalize: normalizeSoftBreaks
   })
 
+/** Loading is not an edit; reporting it would rewrite an untouched description. */
+function whileLoading(loadingRef: RefObject<boolean>, load: () => void): void {
+  loadingRef.current = true
+  try {
+    load()
+  } finally {
+    loadingRef.current = false
+  }
+}
+
 /** Reports edits upward without rewriting the parts of the loaded Markdown the user left alone. */
 export function useGitHubMarkdownSourceReport(
   editorRef: RefObject<Editor | null>,
@@ -90,14 +100,10 @@ export function useGitHubMarkdownSourceReport(
   const load = useCallback(
     (editor: Editor, source: string, apply?: () => void): void => {
       cancelPending()
-      // Loading is not an edit; reporting it would rewrite an untouched description.
-      loadingRef.current = true
-      try {
+      whileLoading(loadingRef, () => {
         apply?.()
         normalizeSoftBreaks(editor)
-      } finally {
-        loadingRef.current = false
-      }
+      })
       lastSyncedMarkdownRef.current = source
       loadedRef.current = { source: source.trim() ? source : '', canonical: editor.getMarkdown() }
     },

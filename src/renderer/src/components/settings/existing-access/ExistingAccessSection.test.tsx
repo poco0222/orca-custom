@@ -82,6 +82,29 @@ describe('ExistingAccessSection', () => {
     expect(screen.getByText('Pixel')).toBeTruthy()
   })
 
+  it('drops a revoked phone even when the list cannot be re-read', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+    mobile.listDevices.mockResolvedValueOnce({ devices: [phone] })
+    mobile.revokeDevice.mockResolvedValue({ revoked: false, alreadyRevoked: true })
+    render(<ExistingAccessSection />, { wrapper: ConfirmationDialogProvider })
+    const revoke = await screen.findByRole('button', { name: 'Revoke Pixel' })
+    mobile.listDevices.mockRejectedValue(new Error('unavailable'))
+    fireEvent.click(revoke)
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Device revoked'))
+    expect(screen.queryByText('Pixel')).toBeNull()
+    logged.mockRestore()
+  })
+
+  it('keeps a link that failed to revoke, ready to try again', async () => {
+    mobile.listRuntimeAccessGrants.mockResolvedValue({ grants: [link] })
+    mobile.revokeRuntimeAccess.mockRejectedValue(new Error('offline'))
+    render(<ExistingAccessSection />, { wrapper: ConfirmationDialogProvider })
+    fireEvent.click(await screen.findByRole('button', { name: 'Revoke Work laptop' }))
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('offline'))
+    const retry = screen.getByRole<HTMLButtonElement>('button', { name: 'Revoke Work laptop' })
+    await waitFor(() => expect(retry.disabled).toBe(false))
+  })
+
   it('offers Retry when access cannot be read', async () => {
     mobile.listRuntimeAccessGrants.mockRejectedValueOnce(new Error('unavailable'))
     render(<ExistingAccessSection />, { wrapper: ConfirmationDialogProvider })

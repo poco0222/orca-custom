@@ -10,6 +10,7 @@ import {
   ORCHESTRATION_REMOTE_OWNED_WORKERS_RUNTIME_CAPABILITY,
   ORCHESTRATION_WORKER_LAUNCH_PREFERENCES_RUNTIME_CAPABILITY
 } from '../../../../../../../shared/orchestration/orchestration-runtime-capabilities'
+import * as supportedAgents from '../../../../../../../shared/agent-launch/custom-supported-agents'
 import { WorkerStartParams } from '../../../../../../../shared/rpc-contract/orchestration/orchestration-worker-start-params'
 import { peerCoordinatorCaller } from '../../../../../orchestration/addressing/orchestration-caller-identity'
 import { startRemoteOwnedWorker } from '../../../../../orchestration/federation/remote-owned/remote-owned-start'
@@ -26,6 +27,15 @@ import {
   callRemoteStartWithRetryLaunchFallback,
   prepareRemoteOwnedRetryLaunch
 } from './worker-retry-launch-defaults'
+
+// OpenCode's model probe and worktree restrictions are specific to that launcher.
+// Reproduce the older host's catalog without changing how it validates or retries a launch.
+function simulateLegacyOpenCodeHost() {
+  const supported = supportedAgents.isCustomSupportedAgent
+  return vi
+    .spyOn(supportedAgents, 'isCustomSupportedAgent')
+    .mockImplementation((agent) => agent === 'opencode' || supported(agent))
+}
 
 function createRetryStartFixture() {
   const base: WorkerReleaseFixture = createWorkerReleaseFixture()
@@ -449,7 +459,36 @@ describe('worker-start --retry-of launch preference rehydration', () => {
     })
   })
 
-  it('drops inherited opencode --model with a warning on new-top-level', async () => {
+  const openCodeLaunch = { agent: 'opencode', model: 'anthropic/claude-sonnet-4-5' }
+  const dropped = { agent: 'opencode', model: null, effort: null }
+  const droppedLaunch = { requested: dropped, effective: dropped }
+  const hostWarning =
+    'not carrying over model anthropic/claude-sonnet-4-5 from the earlier worker: OpenCode cannot apply a model choice on this execution host. Use a fresh local terminal in an existing workspace, or omit --model.'
+  function retryParams(attempt: { taskId: string; dispatchId: string }) {
+    return { task: attempt.taskId, from: 'term_coord', retryOf: attempt.dispatchId }
+  }
+
+  it('refuses a historical OpenCode retry on the current host even after dropping its model', async () => {
+    const { db, runtime, callStart, startFailedAttempt, stubOpenCode } = createRetryStartFixture()
+    activeDb = db
+    const legacy = simulateLegacyOpenCodeHost()
+    const probe = stubOpenCode().mockResolvedValueOnce(true).mockResolvedValue(false)
+    const first = await startFailedAttempt(openCodeLaunch)
+    legacy.mockRestore()
+    expect(supportedAgents.isCustomSupportedAgent('opencode')).toBe(false)
+    const retry = await callStart(retryParams(first))
+    expect(retry).toMatchObject({
+      state: 'failed',
+      stage: 'terminal_create',
+      lastError: 'Agent opencode is unsupported in this build.',
+      launch: { requested: { agent: 'opencode', model: null, effort: null } }
+    })
+    expect(probe).toHaveBeenCalledTimes(2)
+    expect(runtime.createTerminal).toHaveBeenCalledTimes(1)
+  })
+
+  it('legacy host drops inherited opencode --model with a warning on new-top-level', async () => {
+    simulateLegacyOpenCodeHost()
     const { db, runtime, callStart, startFailedAttempt, nextWorkerHandle, stubOpenCode } =
       createRetryStartFixture()
     activeDb = db
@@ -476,20 +515,15 @@ describe('worker-start --retry-of launch preference rehydration', () => {
       truncated: false
     })
 
-    const first = await startFailedAttempt({
-      agent: 'opencode',
-      model: 'anthropic/claude-sonnet-4-5'
-    })
+    const first = await startFailedAttempt(openCodeLaunch)
 
     await expect(
       callStart({
-        task: first.taskId,
-        from: 'term_coord',
-        retryOf: first.dispatchId,
+        ...retryParams(first),
         worktree: 'new-top-level',
         repo: 'repo',
         name: 'new-wt',
-        model: 'anthropic/claude-sonnet-4-5'
+        model: openCodeLaunch.model
       })
     ).rejects.toMatchObject({
       code: 'capability_unsupported',
@@ -498,26 +532,22 @@ describe('worker-start --retry-of launch preference rehydration', () => {
     })
 
     const topLevelRetry = await callStart({
-      task: first.taskId,
-      from: 'term_coord',
-      retryOf: first.dispatchId,
+      ...retryParams(first),
       worktree: 'new-top-level',
       repo: 'repo',
       name: 'new-wt'
     })
     expect(topLevelRetry).toMatchObject({
       state: 'ready',
-      launch: {
-        requested: { agent: 'opencode', model: null, effort: null },
-        effective: { agent: 'opencode', model: null, effort: null }
-      },
+      launch: droppedLaunch,
       warning:
         'not carrying over model anthropic/claude-sonnet-4-5 from the earlier worker: OpenCode model selection requires an existing worktree. Use --worktree current or an existing worktree selector, or omit --model.'
     })
     expect(createWorktree.mock.calls[0]?.[0]).not.toHaveProperty('startupLaunchPreferences')
   })
 
-  it('drops inherited opencode --model with a warning when host probe fails', async () => {
+  it('legacy host drops inherited opencode --model with a warning when host probe fails', async () => {
+    simulateLegacyOpenCodeHost()
     const { db, callStart, startFailedAttempt, stubOpenCode } = createRetryStartFixture()
     activeDb = db
     const probe = stubOpenCode()
@@ -525,17 +555,12 @@ describe('worker-start --retry-of launch preference rehydration', () => {
       .mockResolvedValueOnce(false)
       .mockResolvedValueOnce(false)
 
-    const first = await startFailedAttempt({
-      agent: 'opencode',
-      model: 'anthropic/claude-sonnet-4-5'
-    })
+    const first = await startFailedAttempt(openCodeLaunch)
 
     await expect(
       callStart({
-        task: first.taskId,
-        from: 'term_coord',
-        retryOf: first.dispatchId,
-        model: 'anthropic/claude-sonnet-4-5'
+        ...retryParams(first),
+        model: openCodeLaunch.model
       })
     ).rejects.toMatchObject({
       code: 'capability_unsupported',
@@ -543,41 +568,25 @@ describe('worker-start --retry-of launch preference rehydration', () => {
         'OpenCode cannot apply a model choice on this execution host. Use a fresh local terminal in an existing workspace, or omit --model.'
     })
 
-    const retried = await callStart({
-      task: first.taskId,
-      from: 'term_coord',
-      retryOf: first.dispatchId
-    })
+    const retried = await callStart(retryParams(first))
     expect(retried).toMatchObject({
       state: 'ready',
-      launch: {
-        requested: { agent: 'opencode', model: null, effort: null },
-        effective: { agent: 'opencode', model: null, effort: null }
-      },
-      warning:
-        'not carrying over model anthropic/claude-sonnet-4-5 from the earlier worker: OpenCode cannot apply a model choice on this execution host. Use a fresh local terminal in an existing workspace, or omit --model.'
+      launch: droppedLaunch,
+      warning: hostWarning
     })
     expect(probe).toHaveBeenCalledTimes(3)
   })
 
-  it('drops inherited opencode --model on federated attach host refusal', async () => {
+  it('legacy host drops inherited opencode --model on federated attach host refusal', async () => {
+    simulateLegacyOpenCodeHost()
     const { db, runtime, callStart, startFailedAttempt, stubOpenCode } = createRetryStartFixture()
     activeDb = db
     stubOpenCode().mockResolvedValue(true)
     vi.spyOn(runtime, 'ensureOrchestrationFederationRelay').mockImplementation(() => {})
 
-    const first = await startFailedAttempt({
-      agent: 'opencode',
-      model: 'anthropic/claude-sonnet-4-5'
-    })
-    const second = await startFailedAttempt({
-      agent: 'opencode',
-      model: 'anthropic/claude-sonnet-4-5'
-    })
-    const third = await startFailedAttempt({
-      agent: 'opencode',
-      model: 'anthropic/claude-sonnet-4-5'
-    })
+    const first = await startFailedAttempt(openCodeLaunch)
+    const second = await startFailedAttempt(openCodeLaunch)
+    const third = await startFailedAttempt(openCodeLaunch)
 
     vi.spyOn(runtime, 'resolveOrchestrationWorkerServer').mockResolvedValue({
       environmentId: 'env_attach_peer',
@@ -623,12 +632,10 @@ describe('worker-start --retry-of launch preference rehydration', () => {
 
     const explicitAttachRetry = await callStart(
       {
-        task: first.taskId,
-        from: 'term_coord',
-        retryOf: first.dispatchId,
+        ...retryParams(first),
         on: 'attach-peer',
         worktree: 'id:remote-worktree',
-        model: 'anthropic/claude-sonnet-4-5'
+        model: openCodeLaunch.model
       },
       {
         runtime,
@@ -645,9 +652,7 @@ describe('worker-start --retry-of launch preference rehydration', () => {
 
     const federatedRetry = await callStart(
       {
-        task: second.taskId,
-        from: 'term_coord',
-        retryOf: second.dispatchId,
+        ...retryParams(second),
         on: 'attach-peer',
         worktree: 'id:remote-worktree'
       },
@@ -663,20 +668,14 @@ describe('worker-start --retry-of launch preference rehydration', () => {
     )
     expect(federatedRetry).toMatchObject({
       state: 'ready',
-      launch: {
-        requested: { agent: 'opencode', model: null, effort: null },
-        effective: { agent: 'opencode', model: null, effort: null }
-      },
-      warning:
-        'not carrying over model anthropic/claude-sonnet-4-5 from the earlier worker: OpenCode cannot apply a model choice on this execution host. Use a fresh local terminal in an existing workspace, or omit --model.'
+      launch: droppedLaunch,
+      warning: hostWarning
     })
 
     fallbackState = 'outcome_unknown'
     const unknownFallbackRetry = await callStart(
       {
-        task: third.taskId,
-        from: 'term_coord',
-        retryOf: third.dispatchId,
+        ...retryParams(third),
         on: 'attach-peer',
         worktree: 'id:remote-worktree'
       },
@@ -692,12 +691,12 @@ describe('worker-start --retry-of launch preference rehydration', () => {
     )
     expect(unknownFallbackRetry).toMatchObject({
       state: 'outcome_unknown',
-      warning:
-        'not carrying over model anthropic/claude-sonnet-4-5 from the earlier worker: OpenCode cannot apply a model choice on this execution host. Use a fresh local terminal in an existing workspace, or omit --model.'
+      warning: hostWarning
     })
   })
 
-  it('drops inherited opencode --model on remote-owned server refusal', async () => {
+  it('legacy host drops inherited opencode --model on remote-owned server refusal', async () => {
+    simulateLegacyOpenCodeHost()
     const home = createRetryStartFixture()
     const peer = createRetryStartFixture()
     activeDb = home.db
@@ -749,8 +748,7 @@ describe('worker-start --retry-of launch preference rehydration', () => {
           from: 'term_coord',
           on: 'owned-peer',
           worktree: 'id:remote-worktree',
-          agent: 'opencode',
-          model: 'anthropic/claude-sonnet-4-5'
+          ...openCodeLaunch
         }),
         { runtime: home.runtime },
         'req_remote_owned_first'
@@ -770,18 +768,18 @@ describe('worker-start --retry-of launch preference rehydration', () => {
       await peer.releaseWorker(first.dispatchId)
       home.db.db.prepare("UPDATE tasks SET status = 'failed' WHERE id = ?").run(first.taskId)
       peerProbe.mockResolvedValue(false)
+      const remoteRetry = {
+        task: first.taskId,
+        from: 'term_coord',
+        retryOf: first.dispatchId,
+        on: 'owned-peer',
+        worktree: 'id:remote-worktree'
+      }
 
       await expect(
         startRemoteOwnedWorker(
           home.runtime,
-          WorkerStartParams.parse({
-            task: first.taskId,
-            from: 'term_coord',
-            retryOf: first.dispatchId,
-            on: 'owned-peer',
-            worktree: 'id:remote-worktree',
-            model: 'anthropic/claude-sonnet-4-5'
-          }),
+          WorkerStartParams.parse({ ...remoteRetry, model: openCodeLaunch.model }),
           { runtime: home.runtime },
           'req_explicit_remote_owned_retry'
         )
@@ -789,24 +787,14 @@ describe('worker-start --retry-of launch preference rehydration', () => {
 
       const retried = await startRemoteOwnedWorker(
         home.runtime,
-        WorkerStartParams.parse({
-          task: first.taskId,
-          from: 'term_coord',
-          retryOf: first.dispatchId,
-          on: 'owned-peer',
-          worktree: 'id:remote-worktree'
-        }),
+        WorkerStartParams.parse(remoteRetry),
         { runtime: home.runtime },
         'req_inherited_remote_owned_retry'
       )
       expect(retried).toMatchObject({
         state: 'ready',
-        launch: {
-          requested: { agent: 'opencode', model: null, effort: null },
-          effective: { agent: 'opencode', model: null, effort: null }
-        },
-        warning:
-          'not carrying over model anthropic/claude-sonnet-4-5 from the earlier worker: OpenCode cannot apply a model choice on this execution host. Use a fresh local terminal in an existing workspace, or omit --model.'
+        launch: droppedLaunch,
+        warning: hostWarning
       })
 
       const prechecked = await prepareRemoteOwnedRetryLaunch(
@@ -831,7 +819,7 @@ describe('worker-start --retry-of launch preference rehydration', () => {
       })
       const fallback = await callRemoteStartWithRetryLaunchFallback({
         inherited: true,
-        model: 'anthropic/claude-sonnet-4-5',
+        model: openCodeLaunch.model,
         send: async ({ model }) => {
           if (model) {
             throw new OrchestrationError('capability_unsupported', 'Host rejected model.')

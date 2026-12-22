@@ -194,6 +194,10 @@ it('pages an Unlimited list identical to the whole list across batch-split alias
     }
     const whole = await scanAiVaultSessions(options)
     expect([rows.length, whole.sessions.length], pass).toEqual([1320, 1320])
+    const codexId = '019f0000-1111-7222-8333-000000000002'
+    const codex = rows.find((row) => row.agent === 'codex' && row.sessionId === codexId)
+    expect(codex?.resumeCommand, pass).toContain('codex resume')
+    expect(codex?.resumeCommand, pass).toContain(codexId)
     expect(JSON.stringify(rows), pass).toBe(JSON.stringify(whole.sessions))
   }
 })
@@ -322,7 +326,7 @@ it('pages the Pi row when concurrent search stores the bare-path OMP row first',
     releaseLane()
     await laneHolder
     const ompRow = await searchOmp
-    expect(ompRow?.agent).toBe('omp')
+    expect(ompRow).toMatchObject({ agent: 'omp', sessionId, cwd: '/repo/app', resumeCommand: '' })
 
     const paged = await pagedPromise
     expect(Boolean(paged.pages)).toBe(true)
@@ -334,7 +338,9 @@ it('pages the Pi row when concurrent search stores the bare-path OMP row first',
     expect(rows[0]).toMatchObject({
       agent: 'pi',
       id: `local:pi:${sessionId}:${filePath}`,
-      resumeCommand: `cd '/repo/app' && pi --session '${sessionId}'`
+      sessionId,
+      cwd: '/repo/app',
+      resumeCommand: ''
     })
   } finally {
     stopProgress()
