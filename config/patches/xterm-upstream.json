@@ -22,8 +22,8 @@
       "version": "6.1.0-beta.340",
       "packageDir": ".",
       "versionStampFile": "src/common/Version.ts",
-      "sourcePatch": "config/patches/xterm-src/@xterm__xterm@6.1.0-beta.340.src.patch",
-      "patch": "config/patches/@xterm__xterm@6.1.0-beta.340.patch",
+      "sourcePatch": "config/patches/xterm-src/xterm-6.1.0-beta.340-rc2.src.patch",
+      "patch": "config/patches/xterm-6.1.0-beta.340-rc2.patch",
       "generatedPaths": ["lib/"],
       "build": [
         {

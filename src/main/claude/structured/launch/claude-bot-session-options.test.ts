@@ -5,11 +5,10 @@ import { afterEach, expect, it } from 'vitest'
 import { claudeProviderHandle } from '../../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle-encoding'
 import { agentSessionRecordFixture } from '../../../../shared/agent-session/lifecycle/records/agent-session-record.test-fixture'
 import { SessionMcpTools } from '../../../mcp-servers/session-mcp-tools'
-import { NO_LINKED_SKILLS } from '../../../native-chat/native-chat-skill-roots'
 import { createClaudeCliFlagSupport } from '../../cli-capabilities/claude-cli-flag-support'
 import { claudeBotSessionOptions } from './claude-bot-session-options'
 import { resolveClaudeLaunchFlags } from './claude-structured-launch-flags'
-import { claudeStructuredLaunchPart } from './claude-structured-launch-resolution'
+import { resolveClaudeLaunchPartFixture } from './claude-structured-launch-part.test-fixture'
 
 const roots: string[] = []
 
@@ -72,35 +71,10 @@ it('keeps look-around runs ephemeral in Claude without stripping tools and still
       ],
       accountHome: { variable: 'CLAUDE_CONFIG_DIR', path: accountHome }
     }
-    return claudeStructuredLaunchPart({
-      resolveLaunchArgs: () => [],
-      resolveCommand: () => ({ command: '/usr/bin/claude', prefixArgs: [] }),
-      resolveAuthPolicy: () => ({ account: 'system', env: {} }),
-      hasTranscript: async () => hasSavedTranscript
-    })(
-      {
-        record,
-        launchDirectory: async () => repo,
-        baseEnvironment: async () => ({}),
-        launchEnv: () => ({}),
-        environment: async () => ({}),
-        visuals: async () => null,
-        instructions: async () => null,
-        toolServers: async () => SessionMcpTools.none,
-        linkedSkills: async () => NO_LINKED_SKILLS,
-        ownSkills: async () => [],
-        linkedSkillsRefused: () => {},
-        commandSettings: () => ({}),
-        readOnly,
-        toolFree: false
-      },
-      {
-        sessionId: record.sessionId,
-        workspaceId: record.location.workspaceId,
-        hostId: record.location.executionHostId,
-        agent: 'claude',
-        providerHandle: handle
-      }
+    return resolveClaudeLaunchPartFixture(
+      record,
+      { cwd: repo, providerHandle: handle, readOnly },
+      { hasTranscript: async () => hasSavedTranscript }
     )
   }
 

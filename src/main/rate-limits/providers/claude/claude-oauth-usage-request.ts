@@ -99,7 +99,6 @@ function oauthRequestInit(
   }
 }
 
-const PROXY_ATTEMPT_TIMEOUT_MS = 3_000
 const FAILED_PROXY_BACKOFF_MS = 60_000
 const MAX_FAILED_PROXY_ENTRIES = 64
 const failedAccountProxyBackoff = new Map<string, { until: number; message: string }>()
@@ -174,7 +173,7 @@ export async function requestClaudeOAuthEndpoint(
     if (failed && failed.until > Date.now()) {
       throw new Error(failed.message)
     }
-    const timeoutMs = isPost ? (options.timeoutMs ?? API_TIMEOUT_MS) : PROXY_ATTEMPT_TIMEOUT_MS
+    const timeoutMs = options.timeoutMs ?? API_TIMEOUT_MS
     const init = oauthRequestInit(token, options, signal, timeoutMs)
     if (primary) {
       init.redirect = 'manual'

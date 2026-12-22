@@ -83,6 +83,19 @@ function markdownAfterTypingBesideImage(content: string, typed: string): string 
 }
 
 describe('rich markdown round trip', () => {
+  it.each([
+    ['./Setup Guide.md', './Setup%20Guide.md'],
+    ['./Setup Guide).md', './Setup%20Guide\\).md'],
+    ['./Setup (draft).md', './Setup%20(draft).md'],
+    ['./Setup\\\\(draft).md', './Setup\\\\(draft).md']
+  ])('saves a link to %s as a destination that reads back', (href, saved) => {
+    expect(roundTripMarkdown(`See [the guide](<${href}>).`)).toBe(`See [the guide](${saved}).`)
+    expect(roundTripMarkdown(`See [the guide](${saved}).`)).toBe(`See [the guide](${saved}).`)
+    expect(roundTripMarkdown(`[ref]: <${href}>\n\nSee [the guide][ref].`)).toBe(
+      `See [the guide](${saved}).`
+    )
+  })
+
   it('preserves an image in a details summary across an edit', () => {
     expect(
       markdownAfterTextReplace(
@@ -115,6 +128,13 @@ describe('rich markdown round trip', () => {
       'Edited body'
     )
     expect(markdown).toContain('Edited body')
+  })
+
+  it('keeps inline formatting and HTML after a fenced block in a tight list', () => {
+    const source = '- Run\n  ```js\n  call()\n  ```\n  Check **bold** and List<T>.'
+    expect(roundTripMarkdown(source)).toBe(
+      '- Run\n  ```js\n  call()\n  ```\n\n  Check **bold** and List<T>.'
+    )
   })
 
   it('keeps a cleared first list item as an empty item after reopening', () => {

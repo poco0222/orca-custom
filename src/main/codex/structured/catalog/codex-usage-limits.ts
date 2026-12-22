@@ -16,6 +16,7 @@ import {
 } from '../../app-server/codex-structured-thread-facts'
 
 const RATE_LIMITS_UPDATED = 'notification:account/rateLimits/updated'
+const DAY_MS = 24 * 60 * 60 * 1000
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
 /** Codex's error text: "try again at 3:05 PM." today, else "try again at Jan 2nd, 2027 3:05 PM.",
  *  in its own local time and to the minute. */
@@ -23,7 +24,11 @@ const TRY_AGAIN_AT =
   /\btry again at (?:([a-z]{3}) (\d{1,2})(?:st|nd|rd|th), (\d{4}) )?(\d{1,2}):(\d{2}) ([ap]m)\./i
 
 /** The reset Codex's error text names; undefined unless it reads exactly as a time still to come. */
-export function codexUsageLimitResetFromText(text: string, now: number): number | undefined {
+export function codexUsageLimitResetFromText(
+  text: string,
+  now: number,
+  failureAt = now
+): number | undefined {
   const match = TRY_AGAIN_AT.exec(text)
   if (!match) {
     return undefined
@@ -34,22 +39,37 @@ export function codexUsageLimitResetFromText(text: string, now: number): number 
   if (hour < 1 || hour > 12 || minute > 59) {
     return undefined
   }
-  const today = new Date(now)
-  const month = monthName ? MONTHS.indexOf(monthName.toLowerCase()) : today.getMonth()
-  const day = dayText ? Number(dayText) : today.getDate()
-  const year = yearText ? Number(yearText) : today.getFullYear()
-  const at = new Date(
-    year,
-    month,
-    day,
-    (hour % 12) + (meridiem.toLowerCase() === 'pm' ? 12 : 0),
-    minute
-  )
-  if (month < 0 || at.getMonth() !== month || at.getDate() !== day) {
+  const failureDate = new Date(failureAt)
+  const month = monthName ? MONTHS.indexOf(monthName.toLowerCase()) : failureDate.getMonth()
+  const day = dayText ? Number(dayText) : failureDate.getDate()
+  const year = yearText ? Number(yearText) : failureDate.getFullYear()
+  if (month < 0) {
     return undefined
   }
-  // The text drops seconds; the end of its minute is never before the real reset.
-  const reset = at.getTime() + 60_000
+  const localHour = (hour % 12) + (meridiem.toLowerCase() === 'pm' ? 12 : 0)
+  const wall = Date.UTC(year, month, day, localHour, minute)
+  const offsets = new Set([
+    new Date(wall - DAY_MS).getTimezoneOffset(),
+    new Date(wall + DAY_MS).getTimezoneOffset()
+  ])
+  let reset = Infinity
+  for (const offset of offsets) {
+    const at = new Date(wall + offset * 60_000)
+    if (
+      at.getFullYear() !== year ||
+      at.getMonth() !== month ||
+      at.getDate() !== day ||
+      at.getHours() !== localHour ||
+      at.getMinutes() !== minute
+    ) {
+      continue
+    }
+    // The text drops seconds. Resolve the minute at failure time so replay cannot choose a later fold.
+    const minuteEnd = at.getTime() + 60_000
+    if (minuteEnd > failureAt) {
+      reset = Math.min(reset, minuteEnd)
+    }
+  }
   return reset > now ? usageLimitResetsAt(reset, now) : undefined
 }
 
@@ -93,7 +113,7 @@ export class CodexUsageLimits {
     return true
   }
 
-  failure(payload: unknown) {
+  failure(payload: unknown, failureAt?: number) {
     const info = readCodexErrorInfo(payload)
     if (info?.error !== 'usageLimitExceeded') {
       return null
@@ -103,7 +123,7 @@ export class CodexUsageLimits {
     const text = [message, additional && additional !== message ? additional : null]
       .filter((part): part is string => part !== null)
       .join('\n')
-    const limit = this.limit(text)
+    const limit = this.limit(text, failureAt)
     return agentSessionFailureFact('usageLimitReached', {
       ...(limit ? { usageLimit: limit } : {}),
       detail: providerDiagnostic(text, 'person')
@@ -111,7 +131,7 @@ export class CodexUsageLimits {
   }
 
   /** All spent windows must reset; report the latest only if every reset is known. */
-  private limit(text: string): AgentSessionUsageLimit | null {
+  private limit(text: string, failureAt?: number): AgentSessionUsageLimit | null {
     const monthlyPlan = this.snapshot.planType === 'free' || this.snapshot.planType === 'go'
     const reported = (
       [
@@ -153,7 +173,7 @@ export class CodexUsageLimits {
       (resets.length > 0 && resets.length === spent.length
         ? usageLimitResetsAt(Math.max(...resets), this.now())
         : undefined) ??
-      (this.localClock ? codexUsageLimitResetFromText(text, this.now()) : undefined)
+      (this.localClock ? codexUsageLimitResetFromText(text, this.now(), failureAt) : undefined)
     return window || resetsAt
       ? { ...(window ? { window } : {}), ...(resetsAt ? { resetsAt } : {}) }
       : null

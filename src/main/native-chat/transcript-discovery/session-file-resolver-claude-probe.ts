@@ -1,8 +1,20 @@
-import { lstat, readdir } from 'node:fs/promises'
+import { lstat, readdir, realpath } from 'node:fs/promises'
 import { join } from 'node:path'
-import { encodeClaudeProjectPaths } from '../../ai-vault/scanners/claude/claude-project-dir-encoding'
+import {
+  claudeProjectBuckets,
+  encodeClaudeProjectPaths
+} from '../../ai-vault/scanners/claude/claude-project-dir-encoding'
 import { isMissingTranscriptPathError } from '../../ai-vault/discovery/session-path-absence'
 import { errnoCodeOrUnknown } from '../../../shared/errors/errno-code'
+
+import {
+  isWslUncPath,
+  parseWslUncPath,
+  windowsDrivePathToLinux,
+  wslUncPathToLinux
+} from '../../../shared/file-access/wsl-paths'
+import { wslGatedLstat } from '../transcript-filesystem/wsl-transcript-fs-access'
+import { WslTranscriptFsError } from '../transcript-filesystem/wsl-transcript-fs-error'
 
 // Ids become path segments here; a separator or dot segment would escape the bucket.
 function isSafeClaudeSessionId(sessionId: string): boolean {
@@ -31,34 +43,62 @@ async function isEntry(
   options.signal?.throwIfAborted()
   options.assertCurrent?.()
   try {
-    const info = await lstat(path)
+    const info = isWslUncPath(path)
+      ? await wslGatedLstat(path, 'exact', options.signal)
+      : await lstat(path)
     options.signal?.throwIfAborted()
     options.assertCurrent?.()
     return kind === 'file' ? info.isFile() : info.isDirectory()
   } catch (error) {
     options.signal?.throwIfAborted()
-    if (options.strictErrors && !isAbsentForUserError(error)) {
+    if (
+      error instanceof WslTranscriptFsError ||
+      (options.strictErrors && !isAbsentForUserError(error))
+    ) {
       throw error
     }
     return false
   }
 }
 
+async function claudeLaunchCwdBuckets(cwd: string, projectsDir: string): Promise<Set<string>> {
+  const buckets = claudeProjectBuckets(cwd)
+  const wsl = parseWslUncPath(projectsDir)
+  const linux = wsl && (wslUncPathToLinux(cwd, wsl.distro) ?? windowsDrivePathToLinux(cwd))
+  for (const bucket of linux ? claudeProjectBuckets(linux) : []) {
+    buckets.add(bucket)
+  }
+  // Never touch a UNC share through an ungated realpath.
+  if (isWslUncPath(cwd) || (wsl && process.platform === 'win32' && cwd.startsWith('/'))) {
+    return buckets
+  }
+  const resolved = await realpath(cwd).catch(() => null)
+  for (const bucket of resolved ? claudeProjectBuckets(resolved) : []) {
+    buckets.add(bucket)
+  }
+  return buckets
+}
+
 /**
  * Claude writes `<projects>/<encoded cwd>/<id>.jsonl` and nothing deeper is a session transcript,
- * so probe the cwd bucket, then each bucket once, and stop at the first file.
+ * so probe the cwd's buckets, then (unless cwdBucketOnly) each bucket once, and stop at the first file.
  */
 export async function findClaudeSessionFile(
   projectsDir: string,
   sessionId: string,
-  options: ProbeOptions & { cwd?: string }
+  options: ProbeOptions & { cwd?: string; cwdBucketOnly?: boolean }
 ): Promise<string | null> {
   if (!isSafeClaudeSessionId(sessionId)) {
     return null
   }
   const fileName = `${sessionId}.jsonl`
-  // Encode the cwd as given, like Claude does; a hint that can't name a bucket (too long) only falls back.
-  const preferred = options.cwd?.trim() ? encodeClaudeProjectPaths(options.cwd) : []
+  // A launch probe checks only the cwd's own buckets (given and resolved), as Claude's --session-id check does; other lookups fall back to every bucket.
+  let preferred: Iterable<string> = []
+  if (options.cwd?.trim()) {
+    preferred = options.cwdBucketOnly
+      ? await claudeLaunchCwdBuckets(options.cwd, projectsDir)
+      : encodeClaudeProjectPaths(options.cwd)
+  }
   const hintOptions = { signal: options.signal, assertCurrent: options.assertCurrent }
   for (const bucket of preferred) {
     const bucketDir = join(projectsDir, bucket)
@@ -68,6 +108,9 @@ export async function findClaudeSessionFile(
     ) {
       return join(bucketDir, fileName)
     }
+  }
+  if (options.cwdBucketOnly) {
+    return null
   }
 
   options.signal?.throwIfAborted()

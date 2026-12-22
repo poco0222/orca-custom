@@ -222,9 +222,9 @@ it('suppresses a quiet tool while ask waits on its question and resumes after th
     timeoutMs: 30 * MINUTE
   })
   await vi.advanceTimersByTimeAsync(15 * MINUTE)
+  expect(vi.getTimerCount()).toBe(3)
   expect(worker.mail()).toHaveLength(0)
   expect(readWorkerModelWaitStall(dispatchId)).toBeUndefined()
-  expect(vi.getTimerCount()).toBe(2)
 
   const result = db.answerQuestion({
     messageId: questionId,
@@ -235,8 +235,8 @@ it('suppresses a quiet tool while ask waits on its question and resumes after th
   deliverQuestionAnswer(runtime, result.question)
   await expect(answer).resolves.toMatchObject({ answer: 'Continue.' })
   await vi.advanceTimersByTimeAsync(10 * MINUTE - 1)
-  expect(worker.mail()).toHaveLength(0)
   expect(vi.getTimerCount()).toBe(1)
+  expect(worker.mail()).toHaveLength(0)
   await vi.advanceTimersByTimeAsync(1)
   expect(db.getQuestion(passive.message_id)?.status).toBe('pending')
   expect(worker.mail()).toHaveLength(1)

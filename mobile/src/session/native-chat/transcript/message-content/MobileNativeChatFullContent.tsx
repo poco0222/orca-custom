@@ -4,6 +4,7 @@ import { truncateToolDetail } from '../../../../../../src/shared/native-chat/too
 import {
   isNativeChatToolOutputClipped,
   nativeChatToolFullPayload,
+  nativeChatToolOutputText,
   nativeChatToolOutputPartialSizes
 } from '../../../../../../src/shared/native-chat/tools/native-chat-tool-output'
 import type {
@@ -90,7 +91,12 @@ export function MobileNativeChatToolOutput({
       ? detail
       : null
   const full = current?.full
-  const clipped = isNativeChatToolOutputClipped(body, { expanded, fullLoaded: Boolean(full) })
+  const shownSource = full?.head ?? output
+  const shownOutput = useMemo(() => nativeChatToolOutputText(shownSource), [shownSource])
+  const clipped = isNativeChatToolOutputClipped(
+    { ...body, output: shownOutput },
+    { expanded, fullLoaded: Boolean(full) }
+  )
   const partial = useMemo(() => (full ? nativeChatToolOutputPartialSizes(full) : null), [full])
   const showFull = (): void => {
     if (fullOutputItemId === undefined || source === null) {
@@ -128,7 +134,7 @@ export function MobileNativeChatToolOutput({
           selectable={INLINE_TEXT_SELECTION}
           style={[toolStyles.codeText, type, isError && toolStyles.errorText]}
         >
-          {full ? full.head : expanded ? output : truncateToolDetail(output)}
+          {full || expanded ? shownOutput : truncateToolDetail(shownOutput)}
         </Text>
       </MobileNativeChatOwnedScrollView>
       {partial ? (

@@ -1,4 +1,5 @@
 import { mkdtempSync, rmSync } from 'node:fs'
+import { DatabaseSync } from 'node:sqlite'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -42,4 +43,37 @@ describe('Codex state DB reader lanes', () => {
     client.dispose()
     await expect(hung).resolves.toBeNull()
   })
+})
+
+it('separates concurrent rollout reads by account home, sqlite home and thread', async () => {
+  const threadId = '00000000-0000-7000-8000-000000000001'
+  const other = '00000000-0000-7000-8000-000000000002'
+  const suffix = `2026/10/30/rollout-2026-10-30T16-06-51-${threadId}_${other}.jsonl`
+  const db = new DatabaseSync(join(hostHome, 'state_5.sqlite'))
+  try {
+    db.exec('CREATE TABLE IF NOT EXISTS threads (id TEXT PRIMARY KEY, rollout_path TEXT)')
+    db.prepare('INSERT INTO threads (id, rollout_path) VALUES (?, ?)').run(
+      threadId,
+      join(hostHome, 'sessions', suffix)
+    )
+  } finally {
+    db.close()
+  }
+  const query = { codexHomePath: hostHome, sqliteHomeEnv: null, threadId }
+  const missing = join(hostHome, 'missing')
+  expect(
+    await Promise.all([
+      client.readCodexGoneRunRollout(query),
+      client.readCodexGoneRunRollout({ ...query, codexHomePath: missing }),
+      client.readCodexGoneRunRollout({ ...query, sqliteHomeEnv: missing }),
+      client.readCodexGoneRunRollout({ ...query, threadId: other }),
+      client.readCodexGoneRunRollout(query)
+    ])
+  ).toEqual([
+    { status: 'found', suffix },
+    { status: 'absent' },
+    { status: 'absent' },
+    { status: 'absent' },
+    { status: 'found', suffix }
+  ])
 })

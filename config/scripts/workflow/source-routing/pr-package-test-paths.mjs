@@ -30,6 +30,7 @@ const NATIVE_RUNTIME_PREFIXES = [
   'config/scripts/shared-native-build',
   'config/scripts/native-build/node-addons/shared-native-build',
   'config/patches/node-pty@',
+  'config/patches/node-pty-',
   'config/patches/@vscode__windows-process-tree'
 ]
 

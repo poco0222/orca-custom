@@ -26,6 +26,9 @@ import {
 
 export type { RustPtySpawnOptions }
 
+// Two claim attempts share the 15s handover budget with socket setup. Cold starts pass 8s.
+const DEFAULT_DETACHED_HELLO_TIMEOUT_MS = 5_000
+
 export class RustPtyHostClient {
   readonly endpoint: RustPtyHostEndpoint | null
   readonly isDetachedHost: boolean
@@ -122,7 +125,7 @@ export class RustPtyHostClient {
           claimController: params.claimController === true,
           startBuffered: params.startBuffered === true
         },
-        params.timeoutMs ?? 3_000
+        params.timeoutMs ?? DEFAULT_DETACHED_HELLO_TIMEOUT_MS
       )
       const hello = parseDetachedHelloResult(raw)
       if (!hello) {

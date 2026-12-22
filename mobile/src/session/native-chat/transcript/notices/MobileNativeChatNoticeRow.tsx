@@ -25,7 +25,7 @@ import {
   MobileNativeChatForkedFromContext,
   MobileNativeChatNoticeContext
 } from './mobile-native-chat-notice-context'
-import { MobileNativeChatMarkdown } from '../message-content/MobileNativeChatMarkdown'
+import { MobileNativeChatPlanCard } from './MobileNativeChatPlanCard'
 import { MobileNativeChatAutomationResultRow } from '../MobileNativeChatAutomationResultRow'
 import {
   MobileNativeChatAutomaticSwitchDivider,
@@ -292,15 +292,12 @@ export function MobileNativeChatNoticeRow({
       )
     case 'plan':
       return (
-        <View style={styles.card}>
-          <Text style={styles.planTitle}>{copy.plan}</Text>
-          <MobileNativeChatMarkdown
-            content={notice.text}
-            rangeSelectable
-            textScale={fontScale}
-            onLongPress={onLongPress}
-          />
-        </View>
+        <MobileNativeChatPlanCard
+          title={copy.plan}
+          text={notice.text}
+          fontScale={fontScale}
+          onLongPress={onLongPress}
+        />
       )
     case 'aside':
       return (

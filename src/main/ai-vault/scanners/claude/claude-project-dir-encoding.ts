@@ -1,3 +1,4 @@
+import { sep } from 'node:path'
 import { normalizeRuntimePathSeparators } from '../../../../shared/file-access/cross-platform-path'
 
 /** Encode case-preserving raw paths and NFC variants; comparison keys lose Windows case and macOS can supply NFD. */
@@ -17,6 +18,29 @@ export function encodeClaudeProjectPath(pathValue: string): string {
 
 // Claude Code names a longer encoded path's bucket `<first 200 characters>-<hash>`; older versions kept the full name.
 const CLAUDE_BUCKET_NAME_MAX_LENGTH = 200
+
+export function claudeProjectBuckets(cwd: string): Set<string> {
+  const encodedPaths = encodeClaudeProjectPaths(cwd)
+  const buckets = new Set(encodedPaths)
+  if (encodedPaths.every((path) => path.length <= CLAUDE_BUCKET_NAME_MAX_LENGTH)) {
+    return buckets
+  }
+  const native = cwd.replaceAll('/', sep).replace(sep === '/' ? /\/+$/ : /\\+$/, '')
+  for (const path of new Set([cwd, cwd.normalize('NFC'), native, native.normalize('NFC')])) {
+    const encoded = encodeClaudeProjectPath(path)
+    if (encoded.length > CLAUDE_BUCKET_NAME_MAX_LENGTH) {
+      // Claude truncates the encoded name but hashes the original UTF-16 path.
+      let hash = 0
+      for (let i = 0; i < path.length; i++) {
+        hash = (31 * hash + path.charCodeAt(i)) | 0
+      }
+      buckets.add(
+        `${encoded.slice(0, CLAUDE_BUCKET_NAME_MAX_LENGTH)}-${Math.abs(hash).toString(36)}`
+      )
+    }
+  }
+  return buckets
+}
 
 /** Bucket-name prefixes for a scope, including the 200-character cut Claude Code makes for long paths. */
 export function claudeProjectBucketScopePrefixes(pathValue: string): string[] {

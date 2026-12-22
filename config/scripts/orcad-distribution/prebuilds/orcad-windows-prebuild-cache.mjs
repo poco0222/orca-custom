@@ -25,7 +25,7 @@ export const WINDOWS_PREBUILD_CACHE_INPUTS = [
   '.github/actions/prepare-orcad-prebuilds/action.yml',
   'native/journal-file-lock/main.c',
   'config/scripts/native-build/build-journal-file-lock.mjs',
-  'config/patches/node-pty@1.1.0.patch',
+  'config/patches/node-pty-1.1.0-rc2.patch',
   'src/shared/node-runtime/node-runtime-pin.ts',
   'config/scripts/orcad-distribution/prebuilds/build-orcad-prebuilds.mjs',
   'config/scripts/orcad-distribution/prebuilds/orcad-prebuild-node-gyp.mjs',

@@ -282,6 +282,7 @@ const NATIVE_CACHE_PREFIXES = [
   'config/scripts/shared-',
   'config/scripts/native-build/node-addons/shared-',
   'config/patches/node-pty@',
+  'config/patches/node-pty-',
   'config/patches/@vscode__windows-process-tree',
   // The vendored addons' sources: build/ and bin/ beside them are ignored, so nothing else lands here.
   'native/windows-notifications/',

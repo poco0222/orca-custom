@@ -540,7 +540,7 @@ function requiresPatchedNodePtySourceBuild() {
     return false
   }
 
-  const nodePtyPatchPath = resolve(projectDir, 'config', 'patches', 'node-pty@1.1.0.patch')
+  const nodePtyPatchPath = resolve(projectDir, 'config', 'patches', 'node-pty-1.1.0-rc2.patch')
   if (!existsSync(nodePtyPatchPath)) {
     return false
   }
