@@ -55,10 +55,10 @@ it('ends a removed teammate’s terminals and pages and drops their own workspac
   })
   const ownerBefore = await probe.ownerState()
   try {
-    await r.call('owner-desk', 'bots.teamShares.remove', {
-      botId: TEAMMATE.botId,
-      shareId: `share-${TEAMMATE.accountId}`
-    })
+    await r.runtime.bots.update(TEAMMATE.botId, (bot) => ({
+      shares: bot.shares?.filter((entry) => entry.shareId !== `share-${TEAMMATE.accountId}`)
+    }))
+    await r.runtime.endUnsharedTeammateWorkspaces()
     await chatTabCommandsSettled()
 
     expect(r.runtime['ptysById'].get(terminal.ptyId)?.connected ?? false).toBe(false)
@@ -82,10 +82,10 @@ it('ends a removed teammate’s terminals in main while the owner’s window rel
   await chatTabCommandsSettled()
   // A renderer restart begins: the window's graph is not ready to read.
   r.runtime['beginGraphReload'](r.runtime['authoritativeWindowId'] ?? 1)
-  await r.call('owner-desk', 'bots.teamShares.remove', {
-    botId: TEAMMATE.botId,
-    shareId: `share-${TEAMMATE.accountId}`
-  })
+  await r.runtime.bots.update(TEAMMATE.botId, (bot) => ({
+    shares: bot.shares?.filter((entry) => entry.shareId !== `share-${TEAMMATE.accountId}`)
+  }))
+  await r.runtime.endUnsharedTeammateWorkspaces()
 
   expect(r.runtime['ptysById'].get(terminal.ptyId)?.connected ?? false).toBe(false)
   expect(r.runtime['mobileSessionTabsByWorktree'].get(homeKey(r))).toBeUndefined()

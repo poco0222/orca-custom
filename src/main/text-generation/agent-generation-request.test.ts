@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import type { ResolvedSourceControlAiGenerationParams } from '../../shared/source-control/ai/source-control-ai-operation-resolution'
-import { generateBranchName } from './requests/source-control-text-generation-requests'
+import { planCommitMessageGeneration } from '../../shared/source-control/ai/generation/commit-message-plan'
+import { cursorUnsupportedTrustRetryPlan } from './failures/cursor-unsupported-trust-retry'
+import { finalizeFromAgentOutput } from './failures/source-control-agent-failure'
+import { getDefaultSourceControlAiSettings } from '../../shared/source-control/ai/settings/source-control-ai-settings'
+import { resolveCommitMessageSettings } from './commit-message-text-generation'
+import { generateDictationCleanup } from './requests/dictation-cleanup-generation-request'
 import { runGenerationRequest } from './agent-generation-request'
 import type { CommitMessageGenerationTarget } from './source-control-text-generation-types'
 
@@ -85,61 +90,96 @@ describe('runGenerationRequest on Claude CLIs before --effort', () => {
   })
 })
 
-function preTrustCursor() {
-  const calls: string[][] = []
-  const target: CommitMessageGenerationTarget = {
-    kind: 'remote',
-    cwd: '/repo',
-    missingBinaryLocation: 'remote host',
-    execute: async (plan) => {
-      calls.push(plan.args)
-      return plan.args.includes('--trust')
-        ? { stdout: '', stderr: "error: unknown option '--trust'", exitCode: 1, timedOut: false }
-        : { stdout: 'Add probe.txt', stderr: '', exitCode: 0, timedOut: false }
-    }
-  }
-  return { calls, target }
-}
-
-describe('runGenerationRequest on Cursor CLIs', () => {
-  const cursor: ResolvedSourceControlAiGenerationParams = { agentId: 'cursor', model: 'auto' }
-
-  it('retries once without --trust on builds that reject it', async () => {
-    const cli = preTrustCursor()
-    const result = await generate(cli.target, cursor)
-    expect(result).toMatchObject({ success: true, rawOutput: 'Add probe.txt' })
-    expect(cli.calls.map((args) => args.includes('--trust'))).toEqual([true, false])
-    expect(cli.calls[1]).toEqual(cli.calls[0].filter((arg) => arg !== '--trust'))
-  })
-
-  it('does not retry when the user also passed --trust', async () => {
-    const cli = preTrustCursor()
-    const result = await generate(cli.target, { ...cursor, agentArgs: '--trust' })
-    expect(result).toMatchObject({ success: false })
-    expect(cli.calls).toHaveLength(1)
-  })
-
-  it('names the workspace from the answer following the model-routing notice', async () => {
-    const result = await generateBranchName({
-      params: cursor,
-      context: { firstPrompt: 'Fix chat autonaming' },
-      target: {
-        kind: 'remote',
-        cwd: '/repo',
-        missingBinaryLocation: 'remote host',
-        execute: async () => ({
-          stdout: '> Auto routed to Claude Haiku 5.5\n\nfix-chat-autonaming\n',
-          stderr: '',
-          exitCode: 0,
-          timedOut: false
-        })
-      },
-      spawnAgent: () => {
-        throw new Error('remote targets never spawn locally')
-      }
+it.each(['cursor', 'opencode2', 'copilot', 'custom'] as const)(
+  'refuses %s before sending a prompt to an older remote host',
+  async (agentId) => {
+    const cli = preEffortClaude({ hasDontAsk: true })
+    const result = await generate(cli.target, {
+      agentId,
+      model: 'auto',
+      agentCommandOverride: 'my-wrapper',
+      customAgentCommand: 'my-wrapper'
     })
-    expect(result).toMatchObject({ success: true, slug: 'fix-chat-autonaming' })
+    expect(result).toMatchObject({ success: false, error: expect.stringContaining('unavailable') })
+    expect(cli.calls).toHaveLength(0)
+  }
+)
+
+describe('legacy Cursor protocol fixtures', () => {
+  const cursor = { agentId: 'cursor', model: 'auto' } as const
+  const failure = {
+    label: 'Cursor',
+    exitCode: 1,
+    stdout: '',
+    stderr: "error: unknown option '--trust'"
+  }
+
+  it('only drops an unsupported --trust flag when the user did not also set it', () => {
+    for (const agentArgs of [undefined, '--trust']) {
+      const planned = planCommitMessageGeneration(
+        { ...cursor, agentArgs },
+        'Write a commit message.'
+      )
+      if (!planned.ok) {
+        throw new Error(planned.error)
+      }
+      const retry = cursorUnsupportedTrustRetryPlan(planned.plan, failure)
+      if (agentArgs) {
+        expect(retry).toBeNull()
+      } else {
+        expect(planned.plan.args).toContain('--trust')
+        expect(retry?.args).toEqual(planned.plan.args.filter((arg) => arg !== '--trust'))
+      }
+    }
   })
+
+  it('reads the branch name following a model-routing notice', () => {
+    const result = finalizeFromAgentOutput({
+      label: 'Cursor',
+      operation: 'branch-name',
+      outputFormat: 'cursor-text',
+      stdout: '> Auto routed to Claude Haiku 5.5\n\nfix-chat-autonaming\n',
+      stderr: '',
+      code: 0
+    })
+    expect(result).toMatchObject({ success: true, rawOutput: 'fix-chat-autonaming' })
+  })
+})
+
+it('refuses a saved custom dictation command before generation', () => {
+  const settings = resolveCommitMessageSettings(
+    {
+      sourceControlAi: {
+        ...getDefaultSourceControlAiSettings(),
+        agentId: 'custom',
+        customAgentCommand: 'my-wrapper'
+      }
+    },
+    undefined,
+    'dictationCleanup'
+  )
+  expect(settings).toMatchObject({ ok: false, error: expect.stringContaining('unavailable') })
+})
+
+it('resolves a supported dictation agent and returns the cleaned text', async () => {
+  const settings = resolveCommitMessageSettings(
+    { sourceControlAi: { ...getDefaultSourceControlAiSettings(), agentId: 'claude' } },
+    undefined,
+    'dictationCleanup'
+  )
+  if (!settings.ok) {
+    throw new Error(settings.error)
+  }
+  expect(settings.params.agentId).toBe('claude')
+  const cli = preEffortClaude({ hasDontAsk: true })
+  const result = await generateDictationCleanup({
+    text: 'add probe dot txt',
+    voice: undefined,
+    terms: [],
+    params: settings.params,
+    target: cli.target
+  })
+  expect(result).toMatchObject({ success: true, text: 'Add probe.txt' })
 })
 
 describe('runGenerationRequest on a pre-dontAsk Claude CLI under an enterprise MCP config', () => {

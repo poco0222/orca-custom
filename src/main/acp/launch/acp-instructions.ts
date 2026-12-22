@@ -6,18 +6,11 @@ import { dirname, join } from 'node:path'
 import { z } from 'zod'
 import { nativeChatScratchFolderName } from '../../native-chat/conversation-files/native-chat-scratch-folder'
 import { nativeChatVisualsScratchNote } from '../../native-chat/conversation-files/native-chat-visuals-delivery'
-import { withOpenCodeInstructionsFile } from '../../opencode/opencode-inline-config'
 import type { AcpLaunchSpec } from './acp-launch-contract'
 import type { InitializeResponse } from '../generated/acp-protocol.generated'
 import { acpAgentName } from '../session/acp-structured-agent-definitions'
-import { placeCursorOpeningRule } from '../../cursor/cursor-opening-rule'
 import { removeFolderContextFile, writeFolderContextFile } from './acp-folder-context-file'
 import { clearEarlierRunsOnce } from './acp-instructions-earlier-runs'
-import {
-  openCodeSourceConfigDirectory,
-  openCodeTakesConfigDirInstructions,
-  writeOpenCodeInstructionsConfigDir
-} from '../../opencode/opencode-instructions-config-dir'
 import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
 
 /** What a launch adds so the agent's own system prompt carries the instructions. */
@@ -130,6 +123,7 @@ export const deliverAntigravityInstructions: AcpInstructionsDelivery = {
  *  replacing them. */
 function inlineConfigInstructions(variable: string): AcpInstructionsLaunchInput {
   return async ({ env, file }) => {
+    const { withOpenCodeInstructionsFile } = await import('../../opencode/opencode-inline-config')
     const content = withOpenCodeInstructionsFile(env[variable], await file())
     return content === null ? null : { env: { [variable]: content } }
   }
@@ -149,6 +143,11 @@ export const deliverMimoInstructions = givenEachStart(
 export const deliverOpenCodeInstructions = givenEachStart(
   async (input): Promise<AcpInstructionsLaunch | null> => {
     const { text, emptyFolder, env, version } = input
+    const {
+      openCodeSourceConfigDirectory,
+      openCodeTakesConfigDirInstructions,
+      writeOpenCodeInstructionsConfigDir
+    } = await import('../../opencode/opencode-instructions-config-dir')
     if (openCodeTakesConfigDirInstructions(version)) {
       const configDir = await emptyFolder()
       const release = () => removeTreeKeepingLinkTargets(configDir)
@@ -186,9 +185,10 @@ export const deliverDroidInstructions = deliverAppendSystemPromptFileInstruction
 
 // Cursor reads its folder's rules once per process, at its first open, and keeps none with the
 // session, so every open places them.
-export const deliverCursorInstructions = givenEachStart(async ({ text }) => ({
-  aroundSessionOpen: (cwd) => placeCursorOpeningRule(cwd, text)
-}))
+export const deliverCursorInstructions = givenEachStart(async ({ text }) => {
+  const { placeCursorOpeningRule } = await import('../../cursor/cursor-opening-rule')
+  return { aroundSessionOpen: (cwd) => placeCursorOpeningRule(cwd, text) }
+})
 
 // Hermes builds its system prompt from the folder's `.hermes.md` at the first turn and again at
 // each compaction, so the file stays; every launch rewrites it with the current text. Only Hermes

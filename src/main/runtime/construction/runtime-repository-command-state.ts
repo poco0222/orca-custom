@@ -22,7 +22,6 @@ import {
   LazyRuntimeGitLabMutationCommands,
   LazyRuntimeGitLabQueryCommands
 } from '../integrations/gitlab/lazy-runtime-gitlab-commands'
-import { recordGitLabProjectRecent } from '../../gitlab/projects/gitlab-project-recents'
 import {
   LazyRuntimeGitHubIssueCommentCommands,
   LazyRuntimeGitHubProjectCommands,
@@ -216,29 +215,8 @@ export abstract class OrcaRuntimeWithRepositoryCommands extends OrcaRuntimeWithF
     getLocalGitArgs: (repo) => this.getLocalGitExecutionOptionArgs(repo)
   })
 
-  protected readonly gitLabQueryCommands = new LazyRuntimeGitLabQueryCommands({
-    resolveRepo: (selector) => this.resolveRepoSelector(selector),
-    getLocalGitArgs: (repo) => this.getLocalGitExecutionOptionArgs(repo),
-    recordProjectRecent: (projectRef) => {
-      if (!this.store?.updateSettings) {
-        return
-      }
-      const store = this.store
-      recordGitLabProjectRecent(
-        {
-          getSettings: () => store.getSettings(),
-          updateSettings: (updates) => store.updateSettings?.(updates)
-        },
-        projectRef.host,
-        projectRef.path
-      )
-    }
-  })
-
-  protected readonly gitLabMutationCommands = new LazyRuntimeGitLabMutationCommands({
-    resolveRepo: (selector) => this.resolveRepoSelector(selector),
-    getLocalGitArgs: (repo) => this.getLocalGitExecutionOptionArgs(repo)
-  })
+  protected readonly gitLabQueryCommands = new LazyRuntimeGitLabQueryCommands()
+  protected readonly gitLabMutationCommands = new LazyRuntimeGitLabMutationCommands()
 
   protected readonly gitHubReviewQueries = new LazyRuntimeGitHubReviewQueryCommands({
     resolveRepo: (selector) => this.resolveRepoSelector(selector),

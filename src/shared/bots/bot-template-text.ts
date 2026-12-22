@@ -1,5 +1,6 @@
 // Built-in template words as the template pages show them, in the UI language, under named keys
 // (`bots.templates.<id>.<field>`). Bots made from a template keep the English: display words only.
+import { RETIRED_BOT_TEMPLATE_TEXT } from './bot-template-catalog/retired'
 import { BOT_TEMPLATES, type BotTemplate, type BotTemplateSkill } from './bot-templates'
 import { BOT_TEMPLATE_SKILL_LINES, botTemplateEventParts, freeBotName } from './bot-template-view'
 
@@ -98,7 +99,14 @@ export function botTemplateEventWords(
 // Why by English: offer cards, SOUL.md descriptions and New bot's fields hold only the words; text
 // that matches no template word stays as written. Words two templates share read as the first's.
 const KEY_BY_ENGLISH = new Map<string, string>()
-for (const [key, english] of BOT_TEMPLATES.flatMap(botTemplateTextKeys)) {
+const RETIRED_TEXT_KEYS = Object.entries(RETIRED_BOT_TEMPLATE_TEXT).flatMap(([id, text]) =>
+  Object.entries(text).map(([field, english]): [string, string] => [`${id}.${field}`, english])
+)
+// Retired templates come last: their words still translate on bots and cards made from them.
+for (const [key, english] of [
+  ...BOT_TEMPLATES.flatMap(botTemplateTextKeys),
+  ...RETIRED_TEXT_KEYS
+]) {
   if (!KEY_BY_ENGLISH.has(english)) {
     KEY_BY_ENGLISH.set(english, key)
   }

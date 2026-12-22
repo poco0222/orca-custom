@@ -10,7 +10,7 @@ import {
 import type { PRCheckDetail } from '../../../../../../shared/github/checks/check-types'
 import type { GitHubWorkItem } from '../../../../../../shared/github/work-items/work-item-types'
 import type { TaskSourceContext } from '../../../../../../shared/work-items/task-source-context'
-import type { TaskPageJiraCreationMetadataModel } from '../../jira/creation/use-task-page-jira-creation-metadata'
+import type { TaskPageGitHubMutationStateModel } from '../mutations/use-task-page-github-mutation-state'
 
 type PRCheckReplay = {
   contract: PRCheckContract
@@ -58,7 +58,7 @@ function useSameQueryRefreshGeneration(refreshNonce: number, appliedSearch: stri
 /** A PR head's checks do not depend on the filter that listed it, so fresh reads outlive filter changes. */
 export function useTaskPRCheckReplays(
   model: Pick<
-    TaskPageJiraCreationMetadataModel,
+    TaskPageGitHubMutationStateModel,
     'selectedReposKey' | 'workItemsInvalidationNonce' | 'taskRefreshNonce' | 'appliedTaskSearch'
   >
 ): PRCheckReplays {

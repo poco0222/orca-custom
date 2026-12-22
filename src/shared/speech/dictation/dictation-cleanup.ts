@@ -1,3 +1,4 @@
+import { isCustomSupportedAgent } from '../../agent-launch/custom-supported-agents'
 import type { DictationTerm } from './dictation-dictionary'
 import { DICTATION_CLEANUP_PROMPT_OPENING } from '../../text-generation/text-task-prompt-openings'
 import {
@@ -48,10 +49,12 @@ export function resolveDictationCleanupAgent(
   settings: SourceControlAiSettingsInput
 ): ResolvedSourceControlAiGenerationParams['agentId'] | null {
   const resolved = resolveSourceControlAiForOperation({ settings, operation: 'dictationCleanup' })
-  return resolved.ok ? resolved.value.params.agentId : null
+  return resolved.ok && isCustomSupportedAgent(resolved.value.params.agentId)
+    ? resolved.value.params.agentId
+    : null
 }
 
-/** Whether cleanup is set to run the shared Custom command, even while that command is empty. */
+/** Whether the saved recipe selects the legacy Custom command, regardless of availability. */
 export function dictationCleanupUsesCustomCommand(settings: SourceControlAiSettingsInput): boolean {
   const source = normalizeSourceControlAiSettings(
     settings.sourceControlAi,
@@ -67,7 +70,7 @@ export function isDictationCleanupOn(
   settings: SourceControlAiSettingsInput & { voice?: CleanupVoice }
 ): boolean {
   const consent = settings.voice?.aiCleanup ? settings.voice.aiCleanupConsentAgent : undefined
-  return consent !== undefined && consent === resolveDictationCleanupAgent(settings)
+  return typeof consent === 'string' && consent === resolveDictationCleanupAgent(settings)
 }
 
 /** The correction word, kept only while cleanup is on: nothing else acts on it. */

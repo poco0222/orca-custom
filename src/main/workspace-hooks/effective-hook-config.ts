@@ -1,8 +1,10 @@
+import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { getDefaultRepoHookSettings } from '../../shared/workspace-setup/repo-hook-settings-defaults'
 import { resolveHookCommandSourcePolicy } from '../../shared/workspace-setup/hooks/hook-command-source-policy'
 import {
   approvedOrcaHookContentHashes,
-  canUseRepoWideTrust
+  canUseRepoWideTrust,
+  isOrcaHookRepoIdOnSeveralHosts
 } from '../../shared/workspace-setup/hooks/orca-hook-trust-entries'
 import type {
   HookCommandSourcePolicy,
@@ -117,17 +119,48 @@ export function resolveUnattendedSetupLaunch(
   if (policy === 'local-only') {
     return { decision: 'run' }
   }
-  const trustedHooks = trust?.trustedOrcaHooks
-  if (trustedHooks) {
-    if (canUseRepoWideTrust(trustedHooks, trust?.repos ?? [repo], repo.id)) {
-      return { decision: 'run' }
-    }
-    const approvedSetupHashes = approvedOrcaHookContentHashes(trustedHooks, repo.id, 'setup')
-    if (approvedSetupHashes.length > 0) {
-      return { decision: 'run', approvedSetupHashes }
-    }
+  const approval = savedSetupApproval(repo, trust)
+  if (approval) {
+    return { decision: 'run', ...approval }
   }
   return { decision: 'skip', skippedUnapprovedSharedHooks: true }
+}
+
+/** An empty approval covers the whole repository. An ambiguous host cannot use stored trust. */
+export function savedSetupApproval(
+  repo: WorkspaceHookOwner,
+  trust?: UnattendedSetupTrustContext
+): { approvedSetupHashes?: string[] } | undefined {
+  const trustedHooks = trust?.trustedOrcaHooks
+  const repos = trust?.repos ?? [repo]
+  if (!trustedHooks || isOrcaHookRepoIdOnSeveralHosts(repos, repo.id)) {
+    return undefined
+  }
+  if (canUseRepoWideTrust(trustedHooks, repos, repo.id)) {
+    return {}
+  }
+  const approvedSetupHashes = approvedOrcaHookContentHashes(trustedHooks, repo.id, 'setup')
+  return approvedSetupHashes.length ? { approvedSetupHashes } : undefined
+}
+
+export async function explicitWorkerSetupApproval(
+  runtime: Pick<OrcaRuntimeService, 'getRepoHooks'>,
+  selector: string,
+  params: { setup?: string; baseBranch?: string }
+) {
+  if (params.setup !== 'run') {
+    return {}
+  }
+  try {
+    const hooks = await runtime.getRepoHooks(selector, {
+      createSource: { kind: 'base', baseBranch: params.baseBranch }
+    })
+    const hash = 'setupTrust' in hooks && hooks.setupTrust?.contentHash
+    return hash ? { approvedSetupHash: hash } : {}
+  } catch {
+    // The created checkout still needs host approval when the source cannot be read.
+    return {}
+  }
 }
 
 export function resolveUnattendedSetupDecision(
@@ -157,18 +190,20 @@ export function readUnattendedSetupTrustContext(runtime: {
 export function formatUnattendedSetupSkipWarning(args: {
   hookFound?: boolean
   state?: string
+  defaultTabs?: WorktreeDefaultTabsLaunch
   setupTrustMismatch?: boolean
   skippedUnapprovedSharedHooks?: boolean
 }): string | undefined {
   // Check mismatch first so command-only defaultTabs mismatches warn even without scripts.setup.
   if (args.setupTrustMismatch) {
-    return 'Project setup hook in orca.yaml was skipped because its content changed since last approval; re-approve it in Orca or pass --setup run.'
+    return 'Project setup hook in orca.yaml was skipped because its content changed since last approval. Review it again in Orca.'
   }
-  if (!args.hookFound || args.state !== 'skipped') {
+  const commandTabs = args.defaultTabs?.tabs.some((tab) => tab.command?.trim())
+  if ((!args.hookFound || args.state !== 'skipped') && !commandTabs) {
     return undefined
   }
   if (args.skippedUnapprovedSharedHooks) {
-    return 'Project setup hook in orca.yaml was skipped because it has not been approved for this repository; approve it in Orca or pass --setup run.'
+    return 'Unapproved orca.yaml setup or tab commands were skipped. Approve them in Orca or pass --setup run.'
   }
   return undefined
 }

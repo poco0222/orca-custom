@@ -11,8 +11,6 @@ import {
   observeActiveTeamSession
 } from '../orca-profiles/cloud-auth/active-team-capabilities'
 import type { ExternalConversationSeam } from '../external-conversations/external-conversation-seam'
-import type { RpcContext } from '../runtime/rpc/core'
-import { BOT_TELEGRAM_METHODS } from '../runtime/rpc/methods/bots-telegram'
 import { TelegramCredentialStore } from './telegram-credential-store'
 import { installTelegramHost } from './telegram-host-install'
 import { TelegramHostService } from './telegram-host-service'
@@ -137,17 +135,6 @@ describe('installTelegramHost', () => {
 
   it('is ON by default with zero startup load when unconfigured, and stays OFF when explicitly disabled', async () => {
     const prev = process.env.ORCA_TELEGRAM_CONNECTOR
-    const stateRpc = BOT_TELEGRAM_METHODS.find((m) => m.name === 'bots.telegram.state')!
-    const runState = (lifecycle: ReturnType<typeof installTelegramHost>) =>
-      stateRpc.handler(
-        // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: null-param RPC invocation in test
-        undefined as never,
-        // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: minimal runtime stub for real bots.telegram.state wiring test
-        {
-          runtime: { telegramHost: null, telegramHostLifecycle: lifecycle }
-        } as unknown as RpcContext
-      )
-
     try {
       delete process.env.ORCA_TELEGRAM_CONNECTOR
       const defaultLoad = vi.fn()
@@ -161,7 +148,6 @@ describe('installTelegramHost', () => {
         onInstance: vi.fn(),
         loadService: defaultLoad
       })
-      expect(await runState(defaultInstalled)).toEqual({ ok: true, value: { bots: [] } })
       expect(defaultLoad).not.toHaveBeenCalled()
       defaultInstalled.stop()
 
@@ -178,7 +164,7 @@ describe('installTelegramHost', () => {
           onInstance: vi.fn(),
           loadService: offLoad
         })
-        expect(await runState(offInstalled)).toEqual({ ok: false, error: BOT_TELEGRAM_OFF })
+        expect(await offInstalled.ensureStarted()).toEqual({ status: 'off' })
         expect(offLoad).not.toHaveBeenCalled()
         offInstalled.stop()
       }
@@ -229,7 +215,6 @@ describe('installTelegramHost', () => {
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test fake constructor for cloud-switch lifecycle check
     const Ctor = FakeService as unknown as new () => TelegramHostService
     const onInstance = vi.fn()
-    const stateRpc = BOT_TELEGRAM_METHODS.find((m) => m.name === 'bots.telegram.state')!
 
     delete process.env.ORCA_TELEGRAM_CONNECTOR
     initializeActiveTeamProfile('/orca', profile)
@@ -254,19 +239,6 @@ describe('installTelegramHost', () => {
       expect(stop).toHaveBeenCalledTimes(1)
       expect(onInstance).toHaveBeenLastCalledWith(null)
       expect(await installed.ensureStarted()).toEqual({ status: 'off' })
-      expect(
-        await stateRpc.handler(
-          // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: null-param RPC invocation in test
-          undefined as never,
-          // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: minimal runtime stub for cloud off-switch RPC check
-          {
-            runtime: {
-              telegramHost: started.status === 'ready' ? started.host : null,
-              telegramHostLifecycle: installed
-            }
-          } as unknown as RpcContext
-        )
-      ).toEqual({ ok: false, error: BOT_TELEGRAM_OFF })
     } finally {
       installed.stop()
       await setFlag(null)

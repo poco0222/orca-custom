@@ -16,12 +16,7 @@ import {
   getRequiredStringFlag
 } from '../arguments/flags'
 import { printResult } from '../output/command-result-output'
-import {
-  assertReferenceWritesSupported,
-  parseReferenceInputs,
-  parseReferenceUrls,
-  resolveReferenceInputs
-} from './reference-input'
+import { assertReferenceWritesSupported, parseReferenceUrls } from './reference-input'
 import { RuntimeClientError } from '../runtime/connection/types'
 import type { RuntimeRpcSuccess } from '../../shared/remote-runtime/rpc/runtime-rpc-envelope'
 
@@ -95,17 +90,12 @@ async function mutateReferences(context: HandlerContext, operation: 'add' | 'rem
   const { flags, client, json } = context
   const target = workspaceTarget(context)
   const values = getPresentNonBlankRepeatedStringFlag(flags, 'url')
-  const input =
-    operation === 'add'
-      ? await resolveReferenceInputs(context, parseReferenceInputs(values))
-      : parseReferenceUrls(values)
+  const input = parseReferenceUrls(values)
   const keys = operation === 'remove' ? getPresentNonBlankRepeatedStringFlag(flags, 'key') : []
   if (input.length === 0 && keys.length === 0) {
     throw new RuntimeClientError(
       'invalid_argument',
-      operation === 'add'
-        ? 'Pass at least one full URL or Jira issue key.'
-        : 'Pass at least one full URL or --key.'
+      operation === 'add' ? 'Pass at least one full URL.' : 'Pass at least one full URL or --key.'
     )
   }
   await assertReferenceWritesSupported(client)

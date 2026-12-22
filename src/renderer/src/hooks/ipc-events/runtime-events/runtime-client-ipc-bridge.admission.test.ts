@@ -8,10 +8,6 @@ const mocks = vi.hoisted(() => {
   return { request: vi.fn(), afterAdmission: vi.fn(), subscriberOptions }
 })
 
-vi.mock('../../../lib/work-items/linear/linear-linked-issue-refresh', () => ({
-  registerLinearLinkedIssueRefresh: () => ({ handle: vi.fn() }),
-  refreshDefaultLinkedLinearIssue: vi.fn()
-}))
 vi.mock('@/runtime/rpc/environment-revisions/runtime-environment-pairing-refresh', () => ({
   refreshRuntimeEnvironmentCatalog: vi.fn(),
   setRuntimeEnvironmentCatalogSource: vi.fn()

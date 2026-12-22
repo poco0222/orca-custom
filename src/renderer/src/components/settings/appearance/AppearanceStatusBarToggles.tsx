@@ -27,13 +27,7 @@ function recordStatusBarToggleInteraction(
     id === 'codex' ||
     id === 'gemini' ||
     id === 'antigravity' ||
-    id === 'opencode-go' ||
-    id === 'kimi' ||
-    id === 'minimax' ||
     id === 'grok' ||
-    id === 'cursor' ||
-    id === 'zcode' ||
-    id === 'muse' ||
     id === 'deepseek'
   ) {
     recordFeatureInteraction('usage-tracking')

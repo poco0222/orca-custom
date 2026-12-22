@@ -22,61 +22,46 @@ vi.mock('../../store', () => ({
   }
 }))
 
-import { installSharedBotHostCatalog } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import { registerBotDeepLinkIpcBridge } from './bot-deep-link-ipc-bridge'
 
-let uninstallCatalog: (() => void) | null = null
-
 /** Opens one `orca://<source>/link` "Open Orca" fallback through the bridge. */
-async function openConnectorLink(source: string, sharing: boolean | null = true): Promise<void> {
+async function openConnectorLink(source: string): Promise<void> {
   const pending = [{ kind: 'connector-link', source, token: 't' }]
   vi.stubGlobal('window', {
     api: {
-      sharedBotHosts: {
-        list: async () => ({ hosts: [], sharing }),
-        onChanged: () => () => {}
-      },
       ui: {
         consumePendingBotLink: async () => pending.shift() ?? null,
         onBotLinkPending: () => () => {}
       }
     }
   })
-  uninstallCatalog = installSharedBotHostCatalog()
-  await Promise.resolve()
   registerBotDeepLinkIpcBridge([])
-  if (sharing === true || source !== 'slack') {
-    await vi.waitFor(() => expect(mocks.redeem).toHaveBeenCalled())
-  }
   await new Promise((resolve) => setTimeout(resolve, 0))
 }
 
 afterEach(() => {
-  uninstallCatalog?.()
-  uninstallCatalog = null
   vi.unstubAllGlobals()
   Object.values(mocks).forEach((mock) => mock.mockReset())
 })
 
-describe('the "Open Orca" fallback of Sign in with Slack', () => {
-  it('says Slack linked and opens the linked accounts', async () => {
+describe('the "Open Orca" fallback of a connect trip', () => {
+  it('says GitHub connected and opens Settings › Bots', async () => {
     mocks.redeem.mockResolvedValue({ ok: true, value: {} })
-    await openConnectorLink('slack')
-    expect(mocks.redeem).toHaveBeenCalledWith('slack', 't')
-    expect(mocks.success).toHaveBeenCalledWith('Slack linked.')
-    expect(mocks.openSettingsTarget).toHaveBeenCalledWith({ pane: 'orca-account', repoId: null })
+    await openConnectorLink('github')
+    expect(mocks.redeem).toHaveBeenCalledWith('github', 't')
+    expect(mocks.success).toHaveBeenCalledWith('GitHub connected.')
+    expect(mocks.openSettingsTarget).toHaveBeenCalledWith({ pane: 'bots', repoId: null })
   })
 
-  it("explains Slack's own failure, never GitHub's", async () => {
+  it('explains a failed sign-in', async () => {
     mocks.redeem.mockResolvedValue({ ok: false, error: 'wrong_account' })
-    await openConnectorLink('slack')
-    expect(mocks.error).toHaveBeenCalledWith(
-      'This sign-in was started from another Orca account. Sign in with Slack again from this one.'
-    )
+    await openConnectorLink('github')
+    expect(mocks.error).toHaveBeenCalledTimes(1)
+    expect(mocks.success).not.toHaveBeenCalled()
   })
 
-  it('ignores Slack deep links when team sharing is off or unknown', async () => {
-    await openConnectorLink('slack', false)
+  it.each(['slack', 'linear', 'discord'])('ignores a %s link', async (source) => {
+    await openConnectorLink(source)
     expect(mocks.redeem).not.toHaveBeenCalled()
     expect(mocks.success).not.toHaveBeenCalled()
     expect(mocks.error).not.toHaveBeenCalled()

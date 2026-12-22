@@ -7,9 +7,7 @@ import {
 } from './bot-automation-ref-migration'
 
 const REFS: Record<string, { ref: string; label: string; key?: string }> = {
-  'place:C0ENG': { ref: 'slack:T1:C0ENG', label: '#eng' },
-  'place:ENG': { ref: 'linear:org-1:team:t1', label: 'ENG Engineering' },
-  'subject:ENG-7': { ref: 'linear:org-1:issue-7', label: 'ENG-7 Flaky login', key: 'ENG-7' },
+  'place:acme/web': { ref: 'github:42:777', label: 'acme/web' },
   'subject:acme/web#8': { ref: 'github:42:777:8', label: 'acme/web#8' }
 }
 
@@ -47,96 +45,55 @@ function host(rows: Row[]) {
   }
 }
 
-const slackBot = { botId: 'bot-1', runsIn: 'new' as const, resultsTo: { linearIssue: 'ENG-7' } }
+const bot = { botId: 'bot-1', runsIn: 'new' as const, resultsTo: 'chat' as const }
+const github = {
+  id: 'on-1',
+  source: 'github' as const,
+  event: 'pr_opened' as const,
+  subject: 'acme/web#8'
+}
 
 describe('migrateBotAutomationPlaces', () => {
-  it('rewrites names as refs, keeping each rule id, webhook rules, and what the cloud cannot place', async () => {
-    const hook = { id: 'hook-1', source: 'webhook' as const, event: 'call' as const, rev: 1 }
+  it('does not resolve or rewrite legacy rules or destinations on startup', async () => {
     const rows = [
       automation({
-        id: 'auto-1',
-        bot: slackBot,
-        on: [
-          {
-            id: 'on-1',
-            source: 'slack',
-            event: 'mentioned',
-            in: ['C0ENG', 'C0GONE'],
-            subject: 'T1:C0ENG:1.2'
-          },
-          { id: 'on-2', source: 'github', event: 'pr_opened', subject: 'acme/web#8' },
-          hook
-        ]
+        id: 'mixed',
+        bot,
+        on: [github, { id: 's', source: 'slack', event: 'mentioned', in: ['C0ENG'] }]
       }),
       automation({
-        id: 'auto-2',
-        on: [{ id: 'on-3', source: 'linear', event: 'assigned', in: ['ENG'] }]
+        id: 'legacy',
+        bot: { ...bot, resultsTo: { linearIssue: 'ENG-7' } },
+        on: [github]
       })
     ]
+    const before = structuredClone(rows)
     const store = host(rows)
-    await expect(migrateBotAutomationPlaces(store, resolver())).resolves.toBe(1)
-    expect(store.updates).toEqual([
-      {
-        id: 'auto-1',
-        patch: {
-          on: [
-            // The Slack thread written before refs stays, still matched by name.
-            {
-              id: 'on-1',
-              source: 'slack',
-              event: 'mentioned',
-              in: ['C0GONE', 'slack:T1:C0ENG'],
-              subject: 'T1:C0ENG:1.2',
-              names: { 'slack:T1:C0ENG': '#eng' }
-            },
-            {
-              id: 'on-2',
-              source: 'github',
-              event: 'pr_opened',
-              subject: 'github:42:777:8',
-              names: { 'github:42:777:8': 'acme/web#8' }
-            },
-            hook
-          ],
-          bot: {
-            ...slackBot,
-            // The key older clients read stays; the ref rides beside it.
-            resultsTo: {
-              linearIssue: 'ENG-7',
-              ref: 'linear:org-1:issue-7',
-              label: 'ENG-7 Flaky login'
-            }
-          }
-        }
-      }
-    ])
+    const resolve = resolver()
+    expect(await migrateBotAutomationPlaces(store, resolve)).toBe(0)
+    expect(resolve).not.toHaveBeenCalled()
+    expect(rows).toEqual(before)
+    expect(store.updates).toEqual([])
   })
 
-  it('changes nothing on a second pass', async () => {
+  it('migrates GitHub once and preserves webhooks and unresolved places', async () => {
+    const hook = { id: 'hook-1', source: 'webhook' as const, event: 'call' as const, rev: 1 }
     const rows = [
-      automation({
-        id: 'auto-1',
-        bot: slackBot,
-        on: [{ id: 'on-1', source: 'linear', event: 'assigned', in: ['ENG'], subject: 'ENG-7' }]
-      })
+      automation({ id: 'auto-1', bot, on: [{ ...github, in: ['acme/web', 'acme/gone'] }, hook] })
     ]
     const store = host(rows)
     const resolve = resolver()
-    await migrateBotAutomationPlaces(store, resolve)
-    await expect(migrateBotAutomationPlaces(store, resolve)).resolves.toBe(0)
+    expect(await migrateBotAutomationPlaces(store, resolve)).toBe(1)
+    expect(await migrateBotAutomationPlaces(store, resolve)).toBe(0)
     expect(store.updates).toHaveLength(1)
     expect(rows[0]?.on).toEqual([
       {
-        id: 'on-1',
-        source: 'linear',
-        event: 'assigned',
-        in: ['linear:org-1:team:t1'],
-        subject: 'linear:org-1:issue-7',
-        names: {
-          'linear:org-1:team:t1': 'ENG Engineering',
-          'linear:org-1:issue-7': 'ENG-7 Flaky login'
-        }
-      }
+        ...github,
+        in: ['acme/gone', 'github:42:777'],
+        subject: 'github:42:777:8',
+        names: { 'github:42:777': 'acme/web', 'github:42:777:8': 'acme/web#8' }
+      },
+      hook
     ])
   })
 
@@ -144,16 +101,16 @@ describe('migrateBotAutomationPlaces', () => {
     const rows = [
       automation({
         id: 'auto-1',
-        bot: slackBot,
-        on: [{ id: 'on-1', source: 'linear', event: 'assigned', in: ['ENG'] }]
+        bot,
+        on: [{ id: 'on-1', source: 'github', event: 'assigned', in: ['acme/web'] }]
       })
     ]
     const store = host(rows)
     const edited = {
       id: 'on-1',
-      source: 'linear' as const,
+      source: 'github' as const,
       event: 'assigned' as const,
-      in: ['OPS']
+      in: ['acme/ops']
     }
     const resolve = vi.fn<ConnectorRefResolver>(async (_bot, _source, role, input) => {
       // Someone edits the rule while the pass waits on its lookup.
@@ -166,7 +123,7 @@ describe('migrateBotAutomationPlaces', () => {
   })
 
   it('runs once a launch, and only once the cloud takes refs', async () => {
-    const store = host([automation({ id: 'auto-1', bot: slackBot })])
+    const store = host([automation({ id: 'auto-1', bot, on: [github] })])
     let resolve: ConnectorRefResolver | null = null
     const onHello = botPlaceMigrationOnHello(store, () => resolve)
     onHello()

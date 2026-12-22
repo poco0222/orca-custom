@@ -1,4 +1,5 @@
-import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
+import { mockClaudeSlots } from '../../claude-accounts/runtime-auth/claude-slots.test-fixture'
+import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, expect, it } from 'vitest'
@@ -98,3 +99,46 @@ it('writes a rewind fork where the chat last launched, so its next launch can re
     })
   ).rejects.toMatchObject({ reason: 'historyInOtherAccount' })
 })
+
+it.each([true, false])(
+  'rewinds only inside the new binding before its first launch (Work=%s)',
+  async (useWork) => {
+    root = await mkdtemp(join(tmpdir(), 'rewind-slot-'))
+    const { ny, work } = mockClaudeSlots(root)
+    const [home, old] = useWork ? [work, ny] : [ny, work]
+    const bucket = (dir: string) => join(dir, 'projects', BUCKET)
+    const file = (dir: string) => join(bucket(dir), `${SOURCE}.jsonl`)
+    const seed = async (dir: string) => {
+      await mkdir(bucket(dir), { recursive: true })
+      const rows = [row('user', 'u1', null), row('assistant', 'a1', 'u1'), row('user', 'u2', 'a1')]
+      await writeFile(
+        file(dir),
+        `${rows.map((r) => JSON.stringify({ ...r, cwd: dir })).join('\n')}\n`
+      )
+    }
+    const rewind = (path: string) =>
+      claudeForkForRewind({
+        record: {
+          ...claudeRecord('u2', SOURCE),
+          accountHome: { variable: 'CLAUDE_CONFIG_DIR', path },
+          launchedAccount: { fence: 2, accountHome: { variable: 'CLAUDE_CONFIG_DIR', path: old } }
+        },
+        beforeMessage: { sessionId: SOURCE, uuid: 'u2' },
+        rewindOperationId: 'switch'
+      })
+    await seed(old)
+    const original = await readFile(file(old), 'utf8')
+    expect(await rewind(home)).toEqual({ ok: false, reason: 'invalid-target' })
+    expect(await rewind(join(root, '.claude'))).toEqual({ ok: false, reason: 'invalid-target' })
+    await seed(home)
+    const result = await rewind(home)
+    if (!result.ok) {
+      throw new Error(result.reason)
+    }
+    expect(await readFile(join(bucket(home), `${result.fork.sessionId}.jsonl`), 'utf8')).toContain(
+      home
+    )
+    expect(await readdir(bucket(old))).toEqual([`${SOURCE}.jsonl`])
+    expect(await readFile(file(old), 'utf8')).toBe(original)
+  }
+)

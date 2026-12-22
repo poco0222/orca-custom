@@ -75,10 +75,10 @@ describe('parseQoderCnModelListing', () => {
 })
 
 describe('QODER_CN_LAUNCH_SPEC', () => {
-  it('registers qoder-cn as a structured ACP chat agent without affecting qoder', () => {
-    expect(acpLaunchSpecFor('qoder-cn')).toBe(QODER_CN_LAUNCH_SPEC)
-    expect(REGISTERED_STRUCTURED_AGENTS).toContain('qoder-cn')
-    expect(structuredAgentRuntimeMetadata('qoder-cn')?.definition.agent).toBe('qoder-cn')
+  it('keeps historical qoder-cn permissions without registering either CLI', () => {
+    expect(acpLaunchSpecFor('qoder-cn')).toBeNull()
+    expect(REGISTERED_STRUCTURED_AGENTS).not.toContain('qoder-cn')
+    expect(structuredAgentRuntimeMetadata('qoder-cn')).toBeNull()
     expect(isNativeChatAgent('qoder-cn')).toBe(true)
     expect(agentChatPermissionModes('qoder-cn')?.modes).toEqual(['ask', 'full-access'])
 
@@ -125,7 +125,7 @@ describe('QODER_CN_LAUNCH_SPEC', () => {
     )
   })
 
-  it('guards terminal resume invocations for owned qoder-cn sessions', () => {
+  it('matches historical Qoder CN resume targets without advertising a live command', () => {
     const owned: StructuredProviderSessionOwnership = {
       sessionId: 'chat-1',
       workspaceId: 'wt-1',
@@ -152,20 +152,19 @@ describe('QODER_CN_LAUNCH_SPEC', () => {
       }
     }
 
-    const targeted = parseResumeInvocations('qoderclicn --resume sess-1')
-    expect(targeted).toHaveLength(1)
-    expect(targeted[0]).toMatchObject({ provider: 'qoder-cn', target: 'sess-1' })
-    expect(resumesOwnedSession(targeted[0]!, owned)).toBe(true)
-
-    const other = parseResumeInvocations('qoderclicn -r sess-2')
-    expect(other).toHaveLength(1)
-    expect(resumesOwnedSession(other[0]!, owned)).toBe(false)
-
-    const targetless = parseResumeInvocations('qoderclicn --continue')
-    expect(targetless).toHaveLength(1)
-    expect(targetless[0]).toMatchObject({ provider: 'qoder-cn', target: null })
-    expect(resumesOwnedSession(targetless[0]!, owned)).toBe(true)
-
+    const legacyResume = (args: string) => {
+      const parsed = parseResumeInvocations(`qoderclicn ${args}`)
+      expect(parsed).toHaveLength(1)
+      expect(parsed[0]?.provider).toBe('qoder-cn')
+      return parsed[0]!
+    }
+    const targeted = legacyResume('--resume sess-1')
+    expect(targeted.target).toBe('sess-1')
+    expect(resumesOwnedSession(targeted, owned)).toBe(true)
+    expect(resumesOwnedSession(legacyResume('-r sess-2'), owned)).toBe(false)
+    const targetless = legacyResume('--continue')
+    expect(targetless.target).toBeNull()
+    expect(resumesOwnedSession(targetless, owned)).toBe(true)
     expect(parseResumeInvocations('qoderclicn --acp')).toEqual([])
   })
 })

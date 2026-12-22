@@ -52,14 +52,14 @@ it('saves the original text when a saved edit is undone', async () => {
     descriptionBox().editor.commands.insertContentAt(3, 'typed ')
   })
   await clickInAndOut()
-  rerender(view('- typed one'))
+  rerender(view('* typed one'))
   act(() => {
     descriptionBox().editor.commands.undo()
   })
   await clickInAndOut()
 
   expect(vi.mocked(linearUpdateIssue).mock.calls.map(([, , updates]) => updates)).toEqual([
-    { description: '- typed one' },
+    { description: '* typed one' },
     { description: '* one' }
   ])
 })
@@ -78,4 +78,25 @@ it("saves typed text on a new issue even when it matches the previous issue's te
   expect(vi.mocked(linearUpdateIssue).mock.calls.map(([, id, updates]) => [id, updates])).toEqual([
     ['issue-b', { description: '- one' }]
   ])
+})
+
+const NUMBERED_CODE = '* kept\n\n1. ```\n   1. one\n   ```\n2. | a |\n   |---|\n   | 1 |'
+
+it('keeps untouched Markdown as stored, again after a failed save rolls back', async () => {
+  const saves = () => vi.mocked(linearUpdateIssue).mock.calls.map(([, , updates]) => updates)
+  const type = (text: string) =>
+    act(() => {
+      descriptionBox().editor.commands.insertContentAt(1, text)
+    })
+  const stored = `Intro\n\n${NUMBERED_CODE}`
+  const { rerender } = render(view(stored))
+  type('First ')
+  await clickInAndOut()
+  // The write publishes optimistically, then restores the stored text when Linear rejects it.
+  rerender(view(`First ${stored}`))
+  rerender(view(stored))
+  type('Second ')
+  await clickInAndOut()
+
+  expect(saves()).toEqual([{ description: `First ${stored}` }, { description: `Second ${stored}` }])
 })

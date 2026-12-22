@@ -1,5 +1,6 @@
 import { useAppViewExternalStore } from '@/store/retained-views/app-state-view'
 import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
+import { isCustomSupportedAgent } from '../../../../../shared/agent-launch/custom-supported-agents'
 import { isTuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent-config'
 import {
   hostStructuredAgentsVersion,
@@ -10,7 +11,7 @@ import {
 
 const BUILT_IN_CHAT_AGENTS: readonly TuiAgent[] = ['claude', 'codex']
 
-/** Claude and Codex, which every chat host runs, then the other agents a host registered for chat. */
+/** Claude and Codex, which every chat host runs, then the other kept agents a host registered for chat. */
 export function chatProviderAgents(
   executionHostId: string,
   statuses: HostStructuredAgentsStatuses
@@ -19,7 +20,10 @@ export function chatProviderAgents(
   return [
     ...new Set([
       ...BUILT_IN_CHAT_AGENTS,
-      ...registered.map((row) => row.agent).filter((agent) => isTuiAgent(agent))
+      ...registered
+        .map((row) => row.agent)
+        .filter(isTuiAgent)
+        .filter(isCustomSupportedAgent)
     ])
   ]
 }

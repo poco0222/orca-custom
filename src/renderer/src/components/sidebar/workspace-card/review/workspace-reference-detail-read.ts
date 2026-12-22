@@ -1,6 +1,3 @@
-import type { LinearIssue } from '../../../../../../shared/linear/issue-types'
-import '@/store/slices/linear/linear-issue-read'
-import { consumeLinearIssueRead } from '@/store/slices/linear/linear-issue-read-lifecycle'
 import { useAppStore } from '@/store'
 import type { AppState } from '@/store/types'
 import { PrioritySemaphore } from '../../../../../../shared/concurrency/priority-semaphore'
@@ -12,7 +9,6 @@ import { canReadWorkspaceReferenceReview } from './workspace-reference-review-so
 import { isWorkspaceRepositoryAttachment } from '../metadata/worktree-attachment-editing'
 import {
   matchesWorkspaceReferenceUrl,
-  getWorkspaceReferenceLinearWorkspaceId,
   matchWorkspaceReferenceReview,
   type WorkspaceReferenceDetails,
   type WorkspaceReferenceRequest
@@ -21,12 +17,7 @@ import {
 type Entry<T> = { data: T | null; fetchedAt: number; stale?: boolean }
 const reads = new PrioritySemaphore(3)
 
-export const WORKSPACE_REFERENCE_CACHES = [
-  'hostedReviewCache',
-  'linearIssueCache',
-  'jiraIssueSummaryCache',
-  'issueCache'
-] as const
+export const WORKSPACE_REFERENCE_CACHES = ['hostedReviewCache', 'issueCache'] as const
 type ReferenceCache = (typeof WORKSPACE_REFERENCE_CACHES)[number]
 type ReferenceCacheState = Pick<AppState, ReferenceCache>
 
@@ -84,79 +75,13 @@ export function getWorkspaceReferenceLookup(request: WorkspaceReferenceRequest, 
   if (!sourceContext) {
     return null
   }
-  const scope = getTaskSourceCacheScope(sourceContext)
-  const identifier = item.identifier ?? item.linearIdentifier ?? item.jiraIdentifier
-  if (item.provider === 'linear' && identifier && sourceContext.provider === 'linear') {
-    const workspaceId = getWorkspaceReferenceLinearWorkspaceId(
-      item.linearWorkspaceId,
-      sourceContext
-    )
-    const cacheKey = `${scope}::${workspaceId}::${identifier}`
-    return lookup(
-      state,
-      cacheEntryReader('linearIssueCache', cacheKey),
-      async (signal) => {
-        let issue: LinearIssue | null = null
-        await consumeLinearIssueRead(
-          state.fetchLinearIssue(identifier, workspaceId, { sourceContext }),
-          () => !signal?.aborted,
-          (data) => {
-            issue = data
-          },
-          signal
-        )
-        return issue
-      },
-      (issue) =>
-        issue.identifier.toLowerCase() === identifier.toLowerCase() &&
-        matchesWorkspaceReferenceUrl(item, issue.url) &&
-        (workspaceId === 'all' || issue.workspaceId === workspaceId)
-          ? {
-              title: issue.title,
-              url: issue.url,
-              stateName: issue.state.name,
-              stateType: issue.state.type
-            }
-          : null
-    )
-  }
-  if (item.provider === 'jira' && identifier && sourceContext.provider === 'jira') {
-    const identity = sourceContext.providerIdentity
-    const siteId = identity?.provider === 'jira' ? identity.siteId : null
-    if (!siteId) {
-      return null
-    }
-    const cacheKey = `${scope}::${siteId}::${identifier.toUpperCase()}`
-    return lookup(
-      state,
-      cacheEntryReader('jiraIssueSummaryCache', cacheKey),
-      () => state.lookupJiraIssueSummary(sourceContext, identifier, siteId),
-      (issue) =>
-        issue.key.toLowerCase() === identifier.toLowerCase() &&
-        issue.siteId === siteId &&
-        matchesWorkspaceReferenceUrl(item, issue.url)
-          ? {
-              title: issue.title,
-              url: issue.url,
-              stateName: issue.status.name,
-              stateType:
-                issue.status.categoryKey === 'done'
-                  ? 'completed'
-                  : issue.status.categoryKey === 'indeterminate'
-                    ? 'started'
-                    : issue.status.categoryKey === 'new'
-                      ? 'unstarted'
-                      : undefined
-            }
-          : null
-    )
-  }
   if (
     item.provider === 'github' &&
     repo &&
     sourceContext.provider === 'github' &&
     isWorkspaceRepositoryAttachment(item, repo)
   ) {
+    const scope = getTaskSourceCacheScope(sourceContext)
     const ownerRepo = getGitHubIssueUrlRepository(item.url, item.number)
     const cacheKey = `${scope}::${repo.id}::${issueCacheSuffix(item.number, ownerRepo)}`
     return lookup(

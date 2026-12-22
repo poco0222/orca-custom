@@ -1,6 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { RuntimeClient } from '../runtime/client'
-import { applyBotAgentSetupEdit, getBotTargetFlags } from './automation-bot-create'
+import {
+  applyBotAgentSetupEdit,
+  getBotTargetFlags,
+  getBotAgentSetupEdit,
+  editedBotTarget,
+  editNeedsBot
+} from './automation-bot-create'
 
 describe('applyBotAgentSetupEdit', () => {
   it('refuses a Pi model without its provider, which Pi chats cannot select', () => {
@@ -48,9 +54,7 @@ describe('getBotTargetFlags', () => {
         undefined,
         { dtstart: 0 }
       )
-    ).rejects.toThrow(
-      '--results-to must be chat, thread, none, channel:<channel> or linear:<issue>'
-    )
+    ).rejects.toThrow('--results-to must be chat, thread or none')
 
     expect(call).not.toHaveBeenCalled()
   })
@@ -75,4 +79,35 @@ describe('getBotTargetFlags', () => {
 
     expect(resolved?.target).toEqual({ botId: 'bot-1', runsIn: 'new', resultsTo: 'chat' })
   })
+})
+
+it('offers only supported bot agents and rejects a retired inherited selection', async () => {
+  for (const agent of ['opencode', 'cursor']) {
+    expect(() => getBotAgentSetupEdit(new Map([['agent', agent]]))).toThrow(
+      'use one of: claude, codex, antigravity, grok, gemini, dsh.'
+    )
+  }
+  const bot = { id: 'old', name: 'Old', agent: 'pi' } as const
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the CLI reads only bots.list.
+  const client = { call: async () => ({ result: { bots: [bot] } }) } as unknown as RuntimeClient
+  const inherited = { bot: { botId: 'old', runsIn: 'new', resultsTo: 'chat' } } as const
+  expect(editNeedsBot(inherited, undefined, true)).toBe(true)
+  expect(() => editedBotTarget(inherited, {}, undefined, bot, true)).toThrow(
+    'Unsupported automation provider: pi'
+  )
+  expect(editedBotTarget(inherited, {}, undefined, undefined, false)).toBeUndefined()
+  const flags = new Map([['bot', 'old']])
+  await expect(getBotTargetFlags(flags, client, undefined, { dtstart: 1 })).rejects.toThrow(
+    'Unsupported automation provider: pi'
+  )
+  flags.set('agent', 'codex')
+  const result = await getBotTargetFlags(flags, client, undefined, { dtstart: 1 })
+  expect(result?.target.agentSetup?.agent).toBe('codex')
+  const current = { bot: result?.target }
+  const clear = getBotAgentSetupEdit(new Map([['agent', 'bot']]))
+  expect(editNeedsBot(current, clear)).toBe(true)
+  expect(() => editedBotTarget(current, {}, clear, bot)).toThrow(
+    'Unsupported automation provider: pi'
+  )
+  expect(editedBotTarget(current, {}, clear, { agent: 'claude' })).not.toHaveProperty('agentSetup')
 })

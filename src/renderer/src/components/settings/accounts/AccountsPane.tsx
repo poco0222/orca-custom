@@ -12,8 +12,7 @@ import {
   getAccountsCodexSearchEntries,
   getAccountsGrokSearchEntries,
   getAccountsAntigravitySearchEntries,
-  getAccountsLocationSearchEntries,
-  getAccountsOpencodeSearchEntries
+  getAccountsLocationSearchEntries
 } from './accounts-search'
 import { SettingsSearchScope } from '../section-layout/settings-section-search-context'
 import { AccountDirectory } from './account-directory'
@@ -39,9 +38,6 @@ import { isSystemDefaultActive } from './scope/system-default-lanes'
 import { renderClaudeAccountsSection } from './claude/accounts-pane-claude-section'
 import { renderCodexAccountsSection } from './codex/accounts-pane-codex-section'
 import { renderGeminiAccountsSection } from './providers/accounts-pane-gemini-section'
-import { renderOpenCodeAccountsSection } from './providers/accounts-pane-opencode-section'
-import { useUsageHostSettings } from './usage/use-usage-host-settings'
-import { ManagedDataAccountsSection } from './providers/ManagedDataAccountsSection'
 import { renderAccountsRemovalDialogs } from './accounts-pane-removal-dialogs'
 import { useAccountsPaneOrder } from './accounts-pane-order'
 import { useProviderSummaryUsage } from './use-provider-summary-usage'
@@ -71,13 +67,9 @@ export function AccountsPane({
   const searchQuery = useAppStoreKey('settingsSearchQuery')
   const codexRateLimits = useAppStoreKey('rateLimits', (rateLimits) => rateLimits.codex)
   const codexRateLimitTarget = useAppStoreKey('rateLimits', (rateLimits) => rateLimits.codexTarget)
-  const miniMaxRateLimits = useAppStoreKey('rateLimits', (rateLimits) => rateLimits.minimax)
   const deepSeekRateLimits = useAppStoreKey('rateLimits', (rateLimits) => rateLimits.deepseek)
   const recordFeatureInteraction = appStoreActions.recordFeatureInteraction
   const runtimeEnvironments = useAppStoreKey('runtimeEnvironments')
-  const recordedOpenCodeSettingEditsRef = useRef<Set<'cookie' | 'workspaceId' | 'apiKey'>>(
-    new Set()
-  )
   const localAccountRuntime = getSelectedAccountRuntime(
     nativeAccounts ? { ...settings, localAccountRuntime: 'host' } : settings,
     wslSupportedPlatform,
@@ -189,22 +181,9 @@ export function AccountsPane({
   const accountRuntimeUnavailable =
     accountRuntime.runtime === 'wsl' && !wslAvailable && !wslCapabilitiesLoading
 
-  const recordOpenCodeSettingEdit = (field: 'cookie' | 'workspaceId' | 'apiKey'): void => {
-    if (!recordedOpenCodeSettingEditsRef.current.has(field)) {
-      recordedOpenCodeSettingEditsRef.current.add(field)
-      recordFeatureInteraction('usage-tracking')
-    }
-  }
   // Usage credentials belong beside the selected host’s poller.
   const usageCredentialHost = { owner: accountOwner, label: remoteServerLabel }
   const usageCredentialHostNamed = Boolean(remoteServerName?.trim())
-  const usageHostSettings = useUsageHostSettings(
-    accountOwner,
-    remoteServerLabel,
-    usageCredentialHostNamed,
-    settings,
-    updateSettings
-  )
 
   // One construction site: each runner reads the owner ref only when its action settles.
   const { runCodexAccountAction, runClaudeAccountAction, renameAccount } =
@@ -293,19 +272,17 @@ export function AccountsPane({
     claudeAccountUsage,
     codexAccountUsage,
     setRemoveCodexTarget,
-    runCodexAccountAction,
-    recordOpenCodeSettingEdit
+    runCodexAccountAction
   }
   const { usageActions, resetDialogProps } = useAccountsPaneUsageActions(baseModel, {
     wslHostDistro,
     roster
   })
   const model: AccountsPaneSectionModel = { ...baseModel, usageActions }
-  // A desktop reads Grok/Cursor/Copilot from its own files; the web client gets its server's meter.
+  // A desktop reads Grok from its own files; the web client gets its server's meter.
   const readsOwnerLocalAccounts = !isRemoteAccountScope || isWebClientLocation()
   const localDesktop = !isRemoteAccountScope && !isWebClientLocation()
   const compact = CUSTOM_BUILD && localDesktop
-  const managedDataShown = !compact && (!searchQuery || /opencode|devin|account/i.test(searchQuery))
   const matches = (entries: ReturnType<typeof getAccountsLocationSearchEntries>): boolean =>
     matchesSettingsSearch(searchQuery, entries)
   const location =
@@ -358,40 +335,14 @@ export function AccountsPane({
         />
       ) : null
     ) : null,
-    managedDataShown ? (
-      <ManagedDataAccountsSection key="opencode" provider="opencode" target={accountOwner} />
-    ) : null,
-    !compact && matches(getAccountsOpencodeSearchEntries())
-      ? renderOpenCodeAccountsSection(model, t)
-      : null,
-    managedDataShown ? (
-      <ManagedDataAccountsSection key="devin" provider="devin" target={accountOwner} />
-    ) : null,
     ...renderAccountsUsageSections({
-      compact,
       searchQuery,
       accountOwnerKey,
-      isRemoteAccountScope,
-      readsOwnerGrokCursor: readsOwnerLocalAccounts,
-      remoteCliUsage:
-        !readsOwnerLocalAccounts && scopeEnvironmentId
-          ? {
-              environmentId: scopeEnvironmentId,
-              hostLabel: remoteServerLabel ?? '',
-              rateLimits: remoteRateLimits,
-              loaded: roster.ownerUsage?.environmentId === scopeEnvironmentId,
-              onRefreshed: (provider, next) =>
-                roster.applyRemoteUsageSnapshot(scopeEnvironmentId, provider, next)
-            }
-          : null,
       usageCredentialHost,
       usageCredentialHostNamed,
-      usageHostSettings,
-      miniMaxRateLimits,
       deepSeekRateLimits: isRemoteAccountScope
         ? (remoteRateLimits?.deepseek ?? null)
-        : deepSeekRateLimits,
-      recordFeatureInteraction
+        : deepSeekRateLimits
     })
   ]
 

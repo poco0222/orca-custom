@@ -4,7 +4,7 @@ import { useCallback } from 'react'
 import { operationGitContext } from '../listing/operation-target'
 import { generateRuntimeCommitMessage } from '@/runtime/source-control/git/runtime-git-generation-client'
 import { useAppStore } from '@/store'
-import { isCustomAgentId } from '../../../../../../shared/source-control/ai/generation/commit-message-agent-spec'
+import { isCustomSupportedAgent } from '../../../../../../shared/agent-launch/custom-supported-agents'
 import type { CreatePrIntentRunToken } from './create-pr-intent-flow'
 import { hasConfiguredCommitMessageGenerationDefaults } from '../ai/text-generation-defaults'
 import type { SourceControlWorktreeContext } from '../listing/use-worktree-context'
@@ -46,15 +46,10 @@ export function useSourceControlCreatePrIntentCommitMessage({
         : null
       if (
         !hasConfiguredCommitMessageGenerationDefaults({ settings, repo: activeRepo ?? null }) ||
-        resolvedCommitMessageAi?.ok !== true
+        resolvedCommitMessageAi?.ok !== true ||
+        !isCustomSupportedAgent(resolvedCommitMessageAi.value.params.agentId)
       ) {
         return { ok: false, reason: 'settings' }
-      }
-      if (isCustomAgentId(resolvedCommitMessageAi.value.params.agentId)) {
-        const command = resolvedCommitMessageAi.value.params.customAgentCommand?.trim() ?? ''
-        if (!command) {
-          return { ok: false, reason: 'settings' }
-        }
       }
       if (operationStore.getState().generateInFlight) {
         return { ok: false, reason: 'failed' }

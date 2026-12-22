@@ -4,7 +4,7 @@ import { defineFixture } from '../../component-fixtures/component-fixture'
 import { BotsTeammateTipDialog } from './BotsTeammateTipDialog'
 import { BotsTipGroupVisual } from './BotsTipGroupVisual'
 import { BotsTipItemsVisual } from './BotsTipItemsVisual'
-import { BotsTipSlackVisual } from './BotsTipSlackVisual'
+import { BotsTipThreadVisual } from './BotsTipThreadVisual'
 import { BOTS_TIP_PAGE_END } from './bots-tip-timeline'
 import './bots-tip.css'
 
@@ -29,8 +29,8 @@ function frozen(visual: JSX.Element): JSX.Element {
 }
 
 // Page 1's last frame: the pull request has landed in the thread.
-export const slackEnd = defineFixture({
-  render: () => frozen(<BotsTipSlackVisual t={BOTS_TIP_PAGE_END[0]} />)
+export const threadEnd = defineFixture({
+  render: () => frozen(<BotsTipThreadVisual t={BOTS_TIP_PAGE_END[0]} />)
 })
 
 // Page 2 with the item view open on the question, the answer half typed.

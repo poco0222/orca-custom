@@ -1,7 +1,10 @@
-import { Editor } from '@tiptap/core'
+import { Editor, type AnyExtension } from '@tiptap/core'
 import { encodeRawMarkdownHtmlForRichEditor } from '../raw-source/raw-markdown-html'
 import { createRichMarkdownExtensions } from '../schema/rich-markdown-extensions'
-import { createRichMarkdownEditorCodec } from './rich-markdown-source-transport'
+import {
+  createRichMarkdownEditorCodec,
+  type RichMarkdownEditorCodec
+} from './rich-markdown-source-transport'
 import {
   createRichMarkdownHtmlSuperscriptLinkContext,
   type RichMarkdownHtmlSuperscriptLinkContext
@@ -17,31 +20,39 @@ export type RichMarkdownReconcileSerializerContext = {
   imageResolverContext: RichMarkdownImageResolverContext
 }
 
-/** Match live extensions, normalization and link/image context in the safety reparse; mismatches would unnecessarily canonicalize source. Return null on failure. */
-export function serializeRichMarkdownForReconcile(
+type RichMarkdownReserializeConfig = {
+  createExtensions: (codec: RichMarkdownEditorCodec) => AnyExtension[]
+  /** Whatever the live editor applies after loading Markdown. */
+  normalize?: (editor: Editor) => void
+  htmlSuperscriptLinks?: boolean
+  imageResolverContext?: RichMarkdownImageResolverContext
+}
+
+/** Load and serialize `content` in a throwaway editor configured like the live one; a mismatch would needlessly canonicalize source. Return null on failure. */
+export function reserializeRichMarkdown(
   content: string,
-  { htmlSuperscriptLinkContext, imageResolverContext }: RichMarkdownReconcileSerializerContext
+  {
+    createExtensions,
+    normalize,
+    htmlSuperscriptLinks = false,
+    imageResolverContext
+  }: RichMarkdownReserializeConfig
 ): string | null {
   try {
     const codec = createRichMarkdownEditorCodec()
-    // Snapshot live link-classification context without subscribing the throwaway editor to it.
-    const { version: _version, ...snapshot } = htmlSuperscriptLinkContext.getSnapshot()
-    const context = createRichMarkdownHtmlSuperscriptLinkContext(snapshot)
     const editor = new Editor({
       element: null,
-      extensions: createRichMarkdownExtensions({
-        codec,
-        htmlSuperscriptLinks: true,
-        htmlSuperscriptLinkContext: context
-      }),
-      content: encodeRawMarkdownHtmlForRichEditor(content, codec, { htmlSuperscriptLinks: true }),
+      extensions: createExtensions(codec),
+      content: encodeRawMarkdownHtmlForRichEditor(content, codec, { htmlSuperscriptLinks }),
       contentType: 'markdown',
       onBeforeCreate: ({ editor: nextEditor }) => {
-        setRichMarkdownImageResolverContext(nextEditor, imageResolverContext)
+        if (imageResolverContext) {
+          setRichMarkdownImageResolverContext(nextEditor, imageResolverContext)
+        }
       }
     })
     try {
-      normalizeEmptyListItems(editor)
+      normalize?.(editor)
       return editor.getMarkdown()
     } finally {
       editor.destroy()
@@ -49,4 +60,25 @@ export function serializeRichMarkdownForReconcile(
   } catch {
     return null
   }
+}
+
+/** `reserializeRichMarkdown` configured like the file editor. */
+export function serializeRichMarkdownForReconcile(
+  content: string,
+  { htmlSuperscriptLinkContext, imageResolverContext }: RichMarkdownReconcileSerializerContext
+): string | null {
+  return reserializeRichMarkdown(content, {
+    createExtensions: (codec) => {
+      // Snapshot live link-classification context without subscribing the throwaway editor to it.
+      const { version: _version, ...snapshot } = htmlSuperscriptLinkContext.getSnapshot()
+      return createRichMarkdownExtensions({
+        codec,
+        htmlSuperscriptLinks: true,
+        htmlSuperscriptLinkContext: createRichMarkdownHtmlSuperscriptLinkContext(snapshot)
+      })
+    },
+    normalize: normalizeEmptyListItems,
+    htmlSuperscriptLinks: true,
+    imageResolverContext
+  })
 }

@@ -1,3 +1,4 @@
+import { isCustomSupportedAgent } from '../../shared/agent-launch/custom-supported-agents'
 import {
   EVENT_ONLY_SCHEDULE,
   isConnectorTrigger,
@@ -28,7 +29,6 @@ import { applyBotAgentSetupEdit, type BotAgentSetupEdit } from '../bots/bot-agen
 import { getEnabledFlag } from './automation-handler-flags'
 import { getPrecheckFlag } from './automation-precheck-flag'
 import { getTimezoneFlags } from './automation-timezone-flag'
-import { legacyPlaceOf } from '../../shared/connector-place-names'
 import { callerChat } from './automation-caller-chat'
 import { automationItemFlag, linkAutomationToItem } from './automation-item-link'
 import { BOT_CHAT_ID_PREFIX } from '../../shared/bots/bot-chat-row'
@@ -77,11 +77,11 @@ export function getBotAgentSetupEdit(
     }
     return { kind: 'clear' }
   }
-  if (agent !== undefined && !isBotAgent(agent)) {
+  if (agent !== undefined && (!isBotAgent(agent) || !isCustomSupportedAgent(agent))) {
     const heldBack = BOT_HELD_BACK_AGENTS.some((entry) => entry === agent)
     throw new RuntimeClientError(
       'invalid_argument',
-      `Bots can't run on ${agent}${heldBack ? ' yet' : ''}; use one of: ${BOT_AGENTS.join(', ')}.`
+      `Bots can't run on ${agent}${heldBack ? ' yet' : ''}; use one of: ${BOT_AGENTS.filter(isCustomSupportedAgent).join(', ')}.`
     )
   }
   return { kind: 'set', ...(agent ? { agent } : {}), model, effort }
@@ -109,6 +109,10 @@ function withAgentSetup(
   if (next.agentSetup && next.runsIn !== 'new') {
     throw new RuntimeClientError('invalid_argument', chatRunAgentSetupRefusal())
   }
+  const agent = next.agentSetup?.agent ?? bot?.agent
+  if (agent && !isCustomSupportedAgent(agent) && (edit || bot)) {
+    throw new RuntimeClientError('invalid_argument', `Unsupported automation provider: ${agent}`)
+  }
   return next
 }
 
@@ -130,22 +134,10 @@ function parseResultsTo(raw: string | undefined): AutomationBotResultsTo | undef
   if (raw === undefined || raw === 'chat' || raw === 'none' || raw === 'thread') {
     return raw
   }
-  const [kind, ...rest] = raw.split(':')
-  const place = rest.join(':').trim()
-  // An id or key in its one spelling; the host looks a #name, link or ref up.
-  if (place && kind === 'channel') {
-    return { channel: legacyPlaceOf('slack', place) ?? place }
-  }
-  if (place && kind === 'linear') {
-    return { linearIssue: place }
-  }
-  throw new RuntimeClientError(
-    'invalid_argument',
-    '--results-to must be chat, thread, none, channel:<channel> or linear:<issue>'
-  )
+  throw new RuntimeClientError('invalid_argument', '--results-to must be chat, thread or none')
 }
 
-// A run started only by Slack, GitHub or Linear events answers in that event's thread unless told
+// A run started only by GitHub events answers in that event's thread unless told
 // otherwise, where the host's Orca Cloud can bind the thread.
 function defaultResultsTo(
   runsIn: AutomationBotRunsIn,
@@ -236,12 +228,17 @@ export function getBotTargetEditFlags(
   }
 }
 
-/** Whether an edit needs the live bot: a new setup with none saved starts from what the bot runs. */
+/** Clearing an override or enabling an unpinned schedule needs the live bot default. */
 export function editNeedsBot(
   automation: Pick<Automation, 'bot'>,
-  agentEdit: BotAgentSetupEdit | undefined
+  agentEdit: BotAgentSetupEdit | undefined,
+  enabling = false
 ): boolean {
-  return agentEdit?.kind === 'set' && automation.bot !== undefined && !automation.bot.agentSetup
+  return (
+    automation.bot !== undefined &&
+    (agentEdit?.kind === 'clear' ||
+      (!automation.bot.agentSetup && (agentEdit !== undefined || enabling)))
+  )
 }
 
 /** The saved bot target with an edit's changes; undefined when the edit changes none of them. */
@@ -249,8 +246,15 @@ export function editedBotTarget(
   automation: Pick<Automation, 'bot'>,
   edits: Partial<Pick<AutomationBotTarget, 'runsIn' | 'chat' | 'resultsTo'>>,
   agentEdit?: BotAgentSetupEdit,
-  bot?: Pick<Bot, 'agent' | 'launch'>
+  bot?: Pick<Bot, 'agent' | 'launch'>,
+  enabling = false
 ): AutomationBotTarget | undefined {
+  if (enabling && !agentEdit && automation.bot) {
+    const agent = automation.bot.agentSetup?.agent ?? bot?.agent
+    if (agent && !isCustomSupportedAgent(agent)) {
+      throw new RuntimeClientError('invalid_argument', `Unsupported automation provider: ${agent}`)
+    }
+  }
   if (edits.runsIn === undefined && edits.resultsTo === undefined && !agentEdit) {
     return undefined
   }

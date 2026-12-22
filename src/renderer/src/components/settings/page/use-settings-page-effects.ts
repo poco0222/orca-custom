@@ -17,11 +17,7 @@ import {
 import type { SettingsStoreModel } from './use-settings-store-model'
 import type { SettingsInteractionController } from './use-settings-interaction-controller'
 import { getSettingsSectionId } from '../navigation/settings-navigation-foundations'
-import {
-  isCustomLocalRemovedSettingsPane,
-  type SettingsNavigationTarget
-} from '../navigation/settings-navigation-types'
-import { isCustomLocalDesktop } from '@/app-shell/platform/web-client-location'
+import { resolveRetiredSettingsTarget } from '../navigation/settings-navigation-types'
 import {
   cancelPendingSettingsTargetFocus,
   holdSettingsTargetFocusRequest
@@ -46,7 +42,6 @@ export function useSettingsPageEffects(
     setHighlightedSettingsTarget,
     setMountedSectionIds,
     setQuickCommandAddIntentSignal,
-    setRemoteServerAddIntentSignal,
     consumeSettingsNavigation,
     setSettingsProjectHostSelection,
     setSshHostAddIntentSignal,
@@ -133,11 +128,7 @@ export function useSettingsPageEffects(
     if (!settings || !settingsNavigationTarget) {
       return
     }
-    // Panes Orca Custom removes still arrive from menus and notifications; land them on General.
-    const target: SettingsNavigationTarget =
-      isCustomLocalDesktop() && isCustomLocalRemovedSettingsPane(settingsNavigationTarget.pane)
-        ? { pane: 'general', repoId: null }
-        : settingsNavigationTarget
+    const target = resolveRetiredSettingsTarget(settingsNavigationTarget)
 
     const paneSectionId = getSettingsSectionId(
       target.pane,
@@ -200,8 +191,6 @@ export function useSettingsPageEffects(
       setQuickCommandAddIntentSignal((signal) => signal + 1)
     } else if (target.intent === 'add-ssh-host') {
       setSshHostAddIntentSignal((signal) => signal + 1)
-    } else if (target.intent === 'add-remote-orca-server') {
-      setRemoteServerAddIntentSignal((signal) => signal + 1)
     }
     setMountedSectionIds((previous) => {
       if (previous.has(paneSectionId)) {
@@ -226,7 +215,6 @@ export function useSettingsPageEffects(
     setMountedSectionIds,
     setPendingNavRequestTick,
     setQuickCommandAddIntentSignal,
-    setRemoteServerAddIntentSignal,
     consumeSettingsNavigation,
     setGeneralSubPage,
     setMcpServerSubPage,

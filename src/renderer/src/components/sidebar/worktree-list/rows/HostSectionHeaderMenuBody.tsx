@@ -1,7 +1,6 @@
 import React, { useCallback, useState } from 'react'
 import {
   AlertTriangle,
-  Link2,
   Pencil,
   Plug,
   Play,
@@ -26,10 +25,7 @@ import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { sshConnectVerb } from '@/ssh/ssh-connect-verb'
 import { formatSshUserFacingError } from '@/components/settings/ssh/targets/ssh-user-facing-error'
 import { parseExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
-import {
-  isDirectUserPairedRuntimeEnvironment,
-  runtimePairingRepairRoute
-} from '../../../../../../shared/remote-runtime/host-catalog/runtime-environments'
+import { runtimePairingRepairRoute } from '../../../../../../shared/remote-runtime/host-catalog/runtime-environments'
 import { describeRuntimeCompatBlock } from '@/runtime/hosts/display/runtime-host-copy'
 import { startWslHostAndReloadProjects } from '@/runtime/hosts/wsl/wsl-host-user-start'
 import { clearRuntimeCompatibilityCache } from '@/runtime/rpc/compatibility/runtime-compatibility-cache'
@@ -40,12 +36,6 @@ import { buildHostHeaderMenuModel } from '../../host-lifecycle/host-header-menu-
 import { selectStartableStoppedWslDistro } from '../../../wsl-host-stopped/use-stopped-wsl-host'
 import { HostRenameDialog } from '../../host-lifecycle/HostRenameDialog'
 import { HostRemoveDialog } from '../../host-lifecycle/HostRemoveDialog'
-import { RuntimeRepairDialog } from '../../../runtime-access/RuntimeRepairDialog'
-import {
-  isHostAccessRevoked,
-  rejectedHostMessage
-} from '../../../runtime-access/rejected-host-repair'
-import { readRuntimeHostStatusEntry } from '@/store/slices/runtime-status/views/runtime-status-owner'
 import { resolveHostRemoval } from '../../host-lifecycle/host-rename-remove'
 import { translateHostDisplayLabel } from '../../../../runtime/hosts/display/execution-host-label'
 import { runWithFinally } from '@/lib/run-with-finally'
@@ -89,7 +79,6 @@ export function HostSectionHeaderMenuBody({
   const t = useTranslate()
   const [renameOpen, setRenameOpen] = useState(false)
   const [removeOpen, setRemoveOpen] = useState(false)
-  const [repairOpen, setRepairOpen] = useState(false)
   const mountedRef = useMountedRef()
   const sshStatus = useAppStoreKey('sshConnectionStates', (sshConnectionStates) => {
     const parsed = parseExecutionHostId(row.hostId)
@@ -103,9 +92,8 @@ export function HostSectionHeaderMenuBody({
   const runtimeEnvironmentId = parsedHost?.kind === 'runtime' ? parsedHost.environmentId : null
   const repairRoute = useAppStoreKey('runtimeEnvironments', (runtimeEnvironments) => {
     const environment = runtimeEnvironments.find((entry) => entry.id === runtimeEnvironmentId)
-    return environment ? runtimePairingRepairRoute(environment) : 'access-link'
+    return environment ? runtimePairingRepairRoute(environment) : null
   })
-  const repairableWithAccessLink = repairRoute === 'access-link'
   const stoppedWslDistro = useAppStore((s) =>
     selectStartableStoppedWslDistro(s, runtimeEnvironmentId)
   )
@@ -115,7 +103,6 @@ export function HostSectionHeaderMenuBody({
     sshConnected: sshStatus === 'connected',
     compatibility: row.compatibility,
     blockedReason: row.blockedReason,
-    repairableWithAccessLink,
     wslDistroStopped: stoppedWslDistro !== null
   })
   const removalTarget = resolveHostRemoval(row.hostId)
@@ -200,26 +187,6 @@ export function HostSectionHeaderMenuBody({
         } catch (err) {
           // Publish failed probes so the registry cannot retain stale compatibility.
           await useAppStore.getState().readRuntimeHostStatusSnapshots()
-          const environment = useAppStore
-            .getState()
-            .runtimeEnvironments.find((entry) => entry.id === parsed.environmentId)
-          if (
-            environment &&
-            isDirectUserPairedRuntimeEnvironment(environment) &&
-            isHostAccessRevoked(readRuntimeHostStatusEntry(parsed.environmentId))
-          ) {
-            toast.error(rejectedHostMessage(row.label), {
-              action: {
-                label: translate(
-                  'auto.components.sidebar.HostSectionHeaderMenu.repair',
-                  'Re-pair…'
-                ),
-                // A scrolled-away row's dialog is gone; its Settings row offers the same Re-pair.
-                onClick: () => (mountedRef.current ? setRepairOpen(true) : openManageHost(row))
-              }
-            })
-            return
-          }
           toast.error(
             err instanceof Error
               ? err.message
@@ -241,18 +208,6 @@ export function HostSectionHeaderMenuBody({
   return (
     <>
       <DropdownMenuContent side="right" align="start" sideOffset={8} className="w-56">
-        {model.actions.includes('runtime-repair') && (
-          <>
-            <DropdownMenuItem
-              className="text-destructive focus:text-destructive"
-              onSelect={() => setRepairOpen(true)}
-            >
-              <Link2 className="size-3.5" />
-              {t('auto.components.sidebar.HostSectionHeaderMenu.repair', 'Re-pair…')}
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-          </>
-        )}
         {model.actions.includes('wsl-start') && runtimeEnvironmentId && (
           <>
             <DropdownMenuItem
@@ -345,14 +300,6 @@ export function HostSectionHeaderMenuBody({
         hostId={row.hostId}
         derivedLabel={row.label}
       />
-      {runtimeEnvironmentId && (
-        <RuntimeRepairDialog
-          open={repairOpen}
-          onOpenChange={setRepairOpen}
-          environmentId={runtimeEnvironmentId}
-          name={row.label}
-        />
-      )}
       {removalTarget && (
         <HostRemoveDialog
           open={removeOpen}

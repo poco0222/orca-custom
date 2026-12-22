@@ -1,5 +1,7 @@
 import { normalizeForgeWebHost } from '../../../../shared/git/remotes/git-remote-host-alias'
-import { parseAzureDevOpsRepoRef } from '../../../azure-devops/repository-ref'
+import { getPublicForgeProviderForHost } from '../../../../shared/git/remotes/public-forge-host'
+import { getGiteaAuthConfig } from '../../../gitea/auth-config'
+import { parseGiteaRepoRef } from '../../../gitea/repository-ref'
 
 function normalizeRepoPath(rawPath: string): string {
   return rawPath.replace(/^\/+|\/+$/g, '').replace(/\.git$/i, '')
@@ -37,17 +39,25 @@ export function buildComparePrUrl(remoteUrl: string, branch: string): string | n
     return null
   }
   const encodedBranch = encodeURIComponent(branch)
-  let candidate: string
-  if (host.includes('gitlab')) {
-    candidate = `${protocol}//${host}/${repoPath}/-/merge_requests/new?merge_request[source_branch]=${encodedBranch}`
-  } else if (host.includes('bitbucket')) {
-    candidate = `${protocol}//${host}/${repoPath}/pull-requests/new?source=${encodedBranch}`
-  } else {
-    // Why: Azure has no /compare/ page and ssh.dev.azure.com serves no web pages; it follows GitLab and Bitbucket because `_git` can appear in their paths.
-    const azureWebBaseUrl = parseAzureDevOpsRepoRef(trimmed)?.webBaseUrl
-    candidate = azureWebBaseUrl
-      ? `${azureWebBaseUrl}/pullrequestcreate?sourceRef=${encodedBranch}`
-      : `${protocol}//${host}/${repoPath}/compare/${encodedBranch}?expand=1`
+  const provider = getPublicForgeProviderForHost(host)
+  if (provider && provider !== 'github' && provider !== 'gitea') {
+    return null
+  }
+  const configured = getGiteaAuthConfig().apiBaseUrl
+  const gitea = configured && !provider ? parseGiteaRepoRef(trimmed) : null
+  let candidate = `${protocol}//${host}/${repoPath}/compare/${encodedBranch}?expand=1`
+  if (configured && gitea && new URL(configured).hostname === gitea.host) {
+    const server = new URL(configured)
+    if (gitea.explicitHttpRemote && server.href !== new URL(gitea.apiBaseUrl).href) {
+      return null
+    }
+    const base = server.origin + server.pathname.replace(/\/api\/v1$/i, '')
+    candidate = `${base}/${encodeURIComponent(gitea.owner)}/${encodeURIComponent(gitea.repo)}/compare/${encodedBranch}?expand=1`
+  } else if (!provider) {
+    // Preserve generic two-part GitHub Enterprise links without proposing a review on other forges.
+    if (/gitlab|bitbucket/i.test(host) || repoPath.split('/').length !== 2) {
+      return null
+    }
   }
   try {
     const validated = new URL(candidate)

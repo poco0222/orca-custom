@@ -4,8 +4,7 @@ import { isRuntimeHostContactRevoked } from '../../../../../shared/remote-runtim
 import type { StatusBarItem } from '../../../../../shared/ui-chrome/ui-chrome-types'
 import {
   isAntigravityStatusBarItemAvailable,
-  isStatusBarItemAvailable,
-  isZcodeStatusBarItemAvailable
+  isStatusBarItemAvailable
 } from './status-bar-agent-gating'
 
 /** Keep CLI toggles visible until detection proves their agent missing; remote hosts have their own PATH. */
@@ -21,10 +20,6 @@ export function useAvailableStatusBarToggles<T extends { id: StatusBarItem }>(
   const hasAntigravityAccounts = useAppStoreKey(
     'rateLimits',
     (rateLimits) => (rateLimits.antigravityAccounts?.length ?? 0) > 0
-  )
-  const zcodePlanApiKeyConfigured = useAppStoreKey(
-    'rateLimits',
-    (rateLimits) => rateLimits.zcodePlanApiKeyConfigured
   )
   const webClient = isWebClientLocation()
   const hasRemoteEnvironments = useAppStoreFields(
@@ -44,9 +39,6 @@ export function useAvailableStatusBarToggles<T extends { id: StatusBarItem }>(
         antigravityTarget,
         hasAntigravityAccounts
       )
-    }
-    if (t.id === 'zcode') {
-      return isZcodeStatusBarItemAvailable(effectiveDetectedAgentIds, zcodePlanApiKeyConfigured)
     }
     return isStatusBarItemAvailable(t.id, effectiveDetectedAgentIds)
   })

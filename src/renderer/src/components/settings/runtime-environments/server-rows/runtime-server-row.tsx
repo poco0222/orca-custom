@@ -20,7 +20,6 @@ import {
   getRuntimeServerVersionText,
   isRemoteServerUpdateInFlight
 } from './runtime-server-row-presentation'
-import { RuntimeRepairDialog } from '../../../runtime-access/RuntimeRepairDialog'
 import { RuntimeServerRowDetails } from './runtime-server-row-details'
 import { RuntimeServerRowMenuItems } from './runtime-server-row-menu'
 import { useRuntimeServerRowState } from './runtime-server-row-state'
@@ -112,17 +111,14 @@ export function RuntimeServerRow({
 }: RuntimeServerRowProps): React.JSX.Element {
   const t = useTranslate()
   const intlLocale = useIntlLocale()
-  const [repairOpen, setRepairOpen] = useState(false)
-  const repairTriggerRef = useRef<HTMLButtonElement>(null)
   const menuTriggerRef = useRef<HTMLButtonElement>(null)
   const [sshDialogOpen, setSshDialogOpen] = useState(false)
   const [expanded, setExpanded] = useState(false)
   const row = useRuntimeServerRowState(environment, details)
   const managedForgettable = managed ? managedServerForgettable(managed, row.serverReplaced) : false
   const actionBusy = connecting || switching || disconnecting || removing
-  const repairable = row.repairRoute === 'access-link'
-  // Revoked access-link tokens fail every Connect; only Re-pair can restore access.
-  const canConnect = !(row.accessRevoked && repairable)
+  // Servers paired by access link stay usable, but new projects no longer default to them.
+  const pairedByAccessLink = row.repairRoute === 'access-link'
   const updateActionable = remoteUpdate?.phase === 'available' || remoteUpdate?.phase === 'failed'
   const deployment = getOrcadSshDeployment(environment)
   const sshAccess = environment.sshAccess
@@ -133,19 +129,17 @@ export function RuntimeServerRow({
     row.connectionState === 'runtime-unavailable' ||
     row.connectionState === 'workspace-window-closed'
   // Updates live in the row menu and the list's Update all, so the row keeps only recovery actions.
-  const primary: 'managed' | 'repair' | 'connect' | 'retry' | 'recheck' | null =
+  const primary: 'managed' | 'connect' | 'retry' | 'recheck' | null =
     managed && managedServerHasPrimaryAction(managed)
       ? 'managed'
-      : row.accessRevoked && repairable
-        ? 'repair'
-        : // Do not race the unanswered initial probe with Connect.
-          !row.isReachable && canConnect && row.connectionState !== 'checking'
-          ? row.probeFailed
-            ? 'retry'
-            : 'connect'
-          : needsRecheck && onRecheck
-            ? 'recheck'
-            : null
+      : // Do not race the unanswered initial probe with Connect.
+        !row.isReachable && row.connectionState !== 'checking'
+        ? row.probeFailed
+          ? 'retry'
+          : 'connect'
+        : needsRecheck && onRecheck
+          ? 'recheck'
+          : null
 
   const status: ServerRowStatus = getRuntimeServerStatusIndicator(
     {
@@ -225,17 +219,6 @@ export function RuntimeServerRow({
   const primaryAction =
     primary === 'managed' && managed ? (
       <ManagedServerPrimaryAction lifecycle={managed} />
-    ) : primary === 'repair' ? (
-      <Button
-        ref={repairTriggerRef}
-        type="button"
-        variant="ghost"
-        size="xs"
-        onClick={() => setRepairOpen(true)}
-        disabled={actionBusy}
-      >
-        {t('auto.components.settings.RuntimeEnvironmentsPane.repair', 'Re-pair…')}
-      </Button>
     ) : primary === 'recheck' ? (
       <Button type="button" variant="ghost" size="xs" onClick={onRecheck} disabled={rechecking}>
         {rechecking ? <LoadingSpinner className="size-3" /> : null}
@@ -324,11 +307,9 @@ export function RuntimeServerRow({
             updateDisabled={
               remoteServerUpdatesRunning || isRemoteServerUpdateInFlight(remoteUpdate)
             }
-            showConnect={
-              !row.isReachable && canConnect && primary !== 'connect' && primary !== 'retry'
-            }
+            showConnect={!row.isReachable && primary !== 'connect' && primary !== 'retry'}
             showDisconnect={row.isReachable}
-            showMakeDefault={Boolean(onMakeDefault) && !isActive}
+            showMakeDefault={Boolean(onMakeDefault) && !isActive && !pairedByAccessLink}
             showMakeLocalDefault={Boolean(onMakeLocalDefault) && isActive}
             sshAccessLinked={showSshAccess ? Boolean(sshAccess) : null}
             detailsExpanded={expanded}
@@ -359,19 +340,6 @@ export function RuntimeServerRow({
           />
         }
         footer={footer}
-      />
-      <RuntimeRepairDialog
-        open={repairOpen}
-        onOpenChange={setRepairOpen}
-        environmentId={environment.id}
-        name={environment.name}
-        onCloseAutoFocus={(event) => {
-          const trigger = repairTriggerRef.current ?? menuTriggerRef.current
-          if (trigger?.isConnected) {
-            event.preventDefault()
-            trigger.focus()
-          }
-        }}
       />
       {showSshAccess && sshAccessApi ? (
         <RuntimeSshAccessDialog

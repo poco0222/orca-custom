@@ -175,11 +175,7 @@ export function McpServersCatalog({
     rows.push(customRow)
   }
   return section(
-    view === 'all'
-      ? t('settings.mcpServers.catalog.caption', 'Servers')
-      : view === 'composio' || view === 'catalog'
-        ? ''
-        : mcpCategoryName(view, t),
+    view === 'all' ? t('settings.mcpServers.catalog.caption', 'Servers') : mcpCategoryName(view, t),
     rows
   )
 }

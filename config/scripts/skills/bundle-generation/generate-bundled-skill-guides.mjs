@@ -15,11 +15,7 @@ const REPO_ROOT = path.resolve(SCRIPT_DIR, '../../..', '..')
 
 const CANONICAL_GUIDE_NAMES = [
   'orca-computer-use',
-  'jira-tickets',
-  'linear-tickets',
   'orca-cli',
-  'orca-jira',
-  'orca-linear',
   'orca-per-workspace-env',
   'orca-plugin-authoring',
   'orchestration'
@@ -28,25 +24,17 @@ const CANONICAL_GUIDE_NAMES = [
 // Aliases preserve renamed discovery stubs; append ledger entries, never remove them.
 const GUIDE_ALIASES = {
   'orca-computer-use': skillRenames['orca-computer-use'],
-  'jira-tickets': [],
-  'linear-tickets': [],
   'orca-cli': [],
-  'orca-jira': [],
-  'orca-linear': [],
   'orca-per-workspace-env': [],
   'orca-plugin-authoring': [],
   orchestration: []
 }
 
 // Stubbed topics install thin projections but skills get serves full version-matched guides.
-// Only add topics so older full installs can migrate to stubs.
+// Keep every active topic here so older full installs can migrate to stubs.
 const STUB_TOPICS = [
   'orca-computer-use',
-  'jira-tickets',
-  'linear-tickets',
   'orca-cli',
-  'orca-jira',
-  'orca-linear',
   'orca-per-workspace-env',
   'orca-plugin-authoring',
   'orchestration'

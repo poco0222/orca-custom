@@ -54,6 +54,7 @@ export async function prepareGroupFolderCreation(args: {
   group: ProjectGroup
   workspace: FolderWorkspace
   settings: ReturnType<RuntimeStore['getSettings']>
+  store: RuntimeStore
   ports: RuntimeLocalWorktreeTerminalPorts
   startupBuilders: Parameters<typeof resolveManagedWorktreeCreateStartup>[2]
   wait: (handle: string, signal: AbortSignal) => Promise<{ exitCode: number | null }>
@@ -82,6 +83,7 @@ export async function prepareGroupFolderCreation(args: {
           workspacePath: workspace.folderPath
         },
         settings: args.settings,
+        store: args.store,
         runtimeTarget: undefined,
         shouldUseSetupRunner: true
       })

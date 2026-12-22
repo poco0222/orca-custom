@@ -70,10 +70,6 @@ const answering = new Set<{
   updated: Set<AgentCliUpdateAgent>
 }>()
 
-function updatePlan(agent: AgentCliUpdateAgent, cli: OwnAgentCli, version: string) {
-  return agentCliUpdateDefinition(agent).plan(version, cli.realPath)
-}
-
 function planCommand(cli: OwnAgentCli, plan: AgentCliUpdatePlan): string {
   return plan.runnable ? [cli.command, ...plan.args].join(' ') : plan.command
 }
@@ -125,7 +121,7 @@ async function readAgentCliUpdate(
     latest,
     behind,
     (models) => {
-      const plan = updatePlan(agent, cli, version)
+      const plan = agentCliUpdateDefinition(agent).plan(version, cli.realPath)
       return {
         agent,
         installedVersion: version,
@@ -235,7 +231,7 @@ async function updateAgentCli(
     return { ok: false, output: "Couldn't verify update" }
   }
   // An unread version compares equal to every gate, so the agent's own update still runs.
-  const plan = updatePlan(agent, cli, version ?? '')
+  const plan = agentCliUpdateDefinition(agent).plan(version ?? '', cli.realPath)
   if (!plan.runnable) {
     return { ok: false, output: `Run this to update:\n${plan.command}` }
   }
@@ -289,6 +285,9 @@ export function runAgentCliUpdate(
   settings: AgentCliUpdateSettings,
   auto?: AutoUpdate
 ): Promise<AgentCliUpdateRunResult> {
+  if (!isAgentCliUpdateAgent(agent)) {
+    return Promise.resolve({ ok: false, output: 'Unsupported CLI in this build.' })
+  }
   const existing = runs.get(agent)
   if (existing) {
     if (!auto && existing.run.auto && !existing.run.started) {

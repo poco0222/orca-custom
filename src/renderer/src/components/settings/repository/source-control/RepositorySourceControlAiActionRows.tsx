@@ -1,3 +1,4 @@
+import { savedUnavailableTextAgent } from '@/lib/source-control/ai/saved-unavailable-text-agent'
 import { SourceControlTextActionAgentPicker } from '../../source-control/text-actions/SourceControlTextActionAgentPicker'
 import { hasOwnActionOverride } from './repository-source-control-ai-draft'
 import { readActionRecipeTextDraft } from './repository-source-control-ai-recipe-text'
@@ -36,6 +37,7 @@ import {
   getSourceControlActionAgentSupportText,
   getSourceControlActionAgentWarningText,
   getSourceControlActionLabel,
+  isSourceControlTextActionId,
   SOURCE_CONTROL_AGENT_ARGS_PLACEHOLDER
 } from '../../source-control/source-control-action-recipe-options'
 import {
@@ -141,7 +143,15 @@ const SelectedRepositoryActionRows = memo(
           const agentArgsValue =
             hasOverride && typeof override?.agentArgs === 'string' ? override.agentArgs : ''
           const recipe = recipes.get(actionId)!
-          const effectiveAgent = recipe.agentId
+          const effectiveAgent =
+            recipe.agentId ??
+            (isSourceControlTextActionId(actionId)
+              ? savedUnavailableTextAgent(
+                  { sourceControlAi: source },
+                  { sourceControlAi: repoAi },
+                  actionId
+                )
+              : null)
           const selectedAgent =
             effectiveAgent && !isCustomAgentId(effectiveAgent) ? effectiveAgent : null
           const isLaunchAction = !SOURCE_CONTROL_TEXT_ACTION_ID_SET.has(actionId)

@@ -27,9 +27,8 @@ import { NativeChatAgentMessageSenders } from '../agent-senders/NativeChatAgentM
 import { NativeChatConnectorAskerTag } from '../../NativeChatConnectorAskerTag'
 import { NativeChatTypedByTag, useOtherPersonTypist } from '../../NativeChatTypedByTag'
 import {
-  NativeChatSlackMirrorPostLine,
   NativeChatSlackMirrorTag,
-  useNativeChatSlackMirrorPost
+  useNativeChatSlackPosted
 } from '../../slack-mirror/NativeChatSlackMirrorPost'
 import { NativeChatConnectorNoAccessNote } from '../../NativeChatConnectorNoAccessNote'
 import { nativeChatHostDetailText } from '../notices/native-chat-host-detail-text'
@@ -154,7 +153,7 @@ export function NativeChatUserMessageRow({
   // Only the transcript's own message keeps its id: a pending send or launch prompt loses it on
   // settling, with or without a delivery notice, and so does a sending or not-sent row.
   const replyable = deliveryNotice === undefined && !temporary
-  const slackPost = useNativeChatSlackMirrorPost(message.id)
+  const slackPosted = useNativeChatSlackPosted(message.id)
   const typist = useOtherPersonTypist(message.typist)
   // A bot request's answer shows on its card, not as a mailbox pointer.
   const folded = useFoldedIntoBotRequest(from)
@@ -183,7 +182,6 @@ export function NativeChatUserMessageRow({
       // Read by the context menu, so it offers Reply only where the row's own Reply shows.
       data-native-chat-reply-unavailable={from || replyable ? undefined : ''}
       data-native-chat-rewind-item={rewind && !sending ? message.id : undefined}
-      data-native-chat-slack-posted={slackPost?.state === 'posted' ? message.id : undefined}
       className={cn(
         'group relative flex flex-col gap-0.5',
         NATIVE_CHAT_ROW_LANDING_RING,
@@ -191,7 +189,7 @@ export function NativeChatUserMessageRow({
       )}
     >
       {!from && message.asker ? <NativeChatConnectorAskerTag asker={message.asker} /> : null}
-      {!from && !message.asker && (message.itemOwner || typist || slackPost?.state === 'posted') ? (
+      {!from && !message.asker && (message.itemOwner || typist || slackPosted) ? (
         <div className="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1.5">
           {message.itemOwner ? (
             <NativeChatAgentMessageSenders
@@ -202,9 +200,7 @@ export function NativeChatUserMessageRow({
             />
           ) : null}
           {typist ? <NativeChatTypedByTag typist={typist} /> : null}
-          {slackPost?.state === 'posted' ? (
-            <NativeChatSlackMirrorTag nameless={typist !== undefined} />
-          ) : null}
+          {slackPosted ? <NativeChatSlackMirrorTag nameless={typist !== undefined} /> : null}
         </div>
       ) : null}
       {message.asker?.noAccess ? (
@@ -303,7 +299,6 @@ export function NativeChatUserMessageRow({
           {...(rewindAction ? { rewind: rewindAction } : {})}
         />
       ) : null}
-      {from ? null : <NativeChatSlackMirrorPostLine itemId={message.id} post={slackPost} />}
       {deliveryNotice?.text !== undefined && deliveryNotice.signIn ? (
         <NativeChatTranscriptSignInNotice
           agentName={deliveryNotice.signIn.agentName}

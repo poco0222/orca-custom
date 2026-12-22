@@ -190,6 +190,7 @@ export abstract class RuntimeWorkspaceArchive extends RuntimeNestedWorktreeRemov
         settings: store.getSettings(),
         runtimeTarget: this.getLocalGitExecutionOptionArgs(repo)[0],
         shouldUseSetupRunner: false,
+        store,
         warning: includeCopyWarning
       })
       return setup.warning

@@ -4,7 +4,6 @@ import { botQueueFollowUps } from '../../../../../shared/bots/bot-follow-up-beha
 import { ORCA_CLOUD_TEAM_POLICY_FLAGS } from '../../../../../shared/orca-profiles/orca-cloud-team-policy'
 import { useTranslate } from '@/i18n/use-translate'
 import { useOrcaTeamFeatureBlocked } from '@/lib/orca-team-policy'
-import { useTeamSharingOffered } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client-target'
 import { useAppStateValue } from '@/store/retained-views/app-state-view'
 import { SettingsSwitchRow } from '../form-controls/SettingsFormControls'
@@ -35,7 +34,6 @@ export function BotsSettingsPane({
   const accounts = useBotSettingsAccounts(computers)
   const blocked = useOrcaTeamFeatureBlocked(ORCA_CLOUD_TEAM_POLICY_FLAGS.bots)
   const enabled = !blocked && settings.botsEnabled !== false
-  const sharingOffered = useTeamSharingOffered()
   const query = useAppStateValue((state) => state.settingsSearchQuery)
   const showCleanup = matchesSettingsSearch(query, [
     getWorkspaceCleanupSettingsSearchParts().botWorkspaces
@@ -77,25 +75,12 @@ export function BotsSettingsPane({
           <SettingsSwitchRow
             label={t('settings.bots.queueFollowUps', 'Queue follow-ups while a bot works')}
             description={t(
-              'settings.bots.queueFollowUpsDescription',
-              'On, a message you send while a bot is working waits until it finishes. Off, the bot picks it up at its next step. Slack messages aren’t affected.'
+              'settings.bots.queueFollowUpsHint',
+              'On, a message you send while a bot is working waits until it finishes. Off, the bot picks it up at its next step.'
             )}
             checked={botQueueFollowUps(settings)}
             onChange={() =>
               updateSettings({ botFollowUps: botQueueFollowUps(settings) ? 'steer' : 'queue' })
-            }
-          />
-        ) : null}
-        {enabled && sharingOffered ? (
-          <SettingsSwitchRow
-            label={t('settings.bots.askRemoveAccess', 'Ask before removing access')}
-            description={t(
-              'settings.bots.askRemoveAccessDescription',
-              'Confirm before someone you shared a bot with loses access.'
-            )}
-            checked={!settings.skipRemoveAccessConfirm}
-            onChange={() =>
-              updateSettings({ skipRemoveAccessConfirm: !settings.skipRemoveAccessConfirm })
             }
           />
         ) : null}

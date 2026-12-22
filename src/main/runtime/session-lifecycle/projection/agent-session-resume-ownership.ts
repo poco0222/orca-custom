@@ -1,3 +1,4 @@
+import { isCustomSupportedAgent } from '../../../../shared/agent-launch/custom-supported-agents'
 // Share recorded-session ownership checks and in-flight claims between pane reopen and targeted resume.
 
 import { findPaneSleepingRecord } from './pane-sleeping-record'
@@ -111,6 +112,13 @@ export abstract class OrcaRuntimeWithAgentSessionResumeOwnership extends OrcaRun
         ? stored
         : null
       : (fromHookRows ?? fromHint)
+    // A direct pane open also reaches here. Do not fall through to the tab's fresh launch.
+    if (
+      (stored && !isCustomSupportedAgent(stored.agent)) ||
+      (record && !isCustomSupportedAgent(record.agent))
+    ) {
+      return {}
+    }
     if (!record) {
       return undefined
     }

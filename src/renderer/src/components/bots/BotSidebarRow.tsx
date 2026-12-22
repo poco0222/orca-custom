@@ -28,8 +28,6 @@ export type BotSidebarRowProps = {
   /** The row's picture: a bot's avatar, or a group's member faces. */
   avatar: React.ReactNode
   name: string
-  /** A mark right after the name, such as a shared agent's people icon. */
-  nameMark?: React.ReactNode
   /** A window ownership icon rendered in the timestamp slot on popped-out bot marker rows. */
   windowBadge?: React.ReactNode
   /** Set when this row is a marker for a bot owned by another window. */
@@ -109,7 +107,6 @@ export function BotSidebarRowPicture({
 export function BotSidebarRow({
   avatar,
   name,
-  nameMark = null,
   windowBadge = null,
   windowMarkerKey = null,
   workspaceId,
@@ -258,7 +255,6 @@ export function BotSidebarRow({
                         onBeginRenameConsumed?.()
                       }}
                     />
-                    {nameMark}
                     <WorktreeCardNotificationsMutedBadge worktreeId={workspaceId} />
                     {windowBadge ? (
                       <span className="ml-auto flex shrink-0 items-center">{windowBadge}</span>

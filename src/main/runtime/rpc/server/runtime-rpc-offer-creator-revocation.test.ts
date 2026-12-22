@@ -7,7 +7,10 @@ import { parsePairingCode } from '../../../../shared/remote-runtime/pairing/pair
 import { pairedRuntimeConnectionFromOffer } from '../../../../shared/remote-runtime/pairing/paired-runtime-connection'
 import { OrcaRuntimeService } from '../../orca-runtime'
 import { runWithActiveRpcCaller } from '../callers/active-call'
-import { noteCallerOpenedTerminal } from './pairing/paired-terminal-creators'
+import {
+  noteCallerOpenedTerminal,
+  pairedCreatorOfTerminal
+} from './pairing/paired-terminal-creators'
 import { DeviceRegistry } from './pairing/device-registry'
 import { OrcaRuntimeRpcServer } from './runtime-rpc'
 import { readRuntimeMetadata } from './runtime-metadata'
@@ -117,11 +120,10 @@ describe('revoking a paired client', () => {
       runWithActiveRpcCaller({ kind: 'paired-device', deviceId: minted.deviceId }, () =>
         noteCallerOpenedTerminal(terminalHandle)
       )
-      const lateOffer = ownerRequest('pairing.createOffer', {
-        scope: 'runtime',
-        address: '127.0.0.1',
-        callerTerminalHandle: terminalHandle
-      })
+      const lateOffer = server['ownerPairingAdmin']().create(
+        { scope: 'runtime', address: '127.0.0.1' },
+        pairedCreatorOfTerminal(terminalHandle)
+      )
       await offerStarted.promise
       expect(await ownerRequest('pairing.revokeDevice', target)).toMatchObject({
         ok: true,
@@ -132,10 +134,7 @@ describe('revoking a paired client', () => {
         result: { status: 'not_found' }
       })
       offerCanFinish.resolve()
-      expect(await lateOffer).toMatchObject({
-        ok: true,
-        result: { available: false, reason: 'revoked' }
-      })
+      expect(await lateOffer).toMatchObject({ available: false, reason: 'revoked' })
       exposure.mockRestore()
 
       expect(registry.validateToken(teammate.token)).toBeNull()

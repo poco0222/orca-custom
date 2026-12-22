@@ -91,8 +91,6 @@
 1 src/main/bots/bot-tools-snapshot.ts # moved from bot-tools-file.ts with the snapshot read of the credential store
 1 src/main/bots/shared-with-me/shared-bot-host-store.ts # per pairing or held-message change writeSecureFileAsync keeps only its renameSync, as bot-share-device-store does
 1 src/main/bots/sharing/bot-share-client.ts
-1 src/main/bots/sharing/bot-share-picks-store.ts
-3 src/main/bots/sharing/bot-share-sources.ts
 1 src/main/bots/team-share/bot-share-phone-credentials.ts # per phone key removal writeSecureFileAsync keeps only its renameSync, as bot-share-device-store does
 4 src/main/bots/tool-oauth/bot-tool-credential-source.ts
 1 src/main/bots/tool-oauth/bot-tool-oauth-revoke.ts
@@ -188,15 +186,9 @@
 2 src/main/claude/hooks/claude-profile-hook-target.ts
 1 src/main/claude/hooks/statusline-install.ts
 3 src/main/claude/hooks/windows-hook-files.ts
-2 src/main/claude/structured/claude-structured-session-adapter.ts
 1 src/main/claude/structured/launch/claude-structured-child-env.ts
 1 src/main/claude/theme-sync/claude-code-theme-sync-schedule.ts
 10 src/main/claude/theme-sync/claude-code-theme-sync.ts
-1 src/main/claude/transcripts/claude-conversation-copy.ts
-2 src/main/claude/transcripts/claude-rewind-fork.ts
-2 src/main/claude/transcripts/claude-rewind-transcript.ts
-1 src/main/claude/transcripts/claude-transcript-catch-up.ts
-1 src/main/claude/transcripts/claude-transcript-recovery.ts
 14 src/main/cli/appimage/appimage-copy-pre-extraction.ts # one-shot AppImage pre-extraction opens O_NOFOLLOW descriptor before extracting (#17321)
 4 src/main/cli/appimage/appimage-extract-runner.ts # one-shot AppImage extraction runner split out of appimage-extracted-root.ts (whose row shrank by 14, #17321)
 15 src/main/cli/appimage/appimage-extracted-root.ts
@@ -328,8 +320,6 @@
 1 src/main/codex/trust/toml/config-toml-project-trust.ts
 18 src/main/codex/trust/toml/config-toml-trust.ts
 6 src/main/command-code/hook-service.ts
-5 src/main/composio/composio-bot-tool.ts
-5 src/main/composio/composio-bots.ts
 1 src/main/computer/macos-native/macos-native-provider-paths.ts
 1 src/main/computer/macos-permissions/macos-computer-use-permission-status-gate.ts
 6 src/main/computer/macos-permissions/macos-computer-use-permission-status.ts
@@ -337,8 +327,8 @@
 7 src/main/computer/sidecar-transport/sidecar-client.ts
 2 src/main/connector-cloud/connector-cloud-install.ts
 1 src/main/connector-cloud/connector-cloud.ts
-3 src/main/connector-cloud/connector-host-install.ts
-7 src/main/connector-cloud/connector-token-mint.ts
+1 src/main/connector-cloud/connector-host-install.ts
+6 src/main/connector-cloud/connector-token-mint.ts
 1 src/main/connector-cloud/connector-turn-outbox-file.ts # Windows only: the addon load (realpathSync, once per process) and a sync DACL read per staged file, plus a second after a failed check; I/O is async
 6 src/main/copilot/hook-service.ts
 2 src/main/core-desktop/desktop-core-composition.ts # moved unchanged from main-process-ready-runtime.ts (one-shot startup composition)
@@ -467,7 +457,6 @@
 1 src/main/git/command-runner/host-routing/wsl-windows-checkout-git-probe.ts
 1 src/main/git/command-runner/hosted-cli/default-wsl-cli-fallback.ts
 1 src/main/git/command-runner/hosted-cli/gh-exec-file.ts
-1 src/main/git/command-runner/hosted-cli/glab-exec-file.ts
 1 src/main/git/command-runner/process-capture/command-exec-file.ts
 2 src/main/git/command-runner/process-capture/windows-abandoned-root-retirement.ts # one-shot: both Windows helpers reach the addon file read once on first load (cached); the per-PID check then opens one process (microseconds) and the async snapshot runs only after ESRCH or a proven pid reuse
 3 src/main/git/command-runner/process-capture/windows-pid-signal-admission.ts # one-shot: both Windows helpers reach the addon file read once on first load (cached); the per-PID check then opens one process (microseconds)
@@ -479,11 +468,6 @@
 3 src/main/github/pr-watch/pr-pending-actions.ts
 18 src/main/github/pr-watch/pr-watch-storage.ts
 3 src/main/github/pr-watch/pr-watch-tables.ts
-2 src/main/google/google-drive-read.ts
-1 src/main/google/google-pdf-text-client.ts
-1 src/main/google/google-pdf-text-worker-entry.ts
-2 src/main/google/google-setup-runs.ts
-1 src/main/google/google-trigger-state.ts
 1 src/main/grok-accounts/status.ts
 1 src/main/grok/grok-text-task.ts
 16 src/main/grok/hook-service.ts
@@ -504,7 +488,7 @@
 1 src/main/ipc/accounts/codex-config-sync.ts
 1 src/main/ipc/accounts/grok-accounts.ts
 1 src/main/ipc/accounts/lazy-codex-accounts-handlers.ts # codex account handler charge moved from register-core-handlers; module imports on first invoke, never at boot
-3 src/main/ipc/accounts/zcode-plan-credentials.ts
+2 src/main/ipc/accounts/zcode-plan-credentials.ts
 1 src/main/ipc/ai-vault/ai-vault-search.ts
 1 src/main/ipc/ai-vault/ai-vault-subagent-list.ts
 2 src/main/ipc/app.ts
@@ -551,7 +535,6 @@
 1 src/main/ipc/filesystem/watchers/filesystem-watcher-wsl.ts
 1 src/main/ipc/filesystem/watchers/wsl-watcher-spawn.ts
 1 src/main/ipc/hooks/register-worktree-hook-file-handlers.ts
-1 src/main/ipc/linear/register-handlers.ts
 6 src/main/ipc/notebook.ts
 4 src/main/ipc/orca-uninstall.ts
 3 src/main/ipc/plugins/plugin-management-ipc.ts # moved from plugins.ts for lazy IPC loading
@@ -631,23 +614,6 @@
 6 src/main/kimi/hook-service.ts
 8 src/main/kiro/hook-service.ts
 5 src/main/kiro/standalone-hooks.ts
-17 src/main/linear/accounts/linear-account-client.ts
-1 src/main/linear/accounts/linear-legacy-viewer-store.ts
-1 src/main/linear/accounts/linear-login-store.ts
-10 src/main/linear/accounts/linear-token-store.ts
-10 src/main/linear/accounts/linear-workspace-registry.ts
-1 src/main/linear/custom-views/linear-custom-view-queries.ts
-1 src/main/linear/issues/context/issue-context-resolution.ts
-1 src/main/linear/issues/issue-relation-write.ts
-2 src/main/linear/issues/linear-issue-comments.ts
-1 src/main/linear/issues/linear-issue-listing.ts
-2 src/main/linear/issues/linear-issue-lookups.ts
-2 src/main/linear/issues/linear-issue-mutations.ts
-2 src/main/linear/issues/linear-issue-write-support.ts
-1 src/main/linear/projects/linear-project-collection-read.ts
-3 src/main/linear/projects/linear-project-queries.ts
-1 src/main/linear/projects/linear-project-team-queries.ts
-5 src/main/linear/teams/linear-team-queries.ts
 6 src/main/macos-permissions/macos-tcc-prompt-notice.ts
 7 src/main/managed-data-accounts/credential-capture.ts
 1 src/main/managed-data-accounts/profile-removal.ts
@@ -835,7 +801,6 @@
 2 src/main/orcad/native-runtime/node-pty-precondition.ts
 4 src/main/orcad/native-runtime/orcad-native-preflight.ts # +1 one-shot: evaluateOrcadNativePreflightReport is the `--orcad-native-preflight` probe process's node-pty fallback, moved here from main.ts
 9 src/main/orcad/native-runtime/orcad-runtime-native-preflight.ts
-1 src/main/orcad/orcad-connector.ts
 2 src/main/orcad/profile-state/orcad-host-identity-reset.ts
 3 src/main/orcad/profile-state/orcad-profile-state-startup.ts
 6 src/main/orcad/runtime-launch/orcad-bundled-runtime.ts
@@ -1043,7 +1008,6 @@
 3 src/main/runtime/hosts/runtime-status.ts
 1 src/main/runtime/integrations/git/runtime-git-command-target.ts
 3 src/main/runtime/integrations/git/runtime-git-generation-commands.ts
-1 src/main/runtime/integrations/linear/runtime-linear-connection-commands.ts
 2 src/main/runtime/mobile-cloud-relay/authentication/relay-auth-context.ts
 1 src/main/runtime/mobile-cloud-relay/desktop-relay-service.ts
 2 src/main/runtime/mobile-cloud-relay/pairing/relay-revoke-outbox.ts
@@ -1124,12 +1088,11 @@
 1 src/main/runtime/repositories/runtime-repository-issue-command.ts
 2 src/main/runtime/repositories/runtime-repository-registration-controller.ts
 1 src/main/runtime/repositories/runtime-repository-settings-controller.ts
-3 src/main/runtime/rpc/methods/accounts/usage-credentials.ts
+2 src/main/runtime/rpc/methods/accounts/usage-credentials.ts
 1 src/main/runtime/rpc/methods/bots-tools-owned-sign-in.ts
 5 src/main/runtime/rpc/methods/bots-tools.ts # +1 botOwnTool now reads the credential store in its own file; it always did, through botToolSignInState
 1 src/main/runtime/rpc/methods/browser/browser-identity-rpc.ts
 14 src/main/runtime/rpc/methods/computer/computer.ts
-1 src/main/runtime/rpc/methods/google-files.ts
 1 src/main/runtime/rpc/methods/host-management/environment-doctor.ts
 1 src/main/runtime/rpc/methods/host-management/host-capabilities.ts
 1 src/main/runtime/rpc/methods/host-management/managed-runtime-install.ts
@@ -1234,7 +1197,6 @@
 3 src/main/ssh/targets/ssh-target-route-resolution.ts
 1 src/main/startup/agent-accounts/codex-launch-preparation.ts
 1 src/main/startup/agent-accounts/codex-session-resume-launch.ts
-1 src/main/startup/cloud-startup/main-process-connector-startup.ts
 7 src/main/startup/configure-process.ts
 1 src/main/startup/diagnostics/event-loop-stall-probe.ts
 2 src/main/startup/diagnostics/startup-diagnostics.ts
@@ -1287,7 +1249,6 @@
 1 src/main/startup/windows-startup/windows-std-handle-inheritance.ts
 6 src/main/startup/windows-startup/windows-user-data-acl.ts
 1 src/main/stats/collector.ts
-1 src/main/text-generation/agent-generation-request.ts
 1 src/main/text-generation/commit-message-text-generation.ts
 3 src/main/text-generation/execution/commit-message-agent-environment.ts
 3 src/main/text-generation/execution/source-control-agent-launch.ts

@@ -4,7 +4,7 @@ import type {
   RateLimitRuntimeTarget
 } from '../../../../../shared/agent-usage/rate-limits/rate-limit-types'
 import type { StatusBarItem } from '../../../../../shared/ui-chrome/ui-chrome-types'
-import { isProviderConfigured } from './status-bar-provider-visibility'
+import { isProviderConfigured, isRemovedUsageProvider } from './status-bar-provider-visibility'
 
 // Hide missing CLI items and toggles after detection; unknown detection preserves them to avoid cold-start flicker.
 const CLI_GATED_ITEMS: ReadonlySet<StatusBarItem> = new Set([
@@ -12,16 +12,16 @@ const CLI_GATED_ITEMS: ReadonlySet<StatusBarItem> = new Set([
   'codex',
   'gemini',
   'antigravity',
-  'kimi',
-  'grok',
-  'zcode',
-  'muse'
+  'grok'
 ])
 
 export function isStatusBarItemAvailable(
   id: StatusBarItem,
   detectedAgentIds: TuiAgent[] | null
 ): boolean {
+  if (isRemovedUsageProvider(id)) {
+    return false
+  }
   if (!CLI_GATED_ITEMS.has(id)) {
     return true
   }
@@ -44,12 +44,4 @@ export function isAntigravityStatusBarItemAvailable(
     isProviderConfigured(antigravity) ||
     isStatusBarItemAvailable('antigravity', detectedAgentIds)
   )
-}
-
-/** A saved ZCode Coding Plan key establishes usage independently of CLI detection. */
-export function isZcodeStatusBarItemAvailable(
-  detectedAgentIds: TuiAgent[] | null,
-  zcodePlanApiKeyConfigured: boolean | undefined
-): boolean {
-  return zcodePlanApiKeyConfigured === true || isStatusBarItemAvailable('zcode', detectedAgentIds)
 }

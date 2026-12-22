@@ -1,7 +1,3 @@
-import {
-  registerLinearLinkedIssueRefresh,
-  refreshDefaultLinkedLinearIssue
-} from '../../../lib/work-items/linear/linear-linked-issue-refresh'
 import { enqueueTerminalSideEffectBatch } from '@/components/terminal-pane/pty-transport/output/terminal-side-effect-facts-handler'
 import { emitPairedBotsChanged } from '@/lib/bot-host-listing'
 import { readBotChangeScopeWithItems } from '../../../../../shared/bots/bot-change-scope'
@@ -67,7 +63,6 @@ export function registerRuntimeClientIpcBridge(
   worktreeRuntime: WorktreeEventRuntime
 ): () => void {
   const { worktreeChangeRefreshQueue, activateNotifiedWorktree } = worktreeRuntime
-  const linearRefresh = registerLinearLinkedIssueRefresh(unsubs)
   let stopped = false
   unsubs.push(() => {
     stopped = true
@@ -175,11 +170,6 @@ export function registerRuntimeClientIpcBridge(
       void ensureRuntimeEventRepoKnown(environmentId, owned).then(() =>
         worktreeChangeRefreshQueue.enqueue(owned)
       )
-      return
-    }
-    if (event.type === 'linearLinkedIssueUpdated') {
-      refreshDefaultLinkedLinearIssue(event)
-      linearRefresh.handle(endpoint, event)
       return
     }
     // This window builds its sidebar from its own store, never from a host's phone feed.

@@ -5,10 +5,6 @@ import { resolveGitHubLandingPreset } from '../../../../shared/work-items/task-g
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { getTaskPresetQuery } from '../../../../shared/work-items/task-preset-query'
 import { useState, useRef, useEffect, useMemo, useCallback } from 'react'
-import {
-  type TaskProvider,
-  resolveVisibleTaskProvider
-} from '../../../../shared/work-items/task-providers'
 import type { TaskSourceContext } from '../../../../shared/work-items/task-source-context'
 import type { RuntimeProviderPreflightStatus } from '@/components/task-page/source-selection/task-source-provider-availability'
 import { buildExecutionHostRegistry } from '../../../../shared/execution-host/execution-host-registry'
@@ -22,15 +18,12 @@ export function useTaskPageRuntimeHosts(model: TaskPageRepoSelectionModel) {
   const t = useTranslate()
   const {
     settings,
-    pageData,
     repos,
     sshConnectionStates,
     sshTargetLabels,
     runtimeEnvironments,
     runtimeStatusByEnvironmentId,
-    selectedRepos,
-    defaultTaskSource,
-    visibleTaskProviders
+    selectedRepos
   } = model
   // Seed preset/query synchronously to avoid a throwaway initial empty-query request.
   const savedGithubPreset = useAppStoreKey(
@@ -42,10 +35,8 @@ export function useTaskPageRuntimeHosts(model: TaskPageRepoSelectionModel) {
     settings?.defaultTaskViewPreset
   )
   const initialTaskQuery = getTaskPresetQuery(defaultTaskViewPreset)
-  const preferredTaskSource = pageData.taskSource ?? defaultTaskSource
-  const [taskSource, setTaskSource] = useState<TaskProvider>(
-    resolveVisibleTaskProvider(preferredTaskSource, visibleTaskProviders)
-  )
+  // Why: GitHub is the only task source; saved or linked GitLab, Linear and Jira sources open its list.
+  const taskSource = 'github' as const
   const runtimePreflightMountedRef = useRef(true)
   const runtimePreflightRequestedHostIdsRef = useRef<Set<TaskSourceContext['hostId']>>(new Set())
   const [runtimePreflightStatusByHostId, setRuntimePreflightStatusByHostId] = useState<
@@ -59,12 +50,10 @@ export function useTaskPageRuntimeHosts(model: TaskPageRepoSelectionModel) {
   }, [])
   const taskSourceRepoContexts = useMemo(
     () =>
-      taskSource === 'github' || taskSource === 'gitlab'
-        ? selectedRepos
-            .map((repo) => getTaskPageRepoSourceContext(repo, taskSource))
-            .filter((context): context is TaskSourceContext => context !== null)
-        : [],
-    [selectedRepos, taskSource]
+      selectedRepos
+        .map((repo) => getTaskPageRepoSourceContext(repo, 'github'))
+        .filter((context): context is TaskSourceContext => context !== null),
+    [selectedRepos]
   )
   const hostRegistryById = useMemo(
     () =>
@@ -96,9 +85,6 @@ export function useTaskPageRuntimeHosts(model: TaskPageRepoSelectionModel) {
     [hostRegistryById, t]
   )
   const runtimeTaskSourceHostIds = useMemo(() => {
-    if (taskSource !== 'github' && taskSource !== 'gitlab') {
-      return []
-    }
     const hostIds = new Set<TaskSourceContext['hostId']>()
     for (const context of taskSourceRepoContexts) {
       const parsed = parseExecutionHostId(context.hostId)
@@ -116,14 +102,14 @@ export function useTaskPageRuntimeHosts(model: TaskPageRepoSelectionModel) {
       hostIds.add(parsed.id)
     }
     return [...hostIds].sort()
-  }, [hostRegistryById, taskSource, taskSourceRepoContexts])
+  }, [hostRegistryById, taskSourceRepoContexts])
   const checkRuntimePreflight = useCallback(
     async (hostId: TaskSourceContext['hostId'], retry = false): Promise<void> => {
       const parsed = parseExecutionHostId(hostId)
       if (parsed?.kind !== 'runtime') {
         return
       }
-      // Each runtime owns its gh/glab install and auth state.
+      // Each runtime owns its gh install and auth state.
       const status = await callRuntimeRpc<PreflightStatus>(
         { kind: 'environment', environmentId: parsed.environmentId },
         'preflight.check',
@@ -166,9 +152,7 @@ export function useTaskPageRuntimeHosts(model: TaskPageRepoSelectionModel) {
     ...model,
     defaultTaskViewPreset,
     initialTaskQuery,
-    preferredTaskSource,
     taskSource,
-    setTaskSource,
     runtimePreflightMountedRef,
     runtimePreflightRequestedHostIdsRef,
     runtimePreflightStatusByHostId,

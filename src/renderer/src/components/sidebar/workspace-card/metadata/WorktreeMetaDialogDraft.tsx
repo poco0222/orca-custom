@@ -259,13 +259,7 @@ const WorktreeMetaDialogDraft = React.memo(function WorktreeMetaDialogDraft() {
                 ? String(suggestedReviewNumber)
                 : ''
             }
-            initialKind={
-              focusField === 'pr'
-                ? modalData.reviewProvider === 'gitlab'
-                  ? 'gitlab-mr'
-                  : 'github-pr'
-                : 'github-issue'
-            }
+            initialKind={focusField === 'pr' ? 'github-pr' : 'github-issue'}
             disabled={saving}
           />
           <div className="space-y-2">

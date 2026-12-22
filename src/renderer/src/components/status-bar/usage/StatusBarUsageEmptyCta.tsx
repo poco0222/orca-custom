@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { EyeOffDismissButton } from '@/components/dismiss/EyeOffDismissButton'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
-import { ClaudeIcon, OpenAIIcon, OpenCodeGoIcon } from '../accounts/provider-icons'
+import { ClaudeIcon, OpenAIIcon } from '../accounts/provider-icons'
 import { useTranslate } from '@/i18n/use-translate'
 import { getUsageOwnerHostScope, type RemoteUsageOwner } from './use-owner-usage-rate-limits'
 import { appStoreActions } from '@/store/actions'
@@ -129,8 +129,9 @@ export function StatusBarUsageEmptyCta({
               <ClaudeIcon size={13} />
               <OpenAIIcon size={13} />
               <AgentIcon agent="gemini" size={13} />
-              <OpenCodeGoIcon size={13} />
-              <AgentIcon agent="kimi" size={13} />
+              <AgentIcon agent="antigravity" size={13} />
+              <AgentIcon agent="grok" size={13} />
+              <AgentIcon agent="dsh" size={13} />
             </div>
             <Button
               type="button"

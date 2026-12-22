@@ -5,16 +5,10 @@ import type { MobileRelayStatusDetail } from '../../shared/remote-runtime/relay/
 import { registerLazyIpcHandleGroup } from './lazy-ipc-handle-group'
 
 const LAZY_MOBILE_CHANNELS = [
-  'mobile:listNetworkInterfaces',
-  'mobile:getPairingQR',
-  'mobile:getRuntimePairingUrl',
   'mobile:listDevices',
   'mobile:listRuntimeAccessGrants',
   'mobile:revokeDevice',
   'mobile:revokeRuntimeAccess',
-  'mobile:getWindowsFirewallStatus',
-  'mobile:repairWindowsFirewall',
-  'mobile:openWindowsNetworkSettings',
   'mobile:getRelayStatus'
 ] as const
 

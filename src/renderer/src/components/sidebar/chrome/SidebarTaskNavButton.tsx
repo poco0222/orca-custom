@@ -1,14 +1,11 @@
 import React from 'react'
-import { EyeOff, Github, Gitlab, List } from 'lucide-react'
-import { JiraIcon } from '@/components/icons/JiraIcon'
-import { LinearIcon } from '@/components/icons/LinearIcon'
+import { EyeOff, List } from 'lucide-react'
 import {
   ContextMenu,
   ContextMenuContent,
   ContextMenuItem,
   ContextMenuTrigger
 } from '@/components/ui/context-menu'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { PER_REPO_FETCH_LIMIT } from '../../../../../shared/work-items/work-item-pagination'
 import { getLocalPreflightContext } from '@/runtime/hosts/preflight/local-preflight-context'
 import { cn } from '@/lib/class-names'
@@ -19,11 +16,6 @@ import { useRepoMap } from '@/store/repos/use-repository-catalog'
 import { useTranslate } from '@/i18n/use-translate'
 import { isGitRepoKind } from '../../../../../shared/repository/repo-kind'
 import { getGitHubLandingQuery } from '../../../../../shared/work-items/task-github-search'
-import {
-  normalizeVisibleTaskProviders,
-  restoreAvailableDefaultTaskProvider,
-  resolveVisibleTaskProvider
-} from '../../../../../shared/work-items/task-providers'
 import { localPreflightContextKey } from '../../../runtime/hosts/preflight/local-preflight-context-key'
 import { appStoreActions } from '@/store/actions'
 
@@ -39,34 +31,6 @@ function HideTaskSidebarMenu({ onHide }: { onHide: () => void }): React.JSX.Elem
   )
 }
 
-function TaskProviderShortcut({
-  label,
-  onOpen,
-  children
-}: {
-  label: string
-  onOpen: () => void
-  children: React.ReactNode
-}): React.JSX.Element {
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <button
-          type="button"
-          onClick={onOpen}
-          className="rounded p-0.5 text-muted-foreground/70 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-worktree-sidebar-ring"
-          aria-label={label}
-        >
-          {children}
-        </button>
-      </TooltipTrigger>
-      <TooltipContent side="top" sideOffset={4}>
-        {label}
-      </TooltipContent>
-    </Tooltip>
-  )
-}
-
 export function SidebarTaskNavButton(): React.JSX.Element | null {
   const t = useTranslate()
   const openTaskPage = appStoreActions.openTaskPage
@@ -78,83 +42,32 @@ export function SidebarTaskNavButton(): React.JSX.Element | null {
     'settings',
     (settings) => settings?.showTasksButton !== false
   )
-  const rawVisibleTaskProviders = useAppStoreKey(
-    'settings',
-    (settings) => settings?.visibleTaskProviders
-  )
-  const defaultTaskSource = useAppStoreKey(
-    'settings',
-    (settings) => settings?.defaultTaskSource ?? 'github'
-  )
-  const preflightStatus = useAppStoreKey('preflightStatus')
   const preflightStatusChecked = useAppStoreKey('preflightStatusChecked')
   const preflightStatusContextKey = useAppStoreKey('preflightStatusContextKey')
   const refreshPreflightStatus = appStoreActions.refreshPreflightStatus
   const expectedPreflightContextKey = useAppStore((s) =>
     localPreflightContextKey(getLocalPreflightContext(s))
   )
-  const linearStatus = useAppStoreKey('linearStatus')
-  const linearStatusChecked = useAppStoreKey('linearStatusChecked')
-  const checkLinearConnection = appStoreActions.checkLinearConnection
   const prefetchWorkItems = appStoreActions.prefetchWorkItems
   const activeRepoId = useAppStoreKey('activeRepoId')
   const landingTaskQuery = useAppStoreFields(['taskResumeState', 'settings'], (s) =>
     getGitHubLandingQuery(s.taskResumeState, s.settings?.defaultTaskViewPreset)
   )
-  const preferredVisibleTaskProviders = React.useMemo(
-    () => normalizeVisibleTaskProviders(rawVisibleTaskProviders),
-    [rawVisibleTaskProviders]
-  )
   const preflightStatusCurrent = preflightStatusContextKey === expectedPreflightContextKey
-  const visibleTaskProviders = React.useMemo(
-    () =>
-      restoreAvailableDefaultTaskProvider(
-        preferredVisibleTaskProviders,
-        {
-          gitlabInstalled: preflightStatusCurrent && preflightStatus?.glab?.installed === true,
-          linearConnected: linearStatus.connected === true
-        },
-        defaultTaskSource
-      ),
-    [
-      defaultTaskSource,
-      linearStatus.connected,
-      preferredVisibleTaskProviders,
-      preflightStatusCurrent,
-      preflightStatus?.glab?.installed
-    ]
-  )
-  const resolvedDefaultTaskSource = React.useMemo(
-    () => resolveVisibleTaskProvider(defaultTaskSource, visibleTaskProviders),
-    [defaultTaskSource, visibleTaskProviders]
-  )
-
   React.useEffect(() => {
     if (!preflightStatusChecked || !preflightStatusCurrent) {
       void refreshPreflightStatus()
     }
-    if (!linearStatusChecked) {
-      void checkLinearConnection()
-    }
-  }, [
-    checkLinearConnection,
-    linearStatusChecked,
-    preflightStatusChecked,
-    preflightStatusCurrent,
-    refreshPreflightStatus
-  ])
+  }, [preflightStatusChecked, preflightStatusCurrent, refreshPreflightStatus])
 
   const handlePrefetch = React.useCallback(() => {
-    if (resolvedDefaultTaskSource !== 'github') {
-      return
-    }
     const activeRepo = activeRepoId ? (repoMap.get(activeRepoId) ?? null) : null
     const activeGitRepo = activeRepo && isGitRepoKind(activeRepo) ? activeRepo : null
     const firstGitRepo = activeGitRepo ?? repos.find((r) => isGitRepoKind(r))
     if (firstGitRepo?.path) {
       prefetchWorkItems(firstGitRepo.id, firstGitRepo.path, PER_REPO_FETCH_LIMIT, landingTaskQuery)
     }
-  }, [activeRepoId, landingTaskQuery, prefetchWorkItems, repoMap, repos, resolvedDefaultTaskSource])
+  }, [activeRepoId, landingTaskQuery, prefetchWorkItems, repoMap, repos])
 
   const hideTasksButton = React.useCallback(() => {
     void updateSettings({ showTasksButton: false })
@@ -169,7 +82,6 @@ export function SidebarTaskNavButton(): React.JSX.Element | null {
   return (
     <ContextMenu>
       <ContextMenuTrigger asChild>
-        {/* Why: shortcuts sit beside the Tasks button, not inside it, so each stays keyboard-reachable. */}
         <div className="group relative inline-flex h-[26px] min-w-0 items-center rounded-md">
           <button
             type="button"
@@ -195,40 +107,6 @@ export function SidebarTaskNavButton(): React.JSX.Element | null {
               {t('auto.components.sidebar.SidebarNav.fee535205b', 'Tasks')}
             </span>
           </button>
-          <span className="ml-0.5 hidden items-center gap-0.5 group-hover:inline-flex group-focus-within:inline-flex">
-            {visibleTaskProviders.includes('github') ? (
-              <TaskProviderShortcut
-                label={t('auto.components.sidebar.SidebarNav.0ccba862b8', 'Open GitHub tasks')}
-                onOpen={() => openTaskPage({ taskSource: 'github' })}
-              >
-                <Github className="size-3.5" aria-hidden />
-              </TaskProviderShortcut>
-            ) : null}
-            {visibleTaskProviders.includes('gitlab') ? (
-              <TaskProviderShortcut
-                label={t('auto.components.sidebar.SidebarNav.196c1b5362', 'Open GitLab tasks')}
-                onOpen={() => openTaskPage({ taskSource: 'gitlab' })}
-              >
-                <Gitlab className="size-3.5" aria-hidden />
-              </TaskProviderShortcut>
-            ) : null}
-            {visibleTaskProviders.includes('linear') ? (
-              <TaskProviderShortcut
-                label={t('auto.components.sidebar.SidebarNav.c39ab10000', 'Open Linear tasks')}
-                onOpen={() => openTaskPage({ taskSource: 'linear' })}
-              >
-                <LinearIcon className="size-3.5" />
-              </TaskProviderShortcut>
-            ) : null}
-            {visibleTaskProviders.includes('jira') ? (
-              <TaskProviderShortcut
-                label={t('auto.components.sidebar.SidebarNav.e7ad3c540d', 'Open Jira tasks')}
-                onOpen={() => openTaskPage({ taskSource: 'jira' })}
-              >
-                <JiraIcon className="size-3.5" />
-              </TaskProviderShortcut>
-            ) : null}
-          </span>
         </div>
       </ContextMenuTrigger>
       <HideTaskSidebarMenu onHide={hideTasksButton} />

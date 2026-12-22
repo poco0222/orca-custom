@@ -98,6 +98,8 @@ export function createUsageService(host: UsageStoreHost) {
     openCodeUsage: new OpenCodeUsageStore(host),
     museUsage: new MuseUsageStore(host)
   }
+  stores.openCodeUsage.useCachedHistoryOnly()
+  stores.museUsage.useCachedHistoryOnly()
   const all = Object.values(stores)
   const handlers = new Map<string, Handler>()
   registerUsageQueries(handlers, 'claudeUsage', stores.claudeUsage, async () => {

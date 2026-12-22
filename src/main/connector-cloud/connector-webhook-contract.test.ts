@@ -129,7 +129,7 @@ describe('webhook deliveries on this machine', () => {
   })
 
   it("keeps a poll whose unsettled list names a conversation this Orca can't read", () => {
-    const kept = { deliveryId: 'd1', conversation: { source: 'slack', externalId: 'T:C:1' } }
+    const kept = { deliveryId: 'd1', conversation: { source: 'github', externalId: 'T:C:1' } }
     const response = ConnectorPollResponse.parse({
       serverNow: 1,
       holdMs: 0,

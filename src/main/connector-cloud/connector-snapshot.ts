@@ -71,7 +71,9 @@ export function connectorSnapshot(
         (entry.workers?.tasks ?? 0) > 0
           ? now
           : entry.activeAt
-      return conversation && activeAt >= since ? [{ ...entry, conversation, activeAt }] : []
+      return conversation?.source === 'github' && activeAt >= since
+        ? [{ ...entry, conversation, activeAt }]
+        : []
     })
     .sort((a, b) => b.activeAt - a.activeAt)
   const workersStatus = cloudFeatures.has(CONNECTOR_CLOUD_WORKERS_STATUS_FEATURE)

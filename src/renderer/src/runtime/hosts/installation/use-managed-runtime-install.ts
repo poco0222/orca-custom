@@ -1,3 +1,4 @@
+import { isCustomSupportedAgent } from '../../../../../shared/agent-launch/custom-supported-agents'
 import {
   useAppStateViewActive,
   useAppViewExternalStore
@@ -75,7 +76,8 @@ export function useManagedRuntimeInstall(
 ): ManagedRuntimeInstallObservation {
   const viewActive = useAppStateViewActive()
   const record = useHostStructuredAgent(target, agent)
-  const managed = record?.managedRuntime === true
+  const supported = isCustomSupportedAgent(agent)
+  const managed = supported && record?.managedRuntime === true
   const environmentId = target.kind === 'environment' ? target.environmentId : null
   const remote = useRuntimeHostStatusViewSelector(environmentId, (entry) =>
     environmentId === null ? null : lastVerifiedRuntimeStatus(entry)
@@ -121,13 +123,13 @@ export function useManagedRuntimeInstall(
   )
   const list = useAppViewExternalStore(subscribeHostStructuredAgents, readList, readList)
   const subject = useMemo((): ManagedRuntimeInstallSubject | null => {
-    if (!capable || (environmentId !== null && runtimeId === null)) {
+    if (!supported || !capable || (environmentId !== null && runtimeId === null)) {
       return null
     }
     const host: RuntimeClientTarget =
       environmentId === null ? { kind: 'local' } : { kind: 'environment', environmentId }
     return { target: host, runtimeId, agent }
-  }, [agent, capable, environmentId, runtimeId])
+  }, [agent, supported, capable, environmentId, runtimeId])
   useEffect(
     () =>
       viewActive && subject && managed && shown ? observeManagedRuntimeInstall(subject) : undefined,
@@ -169,7 +171,7 @@ export function useManagedRuntimeInstall(
     }
   }, [settled, environmentId])
   const observation = useMemo((): ManagedRuntimeInstallObservation => {
-    if (capable === false || (list === 'loaded' && !managed)) {
+    if (!supported || capable === false || (list === 'loaded' && !managed)) {
       return INACTIVE
     }
     if (subject && managed && snapshot) {
@@ -181,7 +183,7 @@ export function useManagedRuntimeInstall(
     }
     // Wait only on reachable hosts’ owed answers; unreachable hosts keep composer/refusal. Claude/Codex use bundled programs.
     return reachable && !isAgentSessionHandleProvider(agent) ? PENDING : INACTIVE
-  }, [agent, capable, list, managed, reachable, removable, snapshot, subject])
+  }, [agent, capable, list, managed, reachable, removable, snapshot, subject, supported])
   const pending = observation.kind === 'pending'
   const hostCapabilities = remote?.capabilities
   // The slot waits on the host's answer, so make sure it was asked.

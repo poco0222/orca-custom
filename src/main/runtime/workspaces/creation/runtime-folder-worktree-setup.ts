@@ -42,6 +42,7 @@ export async function prepareFolderWorktreeSetup(args: {
   settings: ReturnType<RuntimeStore['getSettings']>
   runtimeTarget: () => { wslDistro?: string } | undefined
   shouldUseSetupRunner: boolean
+  store?: RuntimeStore
 }): Promise<PreparedFolderSetup | { warning: string } | undefined> {
   const { repo, worktree, request } = args
   // A skipped setup needs no file access, so metadata-only creates stay metadata-only.
@@ -60,6 +61,7 @@ export async function prepareFolderWorktreeSetup(args: {
       settings: args.settings,
       runtimeTarget: args.runtimeTarget(),
       shouldUseSetupRunner: args.shouldUseSetupRunner,
+      store: args.store,
       identity: { worktreeId: worktree.id, displayName: worktree.displayName }
     })
   } catch (error) {

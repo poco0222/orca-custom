@@ -435,7 +435,7 @@ function verifyLinuxGlibcFloor(rootDir, options = {}) {
       `[verify-linux-glibc-floor] ${offenders.length} bundled native binar${offenders.length === 1 ? 'y' : 'ies'} ` +
         `will not load on ${glibcFloor.label}, so the app will crash on startup there:\n${detail}\n` +
         'See docs/reference/linux-glibc-compatibility.md — rebuild the offending module against an older ' +
-        'toolchain or pin the relocated symbols (as config/patches/node-pty@1.1.0.patch does).'
+        'toolchain or pin the relocated symbols (as config/patches/node-pty-1.1.0-rc2.patch does).'
     )
   }
 

@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { expect, it } from 'vitest'
 import { openCodeModelConfigFiles } from './opencode-model-config-files'
 import { createAcpModelCatalogProbe } from '../../acp/discovery/acp-model-catalog-probe'
-import { acpLaunchSpecFor } from '../../acp/launch/acp-launch-registry'
+import { acpLaunchSpecFor } from '../../acp/launch/acp-launch-registry.test-fixture'
 import type { AcpLaunchSpec } from '../../acp/launch/acp-launch-contract'
 import type { OpenCodeAgentSessionAccountHome } from '../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
 

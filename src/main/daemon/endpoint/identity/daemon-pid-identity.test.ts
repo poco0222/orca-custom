@@ -5,6 +5,19 @@ describe('commandLineMatchesDaemon', () => {
   const winPipe = '\\\\?\\pipe\\orca-terminal-host-v72-0123456789ab'
   const winToken = 'C:\\Users\\alice\\AppData\\Roaming\\Orca\\daemon-runtime\\daemon-v72.token'
 
+  it('rejects only explicit nonce conflicts at argument boundaries on reused daemon paths', () => {
+    const matches = (args: string, nonce: string | null = 'old') =>
+      commandLineMatchesDaemon(args, '/s', '/t', null, null, nonce)
+    const command = 'node daemon-entry.js --socket /s --token /t'
+    expect(matches(`${command} --launch-nonce old-extra`)).toBe(false)
+    expect(matches(`${command} "--launch-nonce" "new"`)).toBe(false)
+    expect(matches(`${command} --launch-nonce new`.replaceAll(' ', '\0'))).toBe(false)
+    expect(matches(`${command} --launch-nonce old`)).toBe(true)
+    expect(matches(`${command} --launch-nonce new`, null)).toBe(true)
+    expect(matches(`${command} --launch-nonce-suffix new`)).toBe(true)
+    expect(matches(command)).toBe(true)
+  })
+
   it('rejects unrelated Windows processes even when command line contains the named pipe path', () => {
     expect(
       commandLineMatchesDaemon(

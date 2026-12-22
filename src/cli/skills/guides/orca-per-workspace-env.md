@@ -29,7 +29,9 @@ write a credential into a script, `userData`, the state file, or a commit.
 Preserve actionable provider errors and the failing command, redact secrets, and clean up resources
 created by a failed step.
 
-## The branch that shapes everything
+## Connection mode for managed VMs
+
+The server and pairing details below are internal to the VM recipe. They do not provide a standalone remote server or phone access.
 
 In **Orca-server** mode `create` runs `orca serve` in the environment and emits a `pairingCode`. In
 **SSH** mode `create` runs no server and emits a `connection.type:"ssh"` block Orca dials into.

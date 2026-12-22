@@ -8,7 +8,6 @@ import type { CrossStoreParentRef } from '../../shared/worktree/lineage-types'
 import { LOCAL_ENVIRONMENT } from '../hosts/local-environment-selector'
 import type { RuntimeClient } from '../runtime/client'
 import { quoteCliCommandArgument } from '../arguments/shell-command-quote'
-import { resolveInvokedCliCommand } from '../orchestration/recovery/runtime-compatibility'
 
 /** Which Orca answered: `local`, a saved environment, or a one-off pairing-code connection (id null). */
 export type WorkspaceEnvironment = { id: string | null; name: string | null }
@@ -215,7 +214,7 @@ export function annotateWorkspaces(
 function unavailableAddressText(reason: AddressUnavailableReason): string {
   switch (reason) {
     case 'one-off-connection':
-      return `unavailable (one-off pairing-code connection; save it with \`${resolveInvokedCliCommand()} environment add --name <name> --pairing-code <code>\`)`
+      return `unavailable (one-off pairing-code connection)`
     case 'unverifiable-row':
       return "unavailable (this row's host or identity can't be verified)"
     case 'duplicate-folder-id':

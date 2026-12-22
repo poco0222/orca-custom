@@ -80,7 +80,7 @@ describe('a request whose turn was cut short to take the next message', () => {
     })
   })
 
-  it('posts nothing for it when the app sends replies itself (no outbox)', async () => {
+  it('keeps both legacy Slack outcomes local when the app sends replies itself (no outbox)', async () => {
     const p = start({ bot: true })
     admit(p.db, 'm1', asked('d1'))
     admit(p.db, 'm2', asked('d2'))
@@ -106,11 +106,15 @@ describe('a request whose turn was cut short to take the next message', () => {
     })
     await outbox.drain()
     outbox.retire()
-    expect(posted.map(({ answerDeliveryId, text }) => [answerDeliveryId, text])).toEqual([
-      ['d2', 'Shipped.']
+    expect(posted).toEqual([])
+    expect(p.outcomes()).toEqual({
+      d1: { outcome: 'unattributed', head: 'd1' },
+      d2: { outcome: 'answered', prose: 'Shipped.', head: 'd2' }
+    })
+    expect((await p.journal.readOwed('account-a', '', 50)).map((row) => row.deliveryId)).toEqual([
+      'd1',
+      'd2'
     ])
-    // Told by its silence: nothing of it is owed.
-    expect(await p.journal.read('chat-1')).toEqual([])
   })
 
   it('still tells a request a person Stopped as cancelled', async () => {

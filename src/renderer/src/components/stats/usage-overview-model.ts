@@ -4,21 +4,11 @@ import type {
   UsageOverviewInput,
   UsageOverviewModel
 } from './usage-overview-types'
-import {
-  createClaudeProvider,
-  createCodexProvider,
-  createMuseProvider,
-  createOpenCodeProvider
-} from './usage-provider-normalization'
+import { createClaudeProvider, createCodexProvider } from './usage-provider-normalization'
 import type { Translate } from '@/i18n/use-translate'
 
 export function buildUsageOverview(input: UsageOverviewInput, t?: Translate): UsageOverviewModel {
-  const providers = [
-    createClaudeProvider(input.claude, t),
-    createCodexProvider(input.codex, t),
-    createOpenCodeProvider(input.opencode, t),
-    createMuseProvider(input.muse, t)
-  ]
+  const providers = [createClaudeProvider(input.claude, t), createCodexProvider(input.codex, t)]
   const daily = buildDailyOverview(input)
   const bestDay =
     daily.length === 0

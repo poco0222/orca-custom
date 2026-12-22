@@ -68,25 +68,26 @@ beforeEach(() => {
 })
 afterEach(cleanup)
 
-it('keeps the ZCode Usage toggle for a GLM plan key saved without the ZCode CLI', () => {
+it('offers no toggle for a removed provider, whatever its saved key or item says', () => {
   renderMenu(true)
-  expect(screen.getByRole('menuitemcheckbox', { name: 'ZCode Usage' })).toBeTruthy()
-})
+  for (const name of [
+    'ZCode Usage',
+    'MiniMax Usage',
+    'OpenCode Go Usage',
+    'Kimi Usage',
+    'Muse Usage',
+    'Cursor Usage',
+    'Copilot Usage'
+  ]) {
+    expect(screen.queryByRole('menuitemcheckbox', { name })).toBeNull()
+  }
+  expect(screen.getByRole('menuitemcheckbox', { name: 'DeepSeek Balance' })).toBeTruthy()
 
-it('hides the ZCode Usage toggle without the CLI or a saved plan key', () => {
-  renderMenu(false)
-  expect(screen.queryByRole('menuitemcheckbox', { name: 'ZCode Usage' })).toBeNull()
-  expect(screen.getByRole('menuitemcheckbox', { name: 'MiniMax Usage' })).toBeTruthy()
-})
-
-it('keeps the Settings ZCode Usage toggle for a GLM plan key saved without the ZCode CLI', () => {
-  const toggles = [{ id: 'zcode' as const }, { id: 'kimi' as const }]
   mocks.state.rateLimits = createEmptyRateLimitState({ zcodePlanApiKeyConfigured: true })
+  const toggles = [{ id: 'zcode' as const }, { id: 'deepseek' as const }]
   expect(renderHook(() => useAvailableStatusBarToggles(toggles)).result.current).toEqual([
-    { id: 'zcode' }
+    { id: 'deepseek' }
   ])
-  mocks.state.rateLimits = createEmptyRateLimitState({ zcodePlanApiKeyConfigured: false })
-  expect(renderHook(() => useAvailableStatusBarToggles(toggles)).result.current).toEqual([])
 })
 
 it('keeps Antigravity Usage toggle available when targeting WSL even after opt-out, and hides it on host without agy', () => {

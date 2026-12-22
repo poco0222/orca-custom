@@ -26,11 +26,10 @@ export function cueStep<S>(t: number, steps: readonly (readonly [number, S])[]):
   return state
 }
 
-// ----- Page 1: asked in a Slack thread, the bot runs agents, a reviewer bot checks, a PR lands. -----
+// ----- Page 1: asked in a GitHub thread, the bot runs agents, a reviewer bot checks, a PR lands. -----
 
-export const SLACK_PAGE = {
+export const THREAD_PAGE = {
   ask: 0.4,
-  typing: [1.5, 2.4],
   reply: 2.4,
   /** Each agent row checks off at its time; the rows fold into one summary row. */
   agentsDone: [4.4, 5, 5.6, 6.2],
@@ -40,7 +39,7 @@ export const SLACK_PAGE = {
   pullRequest: 10.3
 } as const
 
-/** The monkey's paws tap as each Slack message lands. */
+/** The monkey's paws tap as each comment lands. */
 export const MASCOT_PAW_TAPS = [0.4, 2.4, 7.6, 9.2, 10.3] as const
 const PAW_TAP_SECONDS = 0.22
 

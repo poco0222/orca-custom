@@ -1,12 +1,9 @@
-import { LinearIcon } from '@/components/icons/LinearIcon'
 import { getAccountsPaneSearchEntries } from '@/components/settings/accounts/accounts-search'
 import { getAgentsPaneSearchEntries } from '@/components/settings/agents/agents-search'
 import { getComputerUsePaneSearchEntries } from '@/components/settings/computer-use/computer-use-search'
 import { getGeneralPaneSearchEntries } from '@/components/settings/general/general-search'
 import { getIntegrationsPaneSearchEntries } from '@/components/settings/integrations/integrations-search'
-import { getLinearAgentSkillPaneSearchEntries } from '@/components/settings/skills/linear/linear-agent-skill-search'
 import { getMcpServersPaneSearchEntries } from '@/components/settings/mcp-servers/mcp-servers-search'
-import { getMobileSettingsPaneSearchEntries } from '@/components/settings/mobile/mobile-settings-search'
 import { getOrcaAccountSettingsSearchEntries } from '@/components/settings/accounts/orca/orca-account-settings-search'
 import { GeneralHomeIcon } from '@/components/settings/page/general-home-icon'
 import { getOrchestrationPaneSearchEntries } from '@/components/settings/orchestration/orchestration-search'
@@ -24,7 +21,6 @@ import {
   MousePointerClick,
   Network,
   Plug,
-  Smartphone,
   UserCog
 } from 'lucide-react'
 import type { SettingsNavigationBuildOptions } from './settings-navigation-build-options'
@@ -33,10 +29,8 @@ export function buildCapabilitySettingsSections(
   {
     isLocalWindowsHost,
     isWebClient,
-    isLinearConnected,
     mcpServersAvailable = false,
-    promptCacheTimerEnabled = false,
-    showZcodeCliSetup = !isWebClient
+    promptCacheTimerEnabled = false
   }: SettingsNavigationBuildOptions,
   t: Translate = translate
 ): SettingsNavSection[] {
@@ -79,12 +73,10 @@ export function buildCapabilitySettingsSections(
     {
       id: 'accounts',
       title: t('auto.hooks.useSettingsNavigationMetadata.f70ac54d38', 'AI Provider Accounts'),
-      description: t(
-        'settings.navigation.accounts.description',
-        'Optional account switching and usage setup for Claude, Codex, Gemini, Antigravity, OpenCode Go, MiniMax, and Grok.'
-      ),
+      // Product names only, so they read the same in every language.
+      description: 'Claude, Codex, Gemini, Antigravity, Grok, DeepSeek',
       icon: UserCog,
-      searchEntries: getAccountsPaneSearchEntries({ includeZcodeCliSetup: showZcodeCliSetup }),
+      searchEntries: getAccountsPaneSearchEntries(),
       group: 'capabilities'
     },
     {
@@ -100,22 +92,6 @@ export function buildCapabilitySettingsSections(
       }),
       group: 'capabilities'
     },
-    // Expose only with connected Linear; its skill needs linked provider capability.
-    ...(isLinearConnected
-      ? [
-          {
-            id: 'linear',
-            title: t('auto.hooks.useSettingsNavigationMetadata.linearTitle', 'Linear'),
-            description: t(
-              'auto.hooks.useSettingsNavigationMetadata.linearDescription',
-              'How Linear works in Orca, setup checklist, agent skill, and example prompts.'
-            ),
-            icon: LinearIcon,
-            searchEntries: getLinearAgentSkillPaneSearchEntries(),
-            group: 'capabilities'
-          }
-        ]
-      : []),
     ...(showDesktopOnlySettings
       ? [
           {
@@ -162,10 +138,7 @@ export function buildSetupSettingsSections(
           {
             id: 'orca-account',
             title: t('auto.components.settings.orcaAccount.title', 'Orca Account'),
-            description: t(
-              'auto.components.settings.orcaAccount.description',
-              'Share work instantly and reach your desktop from Orca Mobile wherever you are.'
-            ),
+            description: t('auto.components.settings.orcaAccount.signIn', 'Sign in to Orca'),
             icon: CircleUserRound,
             searchEntries: getOrcaAccountSettingsSearchEntries(),
             group: 'setup'
@@ -208,27 +181,12 @@ export function buildSetupSettingsSections(
       id: 'integrations',
       title: t('auto.hooks.useSettingsNavigationMetadata.2b043783ef', 'Integrations'),
       description: t(
-        'auto.hooks.useSettingsNavigationMetadata.33a5e1d597',
-        'Connect GitHub, GitLab, Linear, and source-hosting services.'
+        'auto.components.settings.IntegrationsPane.1683acbac4',
+        'Connect the source hosts Orca can use for pull requests, merge requests, checks, and review status.'
       ),
       icon: Blocks,
       searchEntries: getIntegrationsPaneSearchEntries(),
       group: 'setup'
-    },
-    ...(showDesktopOnlySettings
-      ? [
-          {
-            id: 'mobile',
-            title: t('auto.hooks.useSettingsNavigationMetadata.1cd25673df', 'Mobile'),
-            description: t(
-              'auto.hooks.useSettingsNavigationMetadata.95a1886d94',
-              'Control terminals and agents from your phone.'
-            ),
-            icon: Smartphone,
-            searchEntries: getMobileSettingsPaneSearchEntries(),
-            group: 'setup'
-          }
-        ]
-      : [])
+    }
   ]
 }

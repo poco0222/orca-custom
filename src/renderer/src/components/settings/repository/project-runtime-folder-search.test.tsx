@@ -17,10 +17,6 @@ vi.mock('../../../runtime/hosts/wsl/use-wsl-hosts-enabled', async (importOrigina
   ...(await importOriginal<object>()),
   useWslHostsAcceptNewWork: () => false
 }))
-vi.mock('./RepositoryJiraProjectSection', async (importOriginal) => ({
-  ...(await importOriginal<object>()),
-  RepositoryJiraProjectSection: () => null
-}))
 vi.mock('./RepositoryAgentTrustSection', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   RepositoryAgentTrustSection: () => null
@@ -65,7 +61,6 @@ it('indexes and renders a C:\\ folder project runtime setting in settings search
         createdAt: 0,
         updatedAt: 0
       }}
-      selectedHostId="local"
       searchQuery={searchState.settingsSearchQuery}
       forceVisible={false}
       settings={settings}

@@ -8,7 +8,6 @@ import { join } from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { OrcaRuntimeService } from '../../orca-runtime'
 import { callerScopeOf } from './pairing/device-principal'
-import { droppedDelegatedPhones } from './pairing/delegated-mobile-devices'
 import { EPHEMERAL_DEVICE_IDLE_MS } from './pairing/ephemeral-device-rows'
 import { OrcaRuntimeRpcServer } from './runtime-rpc'
 
@@ -46,18 +45,33 @@ describe('a relayed desktop/web client on the WSL host', () => {
   it('is a runtime child of the desktop pairing, with none of its grants', () => {
     const { registry, windows, sync } = wslHost()
     const { devices } = sync(windows.deviceId, [phone, client])
-    const child = registry.getDevice(devices[1]!.deviceId)!
+    expect(devices.map((d) => d.phoneKey)).toEqual([client.phoneKey])
+    const child = registry.getDevice(devices[0]!.deviceId)!
     expect(child).toMatchObject({
       scope: 'runtime',
       parentDeviceId: windows.deviceId
     })
-    expect(registry.getDevice(devices[0]!.deviceId)?.scope).toBe('mobile')
-    expect(registry.validateToken(devices[1]!.token)?.deviceId).toBe(child.deviceId)
+    expect(registry.validateToken(devices[0]!.token)?.deviceId).toBe(child.deviceId)
     // No pairing-admin or desktop-control reaches it.
     expect(callerScopeOf(child)).toEqual({
       kind: 'runtime-paired',
       grants: []
     })
+  })
+
+  it('keeps the browser child distinct from a saved phone under the same key', async () => {
+    const { registry, windows, server } = wslHost()
+    const [legacy] = registry.upsertDelegatedMobileDevices(windows, [phone])
+    const { devices } = server['syncDelegatedMobileDevices'](windows.deviceId, [
+      { ...phone, scope: 'runtime', browser: true }
+    ])
+    const browser = registry.validateToken(devices[0]!.token, 'runtime')!
+    expect(browser.deviceId).not.toBe(legacy!.deviceId)
+    expect(callerScopeOf(browser)).toMatchObject({ kind: 'runtime-paired', browser: true })
+    expect(registry.getDevice(legacy!.deviceId)?.scope).toBe('mobile')
+    expect(await server.revokeMobileDevice(legacy!.deviceId)).toBe(true)
+    expect(registry.getDevice(legacy!.deviceId)).toBeNull()
+    expect(registry.getDevice(browser.deviceId)).not.toBeNull()
   })
 
   it('is never minted by a phone, nor by a runtime child', () => {
@@ -95,19 +109,12 @@ describe('a relayed desktop/web client on the WSL host', () => {
     sync(windows.deviceId, [phone])
     expect(registry.getDevice(child!.deviceId)).toBeNull()
 
-    // The same key asked as a phone is a new mobile row; the runtime one is dropped, not narrowed.
-    const [again] = sync(windows.deviceId, [client]).devices
-    const [asPhone] = sync(windows.deviceId, [
-      { phoneKey: client.phoneKey, name: client.name }
-    ]).devices
-    expect(asPhone!.deviceId).not.toBe(again!.deviceId)
-    expect(registry.getDevice(again!.deviceId)).toBeNull()
-    expect(registry.getDevice(asPhone!.deviceId)?.scope).toBe('mobile')
-    expect(
-      droppedDelegatedPhones(registry.listDevices(), windows.deviceId, [client], undefined).map(
-        (d) => d.deviceId
-      )
-    ).toEqual([asPhone!.deviceId])
+    const [legacy] = registry.upsertDelegatedMobileDevices(windows, [phone])
+    expect(sync(windows.deviceId, [phone]).devices).toEqual([])
+    expect(sync(windows.deviceId, []).devices).toEqual([])
+    expect(registry.getDevice(legacy!.deviceId)).toMatchObject({ scope: 'mobile' })
+    expect(registry.validateToken(legacy!.token, 'runtime')).toBeNull()
+    expect(registry.validateToken(legacy!.token)?.deviceId).toBe(legacy!.deviceId)
   })
 
   it('is minted only by an orcad deployed in WSL; any other host drops it', () => {
@@ -115,7 +122,7 @@ describe('a relayed desktop/web client on the WSL host', () => {
     const [child] = sync(windows.deviceId, [client]).devices
     wslOrcad.is = false
     const { devices } = sync(windows.deviceId, [phone, client])
-    expect(devices.map((device) => device.phoneKey)).toEqual([phone.phoneKey])
+    expect(devices).toEqual([])
     expect(registry.getDevice(child!.deviceId)).toBeNull()
   })
 

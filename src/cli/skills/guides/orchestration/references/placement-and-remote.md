@@ -1,5 +1,7 @@
 # Placement and remote execution
 
+Start locally by default. Server instructions below apply only to existing managed runtimes, such as VM workspaces. Do not set up a standalone server.
+
 Folder workspaces are valid. `new-child` and `new-top-level` make Git worktrees,
 never in a folder project; never `git init` a user's folder. From a multi-repo
 folder workspace, `new-child` nests under the folder and needs `--repo` naming
@@ -182,5 +184,4 @@ side. Mail from another server names its sender as `<sender> on <server name>`.
 to you, so an agent never mails with it. Your mailbox stays on your own Orca:
 `check` takes no `--environment`. Read-only commands such as `inbox` or
 `worker-list` with `--environment` show that server's records. A server whose Orca
-is too old answers `server_mail_unsupported` and nothing is sent. Pair servers
-with `orca pair` or in Settings.
+is too old answers `server_mail_unsupported` and nothing is sent.

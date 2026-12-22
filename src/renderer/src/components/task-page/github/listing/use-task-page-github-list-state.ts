@@ -183,7 +183,8 @@ export function useTaskPageGitHubListState(model: TaskPageProviderStateModel) {
   ])
 
   // Why: the dialog's "Use" button routes through the same direct-launch flow as the row-level "Use" CTA so behavior is consistent regardless of entry point.
-  return Object.assign(model, {
+  return {
+    ...model,
     selectedReposKey,
     taskSearchInput,
     setTaskSearchInput,
@@ -246,6 +247,6 @@ export function useTaskPageGitHubListState(model: TaskPageProviderStateModel) {
     fetchWorkItemsNextPage,
     countWorkItemsAcrossRepos,
     taskListPositionRef
-  })
+  }
 }
 export type TaskPageGitHubListStateModel = ReturnType<typeof useTaskPageGitHubListState>

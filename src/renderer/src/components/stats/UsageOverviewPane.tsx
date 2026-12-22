@@ -48,32 +48,16 @@ export function UsageOverviewPane(): React.JSX.Element {
   const codexScanState = useAppStoreKey('codexUsageScanState')
   const codexSummary = useAppStoreKey('codexUsageSummary')
   const codexDaily = useAppStoreKey('codexUsageDaily')
-  const openCodeFailure = useAppStoreKey('openCodeUsageFailure')
-  const openCodeScanState = useAppStoreKey('openCodeUsageScanState')
-  const openCodeSummary = useAppStoreKey('openCodeUsageSummary')
-  const openCodeDaily = useAppStoreKey('openCodeUsageDaily')
-  const museFailure = useAppStoreKey('museUsageFailure')
-  const museScanState = useAppStoreKey('museUsageScanState')
-  const museSummary = useAppStoreKey('museUsageSummary')
-  const museDaily = useAppStoreKey('museUsageDaily')
   const observeClaudeUsage = appStoreActions.observeClaudeUsage
   const observeCodexUsage = appStoreActions.observeCodexUsage
-  const observeOpenCodeUsage = appStoreActions.observeOpenCodeUsage
-  const observeMuseUsage = appStoreActions.observeMuseUsage
   const refreshClaudeUsage = appStoreActions.refreshClaudeUsage
   const refreshCodexUsage = appStoreActions.refreshCodexUsage
-  const refreshOpenCodeUsage = appStoreActions.refreshOpenCodeUsage
-  const refreshMuseUsage = appStoreActions.refreshMuseUsage
   const enableClaudeUsage = appStoreActions.enableClaudeUsage
   const enableCodexUsage = appStoreActions.enableCodexUsage
-  const enableOpenCodeUsage = appStoreActions.enableOpenCodeUsage
-  const enableMuseUsage = appStoreActions.enableMuseUsage
   const recordFeatureInteraction = appStoreActions.recordFeatureInteraction
 
   useUsageObservation(observeClaudeUsage)
   useUsageObservation(observeCodexUsage)
-  useUsageObservation(observeOpenCodeUsage)
-  useUsageObservation(observeMuseUsage)
 
   const overview = useMemo(
     () =>
@@ -87,32 +71,9 @@ export function UsageOverviewPane(): React.JSX.Element {
           scanState: codexScanState,
           summary: codexSummary,
           daily: codexDaily
-        },
-        opencode: {
-          scanState: openCodeScanState,
-          summary: openCodeSummary,
-          daily: openCodeDaily
-        },
-        muse: {
-          scanState: museScanState,
-          summary: museSummary,
-          daily: museDaily
         }
       }),
-    [
-      claudeDaily,
-      claudeScanState,
-      claudeSummary,
-      codexDaily,
-      codexScanState,
-      codexSummary,
-      museDaily,
-      museScanState,
-      museSummary,
-      openCodeDaily,
-      openCodeScanState,
-      openCodeSummary
-    ]
+    [claudeDaily, claudeScanState, claudeSummary, codexDaily, codexScanState, codexSummary]
   )
   const recentDays = useMemo(
     () => getRecentUsageDays(overview.daily, RECENT_DAY_COUNT),
@@ -122,9 +83,7 @@ export function UsageOverviewPane(): React.JSX.Element {
 
   const failures = [
     { name: 'Claude', message: usageFailureMessage(claudeFailure, t) },
-    { name: 'Codex', message: usageFailureMessage(codexFailure, t) },
-    { name: 'OpenCode', message: usageFailureMessage(openCodeFailure, t) },
-    { name: 'Muse', message: usageFailureMessage(museFailure, t) }
+    { name: 'Codex', message: usageFailureMessage(codexFailure, t) }
   ]
   const failureGroups = new Map<string, string[]>()
   for (const { name, message } of failures) {
@@ -134,9 +93,7 @@ export function UsageOverviewPane(): React.JSX.Element {
   }
   const knownProviders = {
     claude: claudeScanState,
-    codex: codexScanState,
-    opencode: openCodeScanState,
-    muse: museScanState
+    codex: codexScanState
   }
   const allProvidersKnown = Object.values(knownProviders).every(Boolean)
   const canRefresh =
@@ -151,12 +108,6 @@ export function UsageOverviewPane(): React.JSX.Element {
         : Promise.resolve(),
       codexScanState?.enabled || codexFailure || !codexScanState
         ? refreshCodexUsage()
-        : Promise.resolve(),
-      openCodeScanState?.enabled || openCodeFailure || !openCodeScanState
-        ? refreshOpenCodeUsage()
-        : Promise.resolve(),
-      museScanState?.enabled || museFailure || !museScanState
-        ? refreshMuseUsage()
         : Promise.resolve()
     ])
   }
@@ -241,28 +192,6 @@ export function UsageOverviewPane(): React.JSX.Element {
                 >
                   {t('auto.components.stats.UsageOverviewPane.2f1ee2878b', 'Enable Codex')}
                 </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    recordFeatureInteraction('usage-tracking')
-                    void enableOpenCodeUsage()
-                  }}
-                  disabled={!openCodeScanState}
-                >
-                  {t('auto.components.stats.UsageOverviewPane.2d13e57f72', 'Enable OpenCode')}
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    recordFeatureInteraction('usage-tracking')
-                    void enableMuseUsage()
-                  }}
-                  disabled={!museScanState}
-                >
-                  {t('auto.components.stats.UsageOverviewPane.enableMuse', 'Enable Muse')}
-                </Button>
               </div>
             </div>
           </div>
@@ -293,10 +222,7 @@ export function UsageOverviewPane(): React.JSX.Element {
 
             {!overview.hasAnyData && allProvidersKnown ? (
               <div className="mt-4 rounded-lg border border-dashed border-border/60 bg-card/30 px-4 py-5 text-sm text-muted-foreground">
-                {t(
-                  'auto.components.stats.UsageOverviewPane.noLocalUsageYet',
-                  'No local Claude, Codex, OpenCode, or Muse usage found yet. The overview will populate after the next agent session writes token logs.'
-                )}
+                {t('auto.components.status.bar.UsageRosterPanel.noUsageData', 'No usage data')}
               </div>
             ) : overview.hasAnyData ? (
               <div className="mt-4 grid gap-4 @min-[580px]:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
@@ -344,12 +270,8 @@ export function UsageOverviewPane(): React.JSX.Element {
                 recordFeatureInteraction('usage-tracking')
                 if (provider.id === 'claude') {
                   void enableClaudeUsage()
-                } else if (provider.id === 'codex') {
-                  void enableCodexUsage()
-                } else if (provider.id === 'opencode') {
-                  void enableOpenCodeUsage()
                 } else {
-                  void enableMuseUsage()
+                  void enableCodexUsage()
                 }
               }}
             />

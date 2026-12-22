@@ -6,8 +6,6 @@ import * as botGroupRemote from '../bots/bot-group-remote-answers'
 import { chatReplyFollowUp } from './rpc/methods/orchestration/messaging/reply-follow-up'
 import type { SessionOptionValue } from '../../shared/native-chat/input/native-chat-session-options'
 import { botSessionHooks } from '../bots/bot-turn-ended'
-import type { RuntimeLinearCommandSurface } from './integrations/linear/runtime-linear-command-surface'
-import { installRuntimeLinearCommandSurface } from './integrations/linear/runtime-linear-command-surface'
 import { publishNativeChatPreferenceChanges } from './agent-session/launch/runtime-native-chat-preference-events'
 import { publishSettingsChanges } from './client/settings/runtime-settings-change-events'
 import { publishWorkspaceViewChanges } from './client/settings/runtime-workspace-view-change-events'
@@ -67,7 +65,6 @@ import { watchPairedServerAskListening } from './orchestration/federation/paired
 import { publishEveryonesActivityMarkChanges } from './client/activity-marks/teammate-activity-marks'
 import { createBotHomeTabGuard } from './window-ownership/window-bot-home-tab-lock'
 
-// oxlint-disable-next-line typescript/no-unsafe-declaration-merging -- SAFETY: The existing Linear installer supplies the canonical prototype surface.
 class OrcaRuntimeService extends OrcaRuntimeWithWindowOwnership {
   protected override assertStructuredQueuedMessageAllowed(sessionId: string, messageId: string) {
     botGroups.assertBotGroupQueuedMessageAllowed(this, sessionId, messageId)
@@ -349,14 +346,9 @@ class OrcaRuntimeService extends OrcaRuntimeWithWindowOwnership {
   openedAgentSessionRecordStore = (): AgentSessionRecordStore | null =>
     peekOpenedAgentSessionRecordStore()
 }
-// Linear installs these methods on the final runtime prototype below.
-// oxlint-disable-next-line typescript/consistent-type-definitions, typescript/no-unsafe-declaration-merging -- SAFETY: This merge models the installed Linear API.
-interface OrcaRuntimeService extends RuntimeLinearCommandSurface {}
-
 type OrcaRuntimeServiceExport = RuntimeCommandSurfaceHost<OrcaRuntimeService>
 const OrcaRuntimeServiceExport: {
   new (...args: ConstructorParameters<typeof OrcaRuntimeService>): OrcaRuntimeServiceExport
   readonly prototype: OrcaRuntimeServiceExport
 } = OrcaRuntimeService
 export { OrcaRuntimeServiceExport as OrcaRuntimeService }
-installRuntimeLinearCommandSurface(OrcaRuntimeServiceExport.prototype)

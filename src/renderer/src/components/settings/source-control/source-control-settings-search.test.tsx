@@ -19,10 +19,6 @@ vi.mock('../../github/github-rate-limit-display', () => ({
   GitHubRateLimitPanel: () => <div data-testid="github-rate-limit-panel" />
 }))
 
-vi.mock('../../gitlab/gitlab-rate-limit-display', () => ({
-  GitLabRateLimitPanel: () => <div data-testid="gitlab-rate-limit-panel" />
-}))
-
 vi.mock('./SourceControlAiActionRecipeDefaults', () => ({
   SourceControlAiActionRecipeDefaults: () => <div data-testid="action-recipe-defaults" />
 }))
@@ -93,7 +89,7 @@ describe('settings search section gates', () => {
 
   describe('CommitMessageAiPane', () => {
     it.each(['en', 'zh-Hant'] as const)(
-      'matches English aliases in %s UI for AI actions, hosted-review defaults, and custom command',
+      'matches English aliases in %s UI for AI actions and hosted-review defaults, without a custom command',
       async (locale) => {
         await setLanguage(locale)
         const settings = createSettings()
@@ -119,7 +115,8 @@ describe('settings search section gates', () => {
           unmount()
         }
 
-        for (const query of ['placeholder', 'binary']) {
+        // This build can't run a custom command, so nothing offers to edit one.
+        for (const query of ['', 'placeholder', 'binary']) {
           useAppStore.setState({ settingsSearchQuery: query })
           const { container, unmount } = renderWithI18n(
             <CommitMessageAiPane settings={settings} updateSettings={noopUpdateSettings} />
@@ -127,7 +124,7 @@ describe('settings search section gates', () => {
           expect(
             container.querySelector('#source-control-ai-custom-command'),
             `query="${query}"`
-          ).not.toBeNull()
+          ).toBeNull()
           unmount()
         }
       }
@@ -199,12 +196,11 @@ describe('settings search section gates', () => {
       }
     )
 
-    it('matches localized zh-Hant keywords for Jira casing, Keep local main, Group order, and Compare base', async () => {
+    it('matches localized zh-Hant keywords for Keep local main, Group order, and Compare base', async () => {
       await setLanguage('zh-Hant')
       const settings = createSettings()
 
       const cases = [
-        { query: '議題鍵', expectedTitle: 'Jira 鍵大小寫' },
         { query: '過期的 main', expectedTitle: '保持本機 main 最新' },
         { query: '分組順序', expectedTitle: '原始碼控制分組順序' },
         { query: '差異基礎', expectedTitle: '預設對比基準' }
@@ -248,7 +244,7 @@ describe('settings search section gates', () => {
 
   describe('GitProviderApiBudgetPane', () => {
     it.each(['en', 'zh-Hant'] as const)(
-      'matches GitHub and GitLab API budget English aliases in %s UI',
+      'matches GitHub API budget English aliases in %s UI',
       async (locale) => {
         await setLanguage(locale)
         const settings = createSettings()
@@ -263,7 +259,6 @@ describe('settings search section gates', () => {
             />
           )
           expect(getByTestId('github-rate-limit-panel')).toBeTruthy()
-          expect(getByTestId('gitlab-rate-limit-panel')).toBeTruthy()
           unmount()
         }
 
@@ -277,21 +272,6 @@ describe('settings search section gates', () => {
             />
           )
           expect(queryByTestId('github-rate-limit-panel'), `query="${query}"`).not.toBeNull()
-          expect(queryByTestId('gitlab-rate-limit-panel'), `query="${query}"`).toBeNull()
-          unmount()
-        }
-
-        for (const query of ['gitlab', 'glab']) {
-          useAppStore.setState({ settingsSearchQuery: query })
-          const { queryByTestId, unmount } = renderWithI18n(
-            <GitProviderApiBudgetPane
-              hostScope={LOCAL_SETTINGS_HOST_SCOPE}
-              settings={settings}
-              updateSettings={noopUpdateSettings}
-            />
-          )
-          expect(queryByTestId('gitlab-rate-limit-panel'), `query="${query}"`).not.toBeNull()
-          expect(queryByTestId('github-rate-limit-panel'), `query="${query}"`).toBeNull()
           unmount()
         }
       }
@@ -310,7 +290,6 @@ describe('settings search section gates', () => {
         />
       )
       expect(matchView.getByTestId('github-rate-limit-panel')).toBeTruthy()
-      expect(matchView.getByTestId('gitlab-rate-limit-panel')).toBeTruthy()
       matchView.unmount()
 
       useAppStore.setState({ settingsSearchQuery: 'zzzz-no-match-999' })

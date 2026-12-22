@@ -16,15 +16,10 @@ export abstract class RuntimeWorktreeReviewBase extends RuntimeRemoteFetchOperat
   }
 
   async resolveManagedMrBase(
-    args: RuntimeGitLabWorktreeBaseArgs
+    _args: RuntimeGitLabWorktreeBaseArgs
   ): Promise<
     { baseBranch: string; compareBaseRef?: string; pushTarget?: GitPushTarget } | { error: string }
   > {
-    const { resolveRuntimeGitLabWorktreeBase } =
-      await import('../../integrations/gitlab/runtime-gitlab-worktree-base')
-    return resolveRuntimeGitLabWorktreeBase(args, {
-      store: this.store ? this.requireStore() : null,
-      resolveRepo: (selector) => this.resolveRepoSelector(selector)
-    })
+    return { error: 'GitLab is not supported in this build.' }
   }
 }

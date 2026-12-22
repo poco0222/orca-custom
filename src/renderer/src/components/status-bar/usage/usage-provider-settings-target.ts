@@ -11,26 +11,21 @@ export function getUsageProviderAccountsSectionId(
       return 'accounts-codex'
     case 'gemini':
       return 'accounts-gemini'
-    case 'opencode-go':
-      return 'accounts-opencode-go'
-    case 'minimax':
-      return 'accounts-minimax'
     case 'grok':
       return 'accounts-grok'
     case 'antigravity':
       return 'accounts-antigravity'
-    case 'cursor':
-      return 'accounts-cursor'
-    case 'copilot':
-      return 'accounts-copilot'
-    case 'kimi':
-    case 'muse':
-      // These CLIs keep their own credentials; Orca has no account settings for them.
-      return null
-    case 'zcode':
-      return 'accounts-zcode'
     case 'deepseek':
       return 'accounts-deepseek'
+    case 'opencode-go':
+    case 'kimi':
+    case 'minimax':
+    case 'cursor':
+    case 'copilot':
+    case 'zcode':
+    case 'muse':
+      // Removed from this build, so no account settings exist to open.
+      return null
   }
 }
 

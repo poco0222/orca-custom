@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ExternalLink, Loader2, RefreshCw, ShieldCheck } from 'lucide-react'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
-import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
+import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { openAppHttpLinkFromAnchor } from '@/lib/browser/navigation/app-http-link-open'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
@@ -14,8 +14,6 @@ import type {
   ProviderRateLimits,
   RateLimitState
 } from '../../../../../../shared/agent-usage/rate-limits/rate-limit-types'
-import { COPILOT_AIC_BUCKET_NAME } from '../../../../../../shared/agent-usage/rate-limits/copilot-usage-buckets'
-import { clampUsedPercent } from '../../../../../../shared/agent-usage/display/usage-percentage-display'
 import { formatRateLimitUserFacingError } from '../../../../../../shared/agent-usage/status-copy/rate-limit-user-facing-error'
 import { Badge } from '../../../ui/badge'
 import { Button } from '../../../ui/button'
@@ -30,19 +28,6 @@ import {
 } from './remote-cli-usage-section-copy'
 
 const REMOTE_REFRESH_TIMEOUT_MS = 30_000
-
-function formatResetDate(resetsAt: number | null, locale: string): string | null {
-  if (!resetsAt) {
-    return null
-  }
-  try {
-    return new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' }).format(
-      new Date(resetsAt)
-    )
-  } catch {
-    return null
-  }
-}
 
 async function refreshRemoteCliUsage(args: {
   provider: RemoteCliUsageProvider
@@ -72,7 +57,7 @@ async function refreshRemoteCliUsage(args: {
   }
 }
 
-/** Remote-host-only Grok, Cursor, and Copilot usage section; never reads local desktop sign-ins. */
+/** Remote-host-only Grok usage section; never reads local desktop sign-ins. */
 export function RemoteCliUsageAccountsSection({
   provider,
   environmentId,
@@ -91,7 +76,6 @@ export function RemoteCliUsageAccountsSection({
   onRefreshed: (rateLimits: RateLimitState | null) => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const intlLocale = useIntlLocale()
   const [refreshing, setRefreshing] = useState(false)
   const mountedRef = useRef(true)
   const envRef = useRef(environmentId)
@@ -120,22 +104,10 @@ export function RemoteCliUsageAccountsSection({
   }
 
   const meta = REMOTE_CLI_PROVIDER_META[provider]
-  const keywords = remoteCliSearchKeywords(provider)
-  const header = remoteCliHeaderCopy(provider, hostLabel, t)
-  const grokWindow = provider === 'grok' ? (usage?.weekly ?? usage?.monthly ?? null) : null
-  const cursorPools = provider === 'cursor' ? (usage?.buckets ?? []) : []
-  const cursorMonthly = provider === 'cursor' ? (usage?.monthly ?? null) : null
-  const copilotBuckets = provider === 'copilot' ? (usage?.buckets ?? []) : []
-  const copilotAic =
-    copilotBuckets.find((bucket) => bucket.name === COPILOT_AIC_BUCKET_NAME) ?? null
-  const copilotSecondary = copilotBuckets.filter(
-    (bucket) => bucket.name !== COPILOT_AIC_BUCKET_NAME
-  )
-  const hasReadings =
-    grokWindow !== null ||
-    cursorPools.length > 0 ||
-    cursorMonthly !== null ||
-    copilotBuckets.length > 0
+  const keywords = remoteCliSearchKeywords()
+  const header = remoteCliHeaderCopy(hostLabel, t)
+  const grokWindow = usage?.weekly ?? usage?.monthly ?? null
+  const hasReadings = grokWindow !== null
   const signedIn =
     authConfigured ||
     hasReadings ||
@@ -155,12 +127,7 @@ export function RemoteCliUsageAccountsSection({
     usage?.status === 'error' || usage?.status === 'unavailable'
       ? formatRateLimitUserFacingError(usage.error, t) || null
       : null
-  const signedOut = remoteCliSignedOutCopy(provider, hostLabel, t)
-  const copilotResetDate =
-    provider === 'copilot'
-      ? formatResetDate(copilotAic?.resetsAt ?? copilotBuckets[0]?.resetsAt ?? null, intlLocale)
-      : null
-
+  const signedOut = remoteCliSignedOutCopy(hostLabel, t)
   return (
     <AccountProvider
       id={meta.sectionId}
@@ -246,7 +213,7 @@ export function RemoteCliUsageAccountsSection({
         </Button>
       </div>
 
-      {provider === 'grok' && grokWindow ? (
+      {grokWindow ? (
         <SearchableSetting
           title={
             usage?.weekly
@@ -280,99 +247,6 @@ export function RemoteCliUsageAccountsSection({
                 </span>
               ) : null}
             </div>
-            {statusError && usage?.status === 'error' ? (
-              <p className="text-xs text-destructive">{statusError}</p>
-            ) : null}
-          </div>
-        </SearchableSetting>
-      ) : null}
-
-      {provider === 'cursor' && (cursorPools.length > 0 || cursorMonthly) ? (
-        <SearchableSetting
-          title={t('auto.components.settings.CursorAccountsSection.usageTitle', 'Plan usage')}
-          description={t(
-            'auto.components.settings.CursorAccountsSection.usageDescription',
-            'Cursor bills two pools that reset with your billing cycle, plus on-demand spend once they run out.'
-          )}
-          keywords={keywords}
-          className="py-3"
-        >
-          <div className="space-y-1">
-            {cursorPools.map((pool) => (
-              <div key={pool.name} className="flex items-center gap-2 text-xs">
-                <Badge variant="secondary">
-                  <span className="tabular-nums">{Math.round(pool.usedPercent)}%</span>
-                </Badge>
-                <span className="text-muted-foreground">{pool.name}</span>
-              </div>
-            ))}
-            {cursorMonthly ? (
-              <div className="flex items-center gap-2 text-xs">
-                <Badge variant="secondary">
-                  <span className="tabular-nums">{Math.round(cursorMonthly.usedPercent)}%</span>
-                </Badge>
-                <span className="text-muted-foreground">
-                  {t('auto.components.settings.CursorAccountsSection.planTotal', 'Plan')}
-                </span>
-              </div>
-            ) : null}
-            {(cursorMonthly ?? cursorPools[0])?.resetDescription ? (
-              <p className="text-xs text-muted-foreground">
-                {t('auto.components.settings.CursorAccountsSection.resets', 'Resets {{when}}', {
-                  when: (cursorMonthly ?? cursorPools[0])?.resetDescription ?? ''
-                })}
-              </p>
-            ) : null}
-            {statusError && usage?.status === 'error' ? (
-              <p className="text-xs text-destructive">{statusError}</p>
-            ) : null}
-          </div>
-        </SearchableSetting>
-      ) : null}
-
-      {provider === 'copilot' && copilotBuckets.length > 0 ? (
-        <SearchableSetting
-          title={t('auto.components.settings.CopilotAccountsSection.usageTitle', 'AI credits')}
-          description={t(
-            'auto.components.settings.CopilotAccountsSection.usageDescription',
-            'The status bar shows your remaining AI credits. Chat and Completions appear in usage details.'
-          )}
-          keywords={keywords}
-          className="py-3"
-        >
-          <div className="space-y-1.5">
-            {copilotAic ? (
-              <div className="flex items-center gap-2 text-xs">
-                <Badge variant="secondary">
-                  <span className="tabular-nums">
-                    {Math.round(100 - clampUsedPercent(copilotAic.usedPercent))}%
-                  </span>
-                </Badge>
-                <span className="text-muted-foreground">
-                  {t(
-                    'auto.components.settings.CopilotAccountsSection.aicRemaining',
-                    'AI credits remaining'
-                  )}
-                </span>
-              </div>
-            ) : null}
-            {copilotSecondary.map((bucket) => (
-              <div key={bucket.name} className="flex items-center gap-2 text-xs">
-                <Badge variant="outline">
-                  <span className="tabular-nums">
-                    {Math.round(100 - clampUsedPercent(bucket.usedPercent))}%
-                  </span>
-                </Badge>
-                <span className="text-muted-foreground">{bucket.name}</span>
-              </div>
-            ))}
-            {copilotResetDate ? (
-              <p className="text-xs text-muted-foreground">
-                {t('auto.components.settings.CopilotAccountsSection.resets', 'Resets {{when}}', {
-                  when: copilotResetDate
-                })}
-              </p>
-            ) : null}
             {statusError && usage?.status === 'error' ? (
               <p className="text-xs text-destructive">{statusError}</p>
             ) : null}

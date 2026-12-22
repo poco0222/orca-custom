@@ -3,7 +3,6 @@ import {
   type StructuredAgentResumeInvocation,
   type StructuredAgentSessionHistory
 } from '../../native-chat/conversation-adoption/structured-agent-cli-conversations'
-import type { StructuredAgentRuntimeMetadata } from '../../runtime/agent-session/installation/structured-agent-runtime-registration-types'
 import { commandName, commandProgramIndex, shellCommands } from './shell-command-words'
 import type { StructuredAgentId } from '../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle'
 import { parseWslUncPath } from '../../../shared/file-access/wsl-paths'
@@ -16,10 +15,7 @@ import {
 import { LOCAL_EXECUTION_HOST_ID } from '../../../shared/execution-host/execution-host'
 import { agentArgTerminatorIndex } from '../../../shared/agent-session/options/launch/agent-session-option-agent-args'
 import type { AgentSessionConversationKeys } from '../../runtime/agent-session/records/agent-session-conversation-key-index'
-import {
-  STRUCTURED_AGENT_RUNTIME_METADATA,
-  structuredAgentRuntimeMetadata
-} from '../../runtime/agent-session/installation/structured-agent-runtime-metadata'
+import { agentHistoryIndex } from './agent-history-index'
 import {
   conversationFamily,
   recordConversationKey
@@ -129,7 +125,7 @@ function journalConversationOwnership(
   rowSessionId: string
 ): StructuredProviderSessionOwnership {
   const head = view.providerHandleChain.at(-1)
-  const history = structuredAgentRuntimeMetadata(view.provider)?.sessionHistory
+  const history = agentHistoryIndex.get(view.provider)
   const headKey = head ? recordConversationKey(view, head) : null
   const providerSessionId = (head && history ? history.rowSessionId(head) : null) ?? rowSessionId
   return {
@@ -169,7 +165,7 @@ const ownershipKey = (ownership: { provider: string; providerSessionId: string }
 
 // Every link of a chat whose agent lists history, as `listStructuredProviderSessionOwnership` keys it.
 const ownershipKeys: AgentSessionConversationKeys = ({ provider, providerHandleChain }) => {
-  const history = structuredAgentRuntimeMetadata(provider)?.sessionHistory
+  const history = agentHistoryIndex.get(provider)
   return history
     ? providerHandleChain.map((link) =>
         ownershipKey({ provider, providerSessionId: history.rowSessionId(link) })
@@ -179,12 +175,9 @@ const ownershipKeys: AgentSessionConversationKeys = ({ provider, providerHandleC
 
 /** One history row agent can correspond to several chat providers. */
 const HISTORY_ROW_OWNERS = new Map<string, StructuredAgentId[]>()
-for (const { definition, sessionHistory } of STRUCTURED_AGENT_RUNTIME_METADATA) {
+for (const [provider, sessionHistory] of agentHistoryIndex) {
   for (const rowAgent of sessionHistory.rowAgents) {
-    HISTORY_ROW_OWNERS.set(rowAgent, [
-      ...(HISTORY_ROW_OWNERS.get(rowAgent) ?? []),
-      definition.agent
-    ])
+    HISTORY_ROW_OWNERS.set(rowAgent, [...(HISTORY_ROW_OWNERS.get(rowAgent) ?? []), provider])
   }
 }
 
@@ -234,10 +227,13 @@ function sameIdInAnyCase(target: string, rowSessionId: string): boolean {
 
 export function parseResumeInvocations(command: string): ResumeInvocation[] {
   // One binary can run the chats of several agents; a resume of it is checked against each.
-  const binaries = new Map<string, StructuredAgentRuntimeMetadata[]>()
-  for (const registration of STRUCTURED_AGENT_RUNTIME_METADATA) {
-    for (const name of sessionHistoryBinaryNames(registration.sessionHistory)) {
-      binaries.set(name, [...(binaries.get(name) ?? []), registration])
+  const binaries = new Map<
+    string,
+    { provider: StructuredAgentId; history: StructuredAgentSessionHistory }[]
+  >()
+  for (const [provider, history] of agentHistoryIndex) {
+    for (const name of sessionHistoryBinaryNames(history)) {
+      binaries.set(name, [...(binaries.get(name) ?? []), { provider, history }])
     }
   }
   // Match programs only; agent names in arguments and prompts cannot resume sessions.
@@ -245,14 +241,13 @@ export function parseResumeInvocations(command: string): ResumeInvocation[] {
   for (const words of shellCommands(command)) {
     const program = commandProgramIndex(words)
     const args = words.slice(program + 1)
-    for (const registration of binaries.get(commandName(words[program] ?? '')) ?? []) {
-      const history = registration.sessionHistory
+    for (const { provider, history } of binaries.get(commandName(words[program] ?? '')) ?? []) {
       const resumeArgs = history.parseResumeAfterTerminator
         ? args
-        : args.slice(0, agentArgTerminatorIndex(registration.definition.agent, args))
+        : args.slice(0, agentArgTerminatorIndex(provider, args))
       const invocation = history.parseResumeArgs(resumeArgs)
       if (invocation) {
-        invocations.push({ ...invocation, provider: registration.definition.agent, history })
+        invocations.push({ ...invocation, provider, history })
       }
     }
   }

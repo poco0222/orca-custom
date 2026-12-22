@@ -133,7 +133,7 @@ function BotGitHubSetupFlow({
           : () =>
               void (async () => {
                 const hostBots = readBots().filter((entry) => entry.hostId === bot.hostId)
-                if (await confirmSignOut(hostBots, { source: 'github', login })) {
+                if (await confirmSignOut(hostBots, { login })) {
                   await signIn.anotherAccount(
                     () => botGitHubCalls(bot.hostId).unlink({ userId }),
                     bot
@@ -163,7 +163,7 @@ function BotGitHubSetupFlow({
     return (
       <OrcaCloudSignInDialogBody
         title={title}
-        reason={orcaCloudSignInReason('github')}
+        reason={orcaCloudSignInReason()}
         onCancel={closeGitHubInstall}
         onSignedIn={() => refreshBotGitHub(bot.hostId)}
         onSignInStart={onSignInStart}
@@ -395,7 +395,7 @@ export function BotGitHubSetupDialog({
               {...orcaSignIn}
               hostId={bot.hostId}
               title={title}
-              reason={orcaCloudSignInReason('github')}
+              reason={orcaCloudSignInReason()}
               onCancel={closeGitHubInstall}
               resume={() => refreshBotGitHub(bot.hostId)}
               corner={

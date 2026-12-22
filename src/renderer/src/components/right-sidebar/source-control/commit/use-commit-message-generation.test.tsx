@@ -2,6 +2,7 @@
 import { act } from 'react'
 import { cleanup, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { getDefaultSettings } from '../../../../../../shared/orca-profiles/constants'
 import { useAppStore } from '@/store/index'
 import type { ResolvedSourceControlAiGenerationParams } from '../../../../../../shared/source-control/ai/source-control-ai-operation-resolution'
 import { createRunningCommitMessageGenerationRecord } from '@/store/slices/hosted-review/generation/commit-message-generation'
@@ -26,7 +27,7 @@ const AI_PARAMS: ResolvedSourceControlAiGenerationParams = { agentId: 'claude', 
 let worktreeId = ''
 let worktreeSeq = 0
 
-function renderGeneration() {
+function renderGeneration(openCommitGenerationDialog = vi.fn()) {
   const operationStore = getWorktreeOperationStore(worktreeId, null, undefined)
   const state = useAppStore.getState()
   return {
@@ -37,7 +38,7 @@ function renderGeneration() {
         activeRepoTarget: { kind: 'local' },
         activeWorktreeId: worktreeId,
         allocateCommitMessageGenerationRequestId: state.allocateCommitMessageGenerationRequestId,
-        openCommitGenerationDialog: vi.fn(),
+        openCommitGenerationDialog,
         operationStore,
         setCommitMessageGenerationRecord: state.setCommitMessageGenerationRecord,
         updateCommitDraft: (update) => writeWorktreeCommitDraft(operationStore, update),
@@ -80,6 +81,31 @@ describe('useSourceControlCommitMessageGeneration', () => {
 
     expect(operationStore.getState().draft).toBe(row.expected)
   })
+
+  it.each(['kimi', 'custom'] as const)(
+    'asks for another agent instead of generating with a saved %s',
+    async (agentId) => {
+      const settings = getDefaultSettings('/tmp/removed-agent')
+      settings.sourceControlAi = {
+        ...settings.sourceControlAi!,
+        enabled: true,
+        agentId,
+        customAgentCommand: 'my-tool {prompt}'
+      }
+      useAppStore.setState({ settings })
+      const openDialog = vi.fn()
+      const { operationStore, result } = renderGeneration(openDialog)
+
+      act(() => result.current.handleGenerateCommitMessageClick())
+      expect(openDialog).toHaveBeenCalledOnce()
+
+      await act(() =>
+        result.current.handleGenerate({ sourceControlAiResolvedParams: { agentId, model: '' } })
+      )
+      expect(operationStore.getState().generateError).toContain('Unavailable')
+      expect(mocks.generate).not.toHaveBeenCalled()
+    }
+  )
 
   it('keeps a whitespace-only draft when the run was cancelled', async () => {
     let finish: (value: { success: true; message: string }) => void = () => {}

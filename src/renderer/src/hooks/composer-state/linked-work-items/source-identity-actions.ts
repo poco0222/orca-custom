@@ -21,8 +21,6 @@ type SourceIdentityActionsInput = Pick<
   | 'setLinkDirectItem'
   | 'setLinkPopoverOpen'
   | 'setLinkQuery'
-  | 'setLinkedGitLabIssue'
-  | 'setLinkedGitLabMR'
   | 'setLinkedIssue'
   | 'setLinkedPR'
   | 'setLinkedTaskSourceContext'
@@ -34,10 +32,7 @@ type SourceIdentityActionsInput = Pick<
 >
 
 import { useCallback } from 'react'
-import type { GitLabWorkItem } from '../../../../../shared/gitlab/gitlab-types'
-import { getLinkedWorkItemWorkspaceName } from '../../../../../shared/workspace/naming/workspace-name'
 import type { GitHubWorkItem } from '../../../../../shared/github/work-items/work-item-types'
-import { shouldApplyWorkspaceSourceAutoName } from '../../../../../shared/new-workspace/workspace-source'
 import { isLinearLinkedWorkItem } from '@/lib/work-items/linear/linear-linked-work-item'
 import { resolveComposerManualBranchNameChange } from '../../../../../shared/new-workspace/composer-branch-selection'
 
@@ -62,8 +57,6 @@ export function useSourceIdentityActions(input: SourceIdentityActionsInput) {
     setLinkDirectItem,
     setLinkPopoverOpen,
     setLinkQuery,
-    setLinkedGitLabIssue,
-    setLinkedGitLabMR,
     setLinkedIssue,
     setLinkedPR,
     setLinkedTaskSourceContext,
@@ -73,66 +66,6 @@ export function useSourceIdentityActions(input: SourceIdentityActionsInput) {
     setReuseSelectedBranch,
     smartSourceSelectionRef
   } = input
-
-  // Clear the other provider’s hidden slots so stale identity cannot win review routing.
-  const applyLinkedGitLabWorkItem = useCallback(
-    (item: GitLabWorkItem): void => {
-      smartSourceSelectionRef.current = null
-      if (item.type === 'issue') {
-        setLinkedGitLabIssue(item.number)
-        setLinkedGitLabMR(null)
-      } else {
-        setLinkedGitLabIssue(null)
-        setLinkedGitLabMR(item.number)
-      }
-      setLinkedIssue('')
-      setLinkedPR(null)
-      setLinkedTaskSourceContext(null)
-      setLinkedWorkItem({
-        type: item.type,
-        provider: 'gitlab',
-        number: item.number,
-        title: item.title,
-        url: item.url
-      })
-      const nextName = getLinkedWorkItemWorkspaceName({
-        type: item.type,
-        provider: 'gitlab',
-        number: item.number,
-        title: item.title
-      }).seedName
-      if (
-        nextName &&
-        shouldApplyWorkspaceSourceAutoName({
-          currentName: name,
-          lastAutoName: lastAutoNameRef.current,
-          lookupTextIsQuery: !linkedWorkItem
-        })
-      ) {
-        setName(nextName)
-        lastAutoNameRef.current = nextName
-      }
-      setBranchNameOverride(undefined)
-      setBranchNameOverridePreservesNameEdits(false)
-      branchAutoNameRef.current = ''
-    },
-    [
-      name,
-      linkedWorkItem,
-      branchAutoNameRef,
-      lastAutoNameRef,
-      setBranchNameOverride,
-      setBranchNameOverridePreservesNameEdits,
-      setLinkedGitLabIssue,
-      setLinkedGitLabMR,
-      setLinkedIssue,
-      setLinkedPR,
-      setLinkedTaskSourceContext,
-      setLinkedWorkItem,
-      setName,
-      smartSourceSelectionRef
-    ]
-  )
 
   const handleSelectLinkedItem = useCallback(
     (item: GitHubWorkItem): void => {
@@ -268,7 +201,6 @@ export function useSourceIdentityActions(input: SourceIdentityActionsInput) {
   )
 
   return {
-    applyLinkedGitLabWorkItem,
     handleSelectLinkedItem,
     handleLinkPopoverChange,
     handleRemoveLinkedWorkItem,

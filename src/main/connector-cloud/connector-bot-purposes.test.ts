@@ -1,5 +1,3 @@
-// A shared bot's hello carries what it is for, read from SOUL.md as `bot list` reads it, within the
-// contract's cap; a bot with no purpose, or shared with no one, carries none.
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -54,7 +52,7 @@ function bot(folder: string, shared: boolean): Bot {
 }
 
 describe('a shared bot’s purpose in the hello', () => {
-  it('goes for a shared bot from SOUL.md, and not for one with none or shared with no one', async () => {
+  it('keeps a local purpose out of the hello even for a previously shared bot', async () => {
     const root = mkdtempSync(join(tmpdir(), 'orca-bot-purposes-'))
     roots.push(root)
     const souls: Record<string, string> = {
@@ -82,10 +80,11 @@ describe('a shared bot’s purpose in the hello', () => {
       return { id, botPurpose }
     })
     expect(said.map((entry) => [entry.id, entry.botPurpose])).toEqual([
-      ['bot-ivy', 'Triages flaky tests and drafts the fix.'],
+      ['bot-ivy', undefined],
       ['bot-blank', undefined],
       ['bot-solo', undefined]
     ])
+    expect(purposes.of('bot-ivy')).toBe('Triages flaky tests and drafts the fix.')
     expect(changes).toBe(1)
     await purposes.refresh()
     expect(changes).toBe(1)

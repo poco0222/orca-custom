@@ -16,7 +16,6 @@ import { getBotPurpose, useBotPurposeReader } from './bot-purpose-cache'
 import { refreshBotPurposes, useKnownBotPurposes } from './use-bot-purposes'
 import {
   BotSearchResultRow,
-  useBotSearchMenuActions,
   type BotSearchEntry,
   type BotSearchResultMenuActions
 } from './BotSearchResultRow'
@@ -90,7 +89,11 @@ export function BotSidebarSearchHost({
 }): React.JSX.Element {
   const { open, regionRef, select, supersede, cancel } = search
   const [hasQuery, setHasQuery] = useState(false)
-  const { menuActions, shareDialog } = useBotSearchMenuActions(panel)
+  const { onRenameEntry, onManageGroupMembers } = panel
+  const menuActions = useMemo<BotSearchResultMenuActions>(
+    () => ({ onRename: onRenameEntry, onManageGroupMembers }),
+    [onRenameEntry, onManageGroupMembers]
+  )
   const botsById = useMemo(() => buildByIdIndex(panel.bots), [panel.bots])
   const showingResults = open && hasQuery
   // Cmd+K leaves the list alone while it is hidden behind results.
@@ -160,7 +163,6 @@ export function BotSidebarSearchHost({
       >
         {children}
       </div>
-      {shareDialog}
     </div>
   )
 }

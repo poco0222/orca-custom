@@ -16,18 +16,6 @@ export const AUTOMATION_EVENT_SOURCE_NAMES: Record<AutomationRunEvent['source'],
   calendar: 'Google Calendar'
 }
 
-/** The Google account and Orca's ref for the mail or event, so the run reads it as the owner. */
-function googleLines(event: AutomationRunEvent): string[] {
-  const google = event.google
-  if (!google) {
-    return []
-  }
-  const read = event.source === 'gmail' ? 'orca gmail read' : 'orca calendar get'
-  return [
-    `Google account ${google.account}: \`${read} ${google.ref} --account ${google.account}\` reads it in full.`
-  ]
-}
-
 // Orca's own facts about a webhook call; the call's body is quoted, never here.
 function webhookLines(call: AutomationRunWebhookCall): string[] {
   return [
@@ -112,7 +100,6 @@ export function automationRunPrompt(
     `[Orca event: ${AUTOMATION_EVENT_SOURCE_NAMES[event.source]} · ${event.event.replaceAll('_', ' ')} · ${new Date(event.occurredAt).toISOString()}]`,
     ...(event.source === 'slack' ? slackLines(event) : []),
     ...(event.webhook ? webhookLines(event.webhook) : []),
-    ...googleLines(event),
     ...(asker ? [ASKER_LINES[asker]] : [])
   ].join('\n')
   // Anyone in the place may start a run, so the text says whose it is.

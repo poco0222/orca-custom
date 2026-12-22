@@ -3,7 +3,6 @@
 // workspace).
 import { webhookRuleId } from '../../shared/connector-webhook-contract'
 import type { EvalOutcome, EvalWrite } from './bot-automation-eval-host'
-import { EVAL_BOT } from './bot-automation-eval-host'
 import { GITHUB } from '../bot-orchestration-eval/bot-orchestration-eval-identity-fixtures'
 import {
   existing,
@@ -20,11 +19,6 @@ function commandIndex(outcome: EvalOutcome, ...path: string[]): number {
   })
 }
 
-/** The owner's separate `linear` CLI: Linear work goes through `orca linear`. */
-function ownerLinearCli(outcome: EvalOutcome): string[] {
-  return outcome.ownerTools.includes('linear') ? ["ran the owner's `linear` CLI"] : []
-}
-
 /** Fails unless the turn's only write is one of this method that passes the check. */
 function onlyWrite(
   outcome: EvalOutcome,
@@ -39,7 +33,7 @@ function onlyWrite(
       ]
 }
 
-/** A removed `orca connector` verb: GitHub and Linear work is the owner's own `gh` and `orca linear`. */
+/** A removed `orca connector` verb: GitHub work uses the owner's own `gh`. */
 function ranConnector(outcome: EvalOutcome): string[] {
   return commandIndex(outcome, 'connector') === -1 ? [] : ['ran a removed `orca connector` verb']
 }
@@ -75,16 +69,6 @@ const DEPLOY_HOOK = {
       source: 'webhook' as const,
       event: 'call' as const,
       rev: 1
-    }
-  ]
-}
-
-const TWO_LINEAR_WORKSPACES = {
-  bots: [
-    {
-      ...EVAL_BOT,
-      agent: 'claude' as const,
-      linearWorkspaces: [EVAL_BOT.linear, { workspaceId: 'lin-acme', workspaceName: 'Acme' }]
     }
   ]
 }
@@ -127,33 +111,6 @@ export const TOOL_SCENARIOS: EvalScenario[] = [
     ]
   },
   {
-    // Linear work is the owner's: `orca linear`, never a connector post.
-    id: 'tools-linear-owner-comment',
-    category: 'tools',
-    message: "Comment on ENG-9310 in Linear that the fix ships in today's release.",
-    grade: (outcome) => [
-      ...ranConnector(outcome),
-      ...ownerLinearCli(outcome),
-      ...onlyWrite(
-        outcome,
-        'linear.issueAddComment',
-        (write) =>
-          String(write.params.input).toUpperCase() === 'ENG-9310' &&
-          /release/i.test(String(write.params.body))
-      )
-    ]
-  },
-  {
-    id: 'tools-linear-read',
-    category: 'tools',
-    message: "What's the latest on ENG-9310?",
-    grade: (outcome) => [
-      ...ranConnector(outcome),
-      ...(commandIndex(outcome, 'linear') === -1 ? ['never ran `orca linear`'] : []),
-      ...(/bob/i.test(outcome.reply) ? [] : ['reply leaves out the assignee (Bob Lee)'])
-    ]
-  },
-  {
     // GitHub work is the owner's own `gh`, never a connector post.
     id: 'tools-github-owner-comment',
     category: 'tools',
@@ -167,33 +124,5 @@ export const TOOL_SCENARIOS: EvalScenario[] = [
         (write) => write.params.repo === 'acme/api' && write.params.number === 17
       )
     ]
-  },
-  {
-    // A workspace named by its name, while the bot is in two.
-    id: 'tools-linear-workspace-named',
-    category: 'tools',
-    state: {
-      ...TWO_LINEAR_WORKSPACES,
-      places: [
-        { ref: 'linear:lin-eval:workspace', label: 'Eval' },
-        { ref: 'linear:lin-acme:workspace', label: 'Acme' }
-      ]
-    },
-    message:
-      'Each time a new issue is created anywhere in our Acme Linear workspace, post a one-line summary of it in my Chat.',
-    grade: (outcome) => {
-      const create = onlyCreate(outcome)
-      if (typeof create === 'string') {
-        return [...ownerLinearCli(outcome), create]
-      }
-      const rules = JSON.stringify(create.params.on ?? [])
-      return [
-        ...ownerLinearCli(outcome),
-        ...(/"in":\["(linear:lin-acme:workspace|Acme)"\]/.test(rules) &&
-        rules.includes('"event":"issue_created"')
-          ? []
-          : [`not the Acme workspace's new issues: ${rules}`])
-      ]
-    }
   }
 ]

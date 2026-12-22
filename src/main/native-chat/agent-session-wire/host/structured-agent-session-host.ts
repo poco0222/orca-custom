@@ -128,7 +128,7 @@ export class StructuredAgentSessionHost {
       open: (sessionId) => this.conversationDelivery.open(sessionId),
       // In-flight starts count as execution before a child is indexed.
       deliveryActive: (id) => this.runtimeState.hasDeliveryWork(id),
-      closeStatus: (sessionId, options) => this.clientDelivery.closeSession(sessionId, options),
+      closeStatus: (sessionId, options) => this.tabs.closeSession(sessionId, options),
       childWorkOpen: this.clientDelivery.childWorkOpen,
       viewed: (sessionId) => this.clientDelivery.subscribers.subscriberCount(sessionId) > 0
     })

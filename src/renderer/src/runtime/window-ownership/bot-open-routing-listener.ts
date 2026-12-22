@@ -122,20 +122,17 @@ export async function applyBotOpenRequest(request: BotOpenRequest): Promise<void
       return
     }
     case 'settings':
-      runFromOwnerRouting(() => openBotSettings(bot.id, target.place))
+      // 'sharing' has no page any more.
+      runFromOwnerRouting(() =>
+        openBotSettings(bot.id, target.place === 'sharing' ? undefined : target.place)
+      )
       return
     case 'connectors':
       runFromOwnerRouting(() => openBotConnectorsTab(bot, target.entryKey))
       return
-    case 'people': {
-      runFromOwnerRouting(() => {
-        if (openBotHome(bot)) {
-          const store = useAppStore.getState()
-          store.setRightSidebarTab('bot-people')
-          store.setRightSidebarOpen(true)
-        }
-      })
-    }
+    // The People tab is gone: an older window's ask opens the bot itself.
+    case 'people':
+      runFromOwnerRouting(() => openBotHome(bot))
   }
 }
 

@@ -1,21 +1,15 @@
 // The Connect card a bot asks for with `orca bot connectors --offer`: connects in one click, and reads
 // Connected however the connector got added, with the action that adds access to it.
 import { Button } from '@/components/ui/button'
-import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { useCardBot } from '@/lib/bot-catalog'
 import { useBotGitHub } from '@/lib/bot-github-state'
-import { slackTeamState, useBotSlack } from '@/lib/bot-slack-state'
 import { connectorDescription } from '../bots/bot-connector-descriptions'
 import { BotAppBrandLogo } from '../bots/apps/BotAppBrandLogo'
 import { BOT_CONNECTORS, connectorAddAccessLabel, connectorAdded } from '../bots/bot-connectors'
-import { useConnectorSetup } from '../bots/ConnectorSetupDialogs'
-import { botLinearWorkspaces, botSlackApps, type Bot } from '../../../../shared/bot-types'
-import type {
-  ConnectorOffer,
-  ConnectorOfferSource,
-  LinkedOfferSource
-} from '../../../../shared/bots/bot-connector-offer'
+import { startConnectorSetup } from '../bots/start-connector-setup'
+import type { Bot } from '../../../../shared/bot-types'
+import type { ConnectorOffer } from '../../../../shared/bots/bot-connector-offer'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
 import {
   NativeChatCardActions,
@@ -23,7 +17,6 @@ import {
   NativeChatCardStatus
 } from './NativeChatCardFrame'
 import { NativeChatOfferActions, useNativeChatOffer } from './NativeChatOfferActions'
-import { NativeChatGoogleOfferCard } from './NativeChatGoogleOfferCard'
 import { notReaching, ServerSignInOffer, SignInOffer } from './NativeChatSignInOffer'
 import { OrcaCloudSignInLine, orcaCloudSignInReason } from '../bots/orca-cloud-sign-in'
 import { useOrcaCloudNeedsSignIn } from '../bots/orca-cloud-signed-out'
@@ -33,22 +26,13 @@ import { GhSignedOutLine, useGhSignedOutHost } from '../bots/github/GhSignedOutL
 
 type OfferProps = {
   bot: Bot
-  offer: ConnectorOffer & { source: ConnectorOfferSource }
+  offer: ConnectorOffer & { source: 'github' }
   messageId: string
   /** Why a connected source's events still don't reach the bot (its host's sign-in), and its fix. */
   pause?: React.ReactNode
 }
 
-/** The bot's workspaces or orgs for the source, by name, as far as they are known yet. */
-function SlackOffer(props: OfferProps): React.JSX.Element {
-  const view = useBotSlack(props.bot)
-  const names = botSlackApps(props.bot).flatMap((app) => {
-    const team = view.status === 'ready' ? slackTeamState(view.slack, app.teamId) : null
-    return team?.state === 'installed' && team.teamName ? [team.teamName] : []
-  })
-  return <OfferCard {...props} names={names} />
-}
-
+/** The bot's orgs, by name, as far as they are known yet. */
 function GitHubOffer(props: OfferProps): React.JSX.Element {
   const view = useBotGitHub(props.bot.hostId)
   const ghHost = useGhSignedOutHost(props.bot.hostId, view)
@@ -68,25 +52,6 @@ function GitHubOffer(props: OfferProps): React.JSX.Element {
   )
 }
 
-// How the bot can work there without the connector: as its owner.
-function offerFootnote(source: ConnectorOfferSource): string | null {
-  switch (source) {
-    case 'github':
-      return translate(
-        'components.native-chat.connectorOffer.githubAsYou',
-        'It can also work in GitHub as you, through your gh login.'
-      )
-    case 'linear':
-      return translate(
-        'components.native-chat.connectorOffer.linearAsYou',
-        'It can also work in Linear as you, through your own Linear sign-in in Orca.'
-      )
-    case 'slack':
-    case 'google':
-      return null
-  }
-}
-
 function OfferCard({
   bot,
   offer,
@@ -101,7 +66,6 @@ function OfferCard({
 }): React.JSX.Element {
   const t = useTranslate()
   const answering = useNativeChatOffer(bot.id, messageId)
-  const setup = useConnectorSetup(bot)
   const connector = BOT_CONNECTORS.find((entry) => entry.id === offer.source)
   const wanted = offer.workspace?.toLowerCase()
   const connected = wanted
@@ -110,30 +74,30 @@ function OfferCard({
   const label = connector?.label ?? offer.source
   // Connected, but its host's sign-in keeps the events away: never reads as done.
   const paused = connected && pause != null
-  const footnote = offerFootnote(offer.source)
   const addsWorkspace = offer.workspace !== undefined && connectorAdded(bot, offer.source)
   const actionLabel = addsWorkspace
-    ? offer.source === 'github'
-      ? t('components.native-chat.connectorOffer.addOrg', 'Add org')
-      : t('components.native-chat.connectorOffer.addWorkspace', 'Add workspace')
+    ? t('components.native-chat.connectorOffer.addOrg', 'Add org')
     : t('components.native-chat.connectorOffer.connectService', 'Connect {{service}}', {
         service: label
       })
   const footer = connected ? (
-    // Connected still adds access: GitHub repositories or organizations, or another workspace.
-    offer.source === 'google' ? undefined : (
-      <NativeChatCardActions>
-        <Button type="button" variant="outline" size="sm" onClick={() => setup.start(offer.source)}>
-          {connectorAddAccessLabel(offer.source)}
-        </Button>
-      </NativeChatCardActions>
-    )
+    // Connected still adds access: more repositories or organizations.
+    <NativeChatCardActions>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        onClick={() => startConnectorSetup(bot, offer.source)}
+      >
+        {connectorAddAccessLabel()}
+      </Button>
+    </NativeChatCardActions>
   ) : (
     <NativeChatOfferActions offer={answering}>
       <Button
         type="button"
         size="sm"
-        onClick={() => setup.start(offer.source, { workspace: offer.workspace })}
+        onClick={() => startConnectorSetup(bot, offer.source, { workspace: offer.workspace })}
       >
         {actionLabel}
       </Button>
@@ -175,10 +139,14 @@ function OfferCard({
       ) : (
         <>
           <p className="mt-0.5">{connectorDescription(offer.source)}</p>
-          {footnote ? <p className="mt-0.5 text-xs text-muted-foreground">{footnote}</p> : null}
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            {t(
+              'components.native-chat.connectorOffer.githubAsYou',
+              'It can also work in GitHub as you, through your gh login.'
+            )}
+          </p>
         </>
       )}
-      {setup.dialogs}
     </NativeChatCardFrame>
   )
 }
@@ -200,42 +168,18 @@ function ServerOffer(props: OfferProps): React.JSX.Element {
     ) : linkDown ? (
       <p className="text-xs text-muted-foreground">{notReaching(props.bot.name, t)}</p>
     ) : undefined
-  return <SourceOffer {...props} pause={pause} />
+  return <GitHubOffer {...props} pause={pause} />
 }
 
 /** This computer's bot while it isn't signed in to Orca Cloud: its events wait on this sign-in. */
-function LocalOffer(
-  props: OfferProps & { offer: { source: LinkedOfferSource } }
-): React.JSX.Element {
+function LocalOffer(props: OfferProps): React.JSX.Element {
   const needsSignIn = useOrcaCloudNeedsSignIn()
   return (
-    <SourceOffer
+    <GitHubOffer
       {...props}
-      pause={
-        needsSignIn ? (
-          <OrcaCloudSignInLine text={orcaCloudSignInReason(props.offer.source)} />
-        ) : undefined
-      }
+      pause={needsSignIn ? <OrcaCloudSignInLine text={orcaCloudSignInReason()} /> : undefined}
     />
   )
-}
-
-function SourceOffer(props: OfferProps): React.JSX.Element {
-  switch (props.offer.source) {
-    case 'slack':
-      return <SlackOffer {...props} />
-    case 'github':
-      return <GitHubOffer {...props} />
-    case 'google':
-      return <NativeChatGoogleOfferCard bot={props.bot} messageId={props.messageId} />
-    case 'linear':
-      return (
-        <OfferCard
-          {...props}
-          names={botLinearWorkspaces(props.bot).map((entry) => entry.workspaceName)}
-        />
-      )
-  }
 }
 
 export function NativeChatConnectorOfferCard({
@@ -250,7 +194,8 @@ export function NativeChatConnectorOfferCard({
 }): React.JSX.Element {
   // The bot on the host this chat runs on: ids are random per host, so another host's may match.
   const { bot } = useCardBot(offer.botId)
-  if (!bot) {
+  // Slack, Linear and Google offers in past chats keep the host's own line.
+  if (!bot || (offer.source !== 'github' && offer.source !== 'webhook')) {
     return <p className="text-sm text-chat-foreground-faint">{fallback}</p>
   }
   if (offer.signIn || offer.source === 'webhook') {
@@ -261,12 +206,7 @@ export function NativeChatConnectorOfferCard({
       <ServerSignInOffer bot={bot} offer={offer} messageId={messageId} fallback={fallback} />
     )
   }
-  const source = offer.source
-  // Google's events come from the host's own Google sign-in, not through Orca Cloud.
-  if (source === 'google') {
-    return <NativeChatGoogleOfferCard bot={bot} messageId={messageId} />
-  }
-  const props = { bot, offer: { ...offer, source }, messageId }
+  const props = { bot, offer: { ...offer, source: offer.source }, messageId }
   return bot.hostId === LOCAL_EXECUTION_HOST_ID ? (
     <LocalOffer {...props} />
   ) : (

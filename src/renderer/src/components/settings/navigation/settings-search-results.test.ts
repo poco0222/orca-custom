@@ -29,7 +29,9 @@ describe('Settings search with the shipped Chinese catalog', () => {
     const targetIds = (query: string): string[] =>
       rankSettingsSearchResults(query, results).map((result) => result.targetId)
 
-    expect(targetIds('GitHub Copilot usage')).toContain('accounts-copilot')
+    // A provider still offered is found; the removed one no longer has a page to land on.
+    expect(targetIds('Grok usage')).toContain('accounts-grok')
+    expect(targetIds('GitHub Copilot usage')).not.toContain('accounts-copilot')
     for (const query of ['DeepSeek balance', 'Account balance']) {
       expect(targetIds(query).filter((id) => id === 'accounts-deepseek')).toHaveLength(1)
     }

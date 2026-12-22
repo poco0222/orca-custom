@@ -1,4 +1,4 @@
-// The signed-in account's linked Slack, GitHub and Linear people in Orca Cloud.
+// The signed-in account's linked GitHub accounts in Orca Cloud.
 import { z } from 'zod'
 import { CONNECTOR_PATHS } from '../../shared/connectors/connector-cloud-contract'
 import {
@@ -22,13 +22,15 @@ export function connectorLinksClient(cloud: Pick<ConnectorCloud, 'call'>) {
       ),
     /** One of the account's own links; the others stay. */
     unlink: async ({ source, workspaceId, userId }: ConnectorLinkKey) =>
-      linksAnswer(
-        await cloud.call(
-          `${CONNECTOR_PATHS.links}/${[source, workspaceId, userId].map(encodeURIComponent).join('/')}`,
-          undefined,
-          z.undefined(),
-          { method: 'DELETE' }
-        )
-      )
+      source !== 'github'
+        ? { ok: false as const, error: 'unsupported' }
+        : linksAnswer(
+            await cloud.call(
+              `${CONNECTOR_PATHS.links}/${[source, workspaceId, userId].map(encodeURIComponent).join('/')}`,
+              undefined,
+              z.undefined(),
+              { method: 'DELETE' }
+            )
+          )
   }
 }

@@ -1,3 +1,4 @@
+import { hasOnlyRetiredStarts } from '../../../shared/automation-event-triggers'
 import type { Automation } from '../../../shared/automations/automation-definition'
 import type { AutomationRun } from '../../../shared/automations/history/automation-run'
 import type { Store } from '../../persistence/loading-store/store'
@@ -54,7 +55,7 @@ export function restartCatchUpDecision(input: {
   if (!run || run.status !== 'pending') {
     return 'settled'
   }
-  if (!automation || !automation.enabled) {
+  if (!automation || !automation.enabled || hasOnlyRetiredStarts(automation)) {
     return 'strand'
   }
   if (automation.once) {

@@ -1,4 +1,4 @@
-import type { TaskPageJiraSummaryGenerationModel } from './jira/creation/use-task-page-jira-summary-generation'
+import type { TaskPageGitHubIssueCreationModel } from './github/issue-creation/use-task-page-github-issue-creation'
 import { useEffect } from 'react'
 import { addAppKeyListener, removeAppKeyListener } from '@/lib/keyboard/app-keyboard-router'
 import { hasVisibleOverlay } from '@/lib/overlay-interaction/visible-overlay'
@@ -23,46 +23,25 @@ function isTaskPageEscapeTarget(target: HTMLElement): boolean {
   )
 }
 
-export function useTaskPageGlobalEffects(model: TaskPageJiraSummaryGenerationModel) {
+export function useTaskPageGlobalEffects(model: TaskPageGitHubIssueCreationModel) {
   const {
     closeTaskPage,
     closeTaskDetailPage,
-    taskSource,
     activeModal,
-    linearStatusContextKey,
-    checkLinearConnection,
     refreshPreflightStatus,
     preflightStatusLoading,
     expectedPreflightContextKey,
-    jiraStatusContextKey,
-    checkJiraConnection,
-    providerRuntimeContextKey,
-    linearStatusReady,
-    jiraStatusReady,
     githubListPending,
     tasksRefreshing,
     tasksFiltering,
     dialogWorkItem,
-    newIssueOpen,
-    selectedLinearIssue,
-    selectedJiraIssue,
-    newLinearIssueOpen,
-    newJiraIssueOpen
+    newIssueOpen
   } = model
   const githubTasksBusy = githubListPending || tasksRefreshing || tasksFiltering
-  // GitHub and Linear details replace the list in-page; the Jira detail is a Sheet that owns Esc.
-  const detailPageOpen =
-    (taskSource === 'github' && Boolean(dialogWorkItem)) ||
-    (taskSource === 'linear' && Boolean(selectedLinearIssue))
+  const detailPageOpen = Boolean(dialogWorkItem)
   useEffect(() => {
     // Why: when a modal is open, let it own Esc dismissal.
-    if (
-      selectedJiraIssue ||
-      newIssueOpen ||
-      newLinearIssueOpen ||
-      newJiraIssueOpen ||
-      activeModal !== 'none'
-    ) {
+    if (newIssueOpen || activeModal !== 'none') {
       return
     }
     const onKeyDown = (event: KeyboardEvent): void => {
@@ -101,16 +80,7 @@ export function useTaskPageGlobalEffects(model: TaskPageJiraSummaryGenerationMod
     }
     addAppKeyListener('keydown', onKeyDown)
     return () => removeAppKeyListener('keydown', onKeyDown)
-  }, [
-    activeModal,
-    closeTaskDetailPage,
-    closeTaskPage,
-    detailPageOpen,
-    newIssueOpen,
-    newLinearIssueOpen,
-    newJiraIssueOpen,
-    selectedJiraIssue
-  ])
+  }, [activeModal, closeTaskDetailPage, closeTaskPage, detailPageOpen, newIssueOpen])
   useEffect(() => {
     // The host owns freshness. Reopening Tasks can pick up an external install or sign-in.
     void refreshPreflightStatus()
@@ -122,27 +92,9 @@ export function useTaskPageGlobalEffects(model: TaskPageJiraSummaryGenerationMod
     refreshPreflightStatus,
     model.retryRuntimePreflight
   )
-  useEffect(() => {
-    if (!linearStatusReady) {
-      void checkLinearConnection()
-    }
-    if (!jiraStatusReady) {
-      void checkJiraConnection()
-    }
-  }, [
-    checkJiraConnection,
-    checkLinearConnection,
-    jiraStatusContextKey,
-    jiraStatusReady,
-    linearStatusContextKey,
-    linearStatusReady,
-    providerRuntimeContextKey
-  ])
-
-  const nextModel = model as typeof model & {
-    githubTasksBusy: typeof githubTasksBusy
+  return {
+    ...model,
+    githubTasksBusy
   }
-  nextModel.githubTasksBusy = githubTasksBusy
-  return nextModel
 }
 export type TaskPageGlobalEffectsModel = ReturnType<typeof useTaskPageGlobalEffects>

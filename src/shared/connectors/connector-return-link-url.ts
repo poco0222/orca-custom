@@ -2,8 +2,8 @@
 // boot code can validate and parse `orca://<source>/link?t=<token>` without pulling cloud schemas.
 
 /** The services a person connects in one browser trip (checked against the cloud contract by connector-mirrored-constants.test.ts). */
-export const CONNECTOR_CONNECT_SOURCES = ['linear', 'github', 'slack', 'discord'] as const
-export type ConnectorConnectSource = (typeof CONNECTOR_CONNECT_SOURCES)[number]
+export type ConnectorConnectSource = 'linear' | 'github' | 'slack' | 'discord'
+export const CONNECTOR_CONNECT_SOURCES: readonly ConnectorConnectSource[] = ['github']
 export type ConnectorLinkSource = ConnectorConnectSource
 
 /**
@@ -29,7 +29,7 @@ export function parseConnectorLinkUrl(value: string): ConnectorLinkDeepLink | nu
   const source = CONNECTOR_CONNECT_SOURCES.find((known) => known === url.host)
   const token = url.searchParams.get('t')
   return url.protocol === 'orca:' &&
-    source !== undefined &&
+    source === 'github' &&
     /^\/link\/?$/.test(url.pathname) &&
     token !== null &&
     CONNECTOR_LINK_TOKEN_PATTERN.test(token)

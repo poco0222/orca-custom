@@ -5,7 +5,7 @@ import {
 } from '../../../shared/ai-vault/search/ai-vault-search-title-match'
 import { getStructuredAgentSessionHost } from '../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import { listStructuredProviderSessionOwnership } from '../../native-chat/agent-session-wire/host/structured-provider-session-ownership'
-import { structuredAgentRuntimeMetadata } from '../../runtime/agent-session/installation/structured-agent-runtime-metadata'
+import { agentHistoryIndex } from './agent-history-index'
 
 /** History rows of the chats whose name matches the query; the index holds transcript titles only. */
 export function historyRowsOfChatsNamed(query: string): AiVaultSearchNamedSession[] {
@@ -28,7 +28,7 @@ export function historyRowsOfChatsNamed(query: string): AiVaultSearchNamedSessio
   // A chat resumed many times repeats one provider id; each row is named once.
   const sessions = new Map<string, AiVaultSearchNamedSession>()
   for (const { provider, sessionId } of rows) {
-    for (const agent of structuredAgentRuntimeMetadata(provider)?.sessionHistory.rowAgents ?? []) {
+    for (const agent of agentHistoryIndex.get(provider)?.rowAgents ?? []) {
       if (sessionId) {
         sessions.set(`${agent}\0${sessionId}`, { agent, sessionId })
       }

@@ -39,10 +39,6 @@ export const FeatureTipIds = lazyZodSchema(() =>
   z.array(z.custom(isFeatureTipSeenId, { message: 'Unknown feature tip id' }))
 )
 
-export const UnknownRecord = lazyZodSchema(() => z.record(z.string(), z.unknown()))
-
-export const UnknownRecordArray = lazyZodSchema(() => z.array(UnknownRecord))
-
 // Derive from the shared union; drift previously omitted cli and rejected whole client payloads.
 export const WorktreeCardPropertyParam = lazyZodSchema(() => z.enum(WORKTREE_CARD_PROPERTIES))
 
@@ -269,14 +265,6 @@ export const UiUpdateFields = lazyZodSchema(() =>
       speechModelUpdateNoticeSeen: z.boolean().optional(),
       claudeDiffPanelNoticeSeen: z.boolean().optional(),
       claudeAccountSignInNoticeSeen: z.boolean().optional(),
-      petVisible: z.boolean().optional(),
-      petId: z.string().optional(),
-      customPets: UnknownRecordArray.optional(),
-      petSize: z.number().finite().optional(),
-      sidekickVisible: z.boolean().optional(),
-      sidekickId: z.string().optional(),
-      customSidekicks: UnknownRecordArray.optional(),
-      sidekickSize: z.number().finite().optional(),
       taskResumeState: TaskResumeState.optional(),
       workspaceCleanup: WorkspaceCleanup.optional(),
       featureTipsSeenIds: FeatureTipIds.optional(),

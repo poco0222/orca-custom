@@ -128,8 +128,7 @@ function AccountsSwitchFixture({ initialEnabled }: { initialEnabled: boolean }):
     claudeAccountUsage,
     codexAccountUsage: new Map(),
     setRemoveCodexTarget: () => {},
-    runCodexAccountAction: async () => {},
-    recordOpenCodeSettingEdit: () => {}
+    runCodexAccountAction: async () => {}
   }
 
   return (

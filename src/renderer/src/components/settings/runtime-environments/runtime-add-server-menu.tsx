@@ -1,4 +1,4 @@
-import { ArrowUpRight, Cloud, Link2, Plus, TerminalSquare } from 'lucide-react'
+import { ArrowUpRight, Cloud, Plus, TerminalSquare } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '../../ui/button'
 import {
@@ -12,10 +12,10 @@ import { useRuntimeServersPage } from './runtime-servers-page-context'
 import { getManagedOrcadApi } from '../../../runtime/hosts/installation/managed-orcad-api-availability'
 import { appStoreActions } from '@/store/actions'
 
-/** Add server on the Servers row: one button whose menu holds every way to add a server. */
+/** Add server on the Servers row: one button whose menu holds the ways to add a server. */
 export function RuntimeAddServerMenu(): React.JSX.Element {
   const t = useTranslate()
-  const { setDialog, addButtonRef } = useRuntimeServersPage()
+  const { setInstallOpen, addButtonRef } = useRuntimeServersPage()
   const openSettingsTarget = appStoreActions.openSettingsTarget
   const canInstall = getManagedOrcadApi() !== undefined
   const label = t('auto.components.settings.serverList.addServer', 'Add server')
@@ -47,12 +47,8 @@ export function RuntimeAddServerMenu(): React.JSX.Element {
         </TooltipContent>
       </Tooltip>
       <DropdownMenuContent align="end" className="min-w-48">
-        <DropdownMenuItem onSelect={() => setDialog('add', addButtonRef.current)}>
-          <Link2 />
-          {t('auto.components.settings.serverList.pasteAccessLink', 'Paste access link')}
-        </DropdownMenuItem>
         {canInstall ? (
-          <DropdownMenuItem onSelect={() => setDialog('install')}>
+          <DropdownMenuItem onSelect={() => setInstallOpen(true)}>
             <TerminalSquare />
             {t('auto.components.settings.serverList.installViaSsh', 'Install via SSH')}
           </DropdownMenuItem>

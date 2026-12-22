@@ -1,49 +1,28 @@
+import { rejectRetiredProvider } from '../../providers/accounts/retired-provider'
 import { ipcMain } from 'electron'
 import type { IpcHandleRegistrar } from '../lazy-ipc-handle-group'
 import {
   clearOpenCodeGoApiKey,
-  hasOpenCodeGoApiKey,
-  saveOpenCodeGoApiKey
+  hasOpenCodeGoApiKey
 } from '../../opencode/accounts/opencode-go-api-key-store'
-import type { RateLimitService } from '../../rate-limits/service/rate-limit-service'
-import { refreshAfterCredentialChange } from './credential-change-rate-limit-refresh'
-
-type CredentialRateLimits = Pick<
-  RateLimitService,
-  'invalidateOpenCodeGoCredentialState' | 'refresh'
->
-
-async function getOpenCodeGoCredentialsStatus(): Promise<{ apiKeyConfigured: boolean }> {
-  return { apiKeyConfigured: await hasOpenCodeGoApiKey() }
-}
-
-function refreshAfterOpenCodeGoCredentialChange(
-  rateLimits: CredentialRateLimits | null,
-  apiKeyCleared: boolean
-): void {
-  refreshAfterCredentialChange(
-    rateLimits,
-    (service) => service.invalidateOpenCodeGoCredentialState({ apiKeyCleared }),
-    '[opencode-go] failed to refresh usage after a credential change:'
-  )
-}
+import type { Store } from '../../persistence/loading-store/store'
 
 export function registerOpenCodeGoCredentialsHandlers(
-  rateLimits: CredentialRateLimits | null,
+  store: Pick<
+    Store,
+    'hasOpenCodeSessionCookie' | 'hasLegacyOpenCodeGoApiKey' | 'clearLegacyOpenCodeGoApiKey'
+  >,
   ipc: IpcHandleRegistrar = ipcMain
 ): void {
-  ipc.handle('opencodeGoCredentials:getStatus', () => getOpenCodeGoCredentialsStatus())
-  ipc.handle('opencodeGoCredentials:saveApiKey', async (_event, key: unknown) => {
-    if (typeof key !== 'string') {
-      throw new Error('OpenCode Go API key must be a string')
-    }
-    await saveOpenCodeGoApiKey(key)
-    refreshAfterOpenCodeGoCredentialChange(rateLimits, false)
-    return getOpenCodeGoCredentialsStatus()
+  const status = async () => ({
+    sessionCookieConfigured: store.hasOpenCodeSessionCookie(),
+    apiKeyConfigured: store.hasLegacyOpenCodeGoApiKey() || (await hasOpenCodeGoApiKey())
   })
+  ipc.handle('opencodeGoCredentials:getStatus', status)
+  ipc.handle('opencodeGoCredentials:saveApiKey', rejectRetiredProvider)
   ipc.handle('opencodeGoCredentials:clearApiKey', async () => {
+    await store.clearLegacyOpenCodeGoApiKey()
     await clearOpenCodeGoApiKey()
-    refreshAfterOpenCodeGoCredentialChange(rateLimits, true)
-    return getOpenCodeGoCredentialsStatus()
+    return status()
   })
 }

@@ -123,7 +123,8 @@ export async function createFolderWorkspace(
     worktree,
     settings: store.getSettings(),
     runtimeTarget: () => getLocalProjectWorktreeGitOptions(store, repo),
-    shouldUseSetupRunner: true
+    shouldUseSetupRunner: true,
+    store
   })
   const setup = isPreparedFolderSetup(prepared) ? prepared : undefined
   const warning = [prepared?.warning, materializedTaskFolder?.staleBaseWarning]

@@ -1,3 +1,4 @@
+import { savedUnavailableTextAgent } from '@/lib/source-control/ai/saved-unavailable-text-agent'
 import { hostedReviewBaseNeedsExactRefSupport } from '../../../../../../shared/source-control/hosted-review/hosted-review-refs'
 import { useGitHubImagePending } from '@/components/github/use-github-image-uploads'
 import {
@@ -57,6 +58,9 @@ export function useCreatePullRequestDialogFields({
         repo,
         operation: 'pullRequest'
       })
+    : null
+  const unavailableAgent = settings
+    ? savedUnavailableTextAgent(settings, repo, 'pullRequest')
     : null
   const resolvedPrDefaults = {
     ...DEFAULT_SOURCE_CONTROL_AI_PR_CREATION_DEFAULTS,
@@ -222,6 +226,7 @@ export function useCreatePullRequestDialogFields({
     effectiveGenerating,
     effectiveGenerateError,
     generateDisabled,
+    needsSupportedAgent,
     generateDisabledReason,
     handleGenerate,
     handleCancelGenerate
@@ -229,6 +234,7 @@ export function useCreatePullRequestDialogFields({
     open,
     submitting,
     resolvedPullRequestAi,
+    unavailableAgent,
     base,
     title,
     body,
@@ -258,7 +264,9 @@ export function useCreatePullRequestDialogFields({
     imageUploadPending: images.pending,
     imageUploadPendingRef: images.pendingRef,
     onImageUploadPending: images.onPending,
-    aiGenerationEnabled: sourceControlAiActionsVisible && resolvedPullRequestAi?.ok === true,
+    aiGenerationEnabled:
+      sourceControlAiActionsVisible &&
+      (resolvedPullRequestAi?.ok === true || unavailableAgent !== null),
     initializedFromEligibility:
       currentEligibilityKey !== null && initializedEligibilityKey === currentEligibilityKey,
     base,
@@ -283,6 +291,7 @@ export function useCreatePullRequestDialogFields({
     generating: effectiveGenerating,
     generateError: effectiveGenerateError,
     generateDisabled,
+    needsSupportedAgent,
     generateDisabledReason,
     handleGenerate,
     handleCancelGenerate

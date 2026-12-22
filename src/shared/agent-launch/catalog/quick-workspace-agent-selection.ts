@@ -1,3 +1,4 @@
+import { isCustomSupportedAgent } from '../custom-supported-agents'
 import type { TuiAgent } from './tui-agent'
 import { isTuiAgentEnabled, pickTuiAgent, TUI_AGENT_AUTO_PICK_ORDER } from './tui-agent-selection'
 
@@ -56,6 +57,10 @@ export function resolveQuickWorkspaceAgentSelection({
   quickAgent: TuiAgent | null
   quickAgentOverride: TuiAgent | null | undefined
 } {
+  const selected = quickAgentOverride === undefined ? preferredQuickAgent : quickAgentOverride
+  if (selected && !isCustomSupportedAgent(selected)) {
+    return { quickAgent: null, quickAgentOverride }
+  }
   if (quickAgentOverride === undefined || quickAgentOverride === null) {
     return {
       quickAgent: quickAgentOverride === undefined ? preferredQuickAgent : null,

@@ -1,7 +1,14 @@
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store/index'
-import { isDesktopHookRepoTrusted } from '@/runtime/repo-hooks/hook-script-confirmation'
+import {
+  isOrcaHookContentApproved,
+  isOrcaHookRepoIdOnSeveralHosts
+} from '../../../../../shared/workspace-setup/hooks/orca-hook-trust-entries'
+import {
+  hostReadsDesktopHookTrust,
+  isDesktopHookRepoTrusted
+} from '@/runtime/repo-hooks/hook-script-confirmation'
 import {
   confirmCreatedWorktreeSetupContent,
   ensureHooksApproved,
@@ -23,7 +30,8 @@ type SetupReviewSaveContext = {
 export function approveAutomationSetup(
   repoId: string,
   hostId: ExecutionHostId | undefined,
-  baseBranch: string | null | undefined
+  baseBranch: string | null | undefined,
+  review?: 'automation'
 ): Promise<HookTrustApproval> {
   const createSource = { kind: 'base' as const, baseBranch: baseBranch?.trim() || undefined }
   return ensureHooksApproved(
@@ -35,17 +43,24 @@ export function approveAutomationSetup(
     undefined,
     undefined,
     createSource,
-    'automation'
+    'automation',
+    review
   )
 }
 
-/** A skipped setup still waiting for approval; null once the automation approves that content. */
+/** A skipped setup still waiting for approval. */
 export type PendingAutomationSetupReview = { content: SetupTrustMismatch | null }
 
-export function pendingAutomationSetupReview(
-  automation: Pick<Automation, 'setupDecision' | 'setupTrustHash' | 'workspaceMode'>,
+type ReviewedAutomation = Pick<
+  Automation,
+  'projectId' | 'runContext' | 'setupDecision' | 'setupTrustHash' | 'workspaceMode'
+>
+
+/** 'approved' once later runs would run the skipped content; null when that can't be told. */
+export function automationRunSetupReview(
+  automation: ReviewedAutomation,
   skipped: { skipped: boolean; content?: SetupTrustMismatch | null }
-): PendingAutomationSetupReview | null {
+): PendingAutomationSetupReview | 'approved' | null {
   if (
     !skipped.skipped ||
     automation.workspaceMode !== 'new_per_run' ||
@@ -54,20 +69,34 @@ export function pendingAutomationSetupReview(
     return null
   }
   const content = skipped.content ?? null
-  // Why: hosts only skip for a stored hash, so with none the skipped content has since been trusted.
-  return !automation.setupTrustHash || content?.contentHash === automation.setupTrustHash
-    ? null
-    : { content }
+  if (automation.setupTrustHash) {
+    return content?.contentHash === automation.setupTrustHash ? 'approved' : { content }
+  }
+  // An unpinned run relies on the project's trust on its host.
+  return content && (projectTrustsSetup(automation, content.contentHash) ? 'approved' : { content })
+}
+
+function projectTrustsSetup(automation: ReviewedAutomation, contentHash: string): boolean {
+  const state = useAppStore.getState()
+  const repoId = getAutomationRunRepoId(automation)
+  const hostId = automation.runContext?.hostId
+  return (
+    hostReadsDesktopHookTrust(state, repoId, hostId) &&
+    !isOrcaHookRepoIdOnSeveralHosts(state.repos, repoId) &&
+    (isDesktopHookRepoTrusted(state, repoId, 'automation', 'setup', hostId) ||
+      isOrcaHookContentApproved(state.trustedOrcaHooks, repoId, 'setup', contentHash))
+  )
 }
 
 export function pendingAutomationSetupReviewFromSummary(
-  automation: Pick<Automation, 'setupDecision' | 'setupTrustHash' | 'workspaceMode'>,
+  automation: ReviewedAutomation,
   summary: AutomationUsageSummary | null
 ): PendingAutomationSetupReview | null {
-  return pendingAutomationSetupReview(automation, {
+  const review = automationRunSetupReview(automation, {
     skipped: summary?.lastRunSetupSkipped === true,
     content: summary?.lastRunSetupSkippedContent
   })
+  return review === 'approved' ? null : review
 }
 
 /**
@@ -91,7 +120,11 @@ export async function reviewAutomationSkippedSetup(
   }
   if (
     await saveSetupTrustHash(
-      automationSetupPin(getAutomationRunRepoId(automation), approval.approvedContentHash)
+      automationSetupPin(
+        getAutomationRunRepoId(automation),
+        automation.runContext?.hostId,
+        approval
+      )
     )
   ) {
     toast.success(
@@ -132,17 +165,37 @@ export async function confirmAutomationSaveSetup(
         args.baseBranch
       )
   const approval = trust ?? reviewTrust
+  if (approval?.skipReason === 'inspection-failed') {
+    throw new Error(
+      translate(
+        'components.newWorkspace.setupCheckFailed',
+        'Could not check setup configuration. Try again.'
+      )
+    )
+  }
+  if (approval?.projectSetupApproved) {
+    // Project approval stays revocable, so it neither creates nor replaces a saved pin.
+    return {
+      trust: approval,
+      setupTrustHash: context.local.targetEdited ? undefined : args.automation?.setupTrustHash
+    }
+  }
   return {
     trust: approval,
-    setupTrustHash: automationSetupPin(args.repoId, approval?.approvedContentHash)
+    setupTrustHash: approval ? automationSetupPin(args.repoId, args.hostId, approval) : undefined
   }
 }
 
-/** Only a repo trusted for automations runs later setup unpinned; any other approval keeps its content pin. */
-function automationSetupPin(repoId: string, approvedContentHash: string | undefined) {
-  return isDesktopHookRepoTrusted(useAppStore.getState(), repoId, 'automation')
+/** Only a repo its host trusts runs later setup unpinned; any other approval keeps its content pin. */
+function automationSetupPin(
+  repoId: string,
+  hostId: ExecutionHostId | undefined,
+  approval: HookTrustApproval
+): string | undefined {
+  return approval.repoWideTrusted &&
+    hostReadsDesktopHookTrust(useAppStore.getState(), repoId, hostId)
     ? undefined
-    : approvedContentHash
+    : approval.approvedContentHash
 }
 
 /**
@@ -175,6 +228,8 @@ async function reconfirmSkippedSetup(
         hostId,
         'automation'
       )
-    : await approveAutomationSetup(repoId, hostId, baseBranch)
-  return approval.decision === 'run' ? approval : null
+    : await approveAutomationSetup(repoId, hostId, baseBranch, 'automation')
+  return approval.decision === 'run' || approval.skipReason === 'inspection-failed'
+    ? approval
+    : null
 }

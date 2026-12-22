@@ -2,10 +2,9 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, expect, it, onTestFinished, vi } from 'vitest'
+import { detectHostedReviewProvider } from '../../source-control/forge-provider-detection'
 import { listWorkItems } from '../../github/client/list/list-work-items'
 import { _resetGitHubHostAuthCache } from '../../github/repositories/github-enterprise-repository'
-import { listIssues } from '../../gitlab/issues/gitlab-issue-queries'
-import { _resetKnownHostsCache } from '../../gitlab/projects/gitlab-known-host-probe'
 import { gitExecFileAsync } from '../command-runner/git-exec-file'
 
 const ghAuth = vi.hoisted((): { failure: string | undefined } => ({ failure: undefined }))
@@ -25,25 +24,10 @@ vi.mock('../command-runner/hosted-cli/gh-exec-file', () => ({
   }
 }))
 
-vi.mock('../command-runner/hosted-cli/glab-exec-file', () => ({
-  glabExecFileAsync: async (args: string[]) => {
-    if (args[0] === 'auth' && args[1] === 'status' && args.length === 2) {
-      return { stdout: '', stderr: 'Logged in to gitlab.example.test:8080 as fixture' }
-    }
-    if (args[0] === 'api' && args[2]?.startsWith('projects/acme%2Fwidgets/issues?')) {
-      return {
-        stdout: JSON.stringify([{ iid: 7, title: 'Fixture issue', state: 'opened' }]),
-        stderr: ''
-      }
-    }
-    throw new Error('Unexpected glab command')
-  }
-}))
-
 afterEach(() => {
+  vi.unstubAllEnvs()
   ghAuth.failure = undefined
   _resetGitHubHostAuthCache()
-  _resetKnownHostsCache()
 })
 
 async function repoWithRemotes(remotes: Record<string, string>): Promise<string> {
@@ -65,22 +49,15 @@ it.each([
     login: 'signed out',
     failure: 'You are not logged into any GitHub hosts. To log in, run: gh auth login'
   }
-])(
-  'lists the GitLab source and excludes the unrelated mirror with gh $login',
-  async ({ failure }) => {
-    ghAuth.failure = failure
-    const repoPath = await repoWithRemotes({ origin: gitLabOrigin, mirror })
+])('excludes a public GitLab source and unrelated mirror with gh $login', async ({ failure }) => {
+  ghAuth.failure = failure
+  const repoPath = await repoWithRemotes({ origin: 'https://gitlab.com/acme/widgets.git', mirror })
 
-    await expect(listWorkItems(repoPath)).resolves.toMatchObject({
-      items: [],
-      sources: { issues: null, prs: null, ineligible: true }
-    })
-    await expect(listIssues(repoPath)).resolves.toMatchObject({
-      items: [{ number: 7, title: 'Fixture issue' }],
-      totalPages: 1
-    })
-  }
-)
+  await expect(listWorkItems(repoPath)).resolves.toMatchObject({
+    items: [],
+    sources: { issues: null, prs: null, ineligible: true }
+  })
+})
 
 it.each([
   {
@@ -127,4 +104,15 @@ it.each([
   const result = await listWorkItems(repoPath)
   expect(result.sources).toMatchObject({ issues: null, prs: null })
   expect(result.sources).not.toHaveProperty('ineligible')
+})
+
+it('requires a matching Gitea instance before routing an unknown remote to its API', async () => {
+  const repoPath = await repoWithRemotes({ origin: gitLabOrigin })
+  const context = { repoPath, executionHostId: 'local' as const }
+  vi.stubEnv('ORCA_GITEA_API_BASE_URL', 'https://other.example.test')
+  await expect(detectHostedReviewProvider(context)).resolves.toBe('unsupported')
+  vi.stubEnv('ORCA_GITEA_API_BASE_URL', 'http://gitlab.example.test:8080/forge')
+  await expect(detectHostedReviewProvider(context)).resolves.toBe('unsupported')
+  vi.stubEnv('ORCA_GITEA_API_BASE_URL', 'http://gitlab.example.test:8080')
+  await expect(detectHostedReviewProvider(context)).resolves.toBe('gitea')
 })

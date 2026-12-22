@@ -20,7 +20,7 @@ function host(): void {
     ...webhookCallsFixture(now).slice(0, 4),
     { kind: 'refused', minute: lastYear, count: 6 }
   ]
-  stub({ linearLinked: false, composio: false, bots: [scout], webhooks: { hooks: [hook], calls } })
+  stub({ bots: [scout], webhooks: { hooks: [hook], calls } })
   openBotConnectorPage(null)
 }
 

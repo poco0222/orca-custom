@@ -1,5 +1,5 @@
 // Perf contracts for PR #56296:
-// - P0: settled unchanged launches and Settings/Share reads hit the stat fingerprint fast path
+// - P0: settled unchanged launches and Settings reads hit the stat fingerprint fast path
 //   with zero full SHA-256 tree walks, and copy staging streams its digest without re-hashing.
 // - P1: manifest persistence is batched to O(1) durable writes per launch regardless of skill count K.
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
@@ -39,8 +39,6 @@ vi.mock('./bot-skill-copy-tree', async (importOriginal) => {
 
 import { botOwnSkillsView, linkBotOwnSkills } from './bot-own-skills'
 import { useBotToolCredentialsRoot } from './bot-tool-credentials'
-import { makeTestBot } from './bot.test-fixture'
-import { readBotShareable } from './sharing/bot-share-sources'
 
 const skillDoc = (name: string, body = 'Steps.'): string =>
   `---\nname: ${name}\ndescription: Skill ${name}\n---\n${body}\n`
@@ -87,7 +85,7 @@ describe('bot own skills managed copy performance contracts (PR #56296)', () => 
     expect(counts.durableWrites).toBe(1)
     expect(counts.fullDigests).toBe(0)
 
-    // Unchanged launch, Settings view, and Share read hit stat fast paths: 0 digests, 0 writes.
+    // Unchanged launch and Settings view hit stat fast paths: 0 digests, 0 writes.
     counts.durableWrites = 0
     counts.fullDigests = 0
     await linkBotOwnSkills(home, { agent: 'antigravity', platform: 'win32' })
@@ -97,11 +95,6 @@ describe('bot own skills managed copy performance contracts (PR #56296)', () => 
     const view = await botOwnSkillsView(home, 'win32')
     expect(view.skills).toHaveLength(skillCount)
     expect(view.agentOnly).toEqual([])
-    expect(counts.fullDigests).toBe(0)
-
-    const bot = makeTestBot({ id: 'bot-agy', name: 'Agy Bot', agent: 'antigravity' })
-    const shareable = await readBotShareable({ bot, home, automations: [] })
-    expect(shareable.skills).toHaveLength(skillCount)
     expect(counts.fullDigests).toBe(0)
 
     // Refreshing all K changed skills performs O(1) manifest writes (1 write-ahead + 1 final),

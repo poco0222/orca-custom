@@ -2,7 +2,6 @@ import type { ComposerModel } from '../composer-model'
 
 type BranchStartPointActionsInput = Pick<
   ComposerModel,
-  | 'applyLinkedGitLabWorkItem'
   | 'applyLinkedWorkItem'
   | 'baseBranch'
   | 'baseBranchNamesWorkspace'
@@ -35,11 +34,9 @@ import type { SparsePreset } from '../../../../../shared/worktree/create-types'
 import type { GitHubWorkItem } from '../../../../../shared/github/work-items/work-item-types'
 import type { GitPushTarget } from '../../../../../shared/worktree/types'
 import { resolveGitHubWorkItemIdentity } from '../../../../../shared/new-workspace/github-work-item-identity'
-import type { GitLabWorkItem } from '../../../../../shared/gitlab/gitlab-types'
 
 export function useBranchStartPointActions(input: BranchStartPointActionsInput) {
   const {
-    applyLinkedGitLabWorkItem,
     applyLinkedWorkItem,
     baseBranch,
     baseBranchNamesWorkspace,
@@ -179,51 +176,6 @@ export function useBranchStartPointActions(input: BranchStartPointActionsInput) 
     ]
   )
 
-  // Use GitLab !N in auto-prefilled notes to identify the provider.
-  const handleBaseBranchMrSelect = useCallback(
-    (
-      nextBaseBranch: string,
-      item: GitLabWorkItem,
-      nextPushTarget?: GitPushTarget,
-      nextCompareBaseRef?: string,
-      options: { sourceAlreadyLinked?: boolean } = {}
-    ): void => {
-      setBaseBranch(nextBaseBranch)
-      setBaseBranchNamesWorkspace(true)
-      setCompareBaseRef(nextCompareBaseRef)
-      setPushTarget(nextPushTarget)
-      setBranchNameOverride(undefined)
-      branchAutoNameRef.current = ''
-      setStartFromResetHint(null)
-      if (!options.sourceAlreadyLinked) {
-        smartSourceSelectionRef.current = null
-        applyLinkedGitLabWorkItem(item)
-      }
-      if (item.type === 'mr') {
-        const suggestedNote = `MR !${item.number} — ${item.title}`
-        const currentNote = noteRef.current
-        if (!currentNote.trim() || currentNote === lastAutoNoteRef.current) {
-          setNote(suggestedNote)
-          lastAutoNoteRef.current = suggestedNote
-        }
-      }
-    },
-    [
-      applyLinkedGitLabWorkItem,
-      branchAutoNameRef,
-      lastAutoNoteRef,
-      noteRef,
-      setBaseBranch,
-      setBaseBranchNamesWorkspace,
-      setBranchNameOverride,
-      setCompareBaseRef,
-      setNote,
-      setPushTarget,
-      setStartFromResetHint,
-      smartSourceSelectionRef
-    ]
-  )
-
   const selectAddedProjectRepo = useCallback(
     (nextRepoId: string): void => {
       initialProjectGroupAppliedRef.current = true
@@ -239,7 +191,6 @@ export function useBranchStartPointActions(input: BranchStartPointActionsInput) 
     handleSparseSelectPreset,
     handleBaseBranchChange,
     handleBaseBranchPrSelect,
-    handleBaseBranchMrSelect,
     selectAddedProjectRepo
   }
 }

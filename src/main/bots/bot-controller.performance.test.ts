@@ -58,7 +58,6 @@ describe('unchanged bot edits', () => {
         getStore: () => store as unknown as RuntimeStore,
         filesystem,
         botsRoot: () => 'bots',
-        slackIconsRoot: () => 'slack-icons',
         notifyBotsWritten: notify,
         createFolderWorkspace: vi.fn(),
         deleteFolderWorkspace: vi.fn(),

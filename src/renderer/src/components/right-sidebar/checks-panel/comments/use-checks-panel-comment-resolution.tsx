@@ -1,3 +1,6 @@
+import { isCustomSupportedAgent } from '../../../../../../shared/agent-launch/custom-supported-agents'
+import { readSourceControlLaunchRecipeAgentId } from '../../../../../../shared/source-control/ai/source-control-launch-agent-selection'
+import { resolveSourceControlActionRecipe } from '../../../../../../shared/source-control/ai/source-control-ai-operation-policy'
 import { useAgentMenuObservation } from '@/components/agent/launch-menu/use-new-tab-agent-menu-rows'
 import { useAgentDetectionTargetForWorktree } from '@/lib/agent-session/launch/inventory/useAgentDetectionTarget'
 import { resolveChecksActionAgent } from '@/lib/source-control/ai/source-control-agent-picker'
@@ -206,6 +209,12 @@ export function useChecksPanelCommentResolution(model: ChecksPanelCommentResolut
       detectedAgentIds,
       observation.preferences
     ) == null
+  const savedAgentRemoved = (actionId: SourceControlActionId): boolean => {
+    const saved = readSourceControlLaunchRecipeAgentId(
+      resolveSourceControlActionRecipe({ settings: launchState.settings, repo, actionId })
+    )
+    return saved !== null && !isCustomSupportedAgent(saved)
+  }
   const noEnabledAgentKnown = noAgentFor('resolveConflicts')
   const actionDisabledReason = (actionId: SourceControlActionId): string | undefined =>
     !activeWorktreeId
@@ -213,12 +222,20 @@ export function useChecksPanelCommentResolution(model: ChecksPanelCommentResolut
           'auto.components.right.sidebar.checks.panel.content.selectWorkspaceBeforeAiAction',
           'Select a workspace before launching an AI action.'
         )
-      : noAgentFor(actionId)
-        ? t(
-            'auto.components.right.sidebar.source.control.ai.recovery.launch.9bbd9077a2',
-            'No enabled AI agents. Configure agents in Settings.'
-          )
-        : undefined
+      : savedAgentRemoved(actionId)
+        ? // Conflict and comment actions open an editor that asks for another agent; Fix has none.
+          actionId === 'fixChecks'
+          ? t(
+              'auto.lib.fix.checks.agent.launch.4c7f783a7a',
+              'Saved checks agent is not available on this workspace host.'
+            )
+          : undefined
+        : noAgentFor(actionId)
+          ? t(
+              'auto.components.right.sidebar.source.control.ai.recovery.launch.9bbd9077a2',
+              'No enabled AI agents. Configure agents in Settings.'
+            )
+          : undefined
   const aiActionDisabledReason = actionDisabledReason('resolveConflicts')
   const fixChecksDisabledReason = actionDisabledReason('fixChecks')
   useEffect(() => {

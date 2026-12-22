@@ -48,6 +48,9 @@ const USAGE_LIMIT = /\b(?:usage limit|rate limit|quota|hit your limit|limit reac
 const SIGNED_OUT =
   /\b(?:not (?:logged|signed) in|please (?:log|sign) in|unauthori[sz]ed|invalid api key)\b/i
 
+// Saved by builds that still offered the custom command; their wording no longer matches the copy.
+const EMPTY_CUSTOM_COMMAND = /^Custom command is empty\. Add one in Settings /
+
 const NO_AGENT_CODES = [
   'sourceControlAgentUnsupported',
   'sourceControlCustomCommandEmpty',
@@ -106,7 +109,7 @@ export function branchAutoRenameFailureReason(error: string): BranchAutoRenameFa
   ) {
     return { kind: 'environment' }
   }
-  if (NO_AGENT_CODES.some((code) => matchCopy(text, code))) {
+  if (EMPTY_CUSTOM_COMMAND.test(text) || NO_AGENT_CODES.some((code) => matchCopy(text, code))) {
     return { kind: 'no-agent' }
   }
   if (/^Generated (?:branch|chat) name was empty/.test(text)) {

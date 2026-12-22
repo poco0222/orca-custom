@@ -4,6 +4,7 @@ import {
   getConnectionIdForWorktreeCopy,
   getConnectionIdFromState
 } from '@/lib/workspace/ownership/connection-owner-resolution'
+import { isCustomSupportedAgent } from '../../../../../../shared/agent-launch/custom-supported-agents'
 import { normalizeExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import { parseWorkspaceKey } from '../../../../../../shared/workspace/identity/workspace-scope'
 import { useAppStore } from '@/store/index'
@@ -62,6 +63,9 @@ export function bindBuildColdRestoreAgentResumeStartup(session: ConnectPanePtySe
       return null
     }
     const { agent, providerSession, sleepingRecordEntry } = source
+    if (!isCustomSupportedAgent(agent)) {
+      return null
+    }
     const entry = source.liveEntry
     const sleepingRecord = sleepingRecordEntry?.record
     const useLiveEntry = entry !== null

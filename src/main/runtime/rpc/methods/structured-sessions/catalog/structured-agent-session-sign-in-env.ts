@@ -1,3 +1,4 @@
+import { isCustomSupportedAgent } from '../../../../../../shared/agent-launch/custom-supported-agents'
 import {
   isLegacyAgentSessionAccountHome,
   type AgentSessionAccountHome
@@ -25,8 +26,7 @@ export function agentSessionSignInAccountEnv(
   }
   const spec = acpLaunchSpecFor(provider)
   if (!spec) {
-    // A non-ACP chat (Pi) launches with the record's home as it is, as pinnedAgentSessionLaunchEnv sets it.
-    return { [home.variable]: home.path }
+    return {}
   }
   const backend = spec.hostBackend
   // A host program's Orca home (agy's) copies its login from the program's own home.
@@ -54,6 +54,7 @@ export const STRUCTURED_AGENT_SESSION_SIGN_IN_ENV_METHODS = [
       // Claude and Codex sign in to a managed or system account; a WSL or remote chat's home isn't this host's.
       if (
         !saved ||
+        !isCustomSupportedAgent(saved.provider) ||
         isAgentSessionHandleProvider(saved.provider) ||
         !isNativeLocalLocation(saved.location)
       ) {

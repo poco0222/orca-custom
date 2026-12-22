@@ -45,9 +45,6 @@ export const EXECUTION_HOST_METHODS = [
   // A relayed phone asks the server itself for its own pairing; the server refuses any other caller.
   'pairing.delegatedMobileDevice.createOffer',
   'ui.getJiraQuickFilters',
-  'ui.setJiraQuickFilters',
-  'ui.getJiraSavedFilters',
-  'ui.mutateJiraSavedFilters',
   // Saved agy accounts belong to the host whose chats run agy.
   'accounts.antigravityList',
   'accounts.antigravitySelect',

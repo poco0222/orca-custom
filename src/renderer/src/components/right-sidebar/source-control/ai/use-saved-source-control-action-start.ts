@@ -11,6 +11,7 @@ import { ensureAgentLaunchPreferences } from '@/runtime/agent-launch-settings/us
 import { buildAgentLaunchRouteInput } from '@/lib/agent-session/launch/routing/agent-launch-route-input'
 import { workspaceKindForWorktreeId } from '../../../../../../shared/agent-launch/contracts/workspace-launch-kind'
 import { parseExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
+import { isCustomSupportedAgent } from '../../../../../../shared/agent-launch/custom-supported-agents'
 import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useAppStore } from '@/store/index'
@@ -62,7 +63,8 @@ export function useSavedSourceControlActionStart() {
           const { worktreeId } = args
           const recipe = structuredClone(selectSourceControlActionRecipe(args.selection))
           const agent = recipe.agentId
-          if (!isTuiAgent(agent) || !worktreeId) {
+          // A removed agent opens the editor, which asks for another one.
+          if (!isTuiAgent(agent) || !isCustomSupportedAgent(agent) || !worktreeId) {
             onFallback()
             return
           }

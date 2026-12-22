@@ -32,12 +32,26 @@ function makeCreateSupportCtx(
 }
 
 describe('handleStructuredAgentSessionCreateSupport', () => {
+  it.each(['cursor', 'copilot'] as const)(
+    'rejects retired %s before probing the host',
+    async (agent) => {
+      const { ctx, getCreateSupport } = makeCreateSupportCtx()
+      await expect(
+        handleStructuredAgentSessionCreateSupport(
+          { worktree: 'id:wt-1', agent, resumeFrom: { providerSessionId: 'session-1' } },
+          ctx
+        )
+      ).rejects.toMatchObject({ refusal: { details: { reason: 'hostUnsupported' } } })
+      expect(getCreateSupport).not.toHaveBeenCalled()
+    }
+  )
+
   it('declines resumeFrom with hostUnsupported when the agent has no transcript importer', async () => {
     const { ctx, assertWriters, assertFolder } = makeCreateSupportCtx()
     const reply = await handleStructuredAgentSessionCreateSupport(
       {
         worktree: 'id:wt-1',
-        agent: 'cursor',
+        agent: 'gemini',
         resumeFrom: { providerSessionId: 'session-1' }
       },
       ctx
@@ -52,7 +66,7 @@ describe('handleStructuredAgentSessionCreateSupport', () => {
     const reply = await handleStructuredAgentSessionCreateSupport(
       {
         worktree: 'id:wt-1',
-        agent: 'copilot',
+        agent: 'antigravity',
         resumeFrom: { providerSessionId: 'session-1' }
       },
       ctx
@@ -60,11 +74,11 @@ describe('handleStructuredAgentSessionCreateSupport', () => {
     expect(reply).toEqual({ supported: true })
     expect(ctx.runtime.getStructuredAgentSessionCreateSupport).toHaveBeenCalledWith(
       'id:wt-1',
-      'copilot',
+      'antigravity',
       { resumesConversation: true }
     )
-    expect(assertWriters).toHaveBeenCalledWith('copilot', 'session-1', undefined)
-    expect(assertFolder).toHaveBeenCalledWith('id:wt-1', 'copilot', 'session-1')
+    expect(assertWriters).toHaveBeenCalledWith('antigravity', 'session-1', undefined)
+    expect(assertFolder).toHaveBeenCalledWith('id:wt-1', 'antigravity', 'session-1')
   })
 
   it('falls back to repo-scoped createSupport when a path: selector is ambiguous without resumeFrom', async () => {
@@ -99,7 +113,7 @@ describe('handleStructuredAgentSessionCreateSupport', () => {
       name: 'resumeFrom',
       params: {
         worktree: 'path:/data/app/kn',
-        agent: 'copilot' as const,
+        agent: 'antigravity' as const,
         resumeFrom: { providerSessionId: 'session-1' }
       },
       calls: 1

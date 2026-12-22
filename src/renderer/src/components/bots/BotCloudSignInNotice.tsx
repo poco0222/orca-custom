@@ -4,10 +4,8 @@ import { useTranslate } from '@/i18n/use-translate'
 import { useConnectorNeedsSignIn } from '@/lib/bot-catalog'
 import { refreshAccessRequests } from '@/lib/bot-access-requests'
 import { refreshBotGitHub } from '@/lib/bot-github-state'
-import { refreshBotLinear } from '@/lib/bot-linear-state'
-import { refreshBotSlack } from '@/lib/bot-slack-state'
 import { emitBotsChangedWindowEvent } from '@/lib/bots-changed-window-event'
-import { botLinearWorkspaces, botSlackApps, type Bot } from '../../../../shared/bot-types'
+import type { Bot } from '../../../../shared/bot-types'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
 import { OrcaCloudSignInLine } from './orca-cloud-sign-in'
 import { useOrcaCloudSignedOut } from './orca-cloud-signed-out'
@@ -15,22 +13,12 @@ import { useOrcaCloudSignedOut } from './orca-cloud-signed-out'
 /** Reads again what a sign-in brings back: the bot's connectors, access requests and webhooks. */
 export async function refreshBotCloudReads(bot: Pick<Bot, 'id' | 'hostId'>): Promise<void> {
   emitBotsChangedWindowEvent(bot.hostId)
-  await Promise.all([
-    refreshBotSlack(bot),
-    refreshBotGitHub(bot.hostId),
-    refreshBotLinear(bot.hostId),
-    refreshAccessRequests()
-  ])
+  await Promise.all([refreshBotGitHub(bot.hostId), refreshAccessRequests()])
 }
 
 /** Whether the bot has something that only works through Orca Cloud. */
 function usesOrcaCloud(bot: Bot, webhooks: boolean): boolean {
-  return (
-    webhooks ||
-    botSlackApps(bot).length > 0 ||
-    bot.github !== null ||
-    botLinearWorkspaces(bot).length > 0
-  )
+  return webhooks || bot.github !== null
 }
 
 export function BotCloudSignInNotice({
@@ -52,7 +40,10 @@ export function BotCloudSignInNotice({
       <OrcaCloudSignInLine
         link
         className="px-2 py-1.5"
-        text={t('bots.cloudSignIn.botOff', 'Signed out of Orca · Slack, events, sharing off')}
+        text={t(
+          'bots.cloudSignIn.botEventsOff',
+          'Signed out of Orca · GitHub and webhook events off'
+        )}
         onSignedIn={resume}
       />
     )

@@ -161,7 +161,8 @@ describe('NativeChatMessageList provider retry activity line', () => {
         wireActivity(null, BASE_TIME + 12_500)
       )
     )
-    expect(activityElement()).toBeNull()
+    // No row mounts without a layout, so no turn bar is there to say Working instead.
+    expect(activityElement()?.textContent).toBe('Working…')
     expect(screen.queryByText(/recovered|reconnected/i)).toBeNull()
   })
 

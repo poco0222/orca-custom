@@ -4,10 +4,8 @@ import { createLocalizedCatalog } from '@/i18n/localized-catalog'
 export const getStatsPaneSearchEntries = createLocalizedCatalog(() => [
   {
     title: translate('auto.components.stats.stats.search.cb2430ae6a', 'Stats & Usage'),
-    description: translate(
-      'auto.components.stats.stats.search.26bb901fcd',
-      'Orca stats plus Claude, Codex, OpenCode, Muse token analytics and Grok subscription usage.'
-    ),
+    // Product names only, so they read the same in every language.
+    description: 'Claude, Codex, Grok',
     keywords: [
       translate('auto.components.stats.stats.search.372debfac0', 'stats'),
       translate('auto.components.stats.stats.search.0e2a0b6431', 'usage'),
@@ -18,8 +16,6 @@ export const getStatsPaneSearchEntries = createLocalizedCatalog(() => [
       translate('auto.components.stats.stats.search.8efeae0b22', 'tracking'),
       translate('auto.components.stats.stats.search.e9dc37d889', 'claude'),
       translate('auto.components.stats.stats.search.b77826fca3', 'codex'),
-      translate('auto.components.stats.stats.search.6953af58e6', 'opencode'),
-      translate('auto.components.stats.stats.search.museKeyword', 'muse'),
       translate('auto.components.stats.stats.search.eaf251e183', 'tokens'),
       translate('auto.components.stats.stats.search.cb6a9f0334', 'cache'),
       translate('auto.components.stats.stats.search.f8a1b2c3d4', 'grok'),

@@ -1,3 +1,4 @@
+import { isCustomSupportedAgent } from '../../agent-launch/custom-supported-agents'
 import { isCustomAgentId } from './generation/commit-message-agent-spec'
 import { normalizeRepoSourceControlAiOverrides } from './settings/source-control-ai-repo-settings'
 import { resolveSourceControlActionRecipe } from './source-control-ai-operation-policy'
@@ -27,6 +28,11 @@ export function pickSourceControlLaunchAgent(args: {
   disabledAgents?: TuiAgent[]
   chosenOpensAsChat?: (agent: TuiAgent) => boolean
 }): TuiAgent | null {
+  // Never redirect an action saved for a retired assistant to another provider.
+  const selected = args.savedAgent ?? args.defaultAgent
+  if (selected && selected !== 'blank' && !isCustomSupportedAgent(selected)) {
+    return null
+  }
   const enabledAgents = filterEnabledTuiAgents(args.detectedAgents, args.disabledAgents)
   const usable = (agent: TuiAgent): boolean =>
     enabledAgents.includes(agent) ||

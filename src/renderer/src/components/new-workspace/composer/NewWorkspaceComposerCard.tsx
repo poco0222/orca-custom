@@ -284,7 +284,6 @@ export default function NewWorkspaceComposerCard(
           shouldShowRunTargetPicker={shouldShowRunTargetPicker && props.projectLocked !== true}
           handleProjectHostSetupChange={(setupId) => onProjectHostSetupChange?.(setupId)}
           handleAddSshHost={() => handleRemoteHostModeChange('ssh')}
-          handleAddRemoteServer={() => handleRemoteHostModeChange('server')}
           handleAddWslDistro={(distro) => {
             setAddWslDistro(distro)
             handleRemoteHostModeChange('wsl')

@@ -4,13 +4,10 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import { resolve } from 'node:path'
 import { BoundedMap } from '../../../shared/collections/bounded-map'
-import { COMPOSIO_HEADER_SOURCE } from '../../../shared/composio/composio-apps'
-import { readComposioKey } from '../../composio/composio-key-store'
 import * as sharedProcesses from '../../mcp-servers/shared-process/shared-mcp-processes'
 import { onBotToolCredentialEnded, type BotToolCredentialEnded } from '../bot-tool-credential-ended'
 import * as credentials from '../tool-oauth/bot-tool-credential-source'
 import { RelayAdmission, type RelayCall } from './bot-tool-relay-admission'
-import { composioHeaderSource } from './bot-tool-relay-composio'
 import * as grants from './bot-tool-relay-grants'
 import { KeptRelayGrants, type RelayGrantAnswer } from './bot-tool-relay-kept-grants'
 import type { ToolRelayKeep } from './bot-tool-relay-fronts'
@@ -338,8 +335,6 @@ export class BotToolRelay {
 /** The relay for this process. */
 export const botToolRelay = new BotToolRelay(
   upstreamClient.fetchRelayUpstream,
-  credentials.botToolCredentialSource({
-    [COMPOSIO_HEADER_SOURCE]: composioHeaderSource(readComposioKey)
-  }),
+  credentials.botToolCredentialSource(),
   () => sharedProcesses.sharedMcpProcesses
 )

@@ -1,264 +1,114 @@
-import { useState } from 'react'
-import { Github, Gitlab } from 'lucide-react'
-import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
-
+import { Github } from 'lucide-react'
 import {
-  type TaskProvider,
-  TASK_PROVIDERS,
-  normalizeVisibleTaskProviders,
-  resolveVisibleTaskProvider
-} from '../../../../../shared/work-items/task-providers'
-import { JiraIcon } from '@/components/icons/JiraIcon'
-import { LinearIcon } from '@/components/icons/LinearIcon'
+  IntegrationStatusPill,
+  type IntegrationStatusTone
+} from '@/components/integrations/presentation/integration-status-pill'
 import { Button } from '@/components/ui/button'
 import { SearchableSetting } from '../section-layout/SearchableSetting'
-import { CodeHostSetupSteps } from './TaskSourceCodeHostSetup'
-import { JiraSetupSteps } from './TaskSourceJiraSetup'
-import { TaskSourceLinearSetup } from './TaskSourceLinearSetup'
-import { TaskSourceProviderCard } from './TaskSourceProviderCard'
-import {
-  getStalledVisibleTaskProviders,
-  resolveStickyAutoExpandedTaskProvider
-} from './task-source-setup-state'
-import {
-  JIRA_INTEGRATION_SECTION_ID,
-  LINEAR_INTEGRATION_SECTION_ID
-} from '../../integrations/task-trackers/task-provider-integration-section-ids'
 import { getTasksPaneSearchKeywords } from './tasks-search'
 import { useIntegrationProviderStatusRefresh } from '../../../runtime/hosts/observations/use-integration-provider-status-refresh'
-import { useTaskSourceProviderReadiness } from './use-task-source-provider-readiness'
-import { translate } from '@/i18n/i18n'
-import { useTranslate } from '@/i18n/use-translate'
+import { useGitHubTaskSourceStatus, type TaskSourceStatus } from './use-github-task-source-status'
+import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { appStoreActions } from '@/store/actions'
 
-type TasksPaneProps = {
-  settings: GlobalSettings
-  updateSettings: (updates: Partial<GlobalSettings>) => void
+const STATUS_TONE: Record<TaskSourceStatus, IntegrationStatusTone> = {
+  checking: 'neutral',
+  ready: 'connected',
+  'connect-required': 'attention',
+  unavailable: 'attention'
 }
 
-const PROVIDER_META: Record<
-  TaskProvider,
-  {
-    label: string
-    description: string
-    Icon: (props: { className?: string }) => React.JSX.Element
-  }
-> = {
-  github: {
-    get label() {
-      return translate('auto.components.settings.TasksPane.e14063e727', 'GitHub')
-    },
-    get description() {
-      return translate(
-        'auto.components.settings.TasksPane.githubDescription',
-        'Browse GitHub issues and start workspaces from them.'
+function getStatusLabel(status: TaskSourceStatus, t: Translate): string {
+  switch (status) {
+    case 'checking':
+      return t('auto.components.settings.TaskSourceProviderCard.statusChecking', 'Checking…')
+    case 'ready':
+      return t('auto.components.settings.TaskSourceProviderCard.statusReady', 'Ready')
+    case 'connect-required':
+      return t(
+        'auto.components.settings.TaskSourceProviderCard.statusConnectRequired',
+        'Connect required'
       )
-    },
-    Icon: ({ className }) => <Github className={className} />
-  },
-  gitlab: {
-    get label() {
-      return translate('auto.components.settings.TasksPane.7c5d7fdc20', 'GitLab')
-    },
-    get description() {
-      return translate(
-        'auto.components.settings.TasksPane.gitlabDescription',
-        'Browse GitLab issues and start workspaces from them.'
+    case 'unavailable':
+      return t(
+        'auto.components.settings.TaskSourceProviderCard.statusUnavailable',
+        'Status unavailable'
       )
-    },
-    Icon: ({ className }) => <Gitlab className={className} />
-  },
-  linear: {
-    get label() {
-      return translate('auto.components.settings.TasksPane.09ae2d7c51', 'Linear')
-    },
-    get description() {
-      return translate(
-        'auto.components.settings.TasksPane.linearDescription',
-        'Connect Linear, install the agent skill, and show it in Tasks.'
-      )
-    },
-    Icon: ({ className }) => <LinearIcon className={className} />
-  },
-  jira: {
-    get label() {
-      return translate('auto.components.settings.TasksPane.6b23a34f6d', 'Jira')
-    },
-    get description() {
-      return translate(
-        'auto.components.settings.TasksPane.jiraDescription',
-        'Connect Jira Cloud or self-hosted Jira and show it in Tasks.'
-      )
-    },
-    Icon: ({ className }) => <JiraIcon className={className} />
   }
 }
 
-export function TasksPane({ settings, updateSettings }: TasksPaneProps): React.JSX.Element {
+function getStatusDescription(status: TaskSourceStatus, t: Translate): string {
+  if (status === 'unavailable') {
+    return t(
+      'auto.components.settings.TasksPane.connectionCheckUnavailable',
+      "Orca couldn't check this connection. Try again, or open Integrations for setup details."
+    )
+  }
+  if (status === 'connect-required') {
+    return t(
+      'auto.components.settings.TasksPane.connectCodeHostDescription',
+      'Install and authenticate the CLI under Integrations so Orca can load issues.'
+    )
+  }
+  return t(
+    'auto.components.settings.TasksPane.githubDescription',
+    'Browse GitHub issues and start workspaces from them.'
+  )
+}
+
+export function TasksPane(): React.JSX.Element {
   const t = useTranslate()
-  const visibleProviders = normalizeVisibleTaskProviders(settings.visibleTaskProviders)
-  const openSettingsPage = appStoreActions.openSettingsPage
-  const openSettingsTarget = appStoreActions.openSettingsTarget
-  const checkJiraConnection = appStoreActions.checkJiraConnection
-  const refreshPreflightStatus = appStoreActions.refreshPreflightStatus
-  const readinessByProvider = useTaskSourceProviderReadiness(visibleProviders)
+  const status = useGitHubTaskSourceStatus()
   useIntegrationProviderStatusRefresh()
 
-  // Warn only about started-then-stalled setup; untouched providers are the default.
-  const stalledVisible = getStalledVisibleTaskProviders(TASK_PROVIDERS, readinessByProvider)
-  // Claim sticky expansion through render state before passive effects; rechecks must preserve open install terminals without impure ref writes.
-  const [previousAutoExpanded, setPreviousAutoExpanded] = useState<TaskProvider | null>(null)
-  const autoExpandedProvider = resolveStickyAutoExpandedTaskProvider({
-    providers: TASK_PROVIDERS,
-    readinessByProvider,
-    previousAutoExpanded
-  })
-  if (autoExpandedProvider !== null && previousAutoExpanded === null) {
-    setPreviousAutoExpanded(autoExpandedProvider)
+  const openIntegrations = (): void => {
+    appStoreActions.openSettingsPage()
+    appStoreActions.openSettingsTarget({ pane: 'integrations', repoId: null })
   }
-
-  const toggleProvider = (provider: TaskProvider): void => {
-    const isVisible = visibleProviders.includes(provider)
-    if (isVisible && visibleProviders.length === 1) {
-      return
-    }
-
-    const nextProviders = isVisible
-      ? visibleProviders.filter((entry) => entry !== provider)
-      : TASK_PROVIDERS.filter((entry) => entry === provider || visibleProviders.includes(entry))
-
-    updateSettings({
-      visibleTaskProviders: nextProviders,
-      defaultTaskSource: resolveVisibleTaskProvider(settings.defaultTaskSource, nextProviders)
-    })
-  }
-
-  const openIntegrations = (sectionId?: string): void => {
-    openSettingsPage()
-    openSettingsTarget({
-      pane: 'integrations',
-      repoId: null,
-      ...(sectionId ? { sectionId } : {})
-    })
+  const retryConnection = (): void => {
+    void appStoreActions.refreshPreflightStatus({ force: true, wakeWslDistro: true })
   }
 
   return (
-    <SettingsGroup
-      title={t('auto.components.settings.TasksPane.setupTitle', 'Task management setup')}
-      description={t(
-        'auto.components.settings.TasksPane.setupDescription',
-        'Finish connect + visibility for each provider in one place. Linear also needs the agent skill so coding agents can read and update tickets. At least one provider must stay visible.'
-      )}
-    >
-      {stalledVisible.length > 0 ? (
-        <div className="my-4 rounded-xl border border-status-warning-border bg-status-warning-background px-3.5 py-3 text-xs text-muted-foreground">
-          <p className="font-medium text-amber-800 dark:text-amber-200">
-            {t(
-              'auto.components.settings.TasksPane.incompleteBannerTitle',
-              'Some visible providers still need setup'
-            )}
-          </p>
-          <p className="mt-1">
-            {stalledVisible.includes('linear')
-              ? t(
-                  'auto.components.settings.TasksPane.incompleteBannerBodyWithLinear',
-                  'Hide providers you do not use, or expand a card and finish its steps. For Linear: API access, the agent skill, and Show in Tasks.'
-                )
-              : t(
-                  'auto.components.settings.TasksPane.incompleteBannerBody',
-                  'Hide providers you do not use, or expand a card and finish its steps.'
-                )}
-          </p>
-        </div>
-      ) : null}
-
+    <SettingsGroup>
       <SearchableSetting
         title={t('auto.components.settings.TasksPane.30255b39dc', 'Task providers')}
         description={t(
-          'auto.components.settings.TasksPane.providersDescription',
-          'Each card walks through connection (and skill, for Linear) plus whether it appears in Tasks.'
+          'auto.components.settings.TasksPane.githubDescription',
+          'Browse GitHub issues and start workspaces from them.'
         )}
         keywords={getTasksPaneSearchKeywords()}
-        className="divide-y divide-border"
+        className="flex flex-wrap items-start gap-3 py-3.5"
       >
-        {TASK_PROVIDERS.map((provider) => {
-          const meta = PROVIDER_META[provider]
-          const readiness = readinessByProvider[provider]
-          const Icon = meta.Icon
-          const visible = readiness.visible
-          const canHide = visibleProviders.length > 1
-
-          return (
-            <TaskSourceProviderCard
-              key={provider}
-              icon={<Icon className="size-4" />}
-              name={meta.label}
-              description={meta.description}
-              readiness={readiness}
-              visible={visible}
-              canHide={canHide}
-              defaultExpanded={autoExpandedProvider === provider}
-              onToggleVisible={() => toggleProvider(provider)}
-            >
-              {provider === 'linear' ? (
-                <TaskSourceLinearSetup
-                  connected={readiness.connected}
-                  checking={readiness.checking}
-                  visible={visible}
-                  canHide={canHide}
-                  onToggleVisible={() => toggleProvider('linear')}
-                  onOpenIntegrations={() => openIntegrations(LINEAR_INTEGRATION_SECTION_ID)}
-                />
-              ) : provider === 'jira' ? (
-                <JiraSetupSteps
-                  connected={readiness.connected}
-                  checking={readiness.checking}
-                  visible={visible}
-                  canHide={canHide}
-                  onToggleVisible={() => toggleProvider('jira')}
-                  onConnected={() => void checkJiraConnection()}
-                  onOpenIntegrations={() => openIntegrations(JIRA_INTEGRATION_SECTION_ID)}
-                />
-              ) : (
-                <CodeHostSetupSteps
-                  providerLabel={meta.label}
-                  connected={readiness.connected}
-                  checking={readiness.checking}
-                  unavailable={readiness.unavailable}
-                  visible={visible}
-                  canHide={canHide}
-                  onToggleVisible={() => toggleProvider(provider)}
-                  onOpenIntegrations={() => openIntegrations()}
-                  onRetryConnection={() =>
-                    void refreshPreflightStatus({ force: true, wakeWslDistro: true })
-                  }
-                />
-              )}
-            </TaskSourceProviderCard>
-          )
-        })}
-      </SearchableSetting>
-
-      <p data-settings-row="" className="py-3 text-xs text-muted-foreground">
-        {t(
-          'auto.components.settings.TasksPane.integrationsHint',
-          'Credentials for all providers also live under'
-        )}{' '}
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-md border border-border/60 bg-muted/40 text-muted-foreground">
+          <Github className="size-4" aria-hidden />
+        </span>
+        <div className="min-w-0 grow basis-40 space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-sm font-semibold text-foreground">
+              {t('auto.components.settings.TasksPane.e14063e727', 'GitHub')}
+            </p>
+            <IntegrationStatusPill tone={STATUS_TONE[status]}>
+              {getStatusLabel(status, t)}
+            </IntegrationStatusPill>
+          </div>
+          <p className="text-xs text-muted-foreground">{getStatusDescription(status, t)}</p>
+        </div>
         <Button
           type="button"
-          variant="link"
           size="sm"
-          className="h-auto p-0 text-xs align-baseline"
-          onClick={() => openIntegrations()}
+          variant={status === 'connect-required' ? 'default' : 'outline'}
+          className="ml-auto shrink-0"
+          onClick={status === 'unavailable' ? retryConnection : openIntegrations}
         >
-          {t('auto.components.settings.TasksPane.integrationsLink', 'Integrations')}
+          {status === 'unavailable'
+            ? t('auto.components.settings.TasksPane.retryConnection', 'Try again')
+            : status === 'connect-required'
+              ? t('auto.components.settings.TasksPane.connectInIntegrations', 'Open Integrations')
+              : t('auto.components.settings.TasksPane.openIntegrations', 'Integrations')}
         </Button>
-        {t(
-          'auto.components.settings.TasksPane.skillHint',
-          '. After Linear is connected, usage examples stay under Settings → Linear.'
-        )}
-      </p>
+      </SearchableSetting>
     </SettingsGroup>
   )
 }

@@ -45,7 +45,7 @@ export function BotComputerPicker({
   disabled = false
 }: {
   hostChoice: BotCreateHostChoice
-  onAddHost?: (mode: 'ssh' | 'server') => void
+  onAddHost?: (mode: 'ssh') => void
   onManageHosts?: () => void
   errorId?: string
   disabled?: boolean
@@ -165,7 +165,6 @@ export function BotComputerPicker({
       }
       hostOptions={options}
       onAddSshHost={onAddHost ? () => onAddHost('ssh') : undefined}
-      onAddRemoteServer={onAddHost ? () => onAddHost('server') : undefined}
       onAddWslDistro={onAddHost ? wslSetup.start : undefined}
       onManageHosts={onManageHosts}
       truncateMiddle

@@ -34,7 +34,7 @@ describe('main-build worker and plain-Node entry isolation', () => {
 
     expect(guarded).toEqual(nonIndexInputs)
     expect(WORKER_THREAD_ENTRY_NAMES).toContain('claude-conversation-fork-worker-entry')
-    expect(WORKER_THREAD_ENTRY_NAMES).toContain('google-pdf-text-worker-entry')
+    expect(WORKER_THREAD_ENTRY_NAMES).not.toContain('google-pdf-text-worker-entry')
   })
 
   it('rejects unguarded non-index rollup inputs in buildStart', () => {

@@ -116,14 +116,13 @@ export function canonicalDraft(
  *  the discard. */
 export function hasUnsavedNewBotDraft(
   current: {
-    typedName: string | null
+    typedName: string
     draft: NewBotDraft
     setupDirty: boolean
     skills: ReadonlySet<BotTemplateSkill>
   },
   opened: {
     proposal: BotProposal | undefined
-    fromShare: boolean
     initialName: string | undefined
     initialPurpose: string | undefined
   }
@@ -134,8 +133,7 @@ export function hasUnsavedNewBotDraft(
     current.setupDirty ||
     current.skills.size !== skills.length ||
     skills.some((skill) => !current.skills.has(skill)) ||
-    current.typedName !==
-      (opened.fromShare ? null : (opened.proposal?.name ?? opened.initialName ?? '')) ||
+    current.typedName !== (opened.proposal?.name ?? opened.initialName ?? '') ||
     current.draft.purpose !== initial.purpose ||
     current.draft.watches !== initial.watches ||
     current.draft.does !== initial.does ||

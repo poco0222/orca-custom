@@ -3,6 +3,8 @@ import {
   notifyAgentLaunchFailure
 } from '@/lib/agent-session/launch/failure/agent-launch-failure'
 import { translate } from '@/i18n/i18n'
+import { getAgentLabel } from '@/lib/agent-catalog/agent-catalog'
+import { isCustomSupportedAgent } from '../../../../../../shared/agent-launch/custom-supported-agents'
 import type { ExecutionHostPlatformFact } from '@/runtime/hosts/platform/execution-host-platform-fact'
 import type { LaunchAgentInNewTabArgs } from './launch-agent-in-new-tab-args'
 import type { AgentTabLaunchOutcome } from './launch-agent-in-new-tab-host-agents'
@@ -22,6 +24,27 @@ export function refuseAgentTabLaunch(
     refused: { delivered: false, failureNotified: notifyFailure || Boolean(args.presentsRefusal) },
     ...(args.presentsRefusal ? { recovery } : {})
   }
+}
+
+/** Saved quick commands and automations can still name an agent this build removed. */
+export function refuseRemovedAgentTabLaunch(
+  args: Pick<LaunchAgentInNewTabArgs, 'agent' | 'focusIntent' | 'presentsRefusal'>,
+  notifyFailure: boolean
+): AgentTabLaunchOutcome {
+  if (isCustomSupportedAgent(args.agent)) {
+    return null
+  }
+  const message = translate(
+    'components.managed-runtime.unavailable',
+    '{{agent}} is not available on this host.',
+    { agent: getAgentLabel(args.agent) }
+  )
+  return refuseAgentTabLaunch(
+    args,
+    message,
+    () => notifyAgentLaunchFailure(args.agent, message),
+    notifyFailure
+  )
 }
 
 export function refuseUnavailableAgentTabLaunch(

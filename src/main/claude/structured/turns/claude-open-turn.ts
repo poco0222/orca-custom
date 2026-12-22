@@ -145,6 +145,7 @@ export class ClaudeOpenTurn {
 
   /** Stop or idle before the steer runs ends the turn as that step ended, not as completed. */
   holdForSteer(end: ClaudeTurnEnd): void {
+    this.usageLimitEvidence = { rejections: new Set() }
     this.steerHandoffEnd = this.current ? end : null
   }
 
@@ -171,6 +172,7 @@ export class ClaudeOpenTurn {
    *  published, the replay continues it instead of opening another, and a follow-up steers it. */
   adoptKept(turn: ClaudeCurrentTurn): void {
     if (!this.current) {
+      this.usageLimitEvidence = { rejections: new Set() }
       this.current = turn
       this.cycleTurn = turn
       this.cycleWorkObserved = this.inputChoiceWorkObserved = true
@@ -187,7 +189,7 @@ export class ClaudeOpenTurn {
   private startTurn(turn: ClaudeCurrentTurn, observedAt: number): void {
     this.opener.clearOrigin()
     this.steerHandoffEnd = null
-    this.usageLimitEvidence = null
+    this.usageLimitEvidence = { rejections: turn.command?.rejections ?? new Set() }
     this.deps.onOpen?.(turn)
     if (this.current) {
       this.deps.turnSuperseded()
@@ -243,10 +245,8 @@ export class ClaudeOpenTurn {
         : settled
     this.opener.clearOrigin()
     this.steerHandoffEnd = null
-    const quotaEnd = (ending: ClaudeTurnEnd) =>
-      this.current !== null &&
-      ending.outcome === undefined &&
-      this.usageLimitEvidence?.cause === 'quota'
+    const quota = this.isOpen && this.usageLimitEvidence?.cause === 'quota'
+    const quotaEnd = (ending: ClaudeTurnEnd) => quota && ending.outcome === undefined
     const readings = {
       ran: quotaEnd(end),
       stopped: stopped !== undefined && quotaEnd(stopped.end)

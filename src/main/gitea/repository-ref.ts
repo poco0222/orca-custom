@@ -1,3 +1,4 @@
+import { getGiteaAuthConfig } from './auth-config'
 import { createRemoteRefProbeCache } from '../git/remotes/remote-ref-probe-cache'
 import { isLocalFilesystemRemote } from '../../shared/git/remotes/git-remote-identity'
 import { getPublicForgeProviderForHost } from '../../shared/git/remotes/public-forge-host'
@@ -135,7 +136,20 @@ export async function getGiteaRepoRefForRemote(
   connectionId?: string | null,
   localGitOptions: LocalGitExecOptions = {}
 ): Promise<GiteaRepoRef | null> {
-  return repoRefProbeCache.get(repoPath, remoteName, connectionId, localGitOptions)
+  const repo = await repoRefProbeCache.get(repoPath, remoteName, connectionId, localGitOptions)
+  if (!repo || getPublicForgeProviderForHost(repo.host) === 'gitea') {
+    return repo
+  }
+  // Unknown Git hosts share the same URL syntax. Check configuration outside the remote cache.
+  const configured = getGiteaAuthConfig().apiBaseUrl
+  if (!configured) {
+    return null
+  }
+  const server = new URL(configured)
+  if (repo.explicitHttpRemote) {
+    return new URL(repo.apiBaseUrl).href === server.href ? repo : null
+  }
+  return server.hostname === repo.host ? repo : null
 }
 
 export async function getGiteaRepoRef(

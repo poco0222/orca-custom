@@ -131,8 +131,8 @@ export function ProjectSettingsHub({
           icon={<Settings2 className="size-4" />}
           title={t('settings.project.hub.general', 'General')}
           description={t(
-            'settings.project.hub.generalDesc',
-            'Display name, icon, Jira project, and sidebar visibility'
+            'auto.components.settings.repository.search.883aad2801',
+            'Project-specific display details for the sidebar and tabs.'
           )}
           onClick={() => onOpenSubpage('general')}
         />

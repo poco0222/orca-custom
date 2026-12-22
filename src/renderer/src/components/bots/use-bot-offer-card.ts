@@ -13,6 +13,7 @@ import {
   proposalCreateParams,
   type BotCreateOfferRecord
 } from '../../../../shared/bots/bot-proposal'
+import { isRetiredBotTemplateId } from '../../../../shared/bots/bot-templates'
 import {
   UNRESOLVED_OWNER_HOST_ID,
   type ExecutionHostId
@@ -121,6 +122,8 @@ export function useBotOfferCard({
 }) {
   const t = useTranslate()
   const explicit = offer.proposal.destination
+  // Blocked here too: an older host would still make the bot.
+  const retired = isRetiredBotTemplateId(offer.proposal.templateId)
   const marker = proposer.acceptedOffers?.find(({ offerId }) => offerId === offer.offerId)?.botId
   // A deleted marker may be a remote receipt; a named computer's card always reads its receipt.
   const readReceipt = teammate
@@ -180,6 +183,9 @@ export function useBotOfferCard({
   }
   const submit = (target: BotOfferRoute | undefined, params: BotCreateParams) =>
     runCreate(async () => {
+      if (retired) {
+        return null
+      }
       if (!explicit && (!target || target.hostId === proposer.hostId)) {
         return createBot(proposer.hostId, { ...params, fromOffer })
       }
@@ -243,17 +249,23 @@ export function useBotOfferCard({
     agent,
     checkHostId: agentHostId ?? proposer.hostId,
     asked:
-      !teammate && agentHostId && !pending && !blockedHint && /^(open|nameTaken)$/.test(state.kind)
+      !teammate &&
+      !retired &&
+      agentHostId &&
+      !pending &&
+      !blockedHint &&
+      /^(open|nameTaken)$/.test(state.kind)
         ? (agent ?? null)
         : null,
     edit: () => {
-      if (!isCreating()) {
+      if (!retired && !isCreating()) {
         setEditing(true)
       }
     },
     accept: () => submit(createTarget, proposalCreateParams(offer.proposal, createAgent, options)),
+    retired,
     createBlocked:
-      teammate || Boolean(explicit && (!destination || blockedHint || remote !== null)),
+      teammate || retired || Boolean(explicit && (!destination || blockedHint || remote !== null)),
     checkCreation:
       !teammate &&
       (pending || (readReceipt && acceptance.failed && remote === undefined && !blockedHint))

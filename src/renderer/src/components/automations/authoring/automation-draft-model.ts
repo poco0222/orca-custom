@@ -1,5 +1,6 @@
 import { buildAutomationRrule } from '../../../../../shared/automations/scheduling/automation-schedule-occurrences'
 import { automationLaunchInputs } from '../../../../../shared/automations/launch/automation-launch-choices'
+import { formatAgentTypeLabel } from '../../../../../shared/agent-status/presentation/agent-type-label'
 import { getAgentCatalog } from '@/lib/agent-catalog/agent-catalog'
 import type { AutomationPrecheck } from '../../../../../shared/automations/automation-definition'
 import type { Worktree } from '../../../../../shared/worktree/types'
@@ -74,7 +75,10 @@ export function buildDraftSchedule(
 }
 
 export function getAgentLabel(agentId: string): string {
-  return getAgentCatalog().find((agent) => agent.id === agentId)?.label ?? agentId
+  return (
+    getAgentCatalog().find((agent) => agent.id === agentId)?.label ??
+    formatAgentTypeLabel(agentId, agentId)
+  )
 }
 
 /** The field's error, or null when the draft's extras can be saved. */

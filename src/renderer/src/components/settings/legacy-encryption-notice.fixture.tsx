@@ -1,15 +1,15 @@
 import { defineFixture } from '../../component-fixtures/component-fixture'
-import { MobilePairedDevicesSection } from './mobile/pairing/MobilePairedDevicesSection'
-import { RuntimeAccessGrantList } from './runtime-environments/pairing/RuntimeAccessGrantList'
+import { PairedPhoneList } from './existing-access/PairedPhoneList'
+import { RuntimeAccessGrantList } from './existing-access/RuntimeAccessGrantList'
 
 const day = Date.UTC(2026, 10, 1)
 
 export const pairedPhones = defineFixture({
   width: 480,
   render: () => (
-    <MobilePairedDevicesSection
-      hasQrCode={false}
-      onRevokeDevice={() => {}}
+    <PairedPhoneList
+      revokingDeviceId={null}
+      onRevoke={() => {}}
       devices={[
         { deviceId: 'a', name: 'Pixel 9', pairedAt: day, lastSeenAt: day },
         {
@@ -28,8 +28,6 @@ export const accessLinks = defineFixture({
   width: 480,
   render: () => (
     <RuntimeAccessGrantList
-      currentGrantId={null}
-      isLoading={false}
       revokingGrantId={null}
       onRevoke={() => {}}
       grants={[

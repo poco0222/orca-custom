@@ -1,6 +1,10 @@
+import { mockClaudeSlots } from '../../claude-accounts/runtime-auth/claude-slots.test-fixture'
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, posix } from 'node:path'
+import { withDispatchSlot, inClaudeHome } from '../../claude-accounts/runtime-auth/primary-claude'
+import { buildSkillDeleteRootSet } from '../skill-delete/skill-delete-roots'
+import { getClaudePluginMetadataPaths } from './claude-plugin-skill-sources'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { discoverSkills } from './skill-native-discovery'
 
@@ -146,5 +150,51 @@ describe('Claude plugin skill discovery', () => {
     expect(
       result.skills.filter((skill) => skill.sourceKind === 'plugin').map((skill) => skill.name)
     ).toEqual(['proj-skill'])
+  })
+})
+
+it('uses one slot for Claude user skills, plugins and delete roots, leaving WSL independent', async () => {
+  const { ny, work } = mockClaudeSlots(directory)
+  for (const home of [ny, work]) {
+    const installPath = join(home, 'plugins', 'cache', 'tool')
+    await createPluginSkill(installPath, 'test', 'test')
+    await writeFile(
+      join(home, 'settings.json'),
+      JSON.stringify({ enabledPlugins: { 'tool@test': true } })
+    )
+    await writeFile(
+      join(home, 'plugins', 'installed_plugins.json'),
+      JSON.stringify({ plugins: { 'tool@test': [{ scope: 'user', installPath }] } })
+    )
+  }
+  const check = async (home: string) => {
+    expect(getClaudePluginMetadataPaths(directory).settings[0]).toBe(join(home, 'settings.json'))
+    const { roots } = await buildSkillDeleteRootSet({
+      target: { kind: 'native-host', cwd: undefined },
+      repos: [],
+      homeDir: directory
+    })
+    expect(roots.find((r) => r.id === 'home-claude')?.path).toBe(join(home, 'skills'))
+    const found = await discoverSkills({
+      homeDir: directory,
+      includeCwd: false,
+      sourceKinds: ['plugin', 'home']
+    })
+    for (const list of [roots, found.sources]) {
+      expect(
+        list.filter((r) => r.owner === 'claude' && r.sourceKind === 'plugin').map((r) => r.path)
+      ).toEqual([join(home, 'plugins', 'cache', 'tool', 'skills')])
+    }
+    expect(getClaudePluginMetadataPaths('/home/user', undefined, posix).settings[0]).toBe(
+      '/home/user/.claude/settings.json'
+    )
+  }
+  await withDispatchSlot(true, async () => {
+    await check(work)
+    await inClaudeHome(ny, () => check(ny))
+  })
+  await withDispatchSlot(false, async () => {
+    await check(ny)
+    await inClaudeHome(work, () => check(work))
   })
 })

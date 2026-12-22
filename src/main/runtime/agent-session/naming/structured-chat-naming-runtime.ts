@@ -1,3 +1,4 @@
+import { isCustomSupportedAgent } from '../../../../shared/agent-launch/custom-supported-agents'
 import {
   generateOpenAiChatName,
   activeNamingBatch
@@ -90,7 +91,7 @@ export function structuredChatNamingDeps(
     },
     generate: async (record, firstPrompt, shouldExecute) => {
       // Unsupported execution contexts keep the seed regardless of native naming settings.
-      if (record.location.wslDistro !== null) {
+      if (!isCustomSupportedAgent(record.provider) || record.location.wslDistro !== null) {
         return null
       }
       const workspace = await runtime.resolveWorkspace(record.location.workspaceId)
@@ -109,28 +110,7 @@ export function structuredChatNamingDeps(
       const useChatAgent = !recipe.agentId && !recipe.agentArgs?.trim()
       const log = { scope: 'conversation-name', sessionId: record.sessionId }
       // These save every CLI run, so a naming run would sit in the user's own history.
-      if (
-        useChatAgent &&
-        [
-          'copilot',
-          'kimi',
-          'cursor',
-          'hermes',
-          'kiro',
-          'goose',
-          'aug',
-          'kilo',
-          'mimo-code',
-          'gemini',
-          'droid',
-          'qwen-code',
-          'cline',
-          'devin',
-          'codebuddy',
-          'dsh',
-          'qoder-cn'
-        ].includes(record.provider)
-      ) {
+      if (useChatAgent && (record.provider === 'gemini' || record.provider === 'dsh')) {
         return null
       }
       // agy names a chat by sending Orca's prompt on the chat's sign-in, so only once opted in.
@@ -198,6 +178,9 @@ export function structuredChatNamingDeps(
       if (!settings.ok) {
         logger.warn(settings.error, log)
         return { error: settings.error }
+      }
+      if (!isCustomSupportedAgent(settings.params.agentId)) {
+        return chatNamingFailure('noAgentAvailable')
       }
       const generate = async () => {
         const target = useChatAgent

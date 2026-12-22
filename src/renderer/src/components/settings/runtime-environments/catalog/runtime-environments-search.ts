@@ -2,7 +2,6 @@ import type { SettingsSearchEntry } from '../../search/settings-search'
 import { translate } from '@/i18n/i18n'
 import { translateSearchKeyword } from '../../search/settings-search-keywords'
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
-import { getMachineNameSearchKeywords } from '../../machine-identity/machine-name-search'
 
 export const getRuntimeEnvironmentsSearchEntry = createLocalizedCatalog(
   (): SettingsSearchEntry => ({
@@ -11,8 +10,8 @@ export const getRuntimeEnvironmentsSearchEntry = createLocalizedCatalog(
       'Remote Orca servers'
     ),
     description: translate(
-      'auto.components.settings.runtime.environments.search.addShareDefault',
-      'Add a remote Orca server, share this computer, or choose where new projects open.'
+      'auto.components.settings.Settings.remoteServersDescription',
+      'Work on another machine from here.'
     ),
     keywords: [
       ...translateSearchKeyword(
@@ -34,18 +33,6 @@ export const getRuntimeEnvironmentsSearchEntry = createLocalizedCatalog(
       ...translateSearchKeyword(
         'auto.components.settings.runtime.environments.search.5cd7dca3b8',
         'remote'
-      ),
-      ...translateSearchKeyword(
-        'auto.components.settings.runtime.environments.search.104f4d7dbd',
-        'pairing'
-      ),
-      ...translateSearchKeyword(
-        'auto.components.settings.runtime.environments.search.81444c4102',
-        'pairing url'
-      ),
-      ...translateSearchKeyword(
-        'auto.components.settings.runtime.environments.search.f1575f1e09',
-        'web client'
       ),
       ...translateSearchKeyword(
         'auto.components.settings.runtime.environments.search.45501ff2c3',
@@ -78,14 +65,6 @@ export const getRuntimeEnvironmentsSearchEntry = createLocalizedCatalog(
       ),
       ...translateSearchKeyword('auto.components.settings.managedServers.search.keywordSsh', 'ssh'),
       ...translateSearchKeyword(
-        'auto.components.settings.runtime.environments.search.shareComputerKeyword',
-        'share this computer'
-      ),
-      ...translateSearchKeyword(
-        'auto.components.settings.runtime.environments.search.accessLinkKeyword',
-        'access link'
-      ),
-      ...translateSearchKeyword(
         'auto.components.settings.runtime.environments.search.installKeyword',
         'install server'
       ),
@@ -93,9 +72,7 @@ export const getRuntimeEnvironmentsSearchEntry = createLocalizedCatalog(
       ...translateSearchKeyword(
         'auto.components.settings.managedServers.search.keywordFormerName',
         'managed servers'
-      ),
-      // Index machine-name fields mounted by Share this computer.
-      ...getMachineNameSearchKeywords()
+      )
     ]
   })
 )

@@ -133,16 +133,9 @@ function getRevokedDescription(
       { value0: name }
     )
   }
-  if (repairRoute === 'connect') {
-    return t(
-      'auto.components.settings.RuntimeEnvironmentsPane.connectAccessRevoked',
-      '{{value0}} no longer accepts this computer. Connect to try again.',
-      { value0: name }
-    )
-  }
   return t(
-    'auto.components.settings.RuntimeEnvironmentsPane.accessRevoked',
-    '{{value0}} no longer accepts this computer. Re-pair it with a new access link.',
+    'auto.components.settings.RuntimeEnvironmentsPane.connectAccessRevoked',
+    '{{value0}} no longer accepts this computer. Connect to try again.',
     { value0: name }
   )
 }

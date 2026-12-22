@@ -1,3 +1,4 @@
+import { rejectRetiredProvider } from '../../../../providers/accounts/retired-provider'
 import { defineMethod, type RpcContext, notShared } from '../../core'
 import { ACCOUNT_SUBSCRIPTION_METHOD } from './account-subscription-method'
 import { ACCOUNT_RENAME_METHODS } from './account-rename-methods'
@@ -82,12 +83,12 @@ async function refreshExplicitProviderUsage(
       await rateLimits.refreshAntigravity({ allowDisabled: false })
       void rateLimits.fetchInactiveAntigravityAccountsOnOpen(true).catch(() => {})
     },
-    kimi: () => rateLimits.refreshKimi(),
+    kimi: rejectRetiredProvider,
     grok: () => rateLimits.refreshGrok(),
-    cursor: () => rateLimits.refreshCursor(),
-    copilot: () => rateLimits.refreshCopilot(),
-    'opencode-go': () => rateLimits.refreshOpenCodeGo(),
-    zcode: () => rateLimits.refreshZcode(),
+    cursor: rejectRetiredProvider,
+    copilot: rejectRetiredProvider,
+    'opencode-go': rejectRetiredProvider,
+    zcode: rejectRetiredProvider,
     deepseek: () => rateLimits.refreshDeepSeek()
   }
   await byProvider[provider]()

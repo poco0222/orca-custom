@@ -7,8 +7,7 @@ import type {
   AgentJournalPlainStatusItem
 } from '../agent-session/journal/agent-session-journal-types'
 import { CONNECTOR_SOURCE_NAMES } from '../connectors/external-conversation-link'
-import { botLinearWorkspaces, botSlackApps, type Bot } from '../bot-types'
-import { googleBotAsk, type GoogleBotConnectState } from '../google/google-bot-connect-state'
+import type { Bot } from '../bot-types'
 import { CONNECTOR_OFFER_NO_DIRECTIONS } from './connector-offer-directions'
 import {
   orcaCloudNeedsSignIn,
@@ -17,10 +16,10 @@ import {
   type OrcaSignInServer
 } from './host-orca-sign-in'
 
-export const CONNECTOR_OFFER_SOURCES = ['slack', 'linear', 'github', 'google'] as const
-export type ConnectorOfferSource = (typeof CONNECTOR_OFFER_SOURCES)[number]
-/** The sources whose card a bot's own links decide; Google's depends on this computer too. */
-export type LinkedOfferSource = Exclude<ConnectorOfferSource, 'google'>
+export const CONNECTOR_OFFER_SOURCES = ['github'] as const
+export type LinkedOfferSource = (typeof CONNECTOR_OFFER_SOURCES)[number]
+// Earlier journals and connector views may still name a retired service.
+export type ConnectorOfferSource = LinkedOfferSource | 'slack' | 'linear' | 'google'
 
 export const CONNECTOR_OFFER_NAMES: Record<ConnectorOfferSource, string> = {
   ...CONNECTOR_SOURCE_NAMES,
@@ -36,7 +35,7 @@ export const CONNECTOR_OFFER_PRESENTATION = 'connector-offer'
 export const ConnectorOfferSchema = lazyZodSchema(() =>
   z.object({
     botId: z.string().min(1),
-    source: z.enum(OFFER_SOURCES),
+    source: z.enum([...OFFER_SOURCES, 'slack', 'linear', 'google']),
     /** A workspace or org the owner named that the bot isn't in yet: the card adds it. */
     workspace: z.string().trim().min(1).max(200).optional(),
     /** Already connected: the card adds access (GitHub repositories or organizations, or another
@@ -50,14 +49,14 @@ export const ConnectorOfferSchema = lazyZodSchema(() =>
 export type ConnectorOffer = z.infer<typeof ConnectorOfferSchema>
 
 /** What a connected source's add-access card adds: GitHub's install page covers both repositories and orgs. */
-export function addAccessWhat(source: LinkedOfferSource): string {
+export function addAccessWhat(source: Exclude<ConnectorOfferSource, 'google'>): string {
   return source === 'github'
     ? 'more GitHub repositories or organizations'
     : `another ${CONNECTOR_OFFER_NAMES[source]} workspace`
 }
 
 // "Slack events", "Webhooks": what a sign-in card is for.
-function signInWhat(source: OfferSource): string {
+function signInWhat(source: ConnectorOffer['source']): string {
   return source === 'webhook' ? 'Webhooks' : `${CONNECTOR_OFFER_NAMES[source]} events`
 }
 
@@ -100,27 +99,13 @@ export function connectorOfferOf(body: AgentJournalItemBody): ConnectorOffer | n
     return null
   }
   const parsed = ConnectorOfferSchema.safeParse(body.connectorOffer)
-  return parsed.success ? parsed.data : null
+  // Older offers keep their journal text, without an actionable Connect card.
+  return parsed.success && (parsed.data.source === 'github' || parsed.data.source === 'webhook')
+    ? parsed.data
+    : null
 }
 
-type OfferingBot = Pick<Bot, 'slack' | 'slackApps' | 'linear' | 'linearWorkspaces' | 'github'>
-
-function connected(bot: OfferingBot, source: LinkedOfferSource): boolean {
-  return source === 'slack'
-    ? botSlackApps(bot).length > 0
-    : source === 'linear'
-      ? botLinearWorkspaces(bot).length > 0
-      : bot.github !== null
-}
-
-/** Whether a Linear workspace the owner named is one the bot is in; the others' names live in the cloud. */
-function inNamedLinearWorkspace(bot: OfferingBot, workspace: string): boolean {
-  const wanted = workspace.toLowerCase()
-  return botLinearWorkspaces(bot).some(
-    (entry) =>
-      entry.workspaceName.toLowerCase() === wanted || entry.urlKey?.toLowerCase() === wanted
-  )
-}
+type OfferingBot = Pick<Bot, 'github'>
 
 /**
  * A host signed out of Orca offers Sign in for what reaches the bot through Orca Cloud: webhooks, or a
@@ -135,7 +120,7 @@ export function signInOfferReply(
   server?: OrcaSignInServer
 ): { offered: boolean; message: string } | null {
   const signedOut = orcaCloudNeedsSignIn(status)
-  if (source === 'google' || (source !== 'webhook' && !(signedOut && connected(bot, source)))) {
+  if (source !== 'webhook' && !(source === 'github' && signedOut && bot.github)) {
     return null
   }
   // Only a known link says signed in: no Orca Cloud at all is no proof of it.
@@ -164,23 +149,14 @@ export function signInOfferReply(
   }
 }
 
-/** What `bot connectors --offer` answers. A source the bot has gets the card that adds access (more GitHub
- *  repositories or organizations, or another workspace), except a Linear workspace it is already in. The
- *  bot eval's stand-in answers with it too. */
+/** A connected GitHub account can grant access to additional repositories or organizations. */
 export function connectorOfferReply(
   bot: OfferingBot,
   source: LinkedOfferSource,
   workspace: string | undefined
 ): { offered: boolean; message: string; addAccess?: true } {
   const name = CONNECTOR_OFFER_NAMES[source]
-  if (source === 'linear' && workspace && inNamedLinearWorkspace(bot, workspace)) {
-    return {
-      offered: false,
-      message: `${name} is already connected in ${workspace}; no card was shown.`
-    }
-  }
-  // A workspace named for Slack or Linear gets its own Add workspace card; GitHub's page picks the org.
-  if (connected(bot, source) && (source === 'github' || !workspace)) {
+  if (bot.github) {
     return {
       offered: true,
       addAccess: true,
@@ -191,13 +167,4 @@ export function connectorOfferReply(
     offered: true,
     message: `Your owner now sees a Connect card for ${name}${workspace ? ` (${workspace})` : ''} in this chat; it turns to Connected once they connect it.${CONNECTOR_OFFER_NO_DIRECTIONS} Before using it, check with \`orca bot connectors\`.`
   }
-}
-
-/** What `bot connectors --offer google` answers; a card only where the owner can answer it. */
-export function googleOfferReply(
-  state: GoogleBotConnectState,
-  context: { headless: boolean; botName: string }
-): { offered: boolean; message: string } {
-  const ask = googleBotAsk(state, { ...context, from: 'offer' })
-  return { offered: ask.kind === 'card', message: ask.message }
 }

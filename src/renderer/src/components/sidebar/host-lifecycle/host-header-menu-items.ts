@@ -5,7 +5,6 @@ import type { RuntimeHostBlockedReason } from '../../../../../shared/remote-runt
 
 // Host scoping belongs to the scope strip; this menu manages lifecycle and section collapse.
 export type HostHeaderMenuAction =
-  | 'runtime-repair'
   | 'wsl-start'
   | 'rename'
   | 'manage'
@@ -28,8 +27,6 @@ export type HostHeaderMenuInput = {
   sshConnected?: boolean
   compatibility?: RuntimeCompatVerdict
   blockedReason?: RuntimeHostBlockedReason
-  /** False for a server Orca pairs itself (over SSH), whose repair is Connect, not an access link. */
-  repairableWithAccessLink?: boolean
   /** A WSL host whose distro is stopped; Start is the one act that boots it (E9). */
   wslDistroStopped?: boolean
 }
@@ -40,15 +37,6 @@ function sshActions(connected: boolean): HostHeaderMenuAction[] {
 
 export function buildHostHeaderMenuModel(input: HostHeaderMenuInput): HostHeaderMenuModel {
   const actions: HostHeaderMenuAction[] = []
-  // Why first: a revoked pairing is the one fix the user came to the menu for.
-  if (
-    input.kind === 'runtime' &&
-    input.health === 'blocked' &&
-    input.blockedReason === 'access-revoked' &&
-    input.repairableWithAccessLink !== false
-  ) {
-    actions.push('runtime-repair')
-  }
   if (input.kind === 'runtime' && input.wslDistroStopped === true) {
     actions.push('wsl-start')
   }

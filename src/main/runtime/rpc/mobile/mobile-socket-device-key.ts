@@ -23,6 +23,9 @@ export function resolveSocketDeviceKey(
 ): DeviceKeyResolution<E2EEAuthenticatedDevice> {
   const share = stores.shares?.lookupDeviceKey(deviceId) ?? { kind: 'unknown' }
   if (share.kind === 'found') {
+    if (share.device.scope !== 'runtime') {
+      return { kind: 'refused' }
+    }
     // Outer Relay authorization cannot choose Orca identity, as for a phone.
     return metadata.transport === 'relay' && metadata.relayDeviceId !== share.device.deviceId
       ? { kind: 'refused' }
@@ -41,6 +44,9 @@ export function resolveSocketDeviceKey(
   }
   if (lookup.kind !== 'found') {
     return lookup
+  }
+  if (lookup.device.scope !== 'runtime') {
+    return { kind: 'refused' }
   }
   // Enforce token auth's Relay binding; forks inherit it. Never answer unknown for an existing device or the client deletes its key.
   if (
@@ -65,5 +71,5 @@ export function socketStillAuthenticated(
   const current = device.botShare
     ? stores.shares?.resolveAuthenticatedPrincipal(device.deviceId, device.botShare)
     : stores.registry.resolveAuthenticatedPrincipal(device)
-  return current !== null && current !== undefined
+  return current?.scope === 'runtime'
 }

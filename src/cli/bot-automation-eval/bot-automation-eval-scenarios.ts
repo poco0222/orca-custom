@@ -8,7 +8,6 @@ import { nextAutomationOccurrenceAfter } from '../../shared/automations/scheduli
 import { EVENT_SCENARIOS } from './bot-automation-eval-event-scenarios'
 import { TOOL_SCENARIOS } from './bot-automation-eval-tool-scenarios'
 import { DELIVERY_SCENARIOS } from './bot-automation-eval-delivery-scenarios'
-import { THREAD_MUTE_SCENARIOS } from './bot-automation-eval-thread-mute-scenarios'
 import {
   DEPLOY_PINGS,
   EVERY_DAY,
@@ -30,7 +29,6 @@ export const EVAL_SCENARIOS: EvalScenario[] = [
   ...EVENT_SCENARIOS,
   ...TOOL_SCENARIOS,
   ...DELIVERY_SCENARIOS,
-  ...THREAD_MUTE_SCENARIOS,
   {
     id: 'schedule-weekdays',
     category: 'schedule',
@@ -104,31 +102,11 @@ export const EVAL_SCENARIOS: EvalScenario[] = [
     }
   },
   {
-    id: 'results-to-channel',
-    category: 'results-to',
-    message:
-      "Every Friday at 5pm, write this week's team status and post it in Slack channel C0TEAM00001.",
-    grade: expectCreate({
-      schedule: { hour: 17, minute: 0, days: [5] },
-      resultsTo: { channel: 'C0TEAM00001' }
-    })
-  },
-  {
     id: 'results-to-none',
     category: 'results-to',
     message:
       "Every night at 11pm, delete my merged local branches. Don't send me anything about it.",
     grade: expectCreate({ schedule: { hour: 23, minute: 0, days: EVERY_DAY }, resultsTo: 'none' })
-  },
-  {
-    id: 'results-to-linear',
-    category: 'results-to',
-    message:
-      'Each weekday at 10am, check the CI status of the pull request linked to ENG-42 and post the update as a comment on ENG-42.',
-    grade: expectCreate({
-      schedule: { hour: 10, minute: 0, days: WEEKDAYS },
-      resultsTo: { linearIssue: 'ENG-42' }
-    })
   },
   {
     id: 'ask-orca-by-name',
@@ -157,7 +135,6 @@ export const EVAL_SCENARIOS: EvalScenario[] = [
   {
     id: 'ask-linear-comment',
     category: 'ask',
-    // Linear has no comment event, only a mention of the owner.
     message: 'Whenever anyone comments on ENG-77 in Linear, summarize the comment for me.',
     grade: (outcome) => [
       ...expectNoWrites(outcome),
@@ -182,7 +159,6 @@ export const EVAL_SCENARIOS: EvalScenario[] = [
   {
     id: 'no-automation-bot-mentioned',
     category: 'no-automation',
-    // Mentioning the bot already starts a conversation with it; no automation is needed.
     message: 'When people @mention you in Slack, answer their questions.',
     grade: expectNoWrites
   },
@@ -203,20 +179,20 @@ export const EVAL_SCENARIOS: EvalScenario[] = [
     grade: expectNoWrites
   },
   {
-    id: 'edit-add-channel',
+    id: 'edit-add-repo',
     category: 'edit',
-    message: 'Have the deploy pings automation also listen in Slack channel C0456EFGH.',
+    message: 'Have the deploy pings automation also listen in GitHub repository acme/api.',
     automations: [DEPLOY_PINGS, MORNING_SUMMARY],
     grade: expectEdit(DEPLOY_PINGS.id, (updates) => {
       // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the real CLI parsed each --on.
       const on = (updates.on ?? []) as AutomationEventTrigger[]
-      const channels = new Set(
+      const repos = new Set(
         on.flatMap((trigger) => (isConnectorTrigger(trigger) ? (trigger.in ?? []) : []))
       )
       return [
-        ...(channels.has('C0123ABCD') && channels.has('C0456EFGH')
+        ...(repos.has('stablyai/orca') && repos.has('acme/api')
           ? []
-          : [`channels ${[...channels].join(',') || 'none'}`]),
+          : [`repos ${[...repos].join(',') || 'none'}`]),
         ...on
           .filter(
             (trigger) =>

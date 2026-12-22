@@ -1,3 +1,4 @@
+import { assertSupportedBotAgent } from '../../../bots/bot-new-record'
 import type { Bot } from '../../../../shared/bot-types'
 import {
   BotOfferKey,
@@ -17,7 +18,7 @@ import { getPublishedHostDescriptor } from '../../hosts/platform-probe/host-desc
 import { defineMethod, InvalidArgumentError, type RpcContext } from '../core'
 import { ownerOnly } from './bots-caller-gates'
 import { sendOfferKickoff } from './bots-kickoff'
-import { botShareCreateDeps } from './bots-share-create-deps'
+import { botTemplateCreateDeps } from './bots-template-create-deps'
 
 async function offerHost(context: RpcContext, expected?: string) {
   const refusal = 'Only your owner accepts bot offers, in Orca.'
@@ -54,6 +55,7 @@ export const BOT_REMOTE_OFFER_METHODS = [
       const { runtime } = context
       const { bots } = runtime
       bots.assertEnabled()
+      assertSupportedBotAgent(create.agent)
       const digest = botOfferCreateDigest(create)
       return bots.offers.updateSource(
         offer.botId,
@@ -103,6 +105,7 @@ export const BOT_REMOTE_OFFER_METHODS = [
         throw new InvalidArgumentError('The bot details do not match the remote offer reservation.')
       }
       const { runtime } = context
+      assertSupportedBotAgent(create.agent)
       return runtime.bots.offers.remote.create(
         reservation,
         (rollback) => {
@@ -113,7 +116,7 @@ export const BOT_REMOTE_OFFER_METHODS = [
           }
           const template = botTemplateCreation(
             {
-              ...botShareCreateDeps(runtime, true),
+              ...botTemplateCreateDeps(runtime, true),
               bots: {
                 delete: async () => ({ deleted: (await rollback()).result.state === 'abandoned' })
               }

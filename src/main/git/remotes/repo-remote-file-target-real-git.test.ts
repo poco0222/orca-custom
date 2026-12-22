@@ -15,7 +15,7 @@ describe('getRemoteFileUrl for slashed branches with unpushed commits (real Git)
     }
   })
 
-  function createRepo(remoteUrl: string, branch = 'feature/x', tracked = true) {
+  function createRepo(remoteUrl: string, branch = 'feature/x') {
     const root = mkdtempSync(join(tmpdir(), 'orca-remote-file-target-'))
     tempPaths.push(root)
     const repoPath = join(root, 'repo')
@@ -31,62 +31,27 @@ describe('getRemoteFileUrl for slashed branches with unpushed commits (real Git)
     git('add', 'file.ts')
     git('commit', '-q', '-m', 'pushed')
     const pushedSha = git('rev-parse', 'HEAD')
-    if (tracked) {
-      git('update-ref', `refs/remotes/origin/${branch}`, pushedSha)
-    }
+    git('update-ref', `refs/remotes/origin/${branch}`, pushedSha)
     git('config', `branch.${branch}.remote`, 'origin')
     git('config', `branch.${branch}.merge`, `refs/heads/${branch}`)
     writeFileSync(join(repoPath, 'file.ts'), 'two\n')
     git('commit', '-q', '-am', 'unpushed')
-    return { repoPath, pushedSha, git }
+    return { repoPath }
   }
 
-  it('links Bitbucket to the pushed tracking commit because /src/ splits branch slashes', async () => {
-    const { repoPath, pushedSha } = createRepo('git@bitbucket.org:team/repo.git')
+  it.each(['git@bitbucket.org:team/repo.git', 'git@gitlab.com:team/repo.git'])(
+    'does not offer provider links for %s',
+    async (remoteUrl) => {
+      const { repoPath } = createRepo(remoteUrl)
+      await expect(getRemoteFileUrl(repoPath, 'file.ts', 1)).resolves.toBeNull()
+    }
+  )
 
+  it('keeps the GitHub branch name', async () => {
+    const { repoPath } = createRepo('git@github.com:team/repo.git')
     await expect(getRemoteFileUrl(repoPath, 'file.ts', 1)).resolves.toBe(
-      `https://bitbucket.org/team/repo/src/${pushedSha}/file.ts?at=feature%2Fx#file.ts-1`
+      'https://github.com/team/repo/blob/feature%2Fx/file.ts#L1'
     )
-  })
-
-  it('links Bitbucket to the pushed commit of a slashed default branch', async () => {
-    const { repoPath, pushedSha, git } = createRepo('git@bitbucket.org:team/repo.git')
-    git('checkout', '-q', '--detach')
-    git('symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/feature/x')
-
-    await expect(getRemoteFileUrl(repoPath, 'file.ts', 1)).resolves.toBe(
-      `https://bitbucket.org/team/repo/src/${pushedSha}/file.ts?at=feature%2Fx#file.ts-1`
-    )
-  })
-
-  it('keeps linking an unslashed Bitbucket branch by name', async () => {
-    const { repoPath } = createRepo('git@bitbucket.org:team/repo.git', 'topic')
-
-    await expect(getRemoteFileUrl(repoPath, 'file.ts', 1)).resolves.toBe(
-      'https://bitbucket.org/team/repo/src/topic/file.ts#file.ts-1'
-    )
-  })
-
-  it('keeps the default-branch link when a slashed Bitbucket branch has no tracking ref', async () => {
-    const { repoPath, pushedSha, git } = createRepo(
-      'git@bitbucket.org:team/repo.git',
-      'feature/x',
-      false
-    )
-    git('update-ref', 'refs/remotes/origin/main', pushedSha)
-
-    await expect(getRemoteFileUrl(repoPath, 'file.ts', 1)).resolves.toBe(
-      'https://bitbucket.org/team/repo/src/main/file.ts#file.ts-1'
-    )
-  })
-
-  it.each([
-    ['git@github.com:team/repo.git', 'https://github.com/team/repo/blob/feature%2Fx/file.ts#L1'],
-    ['git@gitlab.com:team/repo.git', 'https://gitlab.com/team/repo/-/blob/feature%2Fx/file.ts#L1']
-  ])('keeps the branch name for %s', async (remoteUrl, expected) => {
-    const { repoPath } = createRepo(remoteUrl)
-
-    await expect(getRemoteFileUrl(repoPath, 'file.ts', 1)).resolves.toBe(expected)
   })
 
   it.skipIf(process.platform === 'win32')(

@@ -33,22 +33,12 @@ describe('connector.act reply choices', () => {
     postConnectorAction.mockResolvedValue({ ok: true, value: { ok: true, result: {} } })
   })
 
-  it('refuses them, posting nothing, to a cloud that can’t put buttons on a reply', async () => {
-    await expect(CONNECTOR_ACT_METHOD.handler(reply, context(['actions']))).rejects.toMatchObject({
-      code: 'cloud_lacks_reply_choices'
+  it('refuses the retired payload even if the cloud supports it', async () => {
+    await expect(
+      CONNECTOR_ACT_METHOD.handler(reply, context(['actions', 'reply.choices']))
+    ).rejects.toMatchObject({
+      code: 'connector_invalid_request'
     })
     expect(postConnectorAction).not.toHaveBeenCalled()
-  })
-
-  it('sends them to a cloud that lists reply.choices', async () => {
-    await CONNECTOR_ACT_METHOD.handler(reply, context(['actions', 'reply.choices']))
-    expect(postConnectorAction).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({
-        verb: 'reply',
-        args: expect.objectContaining({ choices: ['Yes', 'Not yet'] })
-      }),
-      expect.anything()
-    )
   })
 })

@@ -14,6 +14,8 @@ import {
   createRichMarkdownEditorCodec,
   type RichMarkdownEditorCodec
 } from '@/components/editor/rich-markdown/document/rich-markdown-source-transport'
+import { reserializeRichMarkdown } from '@/components/editor/rich-markdown/document/rich-markdown-reconcile-serializer'
+import { reconcileRichMarkdownEdit } from '@/components/editor/rich-markdown/document/rich-markdown-serialization-commit'
 import { LinearIssueMarkdownToolbar } from '@/components/task-page/linear/issue-workspace/LinearIssueMarkdownToolbar'
 import { RichMarkdownTableControls } from '@/components/editor/rich-markdown/tables/RichMarkdownTableControls'
 import { isScreenSubmitShortcut } from '@/lib/keyboard/screen-submit-shortcut'
@@ -49,6 +51,11 @@ function createLinearIssueMarkdownExtensions(codec: RichMarkdownEditorCodec) {
     })
   ]
 }
+
+const roundTrip = (markdown: string): string | null =>
+  reserializeRichMarkdown(markdown, {
+    createExtensions: (codec) => createRichMarkdownExtensions({ codec })
+  })
 
 export function LinearIssueMarkdownDescriptionEditor({
   value,
@@ -134,7 +141,12 @@ export function LinearIssueMarkdownDescriptionEditor({
       },
       onBlur: ({ editor: nextEditor }) => {
         mirrorMarkdownEditorFocus(false)
-        const nextValue = toStoredMarkdown(nextEditor)
+        const draft = toStoredMarkdown(nextEditor)
+        const { value: source, markdown: canonical } = loadedRef.current
+        const nextValue =
+          draft === source
+            ? source
+            : reconcileRichMarkdownEdit(nextEditor, { source, canonical }, draft, roundTrip)
         lastEditorMarkdownRef.current = nextValue
         onChange(nextValue)
         onSave(nextValue)

@@ -26,8 +26,8 @@ export const cos: Bot = {
   createdAt: 1,
   updatedAt: 1
 }
-// In Slack, with a webhook: what a signed-out owner finds paused.
-export const inSlack: Bot = { ...cos, slack: { appId: 'A1', teamId: 'T1' } }
+// On GitHub, with a webhook: what a signed-out owner finds paused.
+export const onGitHub: Bot = { ...cos, github: {} }
 
 export const connected = ORCA_CONNECTED
 export const signedOut = ORCA_SIGNED_OUT
@@ -78,15 +78,6 @@ const neverReturns = (): Promise<never> => new Promise(() => {})
 const cloud = (value: unknown) => async (): Promise<unknown> =>
   isSignedOut() ? { ok: false, error: 'signed_out' } : { ok: true, value }
 
-export const stablyInstalled = {
-  state: 'installed',
-  teamId: 'T1',
-  teamName: 'Globex',
-  appId: 'A1',
-  botUserId: 'UB',
-  installerUserId: 'U-alice',
-  installerName: 'Alice'
-}
 const deployFinished = webhookSummaryFixture({
   botId: 'bot-cos',
   automationName: 'Deploy finished'
@@ -95,15 +86,9 @@ const deployFinished = webhookSummaryFixture({
 // The bots the host lists; a card's answer is kept on its bot.
 let listed: Bot[] = []
 
-export function stubCloud(slack: unknown = { state: 'not_created' }): void {
-  listed = [inSlack]
+export function stubCloud(): void {
+  listed = [onGitHub]
   publishBots(listed)
-  Reflect.set(window.api, 'botSlack', {
-    state: cloud(slack),
-    members: notAnswered,
-    setUpApp: neverReturns,
-    saveGrant: neverReturns
-  })
   Reflect.set(window.api, 'botGitHub', {
     state: cloud({
       installUrl: 'https://github.com/apps/orca-ide/installations/new',
@@ -112,12 +97,6 @@ export function stubCloud(slack: unknown = { state: 'not_created' }): void {
       defaultBotId: null
     }),
     users: notAnswered,
-    connect: neverReturns,
-    cancelConnect: async () => undefined
-  })
-  Reflect.set(window.api, 'botLinear', {
-    state: cloud({ installUrl: 'https://connector.example/linear/install', workspaces: [] }),
-    members: notAnswered,
     connect: neverReturns,
     cancelConnect: async () => undefined
   })
@@ -134,8 +113,8 @@ export function stubCloud(slack: unknown = { state: 'not_created' }): void {
       // The chat's answer to the card is kept on the bot, as the host does.
       if (method === 'bots.update') {
         const answered: Bot = {
-          ...inSlack,
-          offerAnswers: ['m-slack', 'm-webhook'].map((cardId) => ({
+          ...onGitHub,
+          offerAnswers: ['m-github', 'm-webhook'].map((cardId) => ({
             cardId,
             sent: { chosen: [] }
           }))
@@ -150,12 +129,6 @@ export function stubCloud(slack: unknown = { state: 'not_created' }): void {
       if (method === 'webhooks.calls') {
         return { ok: true, result: { calls: [] } }
       }
-      if (method === 'bots.share.status') {
-        return { ok: true, result: { status: 'ok', value: [] } }
-      }
-      if (method === 'bots.share.prepare') {
-        return { ok: true, result: { candidate: shareCandidate } }
-      }
       if (method === 'bots.access.list') {
         return {
           ok: true,
@@ -165,45 +138,5 @@ export function stubCloud(slack: unknown = { state: 'not_created' }): void {
       return { ok: false, error: { code: 'runtime_error', message: method } }
     }
   })
-  cancelConnectorConnect(LOCAL_EXECUTION_HOST_ID, 'linear')
   cancelConnectorConnect(LOCAL_EXECUTION_HOST_ID, 'github')
-}
-
-const shareCandidate = {
-  candidateId: 'c1',
-  packageId: 'package-1',
-  versionId: 'version-c1',
-  botDigest: 'digest',
-  archiveSha256: 'sha',
-  compressedBytes: 1,
-  fileCount: 1,
-  totalBytes: 1,
-  bot: {
-    schemaVersion: 1,
-    name: 'CoS',
-    purpose: 'Files new Sentry issues and summarizes deploys.',
-    agentHint: 'claude',
-    skills: [],
-    tools: [],
-    connectors: [],
-    schedules: [],
-    eventSuggestions: [],
-    memory: []
-  },
-  files: [],
-  leftOut: [],
-  notIncluded: [],
-  rewritten: [],
-  available: {
-    soulLines: 12,
-    skills: [],
-    schedules: [],
-    eventSuggestions: [],
-    tools: [],
-    memory: [{ topic: 'area-owners', lines: 3 }]
-  },
-  automationIds: { schedules: [], eventSuggestions: [] },
-  flags: [],
-  blocked: false,
-  expiresAt: '2026-11-11T01:00:00.000Z'
 }

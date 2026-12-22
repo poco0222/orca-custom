@@ -27,12 +27,16 @@ vi.mock('./source-control-agent-launch', () => ({ spawnSourceControlAgent: disco
 const release = join('/managed', 'release')
 
 async function spawnedBinary(
-  agentId: 'claude' | 'opencode2',
+  agentId: 'claude' | 'codex' | 'opencode2',
   agentCommandOverride?: string
-): Promise<string> {
+): Promise<string | undefined> {
   const spawned: string[] = []
   await runGenerationRequest({
-    params: { agentId, model: 'sonnet', agentCommandOverride },
+    params: {
+      agentId,
+      model: agentId === 'codex' ? 'gpt-5.3-codex' : 'sonnet',
+      agentCommandOverride
+    },
     prompt: 'Name this chat.',
     target: { kind: 'local', cwd: '/repo', env: { PATH: '/empty', HOME: '/home' } },
     operation: 'conversation-name',
@@ -48,14 +52,26 @@ describe('managed agent copies in text tasks', () => {
   afterEach(() => {
     vi.useRealTimers()
     rememberManagedAgentRelease('claude', null)
-    rememberManagedAgentRelease('opencode2', null)
+    rememberManagedAgentRelease('grok', null)
+    rememberManagedAgentRelease('codex', null)
     lookup.mockReset()
     discoverySpawn.mockClear()
   })
 
-  // #53795: chats ran Orca's copy while naming spawned a bare `opencode2` that PATH lacks.
+  it('refuses a removed provider even with an old release or command override', async () => {
+    rememberManagedAgentRelease('opencode2', release)
+    for (const command of [undefined, 'my-opencode']) {
+      expect(await spawnedBinary('opencode2', command)).toBeUndefined()
+      await expect(
+        discoverCommitMessageModelsLocal('opencode2', undefined, command)
+      ).resolves.toMatchObject({ success: false })
+    }
+    expect(lookup).not.toHaveBeenCalled()
+    expect(discoverySpawn).not.toHaveBeenCalled()
+  })
+
   it.each([
-    ['opencode2', process.platform === 'win32' ? 'opencode.exe' : 'opencode'],
+    ['codex', join('bin', process.platform === 'win32' ? 'codex.exe' : 'codex')],
     ['claude', process.platform === 'win32' ? 'claude.exe' : 'claude']
   ] as const)("runs Orca's %s when the user has none of their own", async (agent, executable) => {
     rememberManagedAgentRelease(agent, release)
@@ -96,22 +112,21 @@ describe('managed agent copies in text tasks', () => {
     expect(lookup).not.toHaveBeenCalled()
   })
 
-  // #54240: the model picker probed a bare `opencode2` and reported the CLI missing.
   it("lists models from Orca's copy when the user has none of their own", async () => {
-    rememberManagedAgentRelease('opencode2', release)
+    rememberManagedAgentRelease('grok', release)
     lookup.mockImplementation(async (name) => name)
-    await discoverCommitMessageModelsLocal('opencode2', { PATH: '/empty', HOME: '/home' })
+    await discoverCommitMessageModelsLocal('grok', { PATH: '/empty', HOME: '/home' })
     expect(discoverySpawn.mock.calls[0]?.[0].binary).toBe(
-      join(release, process.platform === 'win32' ? 'opencode.exe' : 'opencode')
+      join(release, 'bin', process.platform === 'win32' ? 'grok.exe' : 'grok')
     )
-    await discoverCommitMessageModelsLocal('opencode2', undefined, 'my-opencode')
-    expect(discoverySpawn.mock.calls[1]?.[0].binary).toBe('my-opencode')
+    await discoverCommitMessageModelsLocal('grok', undefined, 'my-grok')
+    expect(discoverySpawn.mock.calls[1]?.[0].binary).toBe('my-grok')
   })
 
   // Discovery spawns with useCwdForNative: false and shares native results across workspaces;
   // a relative PATH entry must never resolve an executable out of the checkout.
   it('never resolves the discovery binary inside the workspace checkout', async () => {
-    rememberManagedAgentRelease('opencode2', release)
+    rememberManagedAgentRelease('grok', release)
     const checkout = join('/checkout', 'repo')
     const pathEnvs: (string | null | undefined)[] = []
     lookup.mockImplementation(async (name, options) => {
@@ -119,7 +134,7 @@ describe('managed agent copies in text tasks', () => {
       return name
     })
     await discoverCommitMessageModelsLocal(
-      'opencode2',
+      'grok',
       { PATH: ['.', '/empty'].join(delimiter), HOME: '/home' },
       undefined,
       { cwd: checkout }

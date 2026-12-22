@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { UiUpdate } from './client-ui-params'
 
 describe('ui.set from older clients', () => {
-  it('drops retired guide and emulator fields without losing valid changes', () => {
+  it('drops retired fields without losing valid changes', () => {
     expect(
       UiUpdate.parse({
         setupGuideSidebarDismissed: true,
@@ -12,6 +12,14 @@ describe('ui.set from older clients', () => {
         mobileEmulatorAgentSetupDismissed: false,
         contextualToursSeenIds: ['browser'],
         contextualToursAutoEligible: true,
+        petVisible: true,
+        petId: 'old',
+        customPets: [{ id: 'old' }],
+        petSize: 96,
+        sidekickVisible: true,
+        sidekickId: 'legacy',
+        customSidekicks: [{ id: 'legacy' }],
+        sidekickSize: 64,
         sidebarOpen: false,
         groupBy: 'host'
       })

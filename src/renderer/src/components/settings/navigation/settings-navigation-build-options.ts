@@ -26,7 +26,6 @@ export type SettingsNavigationBuildOptions = {
   isDev: boolean
   /** Opt-in-only experiments stay searchable only while the user has them on. */
   optInOnlyExperiments: OptInOnlyExperimentVisibility
-  isLinearConnected: boolean
   /** Signed-in desktop with the server's `account.selfDelete` capability flag. */
   accountSelfDeleteAvailable?: boolean
   /** This computer or the default host serves `mcpServers.*`. */
@@ -35,8 +34,6 @@ export type SettingsNavigationBuildOptions = {
   defaultWorktreeHostAvailable?: boolean
   /** Settings › Agents › Prompt cache timer is enabled, revealing Timer duration. */
   promptCacheTimerEnabled?: boolean
-  /** Desktop client viewing local accounts, where ZCode CLI setup is rendered. */
-  showZcodeCliSetup?: boolean
   /** Update delay row is shown in General › Orca Updates. */
   showUpdateDelay?: boolean
   /** At least one paired remote server has an update entry in General › Orca Updates. */

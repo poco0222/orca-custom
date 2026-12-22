@@ -49,11 +49,8 @@ import {
 import { botTemplateText } from '../../../../shared/bots/bot-template-text'
 import { botCreateOfferSay } from './bot-create-offer-copy'
 import { sayNativeChatSessionOptionTranslated } from './session/options/controls/native-chat-session-option-labels-text'
-import {
-  NativeChatCardActions,
-  NativeChatCardFrame,
-  NativeChatCardStatus
-} from './NativeChatCardFrame'
+import { NativeChatCardActions, NativeChatCardFrame } from './NativeChatCardFrame'
+import { NativeChatBotCreateOfferStatus } from './NativeChatBotCreateOfferStatus'
 import { NativeChatCardFact } from './NativeChatAutomationCardDetails'
 import { NativeChatOfferActions, useNativeChatOffer } from './NativeChatOfferActions'
 import { NativeChatExpandable } from './messages/disclosure/NativeChatExpandable'
@@ -152,6 +149,7 @@ function OfferCard({
   )
   const details = botProposalDetails(proposal, (text) => botTemplateText(text, t))
   const hasDetails = details.length > 0
+  const retiredOffer = card.retired && view.open !== null
   const agent =
     view.open || (view.createdBotId && proposal.agent)
       ? botCreateOfferAgent(
@@ -197,7 +195,10 @@ function OfferCard({
         }
         heading={t('components.native-chat.botCreateOffer.heading', 'New bot')}
         trailing={
-          !teammate && !card.checkCreation && view.open?.actions === 'editAndCreate' ? (
+          !teammate &&
+          !retiredOffer &&
+          !card.checkCreation &&
+          view.open?.actions === 'editAndCreate' ? (
             <Tooltip>
               <span className="-my-1 flex opacity-0 group-hover/card:opacity-100 group-focus-within/card:opacity-100 [@media(hover:none)]:opacity-100">
                 <TooltipTrigger asChild>
@@ -219,13 +220,7 @@ function OfferCard({
             </Tooltip>
           ) : null
         }
-        status={
-          view.line.kind === 'purpose' ? null : (
-            <NativeChatCardStatus tone={view.line.kind === 'created' ? 'success' : 'muted'}>
-              {view.line.kind === 'created' ? say('created') : view.line.text}
-            </NativeChatCardStatus>
-          )
-        }
+        status={<NativeChatBotCreateOfferStatus line={view.line} retired={retiredOffer} />}
         label={view.title}
         title={
           card.canOpen ? (
@@ -245,7 +240,7 @@ function OfferCard({
             view.open === null || answering.dismissed ? undefined : (
               <NativeChatOfferActions offer={answering} />
             )
-          ) : view.line.kind === 'deleted' && !card.checkCreation ? undefined : (
+          ) : (retiredOffer || view.line.kind === 'deleted') && !card.checkCreation ? undefined : (
             <NativeChatCardActions stretchOnNarrow={false}>
               {card.checkCreation ? (
                 <Button
@@ -318,7 +313,9 @@ function OfferCard({
         <div className="min-w-0 text-xs text-muted-foreground [overflow-wrap:anywhere]">
           <p className={hasDetails && !open ? 'line-clamp-2' : undefined}>{view.purpose}</p>
           {view.takeover ? <p>{view.takeover}</p> : null}
-          {view.open?.note ? <p>{view.open.note}</p> : null}
+          {view.open?.note && !(retiredOffer && view.open.actions === 'rename') ? (
+            <p>{view.open.note}</p>
+          ) : null}
         </div>
         {hasDetails ? (
           <Button

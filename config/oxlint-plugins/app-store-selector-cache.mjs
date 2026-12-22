@@ -22,7 +22,6 @@ export const ARRAY_STORE_FIELDS = new Set([
   'collapsedGroups',
   'contextualToursSeenIds',
   'contextualToursStartedThisSession',
-  'customPets',
   'featureTipsSeenIds',
   'filterRepoIds',
   'folderWorkspaces',

@@ -73,6 +73,7 @@ const makePairing = (id: string, now: number) =>
 
 function pairedFixture(
   options: {
+    retiredProposer?: boolean
     old?: boolean
     legacyNameCheck?: boolean
     unavailable?: boolean
@@ -182,7 +183,7 @@ function pairedFixture(
     orchestrationEnvironmentTransport: transport
   })
   vi.spyOn(runtime.bots, 'list').mockReturnValue([
-    proposer,
+    options.retiredProposer ? { ...proposer, agent: 'pi' } : proposer,
     makeTestBot({ id: 'source-namesake', name, folderWorkspaceId: 'w2' })
   ])
   const dispatcher = new RpcDispatcher({ runtime, methods: [BOT_CREATE_OFFER_METHOD] })
@@ -217,6 +218,25 @@ beforeEach(() => appendAgentStart.mockClear())
 afterEach(() => vi.restoreAllMocks())
 
 describe('a bot offering to create on a paired server', () => {
+  it('refuses explicit and inherited retired agents before contacting a host or posting a card', async () => {
+    const { offer, methods } = pairedFixture({ retiredProposer: true })
+    for (const params of [
+      { on: alias },
+      { name: 'New bot', agent: 'cursor', templateId: 'ci-failures' }
+    ]) {
+      expect(await offer(params)).toMatchObject({
+        ok: false,
+        error: { code: 'invalid_argument', message: expect.stringContaining('supported agent') }
+      })
+    }
+    expect(methods).toEqual([])
+    expect(appendAgentStart).not.toHaveBeenCalled()
+    expect(await offer({ name: 'New bot', agent: 'codex' })).toMatchObject({
+      ok: true,
+      result: { offered: true }
+    })
+  })
+
   it('checks the destination and keeps its stable identity in the asking chat', async () => {
     const { offer, methods } = pairedFixture()
     expect(await offer({ on: alias })).toMatchObject({ ok: true, result: { offered: true } })

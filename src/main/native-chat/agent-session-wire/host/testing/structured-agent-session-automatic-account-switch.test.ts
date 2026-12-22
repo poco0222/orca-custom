@@ -19,7 +19,7 @@ import type {
   AutomaticSwitchAdapter,
   AutomaticSwitchProvider
 } from '../../../../providers/accounts/automatic-switch-adapter'
-import { ACP_LAUNCH_SPECS } from '../../../../acp/launch/acp-launch-registry'
+import { acpLaunchSpecFor } from '../../../../acp/launch/acp-launch-registry.test-fixture'
 import { acpStructuredAgentDefinition } from '../../../../acp/session/acp-structured-agent-definitions'
 import { structuredAgentsDeclaringNothing } from '../../providers/testing/structured-agent-session-adapter-router.test-fixture'
 import { readTestJournalSnapshot } from '../../../agent-session-journal/journal-observation.test-support'
@@ -394,7 +394,7 @@ it('switches on the first live-session sweep across concurrent lease renewal and
 })
 
 it('picks up a provider added only through automaticSwitchAdapters without core edits', async () => {
-  const openCodeSpec = ACP_LAUNCH_SPECS.find((spec) => spec.agent === 'opencode')!
+  const openCodeSpec = acpLaunchSpecFor('opencode')!
   const profileId = '11111111-1111-4111-8111-111111111111'
   const home = {
     kind: 'opencode' as const,

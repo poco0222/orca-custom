@@ -1,4 +1,4 @@
-import type { TaskPageLinearCreationStateModel } from '../../linear/creation/use-task-page-linear-creation-state'
+import type { TaskPageResumeRestorationModel } from '../../use-task-page-resume-restoration'
 import { getGitHubTaskKind } from '../../../../../../shared/work-items/task-github-search'
 import { useMemo, useLayoutEffect, useEffect, useCallback, useRef } from 'react'
 import { parseTaskQuery } from '../../../../../../shared/work-items/task-query'
@@ -13,7 +13,7 @@ import { useTaskPageGitHubWorkItemMutation } from '@/components/task-page/github
 import { rebuildSoftHiddenKeysFromPendingAndSticky } from '@/components/task-page/github/mutations/task-page-github-work-item-mutation-composition'
 import { getTaskPageRepoSourceContext } from '../../../../lib/work-items/task-repo-source-context'
 import { useTaskPageSourceDisplay } from '../../use-task-page-source-display'
-export function useTaskPageGitHubMutationState(model: TaskPageLinearCreationStateModel) {
+export function useTaskPageGitHubMutationState(model: TaskPageResumeRestorationModel) {
   const {
     selectedRepos,
     taskSource,
@@ -128,22 +128,15 @@ export function useTaskPageGitHubMutationState(model: TaskPageLinearCreationStat
     scheduleQuietRevalidate,
     taskSource
   ])
-  const nextModel = model as typeof model & {
-    activeGithubTaskKind: typeof activeGithubTaskKind
-    appliedTaskQuery: typeof appliedTaskQuery
-    githubWorkItemMutationQueryKey: typeof githubWorkItemMutationQueryKey
-    scheduleQuietRevalidate: typeof scheduleQuietRevalidate
-    patchCoordinatedGitHubWorkItem: typeof patchCoordinatedGitHubWorkItem
-    githubWorkItemMutation: typeof githubWorkItemMutation
-    observedQuietScopeRef: typeof observedQuietScopeRef
-  }
-  nextModel.activeGithubTaskKind = activeGithubTaskKind
-  nextModel.appliedTaskQuery = appliedTaskQuery
-  nextModel.githubWorkItemMutationQueryKey = githubWorkItemMutationQueryKey
-  nextModel.scheduleQuietRevalidate = scheduleQuietRevalidate
-  nextModel.patchCoordinatedGitHubWorkItem = patchCoordinatedGitHubWorkItem
-  nextModel.githubWorkItemMutation = githubWorkItemMutation
-  nextModel.observedQuietScopeRef = observedQuietScopeRef
-  return useTaskPageSourceDisplay(nextModel)
+  return useTaskPageSourceDisplay({
+    ...model,
+    activeGithubTaskKind,
+    appliedTaskQuery,
+    githubWorkItemMutationQueryKey,
+    scheduleQuietRevalidate,
+    patchCoordinatedGitHubWorkItem,
+    githubWorkItemMutation,
+    observedQuietScopeRef
+  })
 }
 export type TaskPageGitHubMutationStateModel = ReturnType<typeof useTaskPageGitHubMutationState>

@@ -1,3 +1,4 @@
+import { isCustomSupportedAgent } from '../../../shared/agent-launch/custom-supported-agents'
 import { AiVaultPrepareSessionResumeParams } from '../../../shared/rpc-contract/ai-vault/ai-vault-params'
 import { prepareStructuredChatCliFork } from '../../ai-vault/structured-sessions/structured-chat-cli-fork'
 import type { IpcHandleRegistrar } from '../lazy-ipc-handle-group'
@@ -52,6 +53,9 @@ export async function prepareAiVaultSessionResume(
   args: AiVaultPrepareSessionResumeRequest,
   options: AiVaultResumeHandlerOptions
 ): Promise<AiVaultPrepareSessionResumeResult> {
+  if (!('sourceChat' in args) && !isCustomSupportedAgent(args.agent)) {
+    throw new Error('This agent is unavailable in this build.')
+  }
   const executionHost = parseExecutionHostId(args.executionHostId)
   if (executionHost?.kind === 'runtime') {
     if (!options.prepareRuntimeSessionResume || isUnresolvedOwnerHostId(executionHost.id)) {

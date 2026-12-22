@@ -1,3 +1,4 @@
+import { isRepairableWithAccessLink } from '../../../shared/remote-runtime/host-catalog/runtime-environments'
 import { BrowserWindow, ipcMain } from 'electron'
 import type { Store } from '../../persistence/loading-store/store'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
@@ -131,7 +132,17 @@ export function registerSettingsHandlers(
       if (requestedId !== null) {
         const { resolveEnvironment } =
           await import('../../../shared/remote-runtime/host-store/runtime-environment-store')
-        environmentId = (await resolveEnvironment(registryRoot(), requestedId)).id
+        const environment = await resolveEnvironment(registryRoot(), requestedId)
+        if (isRepairableWithAccessLink(environment)) {
+          const current = store.getSettings()
+          if (current.activeRuntimeEnvironmentId?.trim() === environment.id) {
+            return withEffectiveSharedCodexServersSetting(current)
+          }
+          throw new Error(
+            'A standalone server cannot be selected as the default host for new projects.'
+          )
+        }
+        environmentId = environment.id
       }
       return withEffectiveSharedCodexServersSetting(
         store.updateSettings(

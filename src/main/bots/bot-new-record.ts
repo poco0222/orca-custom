@@ -1,10 +1,20 @@
 // A new bot's record before its home exists: its id, defaults, and what an import made it from.
+import { isCustomSupportedAgent } from '../../shared/agent-launch/custom-supported-agents'
+import { InvalidArgumentError } from '../runtime/rpc/rpc-argument-errors'
 import { randomUUID } from 'node:crypto'
 import { randomMascotAvatar } from '../../shared/bot-avatar'
 import type { Bot } from '../../shared/bot-types'
 import type { BotImportedFrom } from '../../shared/bots/bot-import'
 import { LOCAL_EXECUTION_HOST_ID } from '../../shared/execution-host/execution-host'
 import type { BotCreateParams } from '../../shared/rpc-contract/bots-params'
+
+export function assertSupportedBotAgent(agent: Bot['agent'] | undefined): void {
+  if (agent !== undefined && !isCustomSupportedAgent(agent)) {
+    throw new InvalidArgumentError(
+      `This build cannot run bots with ${agent}. Choose a supported agent.`
+    )
+  }
+}
 
 /** What a new bot keeps of the import it was made by; the reply itself goes in its home. */
 function importedFrom({
@@ -18,6 +28,7 @@ export function newBotRecord(
   input: BotCreateParams,
   now: number
 ): Omit<Bot, 'folder' | 'folderWorkspaceId'> {
+  assertSupportedBotAgent(input.agent)
   return {
     id: randomUUID(),
     name: input.name,

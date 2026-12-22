@@ -152,7 +152,6 @@ function ComposerRunOnUbuntuFrame({
         handleProjectHostSetupChange={() => {}}
         ephemeralVmRecipes={[]}
         handleAddSshHost={() => {}}
-        handleAddRemoteServer={() => {}}
         handleConnectRunTargetHost={async () => {}}
         handleSetLocation={() => {}}
         onConnectSelectedRepo={async () => {}}

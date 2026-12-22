@@ -7,10 +7,12 @@ import { executeAgentLaunch } from '../../../agent-launch/agent-launch-executor'
 import type { OrcaRuntimeService } from '../../orca-runtime'
 import type { OrchestrationDb } from '../db/orchestration-db'
 import {
+  explicitWorkerSetupApproval,
   formatUnattendedSetupSkipWarning,
   readUnattendedSetupTrustContext,
   resolveUnattendedSetupLaunch
 } from '../../../workspace-hooks/effective-hook-config'
+import { wasCreatedWorktreeSetupSkipped } from '../../../workspace-hooks/created-worktree-setup-trust'
 import { joinWorkerStartWarnings } from '../../rpc/methods/orchestration/worker/start/launch/worker-launch-preferences'
 import { WORKER_START_VOCABULARY } from '../../rpc/methods/orchestration/structured-workers/orchestration-worker-start-mode'
 import type { WorkerSetupReceipt } from '../../rpc/methods/orchestration/worker/start/placement/worker-placement-topology'
@@ -113,6 +115,7 @@ export async function launchFederatedWorkerAgent(args: {
           // setupDecision runs setup without the legacy runHooks activation side effect.
           runHooks: false,
           setupDecision: setupLaunch.decision,
+          ...(await explicitWorkerSetupApproval(runtime, repo, params)),
           ...(setupLaunch.approvedSetupHashes?.length
             ? { approvedSetupHashes: setupLaunch.approvedSetupHashes }
             : {}),
@@ -158,7 +161,7 @@ export async function launchFederatedWorkerAgent(args: {
         })
         const setup: WorkerSetupReceipt = {
           requested: params.setup ?? 'inherit',
-          effective: result.setupTrustMismatch ? 'skip' : setupLaunch.decision,
+          effective: wasCreatedWorktreeSetupSkipped(result) ? 'skip' : setupLaunch.decision,
           source: args.setupSource,
           hookFound: result.setupReceipt?.hookFound ?? false,
           startupPolicy: result.setupReceipt?.startupPolicy ?? 'start-immediately',
@@ -167,9 +170,9 @@ export async function launchFederatedWorkerAgent(args: {
         createWarning = joinWorkerStartWarnings(
           result.warning,
           formatUnattendedSetupSkipWarning({
-            hookFound: setup.hookFound,
-            state: setup.state,
-            setupTrustMismatch: Boolean(result.setupTrustMismatch),
+            ...setup,
+            defaultTabs: result.defaultTabs,
+            setupTrustMismatch: !result.warning && Boolean(result.setupTrustMismatch),
             skippedUnapprovedSharedHooks: setupLaunch.skippedUnapprovedSharedHooks
           })
         )

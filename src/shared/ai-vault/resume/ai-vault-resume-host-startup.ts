@@ -1,3 +1,4 @@
+import { isCustomSupportedAgent } from '../../agent-launch/custom-supported-agents'
 // How a saved conversation resumes on the session's own host: its platform, shell and prebuilt line.
 
 import { isAntigravityReferenceSession } from '../../agent-session/lifecycle/provider-handles/antigravity-session-origin'
@@ -53,6 +54,7 @@ export function buildAiVaultRemoteResumeStartup(
   commandOverride: string | null | undefined
 ): AiVaultResumeStartup | null {
   if (
+    !isCustomSupportedAgent(session.agent) ||
     !session.executionHostId ||
     session.executionHostId === LOCAL_EXECUTION_HOST_ID ||
     !session.resumeCommand ||

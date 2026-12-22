@@ -269,11 +269,20 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
           {
             id: 'goal',
             priority: 4,
-            content: <NativeChatComposerGoalChip onExit={onExitGoalMode} />,
+            // The focused chip unmounts on exit, so put the caret back in the box, as Plan does.
+            content: (
+              <NativeChatComposerGoalChip
+                onExit={() => {
+                  onExitGoalMode()
+                  focusComposer?.()
+                }}
+              />
+            ),
             overflow: (close: () => void) => (
               <NativeChatComposerGoalChip
                 onExit={() => {
                   onExitGoalMode()
+                  focusComposer?.()
                   close()
                 }}
               />

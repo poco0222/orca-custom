@@ -9,9 +9,9 @@ const AUTOMATION: Pick<Automation, 'id' | 'bot' | 'on'> = {
   on: [
     {
       id: 'rule-1',
-      source: 'linear',
-      event: 'issue_moved',
-      in: ['ENG'],
+      source: 'github',
+      event: 'pr_opened',
+      in: ['acme/web'],
       from: ['user-sam', 'user-service'],
       exceptFrom: ['user-service']
     }
@@ -23,7 +23,7 @@ function deliveryFrom(actorId: string) {
     kind: 'trigger',
     deliveryId: `del-${actorId}`,
     expiresAt: 2_000_000,
-    conversation: { source: 'linear', externalId: `trigger:${actorId}` },
+    conversation: { source: 'github', externalId: `trigger:${actorId}` },
     automationId: AUTOMATION.id,
     triggerId: 'rule-1',
     botId: 'agent-1',
@@ -31,7 +31,7 @@ function deliveryFrom(actorId: string) {
       key: `issue:1:${actorId}`,
       occurredAt: 1_000_000,
       actorId,
-      place: 'ENG'
+      place: 'acme/web'
     }
   })
   if (parsed.kind !== 'trigger') {
@@ -57,7 +57,7 @@ describe('desktop trigger delivery exceptFrom re-check', () => {
     expect(run).toHaveBeenCalledTimes(1)
     expect(run).toHaveBeenCalledWith(
       'auto-1',
-      expect.objectContaining({ source: 'linear', event: 'issue_moved', actorId: 'user-sam' })
+      expect.objectContaining({ source: 'github', event: 'pr_opened', actorId: 'user-sam' })
     )
   })
 })

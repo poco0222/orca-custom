@@ -6,13 +6,13 @@ it.each([
   // Session History lists a conversation saved in a sub-folder under the workspace, so Chat opens it.
   { cwd: '/Users/me/Downloads/projects/app', available: true },
   { cwd: '/Users/other/app', available: false }
-])('offers Chat for a Pi conversation saved in %j of the workspace', ({ cwd, available }) => {
+])('offers Chat for a DSH conversation saved in %j of the workspace', ({ cwd, available }) => {
   expect(
     resolveAiVaultSessionResumeInChatEligibility({
       session: {
-        agent: 'pi',
+        agent: 'dsh',
         cwd,
-        filePath: '/Users/me/.pi/agent/sessions/x/2026-11-21_01a1ff56.jsonl',
+        filePath: '/Users/me/.dsh/sessions/x/2026-11-21_01a1ff56.jsonl',
         executionHostId: 'local',
         messageCount: 2,
         previewMessages: []
@@ -26,4 +26,22 @@ it.each([
       ? { available: true, workspaceId: 'folder-home' }
       : { available: false, reason: 'workspace' }
   )
+})
+
+it('keeps a removed agent readable without offering to resume it', () => {
+  expect(
+    resolveAiVaultSessionResumeInChatEligibility({
+      session: {
+        agent: 'opencode',
+        cwd: '/Users/me',
+        filePath: '/Users/me/.local/share/opencode/session.json',
+        executionHostId: 'local',
+        messageCount: 2,
+        previewMessages: []
+      },
+      targetWorkspaceId: 'folder-home',
+      targetWorkspacePath: '/Users/me',
+      structuredRouteAvailable: true
+    })
+  ).toEqual({ available: false, reason: 'agent' })
 })

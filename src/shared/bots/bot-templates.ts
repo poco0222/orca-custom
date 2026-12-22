@@ -1,29 +1,41 @@
 // The built-in bot templates. A template is a bot package that ships with Orca: SOUL.md seed fields, its
 // skills, connectors, schedules (made turned off) and event automations (offered in its first chat). It
 // is copied once into the new bot; later catalog changes never touch existing bots.
-import type { AutomationEventSource } from '../automation-event-triggers'
 import type { BotMascotId } from '../bot-avatar'
 import { BOT_CREATED_KICKOFF } from '../bot-created-kickoff'
 import type { BotPackageConnector } from './bot-package'
 import { BOT_SHARED_SETUP_FILE } from './bot-shared-from'
 import { BOT_TEMPLATES_CODING } from './bot-template-catalog/coding'
-import { BOT_TEMPLATES_OPS, BOT_TEMPLATES_PERSONAL } from './bot-template-catalog/ops-personal'
 import { BOT_TEMPLATES_PLANNING } from './bot-template-catalog/planning'
 import { BOT_TEMPLATES_RELEASES } from './bot-template-catalog/releases'
 import { BOT_TEMPLATES_SUPPORT } from './bot-template-catalog/support'
 
+// Keep old records readable, but never turn a retired template into a seed-only creation.
+const RETIRED_TEMPLATE_IDS = new Set([
+  'bug-investigation',
+  'briefing',
+  'spec-drafts',
+  'backlog-cleanup',
+  'support',
+  'feedback',
+  'bug-intake',
+  'incident-notes',
+  'oncall-handoff',
+  'followup',
+  'standup',
+  'email-digest',
+  'meeting-prep'
+])
+
+export function isRetiredBotTemplateId(id: string | undefined): boolean {
+  return id !== undefined && RETIRED_TEMPLATE_IDS.has(id.trim())
+}
+
 /** Ids from before templates carried packages; an older host knows only these. */
 const LEGACY_BOT_TEMPLATE_IDS = ['support', 'release', 'followup', 'feedback', 'briefing'] as const
 
-export const BOT_TEMPLATE_CATEGORIES = [
-  'coding',
-  'releases',
-  'support',
-  'planning',
-  'ops',
-  'personal'
-] as const
-export type BotTemplateCategory = (typeof BOT_TEMPLATE_CATEGORIES)[number]
+export const BOT_TEMPLATE_CATEGORIES = ['coding', 'releases', 'support', 'planning'] as const
+export type BotTemplateCategory = (typeof BOT_TEMPLATE_CATEGORIES)[number] | 'ops' | 'personal'
 
 /** Our own small skills, shared across templates; the host writes each into the new bot's home. */
 export const BOT_TEMPLATE_SKILLS = [
@@ -59,7 +71,7 @@ export type BotTemplateEvent = {
   id: string
   /** "When you’re asked to review a pull request: review it and post here". */
   name: string
-  source: AutomationEventSource
+  source: 'github' | 'webhook'
   event: string
   prompt: string
 }
@@ -77,7 +89,7 @@ export type BotTemplate = {
   watches: string
   does: string
   reports: string
-  connectors: readonly BotPackageConnector[]
+  connectors: readonly 'github'[]
   schedules: readonly BotTemplateSchedule[]
   events: readonly BotTemplateEvent[]
   skills: readonly BotTemplateSkill[]
@@ -100,9 +112,7 @@ export const BOT_TEMPLATES: readonly BotTemplate[] = [
   ...BOT_TEMPLATES_CODING,
   ...BOT_TEMPLATES_RELEASES,
   ...BOT_TEMPLATES_SUPPORT,
-  ...BOT_TEMPLATES_PLANNING,
-  ...BOT_TEMPLATES_OPS,
-  ...BOT_TEMPLATES_PERSONAL
+  ...BOT_TEMPLATES_PLANNING
 ]
 
 export function botTemplate(id: string | undefined): BotTemplate | null {

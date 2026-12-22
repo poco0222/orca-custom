@@ -119,6 +119,7 @@ type WriteSchedulingOperationsRuntime = Pick<
 
 const writeSchedulingOperationsContext = Symbol('WriteSchedulingOperations')
 type WriteSchedulingOperationsContext = {
+  cacheInvalidators: Set<StateWriteListener>
   runtime: WriteSchedulingOperationsRuntime
   writes: PrimaryStateWriteOperations
 }
@@ -127,7 +128,7 @@ export class WriteSchedulingOperations {
   readonly [writeSchedulingOperationsContext]: WriteSchedulingOperationsContext
 
   constructor(runtime: WriteSchedulingOperationsRuntime, writes: PrimaryStateWriteOperations) {
-    this[writeSchedulingOperationsContext] = { runtime, writes }
+    this[writeSchedulingOperationsContext] = { runtime, writes, cacheInvalidators: new Set() }
   }
 
   async waitForPendingWrite(): Promise<void> {
@@ -172,11 +173,13 @@ export class WriteSchedulingOperations {
   }
 
   /** Observe save-scheduling writes; callbacks must not throw or block. */
-  onStateWritten(listener: StateWriteListener): () => void {
-    const { runtime } = this[writeSchedulingOperationsContext]
-    runtime.stateWriteListeners.add(listener)
+  onStateWritten(listener: StateWriteListener, phase?: 'cache-invalidation'): () => void {
+    const { runtime, cacheInvalidators } = this[writeSchedulingOperationsContext]
+    const listeners =
+      phase === 'cache-invalidation' ? cacheInvalidators : runtime.stateWriteListeners
+    listeners.add(listener)
     return () => {
-      runtime.stateWriteListeners.delete(listener)
+      listeners.delete(listener)
     }
   }
 
@@ -219,22 +222,12 @@ export function scheduleFullProfileSave(owner: WriteSchedulingOperations): void 
   scheduleDomainSave(owner, undefined)
 }
 
-function scheduleDomainSave(
-  owner: WriteSchedulingOperations,
+function notifyStateWriteListeners(
+  listeners: Set<StateWriteListener>,
   dirtyDomains: readonly string[] | undefined,
-  writtenHostId?: WorkspaceSessionPartitionId,
-  written?: WrittenWorkspaceScope,
   options?: StateWriteOptions
 ): void {
-  const { runtime, writes } = owner[writeSchedulingOperationsContext]
-  notifyWorkspaceSessionWritten(
-    runtime,
-    dirtyDomains,
-    writtenHostId,
-    written?.workspaces,
-    written?.refs
-  )
-  for (const listener of runtime.stateWriteListeners) {
+  for (const listener of listeners) {
     try {
       listener(dirtyDomains, options)
     } catch (error) {
@@ -242,7 +235,16 @@ function scheduleDomainSave(
       console.error('[store] state write listener failed:', error)
     }
   }
-  runtime.automationListProjectionCache = null
+}
+
+function scheduleDomainSave(
+  owner: WriteSchedulingOperations,
+  dirtyDomains: readonly string[] | undefined,
+  writtenHostId?: WorkspaceSessionPartitionId,
+  written?: WrittenWorkspaceScope,
+  options?: StateWriteOptions
+): void {
+  const { runtime, writes, cacheInvalidators } = owner[writeSchedulingOperationsContext]
   if (
     !options?.preservesWorktreeMetaKeys &&
     (dirtyDomains === undefined || dirtyDomains.includes('worktreeMeta'))
@@ -252,6 +254,17 @@ function scheduleDomainSave(
   if (dirtyDomains === undefined || dirtyDomains.includes('worktreeIdentityAliases')) {
     invalidateWorktreeIdentityAliasesIndex(runtime.state.worktreeIdentityAliases)
   }
+  // Both kinds of observer can synchronously request filesystem access.
+  notifyStateWriteListeners(cacheInvalidators, dirtyDomains, options)
+  notifyWorkspaceSessionWritten(
+    runtime,
+    dirtyDomains,
+    writtenHostId,
+    written?.workspaces,
+    written?.refs
+  )
+  notifyStateWriteListeners(runtime.stateWriteListeners, dirtyDomains, options)
+  runtime.automationListProjectionCache = null
   // A run list replaced outside the run-patch path saves as a whole row; older pending patches are stale.
   if (
     (dirtyDomains === undefined || dirtyDomains.includes('automationRuns')) &&

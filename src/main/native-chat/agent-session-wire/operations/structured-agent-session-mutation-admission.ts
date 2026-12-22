@@ -50,6 +50,7 @@ import type { StructuredAgentRegistry } from '../providers/structured-agent-regi
 import { admitCommandReceiptMutation } from './structured-agent-session-command-admission'
 
 import {
+  UNREGISTERED_AGENT_SESSION,
   AGENT_SESSION_NOT_ATTACHED,
   refuseAgentSessionMutation
 } from './structured-agent-session-mutation-refusals'
@@ -138,6 +139,9 @@ async function admitAndRunAgentSessionMutationUnchecked<TValue>(
     if (answered !== 'rerun') {
       return answered
     }
+  }
+  if (!request.agents.definition(ledger.record.provider)) {
+    return refuseAgentSessionMutation(UNREGISTERED_AGENT_SESSION)
   }
   if (request.prepareSession) {
     const record = request.store.requireWritableRecord(envelope.sessionId)

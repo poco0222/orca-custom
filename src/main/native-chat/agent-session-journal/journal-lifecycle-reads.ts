@@ -9,7 +9,11 @@ export type JournalRestartProgress = {
   acceptedInputs: readonly AgentJournalSubmission[]
 }
 
-export type JournalOutgrownChildRead = { fence: number; nextClientMessageId?: string }
+export type JournalOutgrownChildRead = {
+  fence: number
+  launchFence?: number
+  nextClientMessageId?: string
+}
 
 export type JournalOutgrownChild = {
   signedOut: boolean

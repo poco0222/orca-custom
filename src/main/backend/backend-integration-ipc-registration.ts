@@ -101,7 +101,6 @@ export type RegisterBackendIntegrationIpcOptions = {
   ) => void
 }
 
-/** Registers Row 11a + 11b integration IPC groups (GitHub, hosted review, link preview, GitLab, Jira, Linear, Bitbucket) in the desktop backend. */
 export function registerBackendIntegrationIpcHandlers(
   opts: RegisterBackendIntegrationIpcOptions
 ): void {
@@ -165,30 +164,5 @@ export function registerBackendIntegrationIpcHandlers(
   registerLazyBackendIpcGroup(registrar, channelsByPrefix('linkPreview:'), async (ipc) => {
     const { registerLinkPreviewHandlers } = await import('../ipc/link-preview')
     registerLinkPreviewHandlers(ipc)
-  })
-  registerLazyBackendIpcGroup(registrar, channelsByPrefix('gitlab:'), async (ipc) => {
-    const { registerGitLabHandlers } = await import('../ipc/source-control/gitlab')
-    registerGitLabHandlers(store, ipc)
-  })
-  registerLazyBackendIpcGroup(registrar, channelsByPrefix('jira:'), async (ipc) => {
-    const [{ registerJiraHandlers }, { registerJiraIssueSummaryGenerationHandlers }] =
-      await Promise.all([
-        import('../ipc/jira/register-handlers'),
-        import('../ipc/jira/issue-summary-generation')
-      ])
-    registerJiraHandlers(ipc)
-    registerJiraIssueSummaryGenerationHandlers(
-      store,
-      runtime.getCommitMessageAgentEnvironmentResolvers(),
-      ipc
-    )
-  })
-  registerLazyBackendIpcGroup(registrar, channelsByPrefix('linear:'), async (ipc) => {
-    const { registerLinearHandlers } = await import('../ipc/linear/register-handlers')
-    registerLinearHandlers(ipc)
-  })
-  registerLazyBackendIpcGroup(registrar, channelsByPrefix('bitbucket:'), async (ipc) => {
-    const { registerBitbucketHandlers } = await import('../ipc/source-control/bitbucket')
-    registerBitbucketHandlers(ipc)
   })
 }

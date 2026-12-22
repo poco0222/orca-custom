@@ -8,7 +8,7 @@ import {
   partitionPersistedBots,
   type Bot
 } from '../../shared/bot-types'
-import { DISCORD_WORKSPACE } from '../../shared/connector-bot-discord-contract'
+
 import { BotUpdate } from '../../shared/rpc-contract/bots-lifecycle-params'
 import { applyBotUpdates } from '../../shared/rpc-contract/bots-params'
 import { hostNeedsConnector } from './connector-connection-need'
@@ -100,7 +100,7 @@ describe('Discord connector persistence and hello projection', () => {
     ).toBe(true)
   })
 
-  it('counts Discord-only records as connected and stamps link owners', () => {
+  it('keeps legacy Discord ownership without opening a connection', () => {
     const plain = sampleEntry()
     expect(botHasConnector(plain)).toBe(false)
     expect(hostNeedsConnector([plain], [])).toBe(false)
@@ -109,7 +109,7 @@ describe('Discord connector persistence and hello projection', () => {
       discordServers: [{ guildId: GUILD_A, guildName: 'Northstar Labs' }]
     })
     expect(botHasConnector(withDiscord)).toBe(true)
-    expect(hostNeedsConnector([withDiscord], [])).toBe(true)
+    expect(hostNeedsConnector([withDiscord], [])).toBe(false)
 
     const stamped = stampBotLinkOwners(plain, withDiscord, () => 'acct-1')
     expect(stamped.discordServers).toEqual([
@@ -135,10 +135,10 @@ describe('Discord connector persistence and hello projection', () => {
     ])
   })
 
-  it('emits discord in hello sources, preserves GitHub ahead of Discord in the 8-row cap, allows &roleId, and excludes @everyone', () => {
+  it('advertises only GitHub for bots with historical Discord records', () => {
     const machine = fakeMachine(() => null)
     const { body } = connectorHello(machine, connectorHelloSaid(machine, null))
-    expect(isRecord(body) ? body.sources : []).toContain('discord')
+    expect(isRecord(body) ? body.sources : []).toEqual(['github'])
 
     const sevenServers = Array.from({ length: 7 }, (_, index) => ({
       guildId: `10000000000000000${index + 1}`,
@@ -168,23 +168,12 @@ describe('Discord connector persistence and hello projection', () => {
     })
 
     const [emitted] = connectorBots({ getBots: () => [record] }, true, ['12345', '67890'])
-    expect(emitted.sharedAppWorkspaces).toHaveLength(8)
+    expect(emitted.sharedAppWorkspaces).toHaveLength(2)
     // GitHub installations stay intact ahead of Discord rows.
     expect(emitted.sharedAppWorkspaces?.slice(0, 2).map((w) => [w.source, w.workspaceId])).toEqual([
       ['github', '12345'],
       ['github', '67890']
     ])
-    // Within Discord's remaining slots, the DM row goes first, followed by servers up to the cap.
-    expect(emitted.sharedAppWorkspaces?.[2]).toEqual({
-      source: 'discord',
-      workspaceId: DISCORD_WORKSPACE,
-      members: []
-    })
-    expect(emitted.sharedAppWorkspaces?.[3]).toEqual({
-      source: 'discord',
-      workspaceId: GUILD_A,
-      members: [USER_1, ROLE_ENG]
-    })
-    expect(emitted.sharedAppWorkspaces?.[7]?.workspaceId).toBe('100000000000000005')
+    expect(emitted.members).toEqual([])
   })
 })

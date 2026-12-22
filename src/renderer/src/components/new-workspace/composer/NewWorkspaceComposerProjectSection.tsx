@@ -57,7 +57,6 @@ type NewWorkspaceComposerProjectSectionProps = Pick<
   ephemeralVmRecipes: EphemeralVmRecipeOption[]
   handleProjectHostSetupChange: (setupId: string) => void
   handleAddSshHost: () => void
-  handleAddRemoteServer: () => void
   /** A distro picked under Add host › WSL distro; the Add WSL distro dialog sets it up. */
   handleAddWslDistro?: (distro: string) => void
   handleConnectRunTargetHost: (option: NeedsSetupProjectHostOption) => Promise<void>
@@ -92,7 +91,6 @@ export function NewWorkspaceComposerProjectSection({
   selectedEphemeralVmRecipeId = null,
   onEphemeralVmRecipeChange,
   handleAddSshHost,
-  handleAddRemoteServer,
   handleAddWslDistro,
   handleConnectRunTargetHost,
   handleSetLocation,
@@ -271,7 +269,6 @@ export function NewWorkspaceComposerProjectSection({
               recipeValue={selectedEphemeralVmRecipeId}
               onRecipeChange={onEphemeralVmRecipeChange}
               onAddSshHost={handleAddSshHost}
-              onAddRemoteServer={handleAddRemoteServer}
               onAddWslDistro={
                 handleAddWslDistro ? (distro) => handleAddWslDistro(distro.name) : undefined
               }

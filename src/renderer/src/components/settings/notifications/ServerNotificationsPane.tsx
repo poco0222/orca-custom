@@ -80,8 +80,8 @@ export function ServerNotificationsPane({
                 { host }
               )
             : t(
-                'components.settings.notifications.server.enabledDescription',
-                'Alerts {{host}} sends for its agents and terminals, including pushes to your phones.',
+                'components.settings.notifications.server.sentAlertsDescription',
+                'Alerts {{host}} sends for its agents and terminals.',
                 { host }
               )
         }

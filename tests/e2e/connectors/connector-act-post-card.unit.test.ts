@@ -88,152 +88,71 @@ async function fixture(hello: () => string[] = () => ['actions', 'post.card']) {
   return { run, rpc, cwd, sends }
 }
 
-it('delivers a card with or without optional text and keeps the text-only wire format', async () => {
-  const { run, sends } = await fixture()
-  expect(await run('#deploys', '--card-file', CARD_FILE)).toMatchObject({ ok: true })
-  expect(
-    await run('user:U1', 'For /Users/alex/project/report.md', '--card-file', CARD_FILE)
-  ).toMatchObject({ ok: true })
-  expect(await run('slack:T1:C1:123.456', 'Thanks')).toMatchObject({ ok: true })
-  expect(sends).toEqual([
-    {
-      path: '/v1/connector/actions',
-      body: {
-        v: 1,
-        botId: 'bot',
-        verb: 'post',
-        ref: '#deploys',
-        turnFor: 'none',
-        args: { card: CARD, postId: expect.any(String) }
-      }
-    },
-    {
-      path: '/v1/connector/actions',
-      body: {
-        v: 1,
-        botId: 'bot',
-        verb: 'post',
-        ref: 'user:U1',
-        turnFor: 'none',
-        args: {
-          card: {
-            title: 'Deploy #42',
-            blocks: [{ type: 'text', text: 'For report.md' }, ...CARD.blocks]
-          },
-          postId: expect.any(String)
-        }
-      }
-    },
-    {
-      path: '/v1/connector/actions',
-      body: {
-        v: 1,
-        botId: 'bot',
-        verb: 'post',
-        ref: 'slack:T1:C1:123.456',
-        turnFor: 'none',
-        args: { text: 'Thanks', postId: expect.any(String) }
-      }
-    }
-  ])
-})
+const retired = { ok: false, error: { code: 'invalid_argument' } }
 
-it('reports card validation and scheduling errors without sending anything', async () => {
-  const { run, rpc, cwd, sends } = await fixture()
-  await writeFile(join(cwd, CARD_FILE), '{\n  "title": }')
-  expect(await run('#deploys', '--card-file', CARD_FILE)).toMatchObject({
-    ok: false,
-    error: {
-      code: 'invalid_card',
-      data: { issues: [expect.stringContaining('line 2, column 12')] }
-    }
-  })
-  expect(await run('#deploys', '--card-file', CARD_FILE, '--at', '+30m')).toMatchObject({
-    ok: false,
-    error: { code: 'invalid_argument', message: '--card-file cannot be used with --at.' }
-  })
-  expect(
-    await rpc.dispatch({
-      id: 'scheduled-card',
-      authToken: 'test',
-      method: 'connector.act',
-      params: {
-        sessionId: SESSION,
-        verb: 'post',
-        ref: '#deploys',
-        args: { card: CARD, postAt: 1_900_000_000 }
-      }
-    })
-  ).toMatchObject({
-    ok: false,
-    error: { code: 'connector_invalid_request', message: 'Cards cannot be scheduled with --at.' }
-  })
+it('rejects Slack commands before contacting the runtime or reading a card', async () => {
+  const { run, cwd, sends } = await fixture()
+  expect(await run('#deploys', '--card-file', CARD_FILE)).toMatchObject(retired)
+  expect(await run('user:U1', 'Intro', '--card-file', CARD_FILE)).toMatchObject(retired)
+  expect(await run('slack:T1:C1:123.456', 'Thanks')).toMatchObject(retired)
+  await writeFile(join(cwd, CARD_FILE), '{bad json')
+  expect(await run('#deploys', '--card-file', CARD_FILE, '--at', '+30m')).toMatchObject(retired)
+  expect(callRuntime).not.toHaveBeenCalled()
   expect(sends).toEqual([])
 })
 
 it.each([false, true])(
-  'refuses if post.card is absent at send time (initially present: %s)',
-  async (initiallyPresent) => {
-    let first = true
-    const { run, sends } = await fixture(() => {
-      const extra = first && initiallyPresent ? ['post.card'] : []
-      first = false
-      return ['actions', 'reply.card', ...extra]
-    })
-    expect(await run('#deploys', '--card-file', CARD_FILE)).toMatchObject({
-      ok: false,
-      error: {
-        code: 'cloud_lacks_post_card',
-        message:
-          "This connector service doesn't support cards on `orca slack post` yet. Nothing was posted."
-      }
-    })
-    expect(sends).toEqual([])
-    expect(await run('#deploys', 'Plain text still works')).toMatchObject({ ok: true })
-  }
-)
-
-it.each([8, 80])(
-  'stops oversized card text stdin before consuming all %s chunks',
-  async (count) => {
-    const { run, sends } = await fixture()
-    let read = 0
-    function* textChunks() {
-      for (let chunk = 0; chunk < count; chunk++) {
-        read++
-        yield Buffer.alloc(4096, 'a')
-      }
+  'rejects retired card payloads even on GitHub (cloud advertises cards: %s)',
+  async (advertised) => {
+    const { rpc, sends } = await fixture(() =>
+      advertised ? ['actions', 'post.card'] : ['actions']
+    )
+    for (const { ref, args } of [
+      { ref: '#deploys', args: { card: CARD } },
+      { ref: 'slack:T1:C1:123.456', args: { text: 'Thanks' } },
+      { ref: 'acme/app#42', args: { card: CARD } },
+      { ref: 'acme/app#42', args: { card: CARD, postAt: 1_900_000_000 } }
+    ]) {
+      expect(
+        await rpc.dispatch({
+          id: 'card',
+          authToken: 'test',
+          method: 'connector.act',
+          params: { sessionId: SESSION, verb: 'post', ref, args }
+        })
+      ).toMatchObject({ ok: false, error: { code: 'connector_invalid_request' } })
     }
-    const input = Readable.from(textChunks())
-    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the CLI only uses the readable stream interface.
-    vi.spyOn(process, 'stdin', 'get').mockReturnValue(input as typeof process.stdin)
-
-    expect(await run('#deploys', '--card-file', CARD_FILE, '--text-file', '-')).toMatchObject({
-      ok: false,
-      error: { code: 'invalid_card', data: { issues: ['--text-file: input exceeds 12003 bytes'] } }
-    })
-    expect(read).toBeLessThanOrEqual(4)
-    expect(input.destroyed).toBe(true)
     expect(sends).toEqual([])
   }
 )
 
-it('bounds the text file while accepting a maximum-length UTF-8 block with a BOM', async () => {
-  const { run, cwd, sends } = await fixture()
-  const textFile = 'deploy intro.txt'
-  const text = '🦦'.repeat(3000)
-  await writeFile(join(cwd, textFile), `\uFEFF${text}a`)
-  expect(await run('#deploys', '--card-file', CARD_FILE, '--text-file', textFile)).toMatchObject({
-    ok: false,
-    error: { code: 'invalid_card', data: { issues: ['--text-file: file exceeds 12003 bytes'] } }
-  })
-  expect(sends).toEqual([])
-
-  await writeFile(join(cwd, textFile), `\uFEFF${text}`)
-  expect(await run('#deploys', '--card-file', CARD_FILE, '--text-file', textFile)).toMatchObject({
-    ok: true
-  })
-  expect(sends).toMatchObject([
-    { body: { args: { card: { blocks: [{ type: 'text', text }, ...CARD.blocks] } } } }
+it('keeps the text-only GitHub post wire format', async () => {
+  const { rpc, sends } = await fixture(() => ['actions'])
+  const args = { text: 'Thanks', postId: 'post-42' }
+  const ref = 'acme/app#42'
+  expect(
+    await rpc.dispatch({
+      id: 'text',
+      authToken: 'test',
+      method: 'connector.act',
+      params: { sessionId: SESSION, verb: 'post', ref, args }
+    })
+  ).toMatchObject({ ok: true })
+  expect(sends).toEqual([
+    {
+      path: '/v1/connector/actions',
+      body: { v: 1, botId: 'bot', verb: 'post', ref, turnFor: 'none', args }
+    }
   ])
+})
+
+it('does not consume stdin for retired card commands', async () => {
+  const { run, sends } = await fixture()
+  const input = Readable.from(['unused'])
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the CLI only uses the readable stream interface.
+  vi.spyOn(process, 'stdin', 'get').mockReturnValue(input as typeof process.stdin)
+  expect(await run('#deploys', '--card-file', CARD_FILE, '--text-file', '-')).toMatchObject(retired)
+  expect(input.readableDidRead).toBe(false)
+  expect(callRuntime).not.toHaveBeenCalled()
+  expect(sends).toEqual([])
 })

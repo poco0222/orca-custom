@@ -1,13 +1,13 @@
 import { useCallback, useMemo } from 'react'
 import { useGitHubTaskItems } from '@/lib/work-items/github/useGitHubTaskItems'
-import type { TaskPageJiraCreationMetadataModel } from '../../jira/creation/use-task-page-jira-creation-metadata'
+import type { TaskPageGitHubMutationStateModel } from '../mutations/use-task-page-github-mutation-state'
 import type { GitHubWorkItem } from '../../../../../../shared/github/work-items/work-item-types'
 import { taskPageGitHubItemKey } from '@/components/task-page/github/mutations/task-page-github-work-item-mutation-keys'
 import { deriveAdvertisedTotalPages } from '../../../../../../shared/work-items/work-item-empty-page'
 import { GITHUB_PR_TASK_GRID_CLASS, GITHUB_TASK_GRID_CLASS } from '../../task-page-source-context'
 import { useTaskPageGitHubListPending } from './use-task-page-github-list-pending'
 import { useTaskPagePRCheckHydration } from '../pull-requests/use-task-page-pr-check-hydration'
-export function useTaskPageGitHubListProjection(model: TaskPageJiraCreationMetadataModel) {
+export function useTaskPageGitHubListProjection(model: TaskPageGitHubMutationStateModel) {
   const {
     tasksFiltering,
     githubPageSize,
@@ -114,7 +114,8 @@ export function useTaskPageGitHubListProjection(model: TaskPageJiraCreationMetad
   })
 
   // Why: load only the clicked page so a high-page jump doesn't exhaust GitHub's Search API rate bucket.
-  return Object.assign(model, {
+  return {
+    ...model,
     applyTypeFilter,
     currentPageItems,
     typeFilteredCurrentPageItems,
@@ -131,6 +132,6 @@ export function useTaskPageGitHubListProjection(model: TaskPageJiraCreationMetad
     lastLoadedPageFull,
     fallbackTotalPages,
     totalPages
-  })
+  }
 }
 export type TaskPageGitHubListProjectionModel = ReturnType<typeof useTaskPageGitHubListProjection>

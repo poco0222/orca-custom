@@ -344,10 +344,6 @@
             "when": "!vars.hasWindowMarker && ws.removalError != null && !ws.isDeleting"
           },
           {
-            "el": "LinearSetupPrompt",
-            "when": "!vars.hasWindowMarker && place.isActive && links.linearIssue"
-          },
-          {
             "el": "Agents",
             "when": "vars.inlineAgents",
             "props": { "tight": "=!(vars.hasMetaRow || git.remoteBranchConflict != null)" }

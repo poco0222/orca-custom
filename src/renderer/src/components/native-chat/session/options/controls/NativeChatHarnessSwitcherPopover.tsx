@@ -270,11 +270,19 @@ function HarnessSwitcherBody({
     const picked = choices
       ? switchOptionsFromChoices({ ...choices, options: { ...defaults, ...choices.options } })
       : undefined
+    const writes = liveHarnessPick(picked, live, entry, modelPicked)
+    const apply = () => writes.forEach(([row, next]) => onSetOption(row, next))
+    const switched = harnessSwitch.switchTo(agent)
+    // Nothing staged: apply now so the picker never shows a gap; the host clear still runs.
+    if (harnessSwitch.targetSelection && !harnessSwitch.pickedTargetSelection) {
+      apply()
+      lastSwitch.current = switched
+      return
+    }
     // Applied once the pick is saved, so a refused one changes nothing.
-    const writes = liveHarnessPick(picked, live, modelPicked)
-    lastSwitch.current = harnessSwitch.switchTo(agent).then((saved) => {
+    lastSwitch.current = switched.then((saved) => {
       if (saved) {
-        writes.forEach(([row, next]) => onSetOption(row, next))
+        apply()
       }
       return saved
     })
@@ -285,7 +293,8 @@ function HarnessSwitcherBody({
         <NativeChatGlassModels
           entries={chatEntries}
           value={value}
-          disabled={harnessSwitch.switching || writing}
+          disabled={harnessSwitch.switching}
+          busy={writing}
           advanced={advanced}
           onQuery={setSearchQuery}
           header={
@@ -313,7 +322,8 @@ function HarnessSwitcherBody({
       keptAgent={isTuiAgent(activeAgent) ? activeAgent : undefined}
       value={value}
       draftScope={draftScope}
-      disabled={harnessSwitch.switching || writing}
+      disabled={harnessSwitch.switching}
+      optionWriteInFlight={writing}
       selectAgentOnTab
       browseOnTab
       variant="switcher"

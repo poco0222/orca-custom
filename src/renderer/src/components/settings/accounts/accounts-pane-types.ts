@@ -168,8 +168,6 @@ export type AccountsPaneSectionModel = {
     | 'unreadable-source'
     | null
   geminiUsage?: ProviderRateLimits | null
-  openCodeUsage?: ProviderRateLimits | null
-  openCodeConfigured?: boolean
   codexRateLimits: ProviderRateLimits | null
   codexRateLimitTarget: RateLimitRuntimeTarget
   /** Readings by the account slot each one names, never by roster selection. */
@@ -178,5 +176,4 @@ export type AccountsPaneSectionModel = {
   usageActions?: AccountsPaneUsageActions
   setRemoveCodexTarget: Dispatch<SetStateAction<RemoveAccountTarget | null>>
   runCodexAccountAction: CodexAccountActionRunner
-  recordOpenCodeSettingEdit: (field: 'cookie' | 'workspaceId' | 'apiKey') => void
 }

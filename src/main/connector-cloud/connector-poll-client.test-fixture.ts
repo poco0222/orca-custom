@@ -11,7 +11,7 @@ import { fakeMachine, fakeSeam } from './fake-connector-seam.test-fixture'
 import { FakeWakeSockets } from './fake-wake-socket.test-fixture'
 
 export const SERVER_NOW = 1_800_000_000_000
-export const conversation = { source: 'slack', externalId: 'T1:C9:1792.9:U5' } as const
+export const conversation = { source: 'github', externalId: 'acme/project#5' } as const
 export const base = { seq: 1, expiresAt: SERVER_NOW + 300_000, conversation }
 
 // Each step lets a chain of fetches and seam answers run to its next timer.

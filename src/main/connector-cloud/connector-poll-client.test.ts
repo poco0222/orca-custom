@@ -165,6 +165,13 @@ describe('ConnectorPollClient', () => {
     poll([
       { ...base, deliveryId: 'old', kind: 'send', text: 'hi', expiresAt: SERVER_NOW + 9_000 },
       { ...base, deliveryId: 'new-kind', kind: 'rewind' },
+      ...['slack', 'discord', 'linear', 'unknown'].map((source) => ({
+        ...base,
+        deliveryId: source,
+        kind: 'send',
+        text: 'old',
+        conversation: { ...conversation, source }
+      })),
       { kind: 'no-id' },
       {
         ...base,
@@ -194,6 +201,13 @@ describe('ConnectorPollClient', () => {
         { deliveryId: 'c1', step: 'done', result: { outcome: 'accepted' } }
       ])
     )
+    for (const deliveryId of ['slack', 'discord', 'linear', 'unknown']) {
+      expect(h.fake.acks).toContainEqual({
+        deliveryId,
+        step: 'done',
+        result: { outcome: 'unsupported' }
+      })
+    }
     expect(h.fake.acks).not.toContainEqual({ deliveryId: 'old', step: 'received' })
     client.stop()
   })
@@ -691,57 +705,21 @@ describe('ConnectorPollClient', () => {
   })
 })
 
-describe('Slack-bound words from the client', () => {
-  const review = {
-    comments: [{ path: 'src/a.ts', line: 3, body: 'Screenshot at /Users/ada/shots/a.png' }]
-  }
-
-  it('sends a Slack reply and its notes with no path on this machine, folded or not', async () => {
-    const { client, machine } = startClient()
+describe('outbound connector messages', () => {
+  it('refuses replies to historical conversations', async () => {
+    const { client } = startClient()
     await settle()
-    const text = 'Report: ![side by side](~/.orca/reports/r/side.png)'
-    await client.reply({ replyId: 'r1', conversation, turnId: 7, text, review })
-    expect(h.fake.replies.get('r1')).toEqual({
-      v: 1,
-      replyId: 'r1',
-      conversation,
-      turnId: 7,
-      text: 'Report: side by side\n\nsrc/a.ts:3: Screenshot at a.png'
-    })
-
-    h.fake.features = ['review']
-    machine.botList = [FAKE_BOT]
-    client.sayChanged()
-    await settle()
-    await client.reply({ replyId: 'r2', conversation, turnId: 7, text, review })
-    expect(h.fake.replies.get('r2')).toEqual({
-      v: 1,
-      replyId: 'r2',
-      conversation,
-      turnId: 7,
-      text: 'Report: side by side',
-      review: { comments: [{ path: 'src/a.ts', line: 3, body: 'Screenshot at a.png' }] }
-    })
+    await expect(
+      client.reply({
+        replyId: 'old',
+        conversation: { source: 'slack', externalId: 'acme/project#5' },
+        turnId: 7,
+        text: 'hello'
+      })
+    ).resolves.toMatchObject({ ok: false, error: 'unsupported' })
+    expect(h.fake.replies.size).toBe(0)
     client.stop()
   })
-
-  it("keeps a Slack note's line when its path is the home folder, folded or not", async () => {
-    const { client, machine } = startClient()
-    await settle()
-    const home = { comments: [{ path: '/Users/ada', line: 3, body: 'note' }] }
-    await client.reply({ replyId: 'r1', conversation, turnId: 7, text: 'One.', review: home })
-    expect(h.fake.replies.get('r1')).toMatchObject({ text: 'One.\n\n~:3: note' })
-    h.fake.features = ['review']
-    machine.botList = [FAKE_BOT]
-    client.sayChanged()
-    await settle()
-    await client.reply({ replyId: 'r2', conversation, turnId: 7, text: 'One.', review: home })
-    expect(h.fake.replies.get('r2')).toMatchObject({
-      review: { comments: [{ path: '~', line: 3, body: 'note' }] }
-    })
-    client.stop()
-  })
-
   it('leaves a GitHub reply as written', async () => {
     const { client } = startClient()
     await settle()
@@ -758,18 +736,14 @@ describe('Slack-bound words from the client', () => {
     client.stop()
   })
 
-  it("scrubs a bot's own Slack post but not its Linear comment", async () => {
+  it('blocks legacy channel and issue posts', async () => {
     const { client } = startClient()
     await settle()
     const text = 'Weekly report: /Users/ada/r/weekly.html'
     await client.postAsBot('b1', { postId: 'p1', channelId: 'C9', text })
     await client.postAsBot('b1', { postId: 'p2', issue: 'ENG-1', text })
-    expect(h.fake.requestsTo(`${CONNECTOR_PATHS.bots}/b1/posts`).map((r) => r.body)).toEqual([
-      { v: 1, postId: 'p1', channelId: 'C9', text: 'Weekly report: weekly.html' }
-    ])
-    expect(
-      h.fake.requestsTo(`${CONNECTOR_PATHS.bots}/b1/linear/comments`).map((r) => r.body)
-    ).toEqual([{ v: 1, postId: 'p2', issue: 'ENG-1', text }])
+    expect(h.fake.requestsTo(`${CONNECTOR_PATHS.bots}/b1/posts`)).toHaveLength(0)
+    expect(h.fake.requestsTo(`${CONNECTOR_PATHS.bots}/b1/linear/comments`)).toHaveLength(0)
     client.stop()
   })
 })

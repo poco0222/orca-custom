@@ -30,8 +30,8 @@ export function WorktreeJumpPaletteTaskRow({
             </span>
           </div>
           <div className="mt-1 truncate text-xs text-muted-foreground">
-            {result.task.provider} · {result.sourceContext.accountLabel ?? result.hostLabel} ·{' '}
-            {result.status}
+            {result.sourceContext.provider} ·{' '}
+            {result.sourceContext.accountLabel ?? result.hostLabel} · {result.status}
           </div>
         </div>
       </div>

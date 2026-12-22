@@ -5,10 +5,6 @@ import {
   DeclareOrcaAccountParamsSchema
 } from '../../../../../shared/remote-runtime/pairing/paired-desktop-account-contract'
 import {
-  pairedCreatorInstanceOfTerminal,
-  pairedCreatorOfTerminal
-} from '../../server/pairing/paired-terminal-creators'
-import {
   DELEGATED_MOBILE_DEVICE_SYNC_METHOD,
   DelegatedMobileDeviceSyncParamsSchema
 } from '../../../../../shared/remote-runtime/pairing/delegated-mobile-device-contract'
@@ -51,6 +47,14 @@ import {
   PairingRevokeDeviceParamsSchema
 } from '../../../../../shared/remote-runtime/pairing/pairing-device-admin-contract'
 
+function mobilePairingUnavailable() {
+  return {
+    available: false,
+    reason: 'mobile_pairing_disabled',
+    guidance: 'Mobile pairing is unavailable.'
+  } as const
+}
+
 export const PAIRING_METHODS = [
   defineMethod({
     name: PAIRING_CREATE_OFFER_METHOD,
@@ -58,16 +62,18 @@ export const PAIRING_METHODS = [
     permission: 'pairing-admin',
     share: 'not-shared',
     params: PairingCreateOfferParamsSchema,
-    handler: async (params, ctx) => {
+    handler: (params, ctx) => {
       if (!ctx.pairingAdmin) {
         throw new Error('pairing_context_unavailable')
       }
-      const { callerTerminalHandle, ...offer } = params
-      return await ctx.pairingAdmin.create(
-        offer,
-        pairedCreatorOfTerminal(callerTerminalHandle),
-        pairedCreatorInstanceOfTerminal(callerTerminalHandle)
-      )
+      if (params.scope === 'mobile') {
+        return mobilePairingUnavailable()
+      }
+      return {
+        available: false,
+        reason: 'runtime_pairing_disabled',
+        guidance: 'Creating runtime pairing links over RPC is unavailable.'
+      } as const
     }
   }),
   defineMethod({
@@ -209,11 +215,11 @@ export const PAIRING_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: DelegatedPhoneServerOfferParamsSchema,
-    handler: async (params, ctx) => {
+    handler: (_params, ctx) => {
       if (!ctx.delegatedPhoneServerOffers) {
         throw new Error('delegated_phone_required')
       }
-      return await ctx.delegatedPhoneServerOffers.create(params)
+      return mobilePairingUnavailable()
     }
   }),
   defineMethod({
@@ -222,11 +228,11 @@ export const PAIRING_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: PairedDesktopCreateMobileOfferParamsSchema,
-    handler: async (params, ctx) => {
+    handler: (_params, ctx) => {
       if (!ctx.pairedDesktopMobileOffers) {
         throw new Error('runtime_device_required')
       }
-      return await ctx.pairedDesktopMobileOffers.create(params)
+      return mobilePairingUnavailable()
     }
   }),
   defineMethod({

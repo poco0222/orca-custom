@@ -12,7 +12,6 @@ import {
 import { DeviceRegistry } from '../server/pairing/device-registry'
 import { isSupersededMobileTokenRow } from '../server/pairing/device-entry'
 import { RuntimeRpcMobileDevices } from '../server/runtime-rpc-mobile-devices'
-import { RuntimeRpcPairing } from '../server/runtime-rpc-pairing'
 import {
   BOT_SHARE_DEVICES_FILENAME,
   DEVICE_REGISTRY_FILENAME
@@ -126,84 +125,56 @@ function freshRegistry(): DeviceRegistry {
 }
 
 describe('device-key authentication (host)', () => {
-  it.each([
-    'Mobile 10/28/2026',
-    'Mobile 8.12.2026 г.',
-    'Mobile R8/10/28',
-    'Mobile AP ۱۴۰۵-۰۸-۰۶',
-    'uNkNoWn',
-    'ANDROID'
-  ])(
-    'refreshes only its own generic mobile label (%s) monotonically without altering credentials',
-    (label) => {
-      const dir = mkdtempSync(join(tmpdir(), 'orca-device-label-'))
-      const registry = new DeviceRegistry(dir)
-      const ticket = registry.addDevice(label, 'mobile')
-      const key = nacl.sign.keyPair()
-      const publicKey = Buffer.from(key.publicKey).toString('base64')
-      const fork = registry.forkDeviceKey(ticket.deviceId, publicKey, label)
-      const { connect } = harness(registry)
-      const keyed = connect((hash) => ({
-        deviceId: fork.deviceId,
-        deviceProofB64: sign(key, 'auth', hash)
-      }))
-      const onPairedDevicesChanged = vi.fn()
-      registry.setOnPairedDevicesChanged(onPairedDevicesChanged)
-      const onMobileRegistered = vi.fn()
-      const submit = (signer: nacl.SignKeyPair, deviceLabel: string) =>
-        registerSocketDeviceKey(
-          registry,
-          keyed.socket!,
-          {
-            devicePublicKeyB64: Buffer.from(signer.publicKey).toString('base64'),
-            deviceProofB64: sign(signer, 'register', keyed.transcriptHashB64),
-            deviceLabel
-          },
-          onMobileRegistered
-        )
-
-      // Security boundary: another valid Ed25519 keypair cannot register or rename this socket's row.
-      expect(() => submit(nacl.sign.keyPair(), 'Other phone')).toThrow('bad_proof')
-      expect(registry.getDevice(fork.deviceId)?.name).toBe(label)
-
-      const before = new DeviceRegistry(dir).getDevice(fork.deviceId)
-      submit(key, 'Orca Mobile')
-      expect(registry.getDevice(fork.deviceId)?.name).toBe(label)
-      expect(onPairedDevicesChanged).not.toHaveBeenCalled()
-
-      if (label !== 'ANDROID') {
-        submit(key, 'iPad')
-        expect(onPairedDevicesChanged).toHaveBeenCalledTimes(1)
-        expect(onPairedDevicesChanged).toHaveBeenCalledWith({ labelOnly: true })
-        expect(registry.getDevice(fork.deviceId)?.name).toBe('iPad')
-        // Persistence is deferred onto the sighting flush rather than written inline.
-        expect(new DeviceRegistry(dir).getDevice(fork.deviceId)?.name).toBe(label)
-        registry.flushPendingLastSeen()
-        expect(new DeviceRegistry(dir).getDevice(fork.deviceId)?.name).toBe('iPad')
-        onPairedDevicesChanged.mockClear()
-        submit(key, 'Unknown')
-        expect(registry.getDevice(fork.deviceId)?.name).toBe('iPad')
-        expect(onPairedDevicesChanged).not.toHaveBeenCalled()
+  it('refuses phone tokens and keys on direct and relay sockets without retiring their credentials', () => {
+    const registry = freshRegistry()
+    const legacy = registry.addDevice('Laptop', 'mobile')
+    registry.updateLastSeen(legacy.deviceId)
+    const key = nacl.sign.keyPair()
+    const fork = registry.forkDeviceKey(
+      legacy.deviceId,
+      Buffer.from(key.publicKey).toString('base64'),
+      'Laptop'
+    )
+    const before = registry.listDevices()
+    const denied = { type: 'e2ee_error', error: { code: 'unauthorized' } }
+    for (const metadata of [
+      { transport: 'direct' },
+      {
+        transport: 'relay',
+        relayHostId: 'AbCdEf0123_-xyZ9',
+        relayDeviceId: legacy.deviceId,
+        basisConnId: 'basis',
+        credentialKind: 'resume'
       }
-
-      submit(key, 'CC’s iPad\u202e\u0007')
-      expect(onPairedDevicesChanged).toHaveBeenCalledTimes(1)
-      expect(onPairedDevicesChanged).toHaveBeenCalledWith({ labelOnly: true })
-      expect(onMobileRegistered).not.toHaveBeenCalled()
-      expect(registry.getDevice(fork.deviceId)?.name).toBe('CC’s iPad')
-      registry.flushPendingLastSeen()
-      expect(new DeviceRegistry(dir).getDevice(fork.deviceId)).toEqual({
-        ...before,
-        name: 'CC’s iPad',
-        lastSeenAt: expect.any(Number)
-      })
-
-      onPairedDevicesChanged.mockClear()
-      submit(key, 'iPhone')
-      expect(registry.getDevice(fork.deviceId)?.name).toBe('CC’s iPad')
-      expect(onPairedDevicesChanged).not.toHaveBeenCalled()
+    ] as const) {
+      const { connect, ready } = harness(registry, metadata)
+      expect(connect(() => ({ deviceToken: legacy.token })).reply).toEqual(denied)
+      expect(
+        connect((hash) => ({ deviceId: fork.deviceId, deviceProofB64: sign(key, 'auth', hash) }))
+          .reply
+      ).toEqual(denied)
+      expect(ready).toHaveLength(0)
     }
-  )
+    expect(registry.listDevices()).toEqual(before)
+    expect(registry.validateToken(legacy.token)?.deviceId).toBe(legacy.deviceId)
+  })
+
+  it('does not retire an original mobile ticket when the replacement is refused', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'orca-denied-replacement-'))
+    const registry = new DeviceRegistry(dir)
+    const phone = registry.addDevice('Existing phone', 'mobile')
+    registry.updateLastSeen(phone.deviceId)
+    const replacement = 'a'.repeat(48)
+    registry.exchangePairingTicket(phone.deviceId, phone.token, replacement)
+    const before = new DeviceRegistry(dir).getDevice(phone.deviceId)
+    expect(harness(registry).connect(() => ({ deviceToken: replacement })).reply).toEqual({
+      type: 'e2ee_error',
+      error: { code: 'unauthorized' }
+    })
+    const reloaded = new DeviceRegistry(dir)
+    expect(reloaded.getDevice(phone.deviceId)).toEqual(before)
+    expect(reloaded.validateToken(phone.token)?.deviceId).toBe(phone.deviceId)
+  })
 
   it('sanitizes device labels without leaving a lone surrogate', () => {
     expect(sanitizeDeviceLabel(`${'a'.repeat(63)}\u{1F600}tail`, 'fallback')).toBe('a'.repeat(63))
@@ -225,11 +196,7 @@ describe('device-key authentication (host)', () => {
       deviceId: mobileFork.deviceId,
       deviceProofB64: sign(mobileKey, 'auth', hash)
     }))
-    registerSocketDeviceKey(registry, keyedMobile.socket!, {
-      devicePublicKeyB64: mobilePub,
-      deviceProofB64: sign(mobileKey, 'register', keyedMobile.transcriptHashB64),
-      deviceLabel: 'iPhone'
-    })
+    expect(keyedMobile.reply).toMatchObject({ type: 'e2ee_error', error: { code: 'unauthorized' } })
     expect(registry.getDevice(mobileFork.deviceId)?.name).toBe('Mobile 2')
 
     const runtimeOffer = registry.addDevice('Mobile 10/28/2026', 'runtime')
@@ -257,10 +224,10 @@ describe('device-key authentication (host)', () => {
     // Rows paired before single-use tickets may be shared by several installations.
     const dir = mkdtempSync(join(tmpdir(), 'orca-device-key-'))
     const legacy = {
-      deviceId: 'legacy-phone',
-      name: 'Phone',
+      deviceId: 'legacy-client',
+      name: 'Laptop',
       token: 'legacy-token',
-      scope: 'mobile' as const,
+      scope: 'runtime' as const,
       pairedAt: 1,
       lastSeenAt: 2
     }
@@ -283,7 +250,7 @@ describe('device-key authentication (host)', () => {
       credentialKind: 'device-key',
       forkedFrom: legacy.deviceId,
       name: 'Pixel evil',
-      scope: 'mobile'
+      scope: 'runtime'
     })
     expect(registry.getDevice(forked.deviceId)?.token).toBeUndefined()
 
@@ -309,7 +276,7 @@ describe('device-key authentication (host)', () => {
     })
     expect(otherFork.deviceId).not.toBe(forked.deviceId)
 
-    registry.rotatePendingDevice('New QR', 'mobile')
+    registry.rotatePendingDevice('New QR', 'runtime')
     expect(
       connect((keyedHash) => ({
         deviceId: forked.deviceId,
@@ -344,7 +311,7 @@ describe('device-key authentication (host)', () => {
 
   it('refuses a keyed row presented with a token, a replayed proof and a wrong-purpose proof', () => {
     const registry = freshRegistry()
-    const legacy = registry.addDevice('Phone', 'mobile')
+    const legacy = registry.addDevice('Laptop', 'runtime')
     const { connect } = harness(registry)
     const migrating = connect(() => ({ deviceToken: legacy.token }))
     const key = nacl.sign.keyPair()
@@ -380,8 +347,8 @@ describe('device-key authentication (host)', () => {
 
   it("accepts a fork over its token row's Relay binding and refuses other bindings without a revocation verdict", () => {
     const registry = freshRegistry()
-    const legacy = registry.addDevice('Phone', 'mobile')
-    const stranger = registry.addDevice('Other phone', 'mobile')
+    const legacy = registry.addDevice('Laptop', 'runtime')
+    const stranger = registry.addDevice('Other laptop', 'runtime')
     const key = nacl.sign.keyPair()
     const forked = registry.forkDeviceKey(
       legacy.deviceId,
@@ -580,16 +547,13 @@ describe('device-key authentication (host)', () => {
       expect(signedIn.socket?.device.teammateView).toEqual(bobs)
       // Not without naming the agent.
       expect(connect(byToken(laptop.token, { accountId: 'acct-bob' })).reply).toEqual(refused)
-      // A phone the owner paired to the host himself is one of his devices too.
+      const denied = { type: 'e2ee_error', error: { code: 'unauthorized' } }
       const ownPhone = registry.addDevice('Phone', 'mobile')
-      expect(connect(byToken(ownPhone.token, bobs)).reply).toMatchObject({
-        type: 'e2ee_authenticated'
-      })
-      // Not a phone paired through the laptop.
+      expect(connect(byToken(ownPhone.token, bobs)).reply).toEqual(denied)
       const [phone] = registry.upsertDelegatedMobileDevices(laptop, [
         { phoneKey: 'phone-1', name: 'Phone' }
       ])
-      expect(connect(byToken(phone!.token, bobs)).reply).toEqual(refused)
+      expect(connect(byToken(phone!.token, bobs)).reply).toEqual(denied)
       // Not a teammate's share device naming an agent: its share names it.
       const key = nacl.sign.keyPair()
       const share = await shares.add({
@@ -735,9 +699,7 @@ describe('device-key authentication (host)', () => {
   it('hides a superseded mobile token anchor and cascades revocation only when its last mobile fork is revoked', async () => {
     const registry = freshRegistry()
     const legacy = registry.addDevice('Mobile Device', 'mobile')
-    expect(harness(registry).connect(() => ({ deviceToken: legacy.token })).reply).toMatchObject({
-      type: 'e2ee_authenticated'
-    })
+    registry.updateLastSeen(legacy.deviceId)
     registry.setRelayBinding(legacy.deviceId, {
       relayHostId: 'host-1',
       relayDeviceId: legacy.deviceId,
@@ -821,51 +783,5 @@ describe('device-key authentication (host)', () => {
     expect(registry.getDevice(legacy.deviceId)).toBeNull()
     expect(revokedRelayBindings).toEqual([legacy.deviceId])
     expect(terminatedIds).toContain(legacy.deviceId)
-  })
-
-  it('keeps a still-authorized bearer anchor in the delegated relay roster until its ticket is retired on keyed sign-in', () => {
-    const registry = freshRegistry()
-    const legacy = registry.addDevice('Mobile Device', 'mobile')
-    expect(harness(registry).connect(() => ({ deviceToken: legacy.token })).reply).toMatchObject({
-      type: 'e2ee_authenticated'
-    })
-    const key = nacl.sign.keyPair()
-    const fork = registry.forkDeviceKey(
-      legacy.deviceId,
-      Buffer.from(key.publicKey).toString('base64'),
-      'iPhone'
-    )
-
-    class TestPairing extends RuntimeRpcPairing {
-      constructor(reg: DeviceRegistry, userDataPath: string) {
-        super({
-          // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test stub only exercises listRelayedPhones.
-          runtime: {
-            readMachineName: () => 'MacBook',
-            configureNotificationDismissalStore: vi.fn()
-          } as never,
-          userDataPath,
-          methods: []
-        })
-        this.deviceRegistry = reg
-      }
-      relayedKeys(): string[] {
-        return (this.listRelayedPhones() ?? []).map((phone) => phone.phoneKey).sort()
-      }
-    }
-
-    const pairing = new TestPairing(registry, mkdtempSync(join(tmpdir(), 'orca-relay-roster-')))
-
-    // Immediately after registering the fork, the phone still uses its bearer socket so both IDs stay relayed.
-    expect(pairing.relayedKeys()).toEqual([fork.deviceId, legacy.deviceId].sort())
-
-    // Once the phone reconnects with its device key, the single-use ticket anchor retires and leaves the roster.
-    const keyed = harness(registry).connect((hash) => ({
-      deviceId: fork.deviceId,
-      deviceProofB64: sign(key, 'auth', hash)
-    }))
-    expect(keyed.reply).toMatchObject({ type: 'e2ee_authenticated' })
-    expect(registry.getDevice(legacy.deviceId)?.bearerRetired).toBe(true)
-    expect(pairing.relayedKeys()).toEqual([fork.deviceId])
   })
 })

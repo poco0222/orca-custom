@@ -10,9 +10,16 @@ import type { AgentSessionRecord } from '../../../../shared/agent-session/lifecy
 import { CLI_CONVERSATION_ADOPTING_AGENTS } from '../../../../shared/agent-session/view/structured-agent-cli-conversation-adoption'
 import { recordConversationKey } from '../../../native-chat/conversation-adoption/structured-conversation-key'
 import type { StructuredAgentCliSourceRoute } from '../../../native-chat/conversation-adoption/structured-agent-cli-source'
+import type { OrchestrationDb } from '../../orchestration/db/orchestration-db'
+import type { TerminalIdentityReadContext } from '../../terminal/query/terminal-identity-read-context'
 import { OrcaRuntimeWithGetWorktreePs } from '../../workspaces/process-listing/workspace-process-listing'
 
 export abstract class OrcaRuntimeWithStructuredSessionCliWriterHost extends OrcaRuntimeWithGetWorktreePs {
+  abstract getTerminalHandleForPaneKey(
+    paneKey: string,
+    context?: TerminalIdentityReadContext
+  ): string | null
+
   getStructuredAgentCliSourceRoute(source: {
     workspaceId: string
     paneKey: string
@@ -89,24 +96,98 @@ export abstract class OrcaRuntimeWithStructuredSessionCliWriterHost extends Orca
     }
   }
 
+  assertStructuredResumeTerminalWritersExited(
+    agent: StructuredAgentId,
+    resumeFrom: { providerSessionId: string; cliSource?: { paneKey: string } }
+  ): Promise<void> {
+    return this.assertStructuredAdoptionTerminalWritersExited(
+      agent,
+      resumeFrom.providerSessionId,
+      undefined,
+      resumeFrom.cliSource?.paneKey
+    )
+  }
+
   async assertStructuredAdoptionTerminalWritersExited(
     agent: StructuredAgentId,
     providerSessionId: string,
-    closingPaneKeys?: readonly string[]
+    closingPaneKeys?: readonly string[],
+    sourcePaneKey?: string
   ): Promise<void> {
+    let readContext: TerminalIdentityReadContext | undefined
+    const terminalIdentityContext = () => (readContext ??= this.createTerminalIdentityReadContext())
     await assertCliConversationWritersExited(
       {
         rows: () => this.getAgentProviderSessionRows(),
         observation: (row) => this.readHookCliWriterObservationFn?.(row) ?? null,
         ptyResolver: () => {
           // One identity read for every key, rather than a scan of all terminals per key.
-          const context = this.createTerminalIdentityReadContext()
+          const context = terminalIdentityContext()
           return (paneKey) => this.getPtyRecordForPaneKey(paneKey, context)?.ptyId ?? null
+        },
+        hasActiveWorkerDispatch: () => {
+          // Only an absent DB proves there are no workers. A failed read must stop the close.
+          const db = this.getExistingOrchestrationDbForReceipts(true)
+          if (!db) {
+            return () => false
+          }
+          const context = terminalIdentityContext()
+          return (paneKey) => this.paneHasActiveWorkerDispatch(db, paneKey, context)
         }
       },
       agent,
       providerSessionId,
-      closingPaneKeys
+      closingPaneKeys,
+      sourcePaneKey
+    )
+  }
+
+  private paneHasActiveWorkerDispatch(
+    db: OrchestrationDb,
+    paneKey: string,
+    context: TerminalIdentityReadContext
+  ): boolean {
+    const pty = this.getPtyRecordForPaneKey(paneKey, context)
+    const resolvedPaneKey = pty?.paneKey ?? paneKey
+    const handle = pty
+      ? this.issuePtyHandle(pty, context)
+      : this.getTerminalHandleForPaneKey(resolvedPaneKey, context)
+    const localDispatch = handle
+      ? db.getActiveDispatchForTerminal(handle, resolvedPaneKey)
+      : db.getActiveDispatchForPane(resolvedPaneKey)
+    if (localDispatch) {
+      return true
+    }
+    if (paneKey !== resolvedPaneKey && db.getActiveDispatchForPane(paneKey)) {
+      return true
+    }
+    const attachment =
+      db.findActiveRemoteAttachmentForPane(resolvedPaneKey) ??
+      (paneKey !== resolvedPaneKey ? db.findActiveRemoteAttachmentForPane(paneKey) : undefined)
+    const processIncarnation = handle ? this.getTerminalProcessIncarnation(handle, context) : null
+    if (!processIncarnation) {
+      return false
+    }
+    if (attachment) {
+      return db.isRemoteAttachmentProcessCurrent({
+        dispatchId: attachment.dispatch_id,
+        paneKey: attachment.pane_key ?? resolvedPaneKey,
+        processIncarnation
+      })
+    }
+    // Before handover the pane is recorded on the created terminal resource alone.
+    const resource = db.getWorkerTerminalResourceByProcessIncarnation(processIncarnation)
+    if (!resource) {
+      return false
+    }
+    const dispatchId = resource.owner_dispatch_id
+    const identity = { dispatchId, paneKey: resolvedPaneKey, processIncarnation }
+    if (db.getDispatchContextById(dispatchId)?.status === 'pending') {
+      return db.isObservedWorkerProcessCurrent(identity)
+    }
+    return (
+      db.getRemoteDispatchAttachment(dispatchId)?.state === 'starting' &&
+      db.isObservedRemoteAttachmentProcessCurrent(identity)
     )
   }
 }

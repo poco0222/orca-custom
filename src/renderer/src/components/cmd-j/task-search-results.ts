@@ -1,7 +1,4 @@
 import type { GitHubWorkItem } from '../../../../shared/github/work-items/work-item-types'
-import type { GitLabWorkItem } from '../../../../shared/gitlab/gitlab-types'
-import type { JiraIssue } from '../../../../shared/jira/jira-types'
-import type { LinearIssue } from '../../../../shared/linear/issue-types'
 import {
   getTaskSourceCacheScope,
   type TaskSourceContext
@@ -9,15 +6,9 @@ import {
 import { parseCmdJTaskSourceUrl } from '@/lib/workspace/search/worktrees/worktree-palette-task-url-match'
 import { isWorktreePaletteQueryTooLarge } from '../../../../shared/palette-match/worktree-palette-query-bounds'
 
-export type CmdJTask =
-  | { provider: 'linear'; issue: LinearIssue }
-  | { provider: 'jira'; issue: JiraIssue }
-  | { provider: 'github'; issue: GitHubWorkItem }
-  | { provider: 'gitlab'; issue: GitLabWorkItem }
-
 export type CmdJTaskSearchResult = {
   id: string
-  task: CmdJTask
+  issue: GitHubWorkItem
   title: string
   identifier: string
   status: string
@@ -37,29 +28,17 @@ export function isCmdJTaskSearchQuery(query: string): boolean {
 }
 
 export function makeCmdJTaskSearchResult(
-  task: CmdJTask,
+  issue: GitHubWorkItem,
   sourceContext: TaskSourceContext,
   initialRepoId: string | null,
   hostLabel: string
 ): CmdJTaskSearchResult {
-  const identifier =
-    task.provider === 'linear'
-      ? task.issue.identifier
-      : task.provider === 'jira'
-        ? task.issue.key
-        : `#${task.issue.number}`
-  const status =
-    task.provider === 'linear'
-      ? task.issue.state.name
-      : task.provider === 'jira'
-        ? task.issue.status.name
-        : task.issue.state
   return {
-    id: `task:${getTaskSourceCacheScope(sourceContext)}:${task.issue.url}`,
-    task,
-    title: task.issue.title,
-    identifier,
-    status,
+    id: `task:${getTaskSourceCacheScope(sourceContext)}:${issue.url}`,
+    issue,
+    title: issue.title,
+    identifier: `#${issue.number}`,
+    status: issue.state,
     sourceContext,
     initialRepoId,
     hostLabel

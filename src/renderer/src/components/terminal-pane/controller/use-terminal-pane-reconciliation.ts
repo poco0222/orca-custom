@@ -47,6 +47,7 @@ export function useTerminalPaneReconciliation(controller: TerminalPaneMountedCon
     persistLayoutSnapshot,
     ptyRecoveryStatesByPaneId,
     restoredLayout,
+    tabId,
     hostLayoutLeafIdsRef
   })
 

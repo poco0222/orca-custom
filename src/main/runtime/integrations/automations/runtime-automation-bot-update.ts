@@ -5,6 +5,7 @@ import type {
   AutomationBotTarget,
   AutomationUpdateInput
 } from '../../../../shared/automations/automation-definition'
+import { checkBotProviderPatch } from './runtime-automation-provider'
 import type { RuntimeStore } from '../../construction/runtime-store-contract'
 import { botAutomationSetup } from '../../../../shared/bots/bot-agent-setup'
 import { withPatchPlaceRefs } from '../../../automations/bot-automation-place-refs'
@@ -88,6 +89,7 @@ export async function patchBotAutomationUpdate(
       ? botAutomationAgent(patch.bot, bot)
       : botAutomationSetup(current.bot, bot).agent
   assertNoBotOwnedSettings(updates, agent)
+  checkBotProviderPatch(current, patch, agent)
   patch.bot &&= await withCheckedBotChat(
     withSavedHome(patch.bot, current.bot),
     bot,
@@ -96,7 +98,6 @@ export async function patchBotAutomationUpdate(
   )
   if (bot) {
     assertBotHearsEventTriggers(lookups.webhooks.hearing(bot), updates.on)
-    patch.agentId = agent
     patch.workspaceId = botAutomationTarget(bot).workspaceId
     if (patch.on) {
       assertCloudTakesTriggers(lookups.cloudTriggers(), patch.on, current.on)
@@ -107,4 +108,24 @@ export async function patchBotAutomationUpdate(
     patch,
     await withPatchPlaceRefs(lookups.placeRefs(), current.bot.botId, patch, current)
   )
+}
+
+// The bot can change while chat and webhook lookups are pending. Only persist its live selection.
+export function checkBotUpdateAtWrite(
+  store: RuntimeStore,
+  current: Automation,
+  patch: AutomationUpdateInput
+): void {
+  if (!current.bot) {
+    return
+  }
+  const target = patch.bot ?? current.bot
+  const bot = patch.bot
+    ? requireAutomationBot(store, target)
+    : store.getBots?.().find((entry) => entry.id === target.botId)
+  const agent = bot ? botAutomationSetup(target, bot).agent : current.agentId
+  if (bot) {
+    patch.agentId = agent
+  }
+  checkBotProviderPatch(current, patch, agent)
 }

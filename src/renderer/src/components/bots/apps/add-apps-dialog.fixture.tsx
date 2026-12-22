@@ -62,22 +62,6 @@ function stubHost(bot: Bot): void {
   if (expanded) {
     tools.push('expedition-ledger')
   }
-  const composioApps = [
-    {
-      slug: 'notion',
-      name: 'Notion',
-      description: 'Pages and databases',
-      logo: null,
-      signIn: 'composio'
-    },
-    {
-      slug: 'github-labs',
-      name: 'GitHub Labs',
-      description: 'Repository reports',
-      logo: null,
-      signIn: 'composio'
-    }
-  ]
   const results: Record<string, unknown> = {
     'bots.groups.list': { groups: [] },
     'bots.tools.list': {
@@ -99,25 +83,6 @@ function stubHost(bot: Bot): void {
       authorizationOrigin: 'https://signin.example'
     },
     'bots.tools.signInStatus': { status: 'pending' },
-    'bots.composio.status': { key: connected ? 'ok' : 'none', added: connected, limit: null },
-    'bots.composio.connections': {
-      connections: connected
-        ? [
-            {
-              id: 'fixture-connection',
-              app: 'notion',
-              name: 'Notion',
-              status: 'active',
-              label: null
-            }
-          ]
-        : [],
-      pending: []
-    },
-    'bots.linear.state': {
-      ok: true,
-      value: { installUrl: 'https://linear.example/install', workspaces: [] }
-    },
     'bots.github.state': {
       ok: true,
       value: {
@@ -139,15 +104,10 @@ function stubHost(bot: Bot): void {
     params
   }: {
     method: string
-    params?: { query?: string; updates?: Pick<Bot, 'github'> }
+    params?: { updates?: Pick<Bot, 'github'> }
   }) => {
     if (method === 'status.get') {
       return remoteStatus
-    }
-    if (method === 'bots.composio.apps') {
-      const query = params?.query?.toLowerCase() ?? ''
-      const apps = composioApps.filter((app) => app.name.toLowerCase().includes(query))
-      return { ok: true, result: { apps, nextCursor: null } }
     }
     if (method === 'bots.list') {
       return { ok: true, result: { bots: [currentBot] } }

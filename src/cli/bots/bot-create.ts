@@ -2,6 +2,7 @@
 // they press Create bot. Creating a bot is the owner's, in Orca.
 import * as z from 'zod'
 import { readInjectedAgentSessionId } from '../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
+import { isCustomSupportedAgent } from '../../shared/agent-launch/custom-supported-agents'
 import { BOT_AGENTS, isBotAgent, type BotAgent } from '../../shared/bot-types'
 import {
   BOTS_CREATE_OFFER_AGENT_RUNTIME_CAPABILITY,
@@ -79,8 +80,11 @@ async function worktreesOf(client: RuntimeClient, selectors: string[]): Promise<
 const OfferHostStatus = z.object({ capabilities: z.array(z.string()).optional() })
 
 function agentFlag(value: string | undefined): BotAgent | undefined {
-  if (value !== undefined && !isBotAgent(value)) {
-    throw new RuntimeClientError('invalid_argument', `--agent is one of: ${BOT_AGENTS.join(', ')}`)
+  if (value !== undefined && (!isBotAgent(value) || !isCustomSupportedAgent(value))) {
+    throw new RuntimeClientError(
+      'invalid_argument',
+      `--agent is one of: ${BOT_AGENTS.filter(isCustomSupportedAgent).join(', ')}`
+    )
   }
   return value
 }

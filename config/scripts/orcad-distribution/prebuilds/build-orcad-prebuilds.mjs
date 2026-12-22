@@ -116,7 +116,7 @@ export function assertNodePtyPatchApplied(nodePtyDir) {
   if (missing.length > 0) {
     throw new Error(
       [
-        '[orcad-prebuilds] refusing to build: config/patches/node-pty@1.1.0.patch is not applied.',
+        '[orcad-prebuilds] refusing to build: config/patches/node-pty-1.1.0-rc2.patch is not applied.',
         ...missing.map((line) => `  - ${line}`),
         'A prebuilt compiled without it will not load on Ubuntu 20.04 (#9902).',
         'Run `pnpm install` to apply patches.'

@@ -9,6 +9,7 @@ import {
   AgentLaunchChoiceCancelled,
   acquireAgentLaunchChoices
 } from '@/lib/agent-session/launch/inventory/host-chat-program-acquisition'
+import { isCustomSupportedAgent } from '../../../../../../shared/agent-launch/custom-supported-agents'
 import { toast } from 'sonner'
 import { useAppStore } from '@/store'
 import type { AppState } from '@/store/types'
@@ -185,7 +186,8 @@ export async function launchSourceControlRecoveryAgentWithDefault({
   const savedAgent = readSourceControlLaunchRecipeAgentId(savedRecipe)
   if (
     savedAgent &&
-    ((!detectedAgents.includes(savedAgent) && !opensAsChat(savedAgent)) ||
+    (!isCustomSupportedAgent(savedAgent) ||
+      (!detectedAgents.includes(savedAgent) && !opensAsChat(savedAgent)) ||
       !isTuiAgentEnabled(savedAgent, preferences.disabledTuiAgents))
   ) {
     toast.error(copy.savedAgentUnavailable)

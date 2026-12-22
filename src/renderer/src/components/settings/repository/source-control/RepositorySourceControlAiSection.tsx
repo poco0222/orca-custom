@@ -7,12 +7,10 @@ import type { SourceControlAiRepoUpdate } from '../../../../../../shared/source-
 import type { SourceControlAiSettingsPatch } from '../../../../../../shared/source-control/ai/settings/source-control-ai-settings-types'
 import { useAppStoreFields } from '@/store/use-app-store-keys'
 import {
-  getRepositorySourceControlAiCustomCommandSectionId,
   getRepositorySourceControlAiSectionId,
   REPOSITORY_SOURCE_CONTROL_AI_CARD_ID
 } from '../repository-settings-targets'
 import { RepositorySourceControlAiActionRows } from './RepositorySourceControlAiActionRows'
-import { RepositorySourceControlAiCustomCommand } from './RepositorySourceControlAiCustomCommand'
 import { RepositorySourceControlAiEnablement } from './RepositorySourceControlAiEnablement'
 import { RepositorySourceControlAiHostedReviewDefaults } from './RepositorySourceControlAiHostedReviewDefaults'
 import { normalizeRepoAiDraft } from './repository-source-control-ai-draft'
@@ -62,7 +60,6 @@ export function RepositorySourceControlAiSection({
     actionDirtyById,
     savingActionIds,
     updateEnablement,
-    updateCustomCommand,
     updateHostedReviewDefault,
     updateActionMode,
     updateActionAgent,
@@ -72,8 +69,7 @@ export function RepositorySourceControlAiSection({
     updateActionAgentArgs,
     appendVariable,
     saveActionRecipeText,
-    discardActionRecipeText,
-    commitCustomCommand
+    discardActionRecipeText
   } = useRepositorySourceControlAiGlobalUx({
     repoId: repo.id,
     persistedRepoAi,
@@ -104,13 +100,6 @@ export function RepositorySourceControlAiSection({
           value={displayRepoAi.enabled}
           source={source}
           onChange={updateEnablement}
-        />
-        <RepositorySourceControlAiCustomCommand
-          sectionId={getRepositorySourceControlAiCustomCommandSectionId(repo.id)}
-          value={displayRepoAi.customAgentCommand}
-          source={source}
-          onChange={updateCustomCommand}
-          onCommit={commitCustomCommand}
         />
         <RepositorySourceControlAiActionRows
           repoId={repo.id}

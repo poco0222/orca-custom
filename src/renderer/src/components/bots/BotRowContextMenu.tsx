@@ -13,7 +13,6 @@ import {
   Settings,
   SquareArrowOutUpRight,
   Trash2,
-  UserPlus,
   Users
 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -201,13 +200,11 @@ export function BotSidebarRowMenuContent({
 export function BotRowMenuItems({
   bot,
   home,
-  offline,
-  onShare
+  offline
 }: {
   bot: Bot
   home: FolderWorkspace
   offline: boolean
-  onShare?: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   const run = (work: Promise<unknown>): void => {
@@ -219,12 +216,6 @@ export function BotRowMenuItems({
         <Settings className="size-3.5" />
         {t('bots.row.settings', 'Bot settings…')}
       </ContextMenuItem>
-      {onShare ? (
-        <ContextMenuItem disabled={offline} onSelect={onShare}>
-          <UserPlus className="size-3.5" />
-          {t('bots.row.share', 'Share…')}
-        </ContextMenuItem>
-      ) : null}
       <ContextMenuItem
         disabled={offline}
         onSelect={() => run(updateBot(bot, { paused: !bot.paused }))}
@@ -270,14 +261,12 @@ export function BotRowContextMenuBody({
   bot,
   home,
   windowKey,
-  onRename,
-  onShare
+  onRename
 }: {
   bot: Bot
   home: FolderWorkspace
   windowKey: string | null
   onRename: () => void
-  onShare?: () => void
 }): React.JSX.Element {
   const offline = useBotHostOffline(bot.hostId)
   const shared = useSharedBotHostOf(bot.hostId) !== null
@@ -291,11 +280,7 @@ export function BotRowContextMenuBody({
       menuHeader={
         <BotRowWindowMenuItems bot={bot} home={home} windowKey={windowKey} offline={offline} />
       }
-      menuItems={
-        shared ? null : (
-          <BotRowMenuItems bot={bot} home={home} offline={offline} onShare={onShare} />
-        )
-      }
+      menuItems={shared ? null : <BotRowMenuItems bot={bot} home={home} offline={offline} />}
       menuFooter={shared ? null : <BotRowMenuFooter bot={bot} offline={offline} />}
     />
   )

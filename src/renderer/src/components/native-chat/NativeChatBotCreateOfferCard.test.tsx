@@ -382,6 +382,59 @@ it.each(['offline', 'older', 'replaced'] as const)(
   }
 )
 
+const retiredProposal = {
+  name: 'Finch',
+  purpose: 'Sums up the mail that needs an answer.',
+  watches: 'Unread mail',
+  agent: 'claude' as const,
+  templateId: 'email-digest'
+}
+const WRITES = /^bots\.(create|offer\.(reserve|create|settle|abandon))/
+
+it.each([
+  ['the proposing computer', undefined, 'ready'],
+  ['a named computer', offer.proposal.destination, 'ready'],
+  ['an older named computer', offer.proposal.destination, 'older'],
+  ['an offline named computer', offer.proposal.destination, 'offline']
+] as const)(
+  'keeps a retired template’s offer readable on %s, with nothing to create or edit',
+  async (_where, destination, mode) => {
+    setHost(mode)
+    card({ ...offer, proposal: { ...retiredProposal, destination } })
+    expect(screen.getByText(retiredProposal.purpose)).toBeTruthy()
+    expect(screen.getByText('Unavailable')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Details of Finch' }))
+    expect(screen.getByText('Unread mail')).toBeTruthy()
+    if (destination) {
+      await waitFor(() =>
+        expect(calls.some(({ method }) => method === 'bots.offer.reservation')).toBe(true)
+      )
+    }
+    for (const name of ['Create bot', 'Edit', 'Rename']) {
+      expect(screen.queryByRole('button', { name })).toBeNull()
+    }
+    expect(calls.some(({ method }) => WRITES.test(method))).toBe(false)
+  }
+)
+
+it('offers no rename for a retired template’s offer whose name is taken', () => {
+  card({
+    ...offer,
+    proposal: { ...retiredProposal, name: catalog.localCollision.name }
+  })
+  expect(screen.getByText('Unavailable')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Rename' })).toBeNull()
+})
+
+it('still opens a bot already made from a retired template’s offer', async () => {
+  sourceState = receipt
+  card({ ...offer, proposal: { ...offer.proposal, templateId: 'email-digest' } })
+  fireEvent.click(await screen.findByRole('button', { name: 'Open Ledger' }))
+  await waitFor(() => expect(catalog.open).toHaveBeenCalled())
+  expect(screen.getByText('Created')).toBeTruthy()
+  expect(screen.queryByText('Unavailable')).toBeNull()
+})
+
 it('settles a reservation left pending from the destination receipt instead of creating again', async () => {
   sourceState = { reservation }
   card()

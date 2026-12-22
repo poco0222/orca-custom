@@ -2,14 +2,13 @@ import { toast } from 'sonner'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import type { SourceControlAiSettingsPatch } from '../../../../../shared/source-control/ai/settings/source-control-ai-settings-types'
 import { resolveSourceControlAiForOperation } from '../../../../../shared/source-control/ai/source-control-ai-operation-resolution'
-import { CUSTOM_AGENT_ID } from '../../../../../shared/source-control/ai/generation/commit-message-agent-spec'
+import { isCustomSupportedAgent } from '../../../../../shared/agent-launch/custom-supported-agents'
 import { getAgentLabel } from '@/lib/agent-catalog/agent-catalog'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import type { AntigravityChatAuthConfig } from '../../../../../shared/agent-accounts/antigravity/antigravity-chat-auth-config'
 import { SettingsSwitchRow } from '../form-controls/SettingsFormControls'
 import { SourceControlActionRecipeRow } from '../source-control/SourceControlActionRecipeRow'
 import { useGlobalTextActionRecipeDraft } from '../source-control/use-global-text-action-recipe-draft'
-import { CustomAgentCommandField } from '../source-control/CustomAgentCommandField'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useAppStateValue } from '@/store/retained-views/app-state-view'
 import { isWslHostRuntimeEnvironment } from '../../../../../shared/remote-runtime/host-catalog/runtime-environments'
@@ -89,12 +88,9 @@ export function ChatNamingSetting({
     persisted,
     value,
     dirty,
-    customCommand,
-    customCommandDirty,
     isSaving,
     clearDirtyOnUnmount,
     updateDraft,
-    updateCustomCommandDraft,
     discard,
     save,
     saveAgent,
@@ -129,16 +125,14 @@ export function ChatNamingSetting({
         operation: 'conversationName'
       })
     : null
-  const cliAgent = cliRecipe?.ok ? cliRecipe.value.params.agentId : null
+  const resolvedCliAgent = cliRecipe?.ok ? cliRecipe.value.params.agentId : null
+  const cliAgent =
+    resolvedCliAgent && resolvedCliAgent !== 'custom' && isCustomSupportedAgent(resolvedCliAgent)
+      ? resolvedCliAgent
+      : null
   const defaultAgentLabel = cliAgent
     ? t('settings.chat.names.configuredCliAgent', 'Use configured CLI agent ({{agent}})', {
-        agent:
-          cliAgent === 'custom'
-            ? t(
-                'auto.components.settings.SourceControlAiActionRecipeDefaults.0740d30915',
-                'Custom command'
-              )
-            : getAgentLabel(cliAgent)
+        agent: getAgentLabel(cliAgent)
       })
     : cliRecipe
       ? t('settings.chat.names.configuredCliAgentUnknown', 'Use configured CLI agent')
@@ -194,19 +188,6 @@ export function ChatNamingSetting({
       {settings.nativeChatAutoName !== false || dirty ? (
         <SettingsGroupDisclosure forceOpen={dirty || isSaving}>
           <div className="space-y-3 pt-1 pb-2">
-            {recipe?.agentId === CUSTOM_AGENT_ID ||
-            cliAgent === CUSTOM_AGENT_ID ||
-            customCommandDirty ? (
-              <CustomAgentCommandField
-                id="chat-name-custom-command"
-                value={customCommand}
-                onChange={updateCustomCommandDraft}
-                description={t(
-                  'settings.chat.names.customCommandDescription',
-                  'Command line shared by recipes that select Custom command. Use {prompt} to pass the input as an argument; otherwise it is piped to stdin.'
-                )}
-              />
-            ) : null}
             <SourceControlActionRecipeRow
               actionId="conversationName"
               sectionId={CHAT_NAME_AGENT_SECTION_ID}

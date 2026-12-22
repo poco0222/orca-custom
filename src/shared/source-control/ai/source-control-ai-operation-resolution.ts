@@ -117,10 +117,8 @@ const CUSTOM_COMMAND_EMPTY = {
   commitMessage: 'sourceControlCustomCommandEmpty',
   pullRequest: 'sourceControlCustomCommandEmpty',
   branchName: 'sourceControlCustomCommandEmpty',
-  conversationName: 'chatNameCustomCommandEmpty',
-  // The custom command is set under Source Control AI for every action that isn't a chat name.
-  dictationCleanup: 'sourceControlCustomCommandEmpty'
-} as const satisfies Record<AiTextOperation, TextGenerationFailureCode>
+  conversationName: 'chatNameCustomCommandEmpty'
+} as const satisfies Record<Exclude<AiTextOperation, 'dictationCleanup'>, TextGenerationFailureCode>
 
 function supportedAgentLabels(operation: AiTextOperation): string {
   return listCommitMessageAgentCapabilities(operation)
@@ -181,7 +179,10 @@ export function resolveSourceControlAiForOperation(
   }
   if (isCustomAgentId(agentChoice)) {
     if (!customAgentCommand) {
-      return resolveFailure(textGenerationFailure(CUSTOM_COMMAND_EMPTY[input.operation]))
+      // Cleanup's agent is chosen on the Voice page, not under Source Control AI.
+      return input.operation === 'dictationCleanup'
+        ? agentUnsupported()
+        : resolveFailure(textGenerationFailure(CUSTOM_COMMAND_EMPTY[input.operation]))
     }
     return {
       ok: true,

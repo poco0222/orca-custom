@@ -4,6 +4,7 @@ import { agentJournalSubmissionKey } from '../../shared/agent-session/journal/ag
 import type { AgentJournalMessageItem } from '../../shared/agent-session/journal/agent-session-journal-types'
 
 import type { ConnectorReplyCutJournal } from '../connector-cloud/connector-reply-outbox'
+import { enqueueFilledJournalConnectorReply } from '../native-chat/agent-session-journal/connector-replies/journal-connector-replies'
 import { conversationReplyFill } from './external-conversation-reply-fill'
 
 import { connectorReplyTurnStamps } from '../../shared/agent-session/journal/journal-connector-reply-turn'
@@ -558,21 +559,34 @@ describe('the reply names the turn that answered it', () => {
 
   it('a /replies post after a restart names the same turn, or the fill time when none was known', async () => {
     const before = start()
-    for (const [id, turnStartedAt] of [
+    // A historical Slack answer must survive the drain without blocking GitHub.
+    admit(before.db, 'm-d0', asked('d0'))
+    await before.fillTurn({
+      sessionId: 'chat-1',
+      turnItemId: 'item:d0',
+      stamps: [stampOf('d0')],
+      outcome: 'success',
+      prose: 'Legacy',
+      bot: false,
+      links: [],
+      turnStartedAt: TURN_AT
+    })
+    // GitHub normally answers via turn-ended. Only pre-filled rows use this fallback.
+    for (const [deliveryId, turnStartedAt] of [
       ['d1', TURN_AT],
       ['d2', undefined]
     ] as const) {
-      admit(before.db, `m-${id}`, asked(id))
-      await before.fillTurn({
-        sessionId: 'chat-1',
-        turnItemId: `item:${id}`,
-        stamps: [stampOf(id)],
-        outcome: 'success',
-        prose: 'Done.',
-        bot: false,
-        links: [],
-        ...(turnStartedAt === undefined ? {} : { turnStartedAt })
-      })
+      expect(
+        enqueueFilledJournalConnectorReply(before.db, {
+          account: 'account-a',
+          conversation: { source: 'github', externalId: 'acme/app#42' },
+          deliveryId,
+          sessionId: 'chat-1',
+          prose: 'Done.',
+          filledAt: NOW,
+          ...(turnStartedAt === undefined ? {} : { turnStartedAt })
+        })
+      ).toBe(true)
     }
     before.db.close()
     const after = start()
@@ -598,6 +612,9 @@ describe('the reply names the turn that answered it', () => {
       ['d1', TURN_AT],
       ['d2', NOW]
     ])
+    expect(
+      (await after.journal.readOwed('account-a', '', 50)).map((row) => row.deliveryId)
+    ).toEqual(['d0'])
   })
 
   it('a turn recovery filled at boot names none, so the cloud keeps its own reading', async () => {

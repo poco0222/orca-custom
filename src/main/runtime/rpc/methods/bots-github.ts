@@ -9,7 +9,7 @@ import {
 } from '../../../../shared/rpc-contract/bots-connector-setup-params'
 import { readGhSignIn } from '../../../bots/bot-local-sign-ins'
 import { defineMethod } from '../core'
-import { withHostCloudClient } from './bots-slack'
+import { withHostCloudClient } from './bots-connect'
 
 export const BOT_GITHUB_METHODS = [
   defineMethod({

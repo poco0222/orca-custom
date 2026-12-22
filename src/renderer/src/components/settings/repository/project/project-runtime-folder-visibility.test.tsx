@@ -70,7 +70,6 @@ describe('project runtime setting for a Windows-drive folder (WSL default)', () 
         repo={repo}
         project={project}
         yamlHooks={null}
-        selectedHostId="local"
         settings={settings}
         repoOwnerSettings={settings}
         isLocalWindowsProject={showsProjectRuntimeSetting(repo, true)}

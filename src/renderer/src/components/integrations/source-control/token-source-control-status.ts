@@ -1,9 +1,9 @@
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
-import type { AzureDevOpsStatus, BitbucketStatus, GiteaStatus } from './integrations-pane-status'
+import type { GiteaStatus } from './integrations-pane-status'
 
 /** Unavailable means the runtime cannot report provider status. */
-export type TokenProviderStatus = BitbucketStatus | AzureDevOpsStatus | GiteaStatus | 'unavailable'
+export type TokenProviderStatus = GiteaStatus | 'unavailable'
 
 const NS = 'auto.components.settings.token.source.control.integration.cards'
 

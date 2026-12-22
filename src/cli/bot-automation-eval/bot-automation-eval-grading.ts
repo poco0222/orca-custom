@@ -256,7 +256,7 @@ export function existing(
 }
 
 export const DEPLOY_PINGS = existing('5d1c2a40-0000-4000-8000-000000000001', 'Deploy pings', {
-  on: ['slack.mentioned in=C0123ABCD contains=deploy'],
+  on: ['github.mentioned in=stablyai/orca contains=deploy'],
   prompt: 'Answer the deploy question.'
 })
 export const MORNING_SUMMARY = existing(

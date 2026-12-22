@@ -1,3 +1,4 @@
+import { QWEN_CODE_SESSION_HISTORY } from '../ai-vault/structured-sessions/retired-agent-history'
 import { join } from 'node:path'
 import type { AcpLaunchSpec } from '../acp/launch/acp-launch-contract'
 import { QWEN_CODE_ACP_DIALECT } from '../acp/acp-dialects/qwen-code-dialect'
@@ -7,35 +8,10 @@ import { deliverQwenCodeInstructions } from '../acp/launch/acp-instructions'
 import { agentSessionSetupFor } from '../../shared/agent-session/lifecycle/launch/agent-session-setup-commands'
 import { hasReachedAppVersion } from '../../shared/app-lifecycle/identity/app-version'
 import {
-  resumeInvocationFromOptions,
-  titleSearchResumeAsTargetless,
-  type StructuredAgentSessionHistory
-} from '../native-chat/conversation-adoption/structured-agent-cli-conversations'
-import {
   parseQwenCodeModelListing,
   QWEN_CODE_MODEL_LISTING_ARGS,
   QWEN_CODE_MODEL_LISTING_MIN_VERSION
 } from './qwen-code-model-listing'
-
-// Chats and terminals share QWEN_HOME's session store; Session History does not list Qwen rows yet,
-// while `resumeAgents` still guards terminal resumes.
-const QWEN_CODE_SESSION_HISTORY: StructuredAgentSessionHistory = {
-  rowAgents: [],
-  resumeAgents: ['qwen-code'],
-  rowSessionId: (link) => link.handle.nativeId,
-  parseResumeArgs: (args) => {
-    // `--fork-session` copies the source into a new session id, so it writes no owned one.
-    if (args.includes('--fork-session')) {
-      return null
-    }
-    return titleSearchResumeAsTargetless(
-      resumeInvocationFromOptions(args, {
-        targetless: ['-c', '--continue'],
-        markers: ['-r', '--resume']
-      })
-    )
-  }
-}
 
 export const QWEN_CODE_LAUNCH_SPEC: AcpLaunchSpec = {
   agent: 'qwen-code',

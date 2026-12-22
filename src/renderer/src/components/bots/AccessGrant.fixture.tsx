@@ -6,8 +6,7 @@ import { useAppStore } from '@/store'
 import { publishBots, setBotHostListing, stampBotHost } from '@/lib/bot-catalog-snapshot'
 import { publicRuntimeEnvironment } from '@/runtime/rpc/testing/paired-runtime-environment-test-fixture'
 import { createCompatibleRuntimeStatusResponse } from '@/runtime/rpc/testing/runtime-compatibility-test-fixture'
-import { BotWhoCanAskInsetList } from './BotWhoCanAskInsetList'
-import type { BotWhoCanAskService } from './BotWhoCanAskList'
+import { BotWhoCanAskList, type BotWhoCanAskService } from './BotWhoCanAskList'
 import { useConfirmBotAccess } from './bot-access-confirm'
 
 const HOST = 'runtime:access-example'
@@ -23,16 +22,16 @@ const remote = stampBotHost(HOST, {
   permissionMode: 'ask',
   notifications: { needsPermission: true, taskComplete: true, couldNotFinish: true },
   members: [],
-  slack: { appId: 'A1', teamId: 'T1' },
+  slack: null,
   linear: null,
-  github: null,
+  github: {},
   chatSessionId: null,
   createdAt: 1,
   updatedAt: 1
 })
 const service: BotWhoCanAskService = {
   listed: () => [],
-  stamp: { source: 'slack' },
+  stamp: { source: 'github' },
   max: 200,
   search: async () => ({ ok: true, value: { members: [], complete: true } }),
   errorMessage: () => 'Unavailable',
@@ -41,11 +40,11 @@ const service: BotWhoCanAskService = {
   noMatch: () => ({ title: 'No matching people', detail: '' }),
   ownerId: 'U-owner',
   ownerName: 'Alex Morgan',
-  kind: 'slack',
-  connector: 'Slack',
+  kind: 'github',
+  connector: 'GitHub',
   workspace: 'Acme',
   outsiders: 'Ask the owner for access.',
-  notYet: 'Connect Slack',
+  notYet: 'Connect GitHub',
   accessRequests: null
 }
 function setup(): void {
@@ -83,11 +82,9 @@ function setup(): void {
               email: 'alex@example.test',
               storage: { kind: 'os-keychain' }
             }
-          : method === 'google.status'
-            ? { client: null, accounts: [], bots: [] }
-            : method === 'bots.list'
-              ? { bots: [{ ...remote, hostId: 'local' }] }
-              : {}
+          : method === 'bots.list'
+            ? { bots: [{ ...remote, hostId: 'local' }] }
+            : {}
   })
 }
 function OpenConfirm(): React.JSX.Element {
@@ -98,9 +95,9 @@ function OpenConfirm(): React.JSX.Element {
         void confirm({
           botName: remote.name,
           people: [{ id: 'U-dana', name: 'Dana Kim', identity: '@dana' }],
-          connector: 'Slack',
+          connector: 'GitHub',
           workspace: 'Acme',
-          details: { bot: remote, connector: 'slack' }
+          details: { bot: remote, connector: 'github' }
         })
       }
     >
@@ -114,7 +111,7 @@ export const remoteWarning = defineFixture({
   render: () => (
     <ConfirmationDialogProvider>
       <div className="bg-sidebar p-3 text-sidebar-foreground">
-        <BotWhoCanAskInsetList bot={remote} service={service} />
+        <BotWhoCanAskList bot={remote} service={service} />
       </div>
     </ConfirmationDialogProvider>
   )

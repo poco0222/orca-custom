@@ -2,7 +2,7 @@
 # :wildcard counts subscriptions to every app store write, including indirect selectors.
 # This is a RATCHET: counts may only go DOWN. Select a stable derived answer instead.
 # Prune after a fix: pnpm check:whole-hot-map-selector-ratchet --prune
-3 src/renderer/src/app-shell/AppRootSurfaces.tsx:wildcard
+2 src/renderer/src/app-shell/AppRootSurfaces.tsx:wildcard
 1 src/renderer/src/app-shell/chrome/HistorySwipeIndicator.tsx:wildcard
 1 src/renderer/src/app-shell/chrome/RightSidebarToggle.tsx:wildcard
 1 src/renderer/src/app-shell/chrome/TitleBarOverlaySync.tsx:wildcard
@@ -60,12 +60,8 @@
 1 src/renderer/src/components/bots/bot-sign-in-where.ts:wildcard
 1 src/renderer/src/components/bots/bot-workspace.ts:wildcard
 1 src/renderer/src/components/bots/bots-sidebar-reveal.ts:wildcard
-1 src/renderer/src/components/bots/connector-setup-mount.ts:wildcard
-1 src/renderer/src/components/bots/google/use-google-host-label.ts:wildcard
-1 src/renderer/src/components/bots/google/use-google-setup-start.tsx:wildcard
 2 src/renderer/src/components/bots/hand-to-bot/HandToBotFlow.tsx:wildcard
 1 src/renderer/src/components/bots/items/bot-item-link-context.ts:wildcard
-1 src/renderer/src/components/bots/slack/SlackSetupMount.tsx:wildcard
 1 src/renderer/src/components/bots/use-bot-access-place.ts:wildcard
 1 src/renderer/src/components/bots/use-bot-chat-composer-room.tsx:wildcard
 1 src/renderer/src/components/bots/use-bot-chat-identity.ts:wildcard
@@ -194,9 +190,6 @@
 1 src/renderer/src/components/native-chat/slack-mirror/native-chat-slack-mirror.ts:wildcard
 1 src/renderer/src/components/native-chat/tools/runs/NativeChatBrowserPageButton.tsx:wildcard
 2 src/renderer/src/components/new-workspace/branch-selection/ComposerParentWorktreePicker.tsx:wildcard
-1 src/renderer/src/components/new-workspace/source-search/use-linear-source-connection.ts:wildcard
-2 src/renderer/src/components/new-workspace/source-search/use-work-item-source-foundation.ts:wildcard
-1 src/renderer/src/components/pet/PetOverlay.tsx:wildcard
 1 src/renderer/src/components/plugins/page/PluginAddsSection.tsx:wildcard
 1 src/renderer/src/components/plugins/page/PluginContributionActionNewFile.tsx:wildcard
 1 src/renderer/src/components/plugins/page/PluginContributionActionPanel.tsx:wildcard
@@ -274,7 +267,7 @@
 2 src/renderer/src/components/settings/agents/launch/AgentLaunchSettingsCatalog.tsx:wildcard
 1 src/renderer/src/components/settings/agents/launch/AgentLaunchSettingsSection.tsx:wildcard
 1 src/renderer/src/components/settings/appearance/AppearancePane.tsx:wildcard
-2 src/renderer/src/components/settings/bots/BotSettingsGroups.tsx:wildcard
+1 src/renderer/src/components/settings/bots/BotSettingsGroups.tsx:wildcard
 1 src/renderer/src/components/settings/bots/BotsSettingsPane.tsx:wildcard
 1 src/renderer/src/components/settings/bots/bot-settings-computers.ts:wildcard
 1 src/renderer/src/components/settings/bots/bot-settings-server-detail.ts:wildcard
@@ -289,7 +282,6 @@
 2 src/renderer/src/components/settings/host-scope/SettingsProjectHostPicker.tsx:wildcard
 1 src/renderer/src/components/settings/host-scope/use-host-setting.ts:wildcard
 3 src/renderer/src/components/settings/mcp-servers/use-mcp-host-workspaces.ts:wildcard
-2 src/renderer/src/components/settings/mobile/pairing/mobile-qr-auto-generate.ts:wildcard
 3 src/renderer/src/components/settings/navigation/SettingsProjectGroupNav.tsx:wildcard
 1 src/renderer/src/components/settings/navigation/SettingsProjectNavRow.tsx:wildcard
 3 src/renderer/src/components/settings/navigation/useSettingsNavigationMetadata.ts:wildcard
@@ -308,7 +300,6 @@
 1 src/renderer/src/components/settings/shortcuts/use-keybinding-action-editor.ts:wildcard
 1 src/renderer/src/components/settings/source-control/PRAutoRefreshSetting.tsx:wildcard
 1 src/renderer/src/components/settings/source-control/use-source-control-action-agent.ts:wildcard
-1 src/renderer/src/components/settings/tasks/use-task-source-provider-readiness.ts:wildcard
 1 src/renderer/src/components/settings/terminal/session-management/ManageSessionsSection.tsx:ptyIdsByTabId
 1 src/renderer/src/components/settings/terminal/session-management/ManageSessionsSection.tsx:tabsByWorktree
 1 src/renderer/src/components/settings/voice/VoiceVocabularySetting.tsx:wildcard
@@ -424,13 +415,7 @@
 1 src/renderer/src/components/task-page/github/pull-requests/MergeCell.tsx:wildcard
 1 src/renderer/src/components/task-page/github/pull-requests/ReviewCell.tsx:wildcard
 1 src/renderer/src/components/task-page/github/pull-requests/use-task-page-pr-check-hydration.ts:wildcard
-1 src/renderer/src/components/task-page/linear/creation/use-task-page-linear-issue-creation.ts:wildcard
-2 src/renderer/src/components/task-page/linear/issue-workspace/LinearIssueWorkspace.tsx:wildcard
-1 src/renderer/src/components/task-page/linear/item-drawer/LinearItemDrawer.tsx:wildcard
-1 src/renderer/src/components/task-page/linear/use-task-page-linear-context-state.ts:wildcard
-1 src/renderer/src/components/task-page/linear/use-task-page-linear-view-state.ts:wildcard
-1 src/renderer/src/components/task-page/use-task-page-detail-routing.ts:wildcard
-2 src/renderer/src/components/task-page/use-task-page-store-bindings.ts:wildcard
+1 src/renderer/src/components/task-page/use-task-page-store-bindings.ts:wildcard
 1 src/renderer/src/components/terminal-pane/account-restart/CodexRestartChip.tsx:wildcard
 1 src/renderer/src/components/terminal-pane/account-restart/detached/codex-detached-pane-restart-scheduler.ts:wildcard
 1 src/renderer/src/components/terminal-pane/account-restart/use-ready-pane-account-restarts.ts:wildcard
@@ -484,7 +469,6 @@
 1 src/renderer/src/components/worktree-jump/state/use-worktree-jump-palette-store-state.ts:unifiedTabsByWorktree
 5 src/renderer/src/components/worktree-jump/state/use-worktree-jump-palette-store-state.ts:wildcard
 1 src/renderer/src/components/worktree-jump/tabs/use-palette-live-title-updates.ts:wildcard
-1 src/renderer/src/components/worktree-jump/tasks/use-worktree-jump-palette-task-url.ts:wildcard
 1 src/renderer/src/components/worktree-jump/workspaces/use-worktree-jump-palette-project-targets.ts:wildcard
 1 src/renderer/src/components/wsl-drive-project/WslDriveRuntimeAsks.tsx:wildcard
 3 src/renderer/src/components/wsl-drive-project/use-wsl-drive-runtime-ask-inputs.ts:wildcard
@@ -553,7 +537,6 @@
 1 src/renderer/src/lib/source-control/review/pull-request-tab.ts:wildcard
 1 src/renderer/src/lib/terminal/quick-commands/use-terminal-quick-command-hosts.ts:wildcard
 1 src/renderer/src/lib/work-items/github/useGitHubOperationScope.ts:wildcard
-1 src/renderer/src/lib/work-items/linear/useLinearIssuePublication.ts:wildcard
 1 src/renderer/src/lib/workspace-ports/workspace-port-localhost-label-selector.ts:wildcard
 1 src/renderer/src/lib/workspace/activation/active-worktree-removal-successor.ts:wildcard
 1 src/renderer/src/lib/workspace/activation/workspace-activation-terminal-focus.ts:wildcard

@@ -6,7 +6,7 @@ import type { AutomationRun } from '../../shared/automations/history/automation-
 import { onceDueAt } from '../../shared/automation-once'
 import { automationRunMemoryLabel } from '../bots/bot-turn-source'
 import { automationRunOperationId } from './launch/automation-run-operation'
-import { LINEAR_ISSUE_KEY_PATTERN } from '../../shared/connector-bot-linear-contract'
+import { matchesAutomationEvent } from '../../shared/automation-event-triggers'
 import type { LinkableChat } from '../external-conversations/external-conversation-chat-delivery'
 import type { ConversationKey } from '../external-conversations/external-conversation-types'
 import type { Bot } from '../../shared/bot-types'
@@ -133,12 +133,6 @@ async function threadRoute(
   return { kind: 'owner', conversation: event.threadOwner.conversation, chat: owner }
 }
 
-/**
- * Where a run that answers in the event's thread sends its result. A linked Slack or GitHub thread
- * posts the final message itself; a Linear issue takes it as the bot's comment. Run now replays the
- * last event for its prompt only, so it, and an event the cloud bound to no thread, keeps the result
- * in its own conversation.
- */
 function threadResults(
   threads: BotRunThreads | undefined,
   run: Pick<AutomationRun, 'event' | 'trigger'>,
@@ -149,12 +143,7 @@ function threadResults(
   if (run.trigger === 'manual') {
     return 'none'
   }
-  if (event?.source === 'linear' && event.subject && LINEAR_ISSUE_KEY_PATTERN.test(event.subject)) {
-    return { linearIssue: event.subject }
-  }
-  // A Slack event's subject is its thread (`T:C:ts`).
-  const thread = event?.source === 'slack' ? event.subject : undefined
-  const adopted = event?.conversation && threads?.adopt(event.conversation, chat, title, thread)
+  const adopted = event?.conversation && threads?.adopt(event.conversation, chat, title)
   return adopted ? 'thread' : 'none'
 }
 
@@ -165,6 +154,9 @@ export function createBotAutomationDispatcher(
   threads?: BotRunThreads
 ): AutomationBotLauncher {
   return async ({ automation, run, target, gate }) => {
+    if (run.event && !matchesAutomationEvent(automation, run.event)) {
+      throw new Error('This event no longer matches an active automation rule.')
+    }
     const turns = await results.watch()
     const asker = run.event ? automationEventAsker(run.event, target.bot.members) : null
     const onceDue = onceDueAt(automation)
@@ -183,7 +175,8 @@ export function createBotAutomationDispatcher(
     // A teammate's automation acts for them in every mode; the event stays content.
     const actsFor = automationActsFor(target.bot, automation.bot)
     const home = sessions.homeOf(target.bot, automation.bot)
-    const saved = automation.bot?.resultsTo ?? 'chat'
+    const saved =
+      typeof automation.bot?.resultsTo === 'object' ? 'none' : (automation.bot?.resultsTo ?? 'chat')
     const route: ThreadRoute =
       saved === 'thread' ? await threadRoute(threads, run, runsIn) : { kind: 'take' }
     // Built once: the chat's admission may hand it to the run before the send returns.

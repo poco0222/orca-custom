@@ -23,20 +23,6 @@ export const getGitHubApiBudgetSearchEntry = createLocalizedCatalog((): Settings
   ]
 }))
 
-export const getGitLabApiBudgetSearchEntry = createLocalizedCatalog((): SettingsSearchEntry => ({
-  title: translate('auto.components.settings.git.search.b7562365cd', 'GitLab API budget'),
-  description: translate(
-    'auto.components.settings.git.search.2b4a72885d',
-    'Current GitLab CLI REST rate-limit headers when available.'
-  ),
-  keywords: [
-    ...translateSearchKeyword('auto.components.settings.git.search.4808f065b3', 'gitlab'),
-    ...translateSearchKeyword('auto.components.settings.git.search.ead733645f', 'glab'),
-    ...translateSearchKeyword('auto.components.settings.git.search.b7e52124c7', 'rate limit'),
-    ...translateSearchKeyword('auto.components.settings.git.search.40f9b815fd', 'api budget')
-  ]
-}))
-
 export const getGitProviderApiBudgetSearchEntries = createLocalizedCatalog(
   (): SettingsSearchEntry[] => [
     {
@@ -44,7 +30,6 @@ export const getGitProviderApiBudgetSearchEntries = createLocalizedCatalog(
       description: getPRAutoRefreshDescription(),
       keywords: PR_AUTO_REFRESH_KEYWORDS
     },
-    getGitHubApiBudgetSearchEntry(),
-    getGitLabApiBudgetSearchEntry()
+    getGitHubApiBudgetSearchEntry()
   ]
 )

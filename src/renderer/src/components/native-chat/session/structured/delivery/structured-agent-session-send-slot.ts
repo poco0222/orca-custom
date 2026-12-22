@@ -48,6 +48,8 @@ export type StructuredAgentSessionSendInput = {
   selection?: Readonly<Record<string, string>>
   options?: Readonly<Record<string, string>>
   optionsAgent?: string
+  /** The agent this chat runs on, known even to a host that takes no options. */
+  chatAgent?: string
   targetSelection?: StructuredAgentSessionTargetSelection
   /** The caller keeps the text if it comes back, instead of the chat's composer. */
   callerKeepsText?: true
@@ -131,6 +133,7 @@ export function takeStructuredAgentSessionSendSlot(
     ...(input.options ? { options: { ...input.options } } : {}),
     ...(input.selection !== undefined ? { selection: { ...input.selection } } : {}),
     ...(input.optionsAgent ? { optionsAgent: input.optionsAgent } : {}),
+    ...(input.chatAgent ? { chatAgent: input.chatAgent } : {}),
     ...(input.targetSelection ? { targetSelection: input.targetSelection } : {}),
     ...(input.usageLimitContinuationOfTurnItemId
       ? { usageLimitContinuationOfTurnItemId: input.usageLimitContinuationOfTurnItemId }

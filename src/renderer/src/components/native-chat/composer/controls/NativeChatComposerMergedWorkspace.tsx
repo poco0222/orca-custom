@@ -14,7 +14,6 @@ import { useTranslate } from '@/i18n/use-translate'
 import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import type { WorktreeGitIdentityDisplay } from '../../../../../../shared/worktree/row-display/git-identity-display'
 import { NativeChatComposerBranchPicker } from './NativeChatComposerBranchPicker'
-import { NativeChatSlackMirrorItem } from '../../slack-mirror/NativeChatSlackMirrorItem'
 import { NativeChatAntigravityAuthChip } from '../../antigravity-auth/NativeChatAntigravityAuthChip'
 
 export const NativeChatComposerMergedFooterContext = createContext(false)
@@ -199,7 +198,6 @@ export function NativeChatComposerMergedWorkspace({
               </div>
             ) : null}
             <div className="flex flex-wrap items-center gap-1.5 border-t border-border/60 pt-2 empty:hidden">
-              <NativeChatSlackMirrorItem />
               <NativeChatAntigravityAuthChip textClassName={footerTextClassName} />
             </div>
           </div>
@@ -251,12 +249,6 @@ export function NativeChatComposerMergedWorkspace({
           </TooltipContent>
         </Tooltip>
       ) : null}
-      <span
-        data-custom-composer-ws-slack=""
-        className="inline-flex min-w-0 shrink items-center empty:hidden @max-[220px]:pointer-events-none @max-[220px]:invisible @max-[220px]:absolute @max-[220px]:max-w-0 @max-[220px]:overflow-hidden has-[[aria-expanded=true]]:pointer-events-auto has-[[aria-expanded=true]]:visible has-[[aria-expanded=true]]:static has-[[aria-expanded=true]]:max-w-none"
-      >
-        <NativeChatSlackMirrorItem />
-      </span>
       {identity ? (
         <div
           data-custom-composer-ws-branch=""

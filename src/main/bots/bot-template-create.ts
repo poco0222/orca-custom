@@ -1,9 +1,14 @@
 // Create from a built-in template: the bot is made from the owner's reviewed seed (SOUL.md), then gets the
 // template's package from this host's own catalog: the skills the owner kept, schedules turned off, and
 // a setup note offering its event automations and connectors in its first chat.
+import { assertSupportedBotAgent } from './bot-new-record'
 import type { Bot } from '../../shared/bot-types'
 import { BOT_OWN_SKILLS_FOLDER } from '../../shared/bots/bot-package'
-import { botTemplate, type BotTemplate } from '../../shared/bots/bot-templates'
+import {
+  botTemplate,
+  isRetiredBotTemplateId,
+  type BotTemplate
+} from '../../shared/bots/bot-templates'
 import type { BotCreateParams } from '../../shared/rpc-contract/bots-params'
 import type { BotController, BotOrigin } from './bot-controller'
 import {
@@ -62,7 +67,11 @@ export function botTemplateCreation(
   deps: BotPackageApplyDeps,
   input: BotTemplateCreateParams
 ): { params: BotCreateParams; origin?: BotOrigin; finish: (bot: Bot) => Promise<Bot> } {
+  assertSupportedBotAgent(input.agent)
   const { fromTemplate, ...params } = input
+  if (isRetiredBotTemplateId(fromTemplate.id) || isRetiredBotTemplateId(params.seed?.templateId)) {
+    throw new Error('This bot template is no longer available.')
+  }
   const template = botTemplate(fromTemplate.id)
   if (!template) {
     return { params, finish: async (bot) => bot }

@@ -6,7 +6,7 @@ import capture from '../../../../shared/__fixtures__/omp-native-commands.json'
 import { agentSessionRecordFixture } from '../../../native-chat/testing/agent-session-record-test-fixture'
 import type { ProviderProcessCloseResult } from '../../../provider-process/provider-process-close'
 import { AcpAtRestCommandCatalog, type AcpAtRestCommandDeps } from '../acp-at-rest-commands'
-import { acpLaunchSpecFor } from '../../launch/acp-launch-registry'
+import { acpLaunchSpecFor } from '../../launch/acp-launch-registry.test-fixture'
 import { FakeAcpChild } from '../../process/testing/acp-scripted-connection.test-fixture'
 
 export const OMP = acpLaunchSpecFor('omp')!

@@ -1,27 +1,31 @@
-import {
-  Copy,
-  ExternalLink,
-  FileText,
-  Globe,
-  History,
-  Quote,
-  Reply,
-  Search,
-  Trash2
-} from 'lucide-react'
-import {
-  useNativeChatRewindConfirm,
-  useNativeChatSlackMirrorContext
-} from '../../slack-mirror/native-chat-slack-mirror'
+import { Copy, ExternalLink, FileText, Globe, History, Quote, Reply, Search } from 'lucide-react'
+import { useNativeChatRewindConfirm } from '../../slack-mirror/native-chat-slack-mirror'
 import { startNativeChatReply } from '../../composer/reply/native-chat-reply-context'
 import { DropdownMenuItem, DropdownMenuShortcut } from '@/components/ui/dropdown-menu'
 import { formatOptionalPrimaryShortcutLabel } from '@/lib/keyboard/useShortcutLabel'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { LinkAction } from '@/components/link-actions/link-action-request'
 import { useTranslate } from '@/i18n/use-translate'
+import { formatKeybindingList } from '../../../../../../shared/keybindings/formatting'
+import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
+import { copyClipboardText } from '@/lib/clipboard/copy-clipboard-text'
 import { toCodeClipboardText } from '@/lib/clipboard/clipboard-line-endings'
 import type { NativeChatContextMenuTarget } from './native-chat-context-menu-target'
 import type { NativeChatRewindSurface } from '../../messages/actions/use-native-chat-rewind-host'
+
+export function NativeChatSelectionCopyMenuItem({ text }: { text: string }): React.JSX.Element {
+  const t = useTranslate()
+  const failureMessage = t('components.native-chat.composerWorkspace.copyFailed', 'Failed to copy')
+  return (
+    <DropdownMenuItem onSelect={() => void copyClipboardText({ text, failureMessage })}>
+      <Copy />
+      {t('auto.components.nativeChat.contextMenu.copy', 'Copy')}
+      <DropdownMenuShortcut>
+        {formatKeybindingList(['Mod+C'], getShortcutPlatform())}
+      </DropdownMenuShortcut>
+    </DropdownMenuItem>
+  )
+}
 
 function copyText(text: string): void {
   // Best-effort, as the row Copy buttons are: the clipboard can reject when unfocused.
@@ -39,9 +43,7 @@ export function NativeChatContextMenuTargetItems({
   rewind: NativeChatRewindSurface | undefined
 }): React.JSX.Element {
   const t = useTranslate()
-  const { quoteText, link, codeText, messageText, rewindItemId, slackPostedItemId, replyTo } =
-    target
-  const slackMirror = useNativeChatSlackMirrorContext()
+  const { quoteText, link, codeText, messageText, rewindItemId, replyTo } = target
   const linkRows = link ? [link.primary, link.alternate, ...(link.secondaryActions ?? [])] : []
   return (
     <>
@@ -87,12 +89,6 @@ export function NativeChatContextMenuTargetItems({
       ) : null}
       {rewindItemId && rewind ? (
         <NativeChatRewindMenuItem itemId={rewindItemId} rewind={rewind} />
-      ) : null}
-      {slackPostedItemId && slackMirror ? (
-        <DropdownMenuItem onSelect={() => void slackMirror.post(slackPostedItemId, 'delete')}>
-          <Trash2 />
-          {t('components.native-chat.slackMirror.delete', 'Delete from Slack')}
-        </DropdownMenuItem>
       ) : null}
     </>
   )

@@ -15,7 +15,8 @@ import {
   BOT_CONNECTOR_NAMES,
   type BotTemplate,
   botTemplate,
-  isLegacyBotTemplateId
+  isLegacyBotTemplateId,
+  isRetiredBotTemplateId
 } from './bot-templates'
 import { HANDED_WORKSPACES_MAX, HandedWorkspaceSchema } from './bot-made-for-workspaces'
 import { RuntimeHostDescriptorSchema } from '../remote-runtime/host-status/runtime-host-descriptor'
@@ -136,7 +137,10 @@ export function proposalCreateParams(
 ): BotCreateParams {
   const template = botTemplate(proposal.templateId)
   const keepId =
-    !proposal.templateId || target.templatePackages || isLegacyBotTemplateId(proposal.templateId)
+    !proposal.templateId ||
+    target.templatePackages ||
+    isRetiredBotTemplateId(proposal.templateId) ||
+    isLegacyBotTemplateId(proposal.templateId)
   const seed = proposalSeed(keepId ? proposal : { ...proposal, templateId: undefined })
   return {
     name: proposal.name.trim(),
@@ -159,7 +163,7 @@ export function proposalCreateParams(
 
 const oneLine = (text: string): string => text.replace(/\s+/g, ' ').trim()
 
-// Names that keep their capital mid-sentence ("Watches Linear projects", "Watches your Orca workspaces").
+// Names that keep their capital mid-sentence ("Watches GitHub projects", "Watches your Orca workspaces").
 const PROPER_NAMES = new Set([...Object.values(BOT_CONNECTOR_NAMES), 'Orca'])
 const midSentence = (text: string): string =>
   PROPER_NAMES.has(text.split(' ', 1)[0] ?? '')

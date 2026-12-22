@@ -18,16 +18,13 @@ import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirm
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import {
   COMPUTER_USE_SKILL_NAME,
-  LINEAR_AGENT_SKILL_NAMES,
   ORCHESTRATION_SKILL_NAME
 } from '@/lib/skills/installation/agent-feature-skill-names'
 import {
   GLOBAL_AGENT_SKILL_SOURCE_KINDS,
-  useInstalledAgentSkill,
-  useInstalledAgentSkillNames
+  useInstalledAgentSkill
 } from '@/hooks/skills/discovery/useInstalledAgentSkills'
 import { useActiveProjectSkillRuntime } from '@/hooks/skills/runtime/useActiveProjectSkillRuntime'
-import { useLinearProviderConnected } from '@/lib/work-items/linear/useLinearProviderConnected'
 import { useSkillFreshness } from '@/hooks/skills/freshness/useSkillFreshness'
 import {
   getFallbackTerminalFonts,
@@ -127,15 +124,8 @@ export function useSettingsStoreModel() {
   const isMac = isMacUserAgent()
   const isWebClient = isWebClientLocation()
   const showDesktopOnlySettings = !isWebClient
-  // Match navigation’s gate so the Linear entry and pane appear together.
-  const linearConnected = useLinearProviderConnected()
   const activeSkillRuntime = useActiveProjectSkillRuntime()
   const orchestrationSkill = useInstalledAgentSkill(ORCHESTRATION_SKILL_NAME, {
-    discoveryTarget: activeSkillRuntime.discoveryTarget,
-    sourceKinds: GLOBAL_AGENT_SKILL_SOURCE_KINDS
-  })
-  const linearSkill = useInstalledAgentSkillNames(LINEAR_AGENT_SKILL_NAMES, {
-    enabled: linearConnected,
     discoveryTarget: activeSkillRuntime.discoveryTarget,
     sourceKinds: GLOBAL_AGENT_SKILL_SOURCE_KINDS
   })
@@ -178,7 +168,6 @@ export function useSettingsStoreModel() {
   )
   const [quickCommandAddIntentSignal, setQuickCommandAddIntentSignal] = useState(0)
   const [sshHostAddIntentSignal, setSshHostAddIntentSignal] = useState(0)
-  const [remoteServerAddIntentSignal, setRemoteServerAddIntentSignal] = useState(0)
   const [hasUnsavedCommitPromptChanges, setHasUnsavedCommitPromptChanges] = useState(false)
   const [hasUnsavedBranchPromptChanges, setHasUnsavedBranchPromptChanges] = useState(false)
   const [hasUnsavedChatPromptChanges, setHasUnsavedChatPromptChanges] = useState(false)
@@ -258,9 +247,7 @@ export function useSettingsStoreModel() {
     isMac,
     isWebClient,
     showDesktopOnlySettings,
-    linearConnected,
     orchestrationSkill,
-    linearSkill,
     computerUseSkill,
     skillFreshnessApplies,
     skillPlan,
@@ -287,8 +274,6 @@ export function useSettingsStoreModel() {
     setQuickCommandAddIntentSignal,
     sshHostAddIntentSignal,
     setSshHostAddIntentSignal,
-    remoteServerAddIntentSignal,
-    setRemoteServerAddIntentSignal,
     hasUnsavedCommitPromptChanges,
     setHasUnsavedCommitPromptChanges,
     hasUnsavedBranchPromptChanges,

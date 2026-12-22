@@ -45,12 +45,21 @@ export function automationWontFire<B extends ListedBot>(
   }
   const unheard = automationUnheardSources(
     automation,
-    webhooks === undefined ? bots : bots.map((bot) => ({ ...bot, webhooks }))
+    // A bot may still carry links to services that are gone; their events never arrive.
+    bots.map((bot) => ({
+      ...bot,
+      slack: null,
+      linear: null,
+      google: false,
+      ...(webhooks === undefined ? {} : { webhooks })
+    }))
   )
   if (!unheard) {
     return null
   }
   const { sources, scheduled } = unheard
+  // Only GitHub can still be connected; an older rule may name a service that's gone.
+  const needsConnector = sources.includes('github')
   // The caller's own bot, not the copy carrying the host's word.
   const bot = bots.find((entry) => entry.id === unheard.bot.id) ?? unheard.bot
   // Gmail and Calendar both come through the bot's one Google switch.
@@ -74,6 +83,21 @@ export function automationWontFire<B extends ListedBot>(
       : translate('automations.webhooksOff', 'Won’t run: Orca Cloud doesn’t support webhooks yet')
     return { bot, label, needsConnector: false }
   }
+  if (!needsConnector) {
+    const services = new Intl.ListFormat(getIntlLocale(), { type: 'conjunction' }).format(names)
+    const label = scheduled
+      ? translate(
+          'automations.eventsRemovedScheduled',
+          'Runs on its schedule only: {{services}} events are no longer supported',
+          { services }
+        )
+      : translate(
+          'automations.eventsRemoved',
+          'Won’t run: {{services}} events are no longer supported',
+          { services }
+        )
+    return { bot, label, needsConnector }
+  }
   const connectors = new Intl.ListFormat(getIntlLocale(), { type: 'disjunction' }).format(names)
   // A schedule still runs it; only its events are lost.
   const label = scheduled
@@ -85,5 +109,5 @@ export function automationWontFire<B extends ListedBot>(
     : translate('automations.wontFire', 'Won’t run: needs the {{connectors}} connector', {
         connectors
       })
-  return { bot, label, needsConnector: true }
+  return { bot, label, needsConnector }
 }

@@ -34,6 +34,7 @@ import {
   type NativeChatForkOutcome,
   type NativeChatSideChatRequest
 } from '@/components/native-chat/messages/actions/native-chat-fork-launch'
+import { isCustomSupportedAgent } from '../../../../../../shared/agent-launch/custom-supported-agents'
 import type { NativeChatStructuredViewProps } from '@/components/native-chat/native-chat-view-types'
 import { beginNativeChatSideChatPlacement } from '@/components/native-chat/messages/actions/native-chat-side-chat-placement'
 import {
@@ -95,7 +96,8 @@ export function useNativeChatFork(input: {
   )
   const registered = useHostStructuredAgent(input.target, input.agent)
   const support = nativeChatForkSupport(
-    host,
+    // A fork starts the chat's own agent, which a removed one can't.
+    isCustomSupportedAgent(input.agent) ? host : 'unsupported',
     registered,
     input.sessionForkSupport,
     inheritedOriginalHost

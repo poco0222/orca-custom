@@ -1,3 +1,4 @@
+import { isCustomSupportedAgent } from '../../shared/agent-launch/custom-supported-agents'
 import type { AutomationSchedulePreset } from '../../shared/automations/automation-definition'
 import {
   normalizeTaskSourceContext,
@@ -72,7 +73,7 @@ function getOptionalDayFlag(flags: Map<string, string | boolean>): number | unde
 
 export function getProviderFlag(flags: Map<string, string | boolean>): TuiAgent {
   const provider = getRequiredStringFlag(flags, 'provider')
-  if (!isTuiAgent(provider)) {
+  if (!isTuiAgent(provider) || !isCustomSupportedAgent(provider)) {
     throw new RuntimeClientError('invalid_argument', `Unknown provider: ${provider}`)
   }
   return provider
@@ -85,7 +86,7 @@ export function getOptionalProviderFlag(
   if (provider === undefined) {
     return undefined
   }
-  if (!isTuiAgent(provider)) {
+  if (!isTuiAgent(provider) || !isCustomSupportedAgent(provider)) {
     throw new RuntimeClientError('invalid_argument', `Unknown provider: ${provider}`)
   }
   return provider

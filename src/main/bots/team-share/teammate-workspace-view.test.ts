@@ -154,6 +154,7 @@ beforeEach(() => {
   ])
   setStructuredAgentSessionHost(
     fake<StructuredAgentSessionHost>({
+      subscribeStatus: () => () => undefined,
       deps: {
         store: {
           listConversations: () => [],
@@ -436,10 +437,14 @@ describe('a workspace teammate’s calls', () => {
     )
   }
 
-  it('keeps every call a chats-only teammate already makes', async () => {
-    for (const method of ['pairing.getEndpoints', 'botShare.provisionPhone', 'bots.github.state']) {
-      expect(await call(TEAMMATE, method, {})).not.toMatchObject({ code: 'forbidden' })
+  it('keeps endpoint and GitHub reads but refuses phone provisioning for both teammate scopes', async () => {
+    for (const scope of [CHATS_ONLY, TEAMMATE]) {
+      for (const method of ['pairing.getEndpoints', 'bots.github.state']) {
+        expect(await call(scope, method, {}), method).not.toMatchObject({ code: 'forbidden' })
+      }
+      expect(await call(scope, 'botShare.provisionPhone', {})).toMatchObject({ code: 'forbidden' })
     }
+    expect(ALL_RPC_METHODS.map((method) => method.name)).not.toContain('botShare.provisionPhone')
   })
 
   it('runs a call as the owner’s would, whatever it names: only lists are kept to the agent', async () => {

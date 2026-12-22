@@ -50,7 +50,6 @@ export function WorktreeCardDetailsHover({
   onEditComment,
   onOpenGitHubIssueInOrca,
   onOpenIssueInBrowser,
-  onOpenLinearIssueInOrca,
   onOpenReviewInOrca,
   onUnlinkReview,
   onOpenAutomation,
@@ -177,7 +176,6 @@ export function WorktreeCardDetailsHover({
             onEditComment={onEditComment}
             onOpenGitHubIssueInOrca={onOpenGitHubIssueInOrca}
             onOpenIssueInBrowser={onOpenIssueInBrowser}
-            onOpenLinearIssueInOrca={onOpenLinearIssueInOrca}
             onOpenReviewInOrca={onOpenReviewInOrca}
             onUnlinkReview={onUnlinkReview}
             onOpenAutomation={onOpenAutomation}

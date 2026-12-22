@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
+import { resolveSourceControlAiForOperation } from '../../source-control/ai/source-control-ai-operation-resolution'
 import { normalizeSourceControlAiSettings } from '../../source-control/ai/settings/source-control-ai-settings'
 import {
+  activeDictationCorrectionWord,
+  isDictationCleanupOn,
   dictationCleanupUsesCustomCommand,
   resolveDictationCleanupAgent
 } from './dictation-cleanup'
@@ -21,10 +24,42 @@ function settingsWith(
 }
 
 describe('dictationCleanupUsesCustomCommand', () => {
-  it('follows the global Custom command when cleanup has no agent of its own', () => {
-    expect(dictationCleanupUsesCustomCommand(settingsWith(undefined))).toBe(true)
-    expect(resolveDictationCleanupAgent(settingsWith(undefined))).toBe('custom')
-  })
+  it.each([undefined, { agentId: 'custom' as const }])(
+    'keeps a saved custom command but disables cleanup and its cue for recipe %j',
+    (recipe) => {
+      const settings = {
+        ...settingsWith(recipe),
+        voice: { aiCleanup: true, aiCleanupConsentAgent: 'custom', dictationCorrectionWord: 'undo' }
+      }
+      const saved = structuredClone(settings)
+      expect(dictationCleanupUsesCustomCommand(settings)).toBe(true)
+      expect(resolveDictationCleanupAgent(settings)).toBeNull()
+      expect(isDictationCleanupOn(settings)).toBe(false)
+      expect(activeDictationCorrectionWord(settings)).toBe('')
+      expect(settings).toEqual(saved)
+    }
+  )
+
+  it.each([null, 'claude'] as const)(
+    'keeps a supported command override and requires matching consent for %j',
+    (agentId) => {
+      const settings = {
+        ...settingsWith({ agentId }),
+        agentCmdOverrides: { claude: 'my-claude' },
+        voice: { aiCleanup: true, aiCleanupConsentAgent: 'custom', dictationCorrectionWord: 'undo' }
+      }
+      expect(isDictationCleanupOn(settings)).toBe(false)
+      settings.voice.aiCleanupConsentAgent = 'claude'
+      expect(isDictationCleanupOn(settings)).toBe(true)
+      expect(activeDictationCorrectionWord(settings)).toBe('undo')
+      expect(
+        resolveSourceControlAiForOperation({ settings, operation: 'dictationCleanup' })
+      ).toMatchObject({
+        ok: true,
+        value: { params: { agentId: 'claude', agentCommandOverride: 'my-claude' } }
+      })
+    }
+  )
 
   it('stays on Custom command while the command is still empty', () => {
     const settings = settingsWith({ agentId: 'custom' }, '')

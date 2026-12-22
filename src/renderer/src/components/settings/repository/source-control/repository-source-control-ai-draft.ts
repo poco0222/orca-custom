@@ -89,19 +89,6 @@ export function withRepoAiEnabled(
   return normalizeRepoAiDraft(next)
 }
 
-export function withRepoAiCustomCommand(
-  base: RepoSourceControlAiOverrides,
-  customAgentCommand: string | undefined
-): RepoSourceControlAiOverrides {
-  const next = { ...base }
-  if (customAgentCommand === undefined || customAgentCommand.trim().length === 0) {
-    delete next.customAgentCommand
-  } else {
-    next.customAgentCommand = customAgentCommand
-  }
-  return normalizeRepoAiDraft(next)
-}
-
 export function withRepoAiHostedReviewDefault(
   base: RepoSourceControlAiOverrides,
   key: keyof NonNullable<RepoSourceControlAiOverrides['prCreationDefaults']>,
@@ -182,15 +169,13 @@ export function withRepoAiActionRecipeText(
 
 export function composeDisplayRepoAi(
   immediate: RepoSourceControlAiOverrides,
-  customCommandDraft: string | null,
   actionTextDrafts: Partial<Record<SourceControlActionId, ActionRecipeTextDraft>>,
   _settings: Pick<
     GlobalSettings,
     'sourceControlAi' | 'commitMessageAi' | 'defaultTuiAgent'
   > | null = null
 ): RepoSourceControlAiOverrides {
-  let next =
-    customCommandDraft === null ? immediate : withRepoAiCustomCommand(immediate, customCommandDraft)
+  let next = immediate
   for (const actionId of SOURCE_CONTROL_ACTION_IDS) {
     const draft = actionTextDrafts[actionId]
     let currentRecipe = next.actionOverrides?.[actionId]
@@ -267,13 +252,6 @@ export function retainDivergentActionTextDrafts(
     }
   }
   return next
-}
-
-export function retainCustomCommandDraft(
-  current: string | null,
-  persistedCustomCommand: string | undefined
-): string | null {
-  return current === null || current === (persistedCustomCommand ?? '') ? null : current
 }
 
 /** Drop an action draft after save unless the user typed something newer while save was in flight. */

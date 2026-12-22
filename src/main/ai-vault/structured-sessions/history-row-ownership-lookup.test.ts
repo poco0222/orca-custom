@@ -41,8 +41,7 @@ describe('parseResumeInvocations at the `--` terminator', () => {
   it.each([
     ['codex', 'resume'],
     ['claude', '--continue'],
-    ['grok', '-c'],
-    ['devin', '--resume']
+    ['grok', '-c']
   ] as const)('reads an Orca-launched %s prompt %s as the prompt', (agent, prompt) => {
     for (const shell of ['posix', 'powershell', 'cmd'] as const) {
       const plan = buildAgentStartupPlan({
@@ -400,4 +399,8 @@ describe('parseResumeInvocations for Goose', () => {
   ])('guards `%s` against owned session 20261213_12: %s', (command, expected) => {
     expect(resumesOwned(command, ownedSession('goose', '20261213_12'))).toBe(expected)
   })
+})
+
+it('still reads a historical Devin prompt after the terminator without launching Devin', () => {
+  expect(targets("devin '--' '--resume'")).toEqual([])
 })

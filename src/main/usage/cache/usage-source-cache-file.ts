@@ -21,7 +21,12 @@ export type UsageSourceCacheRef = {
   worktreeFingerprint: string | null
 }
 
-export type UsageCacheSplitRequest = { cacheFile: string; sourceKey: string; providerId?: 'claude' }
+export type UsageCacheSplitRequest = {
+  cacheFile: string
+  sourceKey: string
+  providerId?: 'claude'
+  historyOnly?: boolean
+}
 export type UsageCacheSplitResult = {
   reportText: string | null
   migrated: boolean
@@ -170,6 +175,9 @@ export async function splitUsageCacheFile(
     return { reportText: JSON.stringify(parsed), migrated: false }
   }
   const { [request.sourceKey]: _sources, ...report } = parsed
+  if (request.historyOnly) {
+    return { reportText: JSON.stringify(report), migrated: false }
+  }
   await writeUsageSourceCache(
     {
       path: usageSourceCachePath(request.cacheFile),

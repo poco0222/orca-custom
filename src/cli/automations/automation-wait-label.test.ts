@@ -38,7 +38,7 @@ describe('automationWaitLabel', () => {
     ).toBe('Light recheck')
     expect(
       automationWaitLabel(
-        { name: 'PR stablyai/orca#1', on: [parseAutomationEventTrigger('slack.mentioned')] },
+        { name: 'PR stablyai/orca#1', on: [parseAutomationEventTrigger('github.mentioned')] },
         englishTranslate
       )
     ).toBe('PR stablyai/orca#1')

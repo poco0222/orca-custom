@@ -4721,7 +4721,8 @@
       "tryAgain": "请重试。",
       "unavailable": "此电脑上无法使用 {{agent}} 聊天。",
       "uncheckable": "Orca 无法检查此终端中正在运行的内容。请重试。",
-      "unconfirmed": "Orca 无法确认聊天已打开。重试前请检查你的标签页。"
+      "unconfirmed": "Orca 无法确认聊天已打开。重试前请检查你的标签页。",
+      "workerTaskOpen": "此终端仍有未完成的工作任务。请在该任务结束后重试。"
     },
     "textSizeSheet": {
       "chatTitle": "聊天文字",

@@ -18,13 +18,11 @@ export type BotsTipPlayback = {
   progress: number
   /** Counts page starts, so a page shown again restarts its one-shot pieces. */
   visit: number
-  /** How many times each page has started. */
-  pageStarts: readonly number[]
   reducedMotion: boolean
   goTo: (page: number) => void
 }
 
-type Pages = { page: number; visit: number; left: readonly number[]; starts: readonly number[] }
+type Pages = { page: number; visit: number; left: readonly number[] }
 
 function endOf(page: number): number {
   return BOTS_TIP_PAGE_END[page] ?? 0
@@ -34,9 +32,7 @@ function nextPages(state: Pages, go: { page: number; leftAt: number }): Pages {
   const left = [...state.left]
   left[state.page] = Math.min(go.leftAt, endOf(state.page))
   const page = ((go.page % BOTS_TIP_PAGE_COUNT) + BOTS_TIP_PAGE_COUNT) % BOTS_TIP_PAGE_COUNT
-  const starts = [...state.starts]
-  starts[page] = (starts[page] ?? 0) + 1
-  return { page, visit: state.visit + 1, left, starts }
+  return { page, visit: state.visit + 1, left }
 }
 
 /**
@@ -46,11 +42,10 @@ function nextPages(state: Pages, go: { page: number; leftAt: number }): Pages {
  */
 export function useBotsTipPlayback(active: boolean): BotsTipPlayback {
   const reducedMotion = usePrefersReducedMotion()
-  const [{ page, visit, left, starts }, go] = useReducer(nextPages, {
+  const [{ page, visit, left }, go] = useReducer(nextPages, {
     page: 0,
     visit: 0,
-    left: BOTS_TIP_PAGE_END.map(() => 0),
-    starts: BOTS_TIP_PAGE_END.map((_, index) => (index === 0 ? 1 : 0))
+    left: BOTS_TIP_PAGE_END.map(() => 0)
   })
   const [elapsed, setElapsed] = useState(0)
   const elapsedRef = useRef(0)
@@ -98,7 +93,6 @@ export function useBotsTipPlayback(active: boolean): BotsTipPlayback {
     ),
     progress: reducedMotion ? 1 : Math.min(1, elapsed / (end + BOTS_TIP_PAGE_HOLD)),
     visit,
-    pageStarts: starts,
     reducedMotion,
     goTo
   }

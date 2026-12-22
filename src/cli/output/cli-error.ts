@@ -18,7 +18,6 @@ import {
   withInvokedCliCommandInErrorData,
   withInvokedCliCommandInNextStep
 } from '../orchestration/recovery/runtime-compatibility'
-import { linearNotConnectedRecovery } from '../linear/linear-not-connected-recovery'
 import { computerSidecarExitRecovery } from '../computer/computer-sidecar-exit-recovery'
 import { repoListNextStep } from '../projects/repo-list-next-step'
 
@@ -40,9 +39,6 @@ function contextRecovery(error: unknown, context: CliErrorContext): ContextRecov
       worktree: context.worktreeSelector,
       remoteServerSelected: context.remoteServerSelected
     })
-  }
-  if (code === 'linear_not_connected') {
-    return linearNotConnectedRecovery(context.remoteServer)
   }
   // A remote handle sent locally looks stale rather than missing a flag.
   if (

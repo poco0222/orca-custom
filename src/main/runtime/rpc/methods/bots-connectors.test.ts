@@ -29,7 +29,6 @@ vi.mock('../../../native-chat/agent-session-wire/host/structured-agent-session-r
     deps: { store: { getConversation: () => ({ location: { workspaceId: 'folder:ada' } }) } }
   })
 }))
-vi.mock('../../../google/google-connect-slot', () => ({ resolveGoogleConnect: async () => null }))
 
 async function connectorsText(
   servesWithoutWindow: boolean,
@@ -87,7 +86,7 @@ describe('orca bot connectors', () => {
       state: 'a signed-in host with no linked bots',
       account: 'owner',
       linked: false,
-      note: 'No bot on this host is connected to Slack, Linear, or GitHub yet. Run `orca bot connectors --offer <slack|linear|github>` to link one.'
+      note: 'No bot on this host is connected to GitHub yet. Run `orca bot connectors --offer github` to link one.'
     },
     {
       state: 'a signed-out host',
@@ -99,7 +98,7 @@ describe('orca bot connectors', () => {
       state: 'a linked bot waiting for a connection',
       account: 'owner',
       linked: true,
-      note: "Orca isn't connected to Orca Cloud: sign in to Orca Cloud and connect a bot to Slack, Linear or GitHub, then try again."
+      note: "Orca isn't connected to Orca Cloud: sign in to Orca Cloud and connect a bot to GitHub, then try again."
     }
   ])('explains missing workspace refs on $state', async ({ account, linked, note }) => {
     expect((await connectorsText(false, account, linked)).split('\n').at(-1)).toBe(note)

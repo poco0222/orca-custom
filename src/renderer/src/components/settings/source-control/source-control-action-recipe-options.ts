@@ -1,17 +1,24 @@
+import { isCustomSupportedAgent } from '../../../../../shared/agent-launch/custom-supported-agents'
 import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
 import {
   AI_TEXT_ACTION_IDS,
   SOURCE_CONTROL_TEXT_ACTION_IDS,
   type AiActionId,
   type AiTextActionId,
-  type SourceControlActionId
+  type SourceControlActionId,
+  type SourceControlTextActionId
 } from '../../../../../shared/source-control/ai/recipes/source-control-ai-actions'
 import {
+  type CommitMessageAgentCapability,
   type CustomAgentId,
   isCustomAgentId,
   listCommitMessageAgentCapabilities
 } from '../../../../../shared/source-control/ai/generation/commit-message-agent-spec'
-import { getAgentCatalog, type AgentCatalogEntry } from '@/lib/agent-catalog/agent-catalog'
+import {
+  getAgentCatalog,
+  getAgentLabel,
+  type AgentCatalogEntry
+} from '@/lib/agent-catalog/agent-catalog'
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
@@ -43,12 +50,25 @@ export function getSourceControlActionLabel(
   }
 }
 
+export function isSourceControlTextActionId(
+  actionId: AiActionId
+): actionId is SourceControlTextActionId {
+  return SOURCE_CONTROL_TEXT_ACTION_ID_SET.has(actionId)
+}
+
 function isAiTextActionId(actionId: AiActionId): actionId is AiTextActionId {
   return AI_TEXT_ACTION_ID_SET.has(actionId)
 }
 
+// The shared list keeps removed agents so their saved models still read.
+function runnableTextAgents(actionId: AiTextActionId): CommitMessageAgentCapability[] {
+  return listCommitMessageAgentCapabilities(actionId).filter((capability) =>
+    isCustomSupportedAgent(capability.id)
+  )
+}
+
 function textGenerationAgentIds(actionId: AiTextActionId): Set<string> {
-  return new Set(listCommitMessageAgentCapabilities(actionId).map((capability) => capability.id))
+  return new Set(runnableTextAgents(actionId).map((capability) => capability.id))
 }
 
 export const getActionDescriptions = createLocalizedCatalog((): Record<AiActionId, string> => ({
@@ -109,14 +129,10 @@ export function getAgentCatalogForAction(
   return getAgentCatalog().filter((agent) => agentIds.has(agent.id) || agent.id === selectedAgent)
 }
 
-function formatSupportedAgentLabels(actionId: AiTextActionId, t: Translate = translate): string {
-  return [
-    ...listCommitMessageAgentCapabilities(actionId).map((capability) => capability.label),
-    t(
-      'auto.components.settings.source.control.action.recipe.options.customCommand',
-      'Custom command'
-    )
-  ].join(', ')
+function formatSupportedAgentLabels(actionId: AiTextActionId): string {
+  return runnableTextAgents(actionId)
+    .map((capability) => capability.label)
+    .join(', ')
 }
 
 export function getSourceControlActionAgentSupportText(
@@ -129,8 +145,30 @@ export function getSourceControlActionAgentSupportText(
   return t(
     'auto.components.settings.source.control.action.recipe.options.supportedAgents',
     'Supported agents for this recipe: {{value0}}.',
-    { value0: formatSupportedAgentLabels(actionId, t) }
+    { value0: formatSupportedAgentLabels(actionId) }
   )
+}
+
+/** Names a saved agent this build can't run, for the picker that still holds it. */
+export function agentUnavailableLabel(
+  agent: TuiAgent | CustomAgentId,
+  t: Translate = translate
+): string {
+  const label = isCustomAgentId(agent)
+    ? t(
+        'auto.components.settings.source.control.action.recipe.options.customCommand',
+        'Custom command'
+      )
+    : getAgentLabel(agent)
+  return `${label} · ${t('components.integrations.statusUnavailable', 'Unavailable')}`
+}
+
+/** Picker label for a saved launch agent this build can't run; undefined keeps the usual one. */
+export function unavailableLaunchAgentLabel(
+  agent: TuiAgent | null,
+  t: Translate = translate
+): string | undefined {
+  return agent && !isCustomSupportedAgent(agent) ? agentUnavailableLabel(agent, t) : undefined
 }
 
 export function getSourceControlActionAgentWarningText(
@@ -139,18 +177,28 @@ export function getSourceControlActionAgentWarningText(
   t: Translate = translate
 ): string | null {
   if (!isAiTextActionId(actionId)) {
-    return null
+    // Nothing starts until another agent is picked.
+    return selectedAgent &&
+      !isCustomAgentId(selectedAgent) &&
+      !isCustomSupportedAgent(selectedAgent)
+      ? agentUnavailableLabel(selectedAgent, t)
+      : null
   }
 
-  if (selectedAgent && !isCustomAgentId(selectedAgent)) {
+  if (selectedAgent) {
     if (textGenerationAgentIds(actionId).has(selectedAgent)) {
       return null
     }
-    const agentLabel = getAgentCatalog().find((agent) => agent.id === selectedAgent)?.label
+    const agentLabel = isCustomAgentId(selectedAgent)
+      ? t(
+          'auto.components.settings.source.control.action.recipe.options.customCommand',
+          'Custom command'
+        )
+      : getAgentLabel(selectedAgent)
     return t(
       'auto.components.settings.source.control.action.recipe.options.unsupportedSavedAgent',
       '{{value0}} cannot run this text-generation recipe. Pick one of the supported agents below.',
-      { value0: agentLabel ?? selectedAgent }
+      { value0: agentLabel }
     )
   }
 

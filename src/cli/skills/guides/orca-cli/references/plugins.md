@@ -97,7 +97,7 @@ on that server. From an SSH or WSL shell that forwards `orca` to another machine
 and dev commands refuse; work on the Orca host instead.
 
 `plugin_system_disabled` means plugins are off on that host. Ask the user to click "Turn on
-plugins" in Settings → Plugins, or on a host with no window (`orca serve`) to run
+plugins" in Settings → Plugins, or on a managed VM without a window to run
 `plugin system on` with the same `--environment`. It approves nothing; only plugins approved
 earlier start.
 
@@ -109,7 +109,7 @@ earlier start.
   `--catalog` picks one when several list it),
 - `owner/repo` or `owner/repo@v1.2.0` on GitHub,
 - any `https://` or `ssh://` Git URL or `git@host:owner/repo.git`, with `#ref` for a version,
-- a GitHub or GitLab release, tag or tree page URL (`.../releases/tag/v1.2.0`, `.../-/tree/main`),
+- a GitHub release, tag or tree page URL (`.../releases/tag/v1.2.0`, `.../tree/main`),
 - a plugin folder (a path on the Orca host).
 
 With no version, Orca installs the newest version tag (`vX.Y.Z`), else the default branch, and
@@ -141,7 +141,7 @@ returns `approval_required` with a `cat1-…` fingerprint for that exact URL and
 Git runs on the Orca host (the `--environment` server when given) with that machine's own Git
 credentials and never prompts. Nothing to pass to `orca`; set up Git there once:
 
-- HTTPS on GitHub: `gh auth login` then `gh auth setup-git`. GitLab: `glab auth login`. Elsewhere:
+- HTTPS on GitHub: `gh auth login` then `gh auth setup-git`. Elsewhere:
   any credential helper (Git Credential Manager, osxkeychain, libsecret).
 - SSH: a key in `ssh-agent` that the server accepts, with its host key in `known_hosts`, then
   install with `git@github.com:owner/repo.git`.

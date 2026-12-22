@@ -59,6 +59,26 @@ afterEach(async () => {
 })
 
 describe('getAllowedRoots cache invalidation', () => {
+  it('excludes revoked task roots when an earlier write observer reads synchronously', async () => {
+    const store = createStore()
+    const target = hostWorktreeTarget({
+      id: `repo::${resolve('/work/task')}`,
+      hostId: LOCAL_EXECUTION_HOST_ID
+    })
+    const oldRoot = resolve('/tasks/old')
+    const newRoot = resolve('/tasks/new')
+    store.setWorktreeMeta(target, { taskFolderRoot: oldRoot })
+    let pending: Promise<readonly string[]> | undefined
+    store.onStateWritten(() => {
+      pending = getAllowedRoots(store)
+    })
+    expect(await getAllowedRoots(store)).toContain(oldRoot)
+    store.setWorktreeMeta(target, { taskFolderRoot: newRoot })
+    const roots = await pending
+    expect(roots).not.toContain(oldRoot)
+    expect(roots).toContain(newRoot)
+  })
+
   it('reuses frozen cached roots across session and activity writes, and invalidates on catalog or settings writes', async () => {
     const store = createStore()
     const wsDirA = resolve('/workspaces-a')

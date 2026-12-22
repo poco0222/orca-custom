@@ -240,6 +240,7 @@ export class ConnectorReplyOutbox {
         .filter(
           (row): row is Filled =>
             row.account === this.account &&
+            row.conversation.source === 'github' &&
             row.fill !== undefined &&
             !this.inFlight.has(row.deliveryId)
         )

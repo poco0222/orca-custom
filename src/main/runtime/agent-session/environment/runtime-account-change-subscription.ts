@@ -1,6 +1,4 @@
-import { hasAppEnvironment } from '../../../../shared/app-lifecycle/app-environment'
-import { getManagedDataAccountService } from '../../../managed-data-accounts/service'
-import type { AccountsSnapshot, RuntimeAccountServices } from './runtime-account-services'
+import type { RuntimeAccountServices } from './runtime-account-services'
 import type { RuntimeAccountsStreamSnapshot } from './runtime-account-snapshot'
 import type { AccountStreamUsage } from '../../../rate-limits/service/service-publication'
 import {
@@ -9,12 +7,11 @@ import {
   type AccountUsageUpdate
 } from '../../../../shared/agent-usage/rate-limits/rate-limit-usage-updates'
 
-/** Republishes the account stream on usage, data-account and account-name changes. */
+/** Republishes the account stream on usage and account-name changes. */
 export function subscribeRuntimeAccountChanges(
   services: RuntimeAccountServices,
   snapshots: {
     stream: () => Promise<RuntimeAccountsStreamSnapshot>
-    dataAccounts: () => Pick<AccountsSnapshot, 'opencode' | 'devin'>
   },
   listener: (snapshot: RuntimeAccountsStreamSnapshot) => void,
   onUsage?: (updates: AccountUsageUpdate[], legacy: AccountUsageUpdate[], revision: number) => void
@@ -56,7 +53,6 @@ export function subscribeRuntimeAccountChanges(
             const read = change.usage
               ? {
                   snapshot: {
-                    ...snapshots.dataAccounts(),
                     claude: await services.claudeAccounts.withSystemDefaultSignInStatus(
                       services.claudeAccounts.listAccounts()
                     ),
@@ -99,9 +95,6 @@ export function subscribeRuntimeAccountChanges(
       }
     })()
   }
-  const unsubscribeData = hasAppEnvironment()
-    ? getManagedDataAccountService().onChanged(() => publish())
-    : () => {}
   const unsubscribeUsage = services.rateLimits.onStateChange(publish)
   const unsubscribeLiveUsage = onUsage
     ? services.rateLimits.onUsageChange((updates, legacy, usageRevision) => {
@@ -126,7 +119,6 @@ export function subscribeRuntimeAccountChanges(
   return () => {
     active = false
     pending = undefined
-    unsubscribeData()
     unsubscribeUsage()
     unsubscribeLiveUsage?.()
     unsubscribeRenames.forEach((unsubscribe) => unsubscribe())

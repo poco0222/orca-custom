@@ -165,6 +165,14 @@ export async function validateHandoverBundle(
   return header
 }
 
+// The session outlives its handover payload.
+function adoptedSessionExitHandler(
+  access: TerminalHostHandoverAccess,
+  sessionId: string
+): () => void {
+  return () => access.onAdoptedSessionExit(sessionId)
+}
+
 export function adoptHandoverSessionRecord(params: {
   record: HandoverSessionRecord
   access: TerminalHostHandoverAccess
@@ -216,7 +224,7 @@ export function adoptHandoverSessionRecord(params: {
       shellReadySupported: false,
       scrollback,
       reportReadinessEvent: access.reportReadinessEvent,
-      onExit: () => access.onAdoptedSessionExit(record.sessionId)
+      onExit: adoptedSessionExitHandler(access, record.sessionId)
     }
     let session: Session
     try {

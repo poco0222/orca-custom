@@ -169,3 +169,53 @@ describe('PaneStarter stale sleeping status on a live pane', () => {
     expect(statuses.peek(paneKey)).toBeNull()
   })
 })
+
+describe('PaneStarter restart during a start', () => {
+  it.each(['restore', 'window'])(
+    'replaces a stopped %s start even if its exit is late',
+    async (kind) => {
+      let finishResume!: () => void
+      const pending = new Promise<{ id: string }>((resolve) => {
+        finishResume = () => resolve({ id: 'pty-resumed' })
+      })
+      let restoring = kind === 'restore'
+      const starter = new PaneStarter({
+        boundPtyId: () => undefined,
+        isLive: () => true,
+        start: async () => {
+          if (restoring) {
+            restoring = false
+            return pending
+          }
+          return { id: 'pty-replacement' }
+        }
+      })
+      const resume =
+        kind === 'restore'
+          ? starter.ensureStarted(pane, { byLayoutCommand: true })
+          : starter.startWith(
+              pane,
+              () => pending,
+              (pty) => pty.id
+            )
+      await Promise.resolve()
+      starter.forget('pty-resumed')
+      const restart = starter.ensureStarted(pane, { byLayoutCommand: true })
+      finishResume()
+      await expect(resume).resolves.toEqual({ id: 'pty-resumed' })
+      await expect(restart).resolves.toEqual({ id: 'pty-replacement' })
+      expect(starter.liveStart(paneKey)).toBe('pty-replacement')
+    }
+  )
+
+  it('accepts a new process that reuses the stopped PTY id', async () => {
+    const starter = new PaneStarter({
+      boundPtyId: () => undefined,
+      isLive: () => true,
+      start: async () => ({ id: 'pty-reused' })
+    })
+    starter.forget('pty-reused')
+    await starter.ensureStarted(pane, { byLayoutCommand: true })
+    expect(starter.liveStart(paneKey)).toBe('pty-reused')
+  })
+})

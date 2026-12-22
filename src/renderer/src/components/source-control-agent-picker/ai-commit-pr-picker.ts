@@ -3,6 +3,7 @@ import { getAgentCatalog } from '@/lib/agent-catalog/agent-catalog'
 import type { NewTabAgentMenuModel } from '../agent/launch-menu/new-tab-agent-menu-model'
 import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import type { SourceControlTextActionId } from '../../../../shared/source-control/ai/recipes/source-control-ai-actions'
+import { isCustomSupportedAgent } from '../../../../shared/agent-launch/custom-supported-agents'
 import { listedAgentIds } from '../../../../shared/agent-launch/picker/agent-launch-picker-listing'
 import { useDetectedAgents } from '@/lib/agent-session/launch/inventory/useDetectedAgents'
 import { agentDetectionTargetForHost } from '@/lib/agent-session/launch/inventory/useAgentDetectionTarget'
@@ -79,17 +80,20 @@ export function buildCommitMessageBaseEntries(
   actionId: SourceControlTextActionId
 ): AgentPickerEntry[] {
   const catalog = getAgentCatalog()
-  return listCommitMessageAgentCapabilities(actionId).map((capability) => ({
-    agent: capability.id,
-    label: catalog.find((agent) => agent.id === capability.id)?.label ?? capability.id,
-    rows: [{ agent: capability.id, kind: 'cli' }],
-    surfaces: ['terminal'],
-    defaultSurface: 'terminal',
-    terminal: {},
-    structured: {},
-    catalog: { origin: 'unknown' },
-    arguments: ''
-  }))
+  // The shared list keeps removed agents so their saved models still read.
+  return listCommitMessageAgentCapabilities(actionId)
+    .filter((capability) => isCustomSupportedAgent(capability.id))
+    .map((capability) => ({
+      agent: capability.id,
+      label: catalog.find((agent) => agent.id === capability.id)?.label ?? capability.id,
+      rows: [{ agent: capability.id, kind: 'cli' }],
+      surfaces: ['terminal'],
+      defaultSurface: 'terminal',
+      terminal: {},
+      structured: {},
+      catalog: { origin: 'unknown' },
+      arguments: ''
+    }))
 }
 
 export function useCommitMessagePickerDetection(

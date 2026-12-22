@@ -1,7 +1,7 @@
 import { isLegacyAgentSessionAccountHome } from '../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
 import { getStructuredAgentSessionHost } from '../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import type { AgentSessionConversationKeys } from '../../runtime/agent-session/records/agent-session-conversation-key-index'
-import { structuredAgentRuntimeMetadata } from '../../runtime/agent-session/installation/structured-agent-runtime-metadata'
+import { agentHistoryIndex } from './agent-history-index'
 import type { AiVaultScanOptions } from '../session-scanner-types'
 import { historyRowOwners } from './history-row-ownership-lookup'
 
@@ -17,7 +17,7 @@ export function cursorChatAcpSessions(): AiVaultScanOptions['cursorAcpSessions']
   const idsByConfigDir = new Map<string, Set<string>>()
   const wslSessionIds = new Set<string>()
   for (const provider of historyRowOwners('cursor')) {
-    const history = structuredAgentRuntimeMetadata(provider)?.sessionHistory
+    const history = agentHistoryIndex.get(provider)
     for (const chat of history ? store.conversationsKeyedBy(providerKeys, provider) : []) {
       // The chat pins CURSOR_CONFIG_DIR to its account folder, where Cursor writes acp-sessions.
       const ids = chat.location.wslDistro

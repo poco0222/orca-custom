@@ -1,6 +1,7 @@
 import { isAntigravityReferenceSession } from '../../../../../../shared/agent-session/lifecycle/provider-handles/antigravity-session-origin'
 // Native resume requires provider conversation lookup, unlike terminal resume's PTY-hosting gate.
 
+import { isCustomSupportedAgent } from '../../../../../../shared/agent-launch/custom-supported-agents'
 import { isGrokLegacySummaryPath } from '../../../../../../shared/ai-vault/session-display/ai-vault-session-log-resource'
 import { isWslStoredAiVaultSessionFile } from '../../../../../../shared/ai-vault/resume/ai-vault-resume-target'
 import {
@@ -90,6 +91,7 @@ export function resolveAiVaultSessionResumeInChatEligibility(args: {
 }): AiVaultResumeInChatEligibility {
   const { session } = args
   if (
+    !isCustomSupportedAgent(session.agent) ||
     isAntigravityReferenceSession(session) ||
     !adoptsCliConversations(session.agent) ||
     // Grok adoption reads only the legacy sessions/ store.

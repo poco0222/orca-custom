@@ -1,3 +1,4 @@
+import { isCustomSupportedAgent } from '../custom-supported-agents'
 import { isPrimaryClaudeTui } from '../../agent-accounts/claude/claude-profile-routing'
 import { uniqueSourceArgValue } from '../choices/agent-choice-args'
 import { getAgentResumeLaunchModelArgs } from './agent-resume-argv'
@@ -94,6 +95,9 @@ export function resolveAgentLaunchCommand(args: {
   /** OS that runs the agent when `platform` only picks quoting; null when unreported. */
   agentHostPlatform?: NodeJS.Platform | null
 }): ResolvedAgentLaunchCommand {
+  if (!isCustomSupportedAgent(args.agent)) {
+    return { ok: false, error: 'This agent is unavailable in this build.' }
+  }
   const override = isPrimaryClaudeTui(args)
     ? '__orca_primary_claude -- claude'
     : args.cmdOverrides[args.agent]

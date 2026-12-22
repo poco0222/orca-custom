@@ -1,5 +1,5 @@
 // A mirrored turn's end held behind the owner's posts keeps whom it acts for, as decided when the
-// turn ended, through the link it is saved on and onto the wire the cloud reads.
+// turn ended, through the saved link. A retired mirror may no longer publish it.
 import { describe, expect, it } from 'vitest'
 import type { ConnectorTurnFor } from '../../shared/connectors/connector-cloud-contract'
 import type { ExternalConversationLink } from '../../shared/connectors/external-conversation-link'
@@ -30,24 +30,39 @@ function heldThenReleased(event: ConversationTurnEnd) {
   )
   const { ready } = releaseHeldTurnEnds(saved, 'post-1')
   expect(ready).toHaveLength(1)
-  return toConnectorEvent(ready[0]!, new Set())
+  return ready[0]!
 }
 
 describe('a held mirrored turn end', () => {
-  it('goes out saying whom it acts for and which delivery it finishes, as an end sent right away does', () => {
+  it('retains attribution and delivery locally without publishing a Slack turn', () => {
     for (const turnFor of ['owner', 'someone_else'] as const) {
       const now = toConnectorEvent(end(turnFor, 'delivery-1'), new Set())
-      expect(now).toMatchObject({ turnFor, answerDeliveryId: 'delivery-1' })
-      expect(heldThenReleased(end(turnFor, 'delivery-1'))).toMatchObject({
+      expect(now).toBeNull()
+      const released = heldThenReleased(end(turnFor, 'delivery-1'))
+      expect(toConnectorEvent(released, new Set())).toBeNull()
+      expect(released).toMatchObject({
         turnFor,
         answerDeliveryId: 'delivery-1'
       })
     }
   })
 
+  it('keeps attribution on a live GitHub turn end', () => {
+    for (const turnFor of ['owner', 'someone_else'] as const) {
+      const { mirror: _mirror, ...event } = end(turnFor, 'delivery-1')
+      expect(
+        toConnectorEvent(
+          { ...event, conversation: { source: 'github', externalId: 'acme/app#42' } },
+          new Set()
+        )
+      ).toMatchObject({ turnFor, answerDeliveryId: 'delivery-1' })
+    }
+  })
+
   it('still reads one saved before it said, saying nothing', () => {
     const released = heldThenReleased(end())
     expect(released).not.toBeNull()
+    expect(toConnectorEvent(released, new Set())).toBeNull()
     expect(released).not.toHaveProperty('turnFor')
     expect(released).not.toHaveProperty('answerDeliveryId')
   })

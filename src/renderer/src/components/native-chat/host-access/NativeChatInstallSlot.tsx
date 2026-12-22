@@ -9,6 +9,7 @@ import {
   useManagedRuntimeInstall,
   type ManagedRuntimeInstallObservation
 } from '@/runtime/hosts/installation/use-managed-runtime-install'
+import { isCustomSupportedAgent } from '../../../../../shared/agent-launch/custom-supported-agents'
 import type { ManagedRuntimeInstallState } from '../../../../../shared/agent-launch/installation/managed-runtime-install'
 import { NativeChatInstallStrip } from './NativeChatInstallStrip'
 import {
@@ -59,7 +60,13 @@ export function useNativeChatInstallSlot(
   const ownLogin = useStructuredAgentSessionOwnLogin(props.sessionId, props.target)
   const installAgent = harnessSwitch?.pendingSwitch?.agent ?? props.agent
   const agentLabel = structuredAgentLabel(installAgent)
-  const observation = useManagedRuntimeInstall(props.target, installAgent, props.isVisible)
+  // A removed agent's chat stays readable; switching to a kept agent lets it continue.
+  const removed = !isCustomSupportedAgent(installAgent)
+  const observation = useManagedRuntimeInstall(
+    props.target,
+    installAgent,
+    props.isVisible && !removed
+  )
   const slot = nativeChatInstallSlotState(observation, layout)
   // The chat's own Antigravity keeps its auth chip and recovery rows while another agent is picked.
   const antigravity =
@@ -80,7 +87,11 @@ export function useNativeChatInstallSlot(
     agentLabel,
     slot,
     signIn,
-    sendBlockedReason: unavailableHint ?? installSlotSendBlockedReason(slot, agentLabel, t),
+    sendBlockedReason: removed
+      ? t('components.managed-runtime.unavailable', '{{agent}} is not available on this host.', {
+          agent: agentLabel
+        })
+      : (unavailableHint ?? installSlotSendBlockedReason(slot, agentLabel, t)),
     unavailableHint,
     antigravityAuth: antigravity ? { host: props.target, ownLogin } : null
   }

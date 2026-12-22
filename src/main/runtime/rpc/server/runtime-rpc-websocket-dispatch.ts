@@ -11,93 +11,16 @@ import type { DeviceEntry } from './pairing/device-entry'
 import type { WebSocketTransport } from '../transports/websocket/ws-transport'
 import { RuntimeRpcDeviceDispatch } from './runtime-rpc-device-dispatch'
 import type { RpcBinarySender } from '../transports/rpc-binary-sender'
-import { readTerminalStreamFrameId } from '../../../../shared/terminal/stream/terminal-stream-protocol'
-import { MOBILE_RPC_METHOD_ALLOWLIST } from './runtime-rpc-mobile-method-allowlist'
-import { MOBILE_RPC_METHOD_ROUTES } from './runtime-rpc-mobile-method-routing'
-import { isUntaggedTrackerCall, withDefaultScopeServer } from './runtime-rpc-mobile-tracker-methods'
-import { parseExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import {
   relayRuntimeClientCall,
   runtimeClientRelayCapabilities
 } from './runtime-client-relay-dispatch'
-import { WorktreeRemove } from '../../../../shared/rpc-contract/workspaces/worktree-params'
 import {
   routeOwnerDeviceViewRequest,
   routePeerViewRequest
 } from '../../../bots/team-share/teammate-peer-view-request'
 
 export class RuntimeRpcWebSocketDispatch extends RuntimeRpcDeviceDispatch {
-  // Relay only to configured execution hosts; unreachable targets fail, never run locally. Return null after relay/reply.
-  private relayMobileRequest(
-    request: RpcRequest,
-    rawMessage: string,
-    reply: (response: string, method?: string) => void,
-    sendBinary: RpcBinarySender,
-    socket: AuthenticatedMobileSocket | undefined
-  ): RpcRequest | null {
-    const { executionHost } = request
-    if (executionHost === undefined) {
-      return request
-    }
-    const refuse = (code: string, message: string): null => {
-      reply(JSON.stringify(this.buildError(request.id, code, message)))
-      return null
-    }
-    const target = parseExecutionHostId(typeof executionHost === 'string' ? executionHost : null)
-    if (target?.kind === 'local' || target?.kind === 'ssh') {
-      return request
-    }
-    if (target?.kind === 'runtime' && request.method === 'worktree.rm') {
-      const params = WorktreeRemove.safeParse({
-        ...(typeof request.params === 'object' && request.params !== null ? request.params : {}),
-        hostId: target.id
-      })
-      try {
-        if (params.success && this.runtime.ownsRecipeWorkspaceRemoval?.(params.data)) {
-          return { ...request, params: params.data }
-        }
-      } catch (error) {
-        // Ambiguous ownership must answer the phone instead of leaving it waiting.
-        return refuse('invalid_argument', error instanceof Error ? error.message : String(error))
-      }
-    }
-    // Phone workspace tags cannot choose routing; only this Mac's table does.
-    if (target && MOBILE_RPC_METHOD_ROUTES.get(request.method) === 'paired-desktop') {
-      return request
-    }
-    const local = target && this.mobileDesktopRelay?.localRequestFor(request, target.environmentId)
-    if (local) {
-      return local
-    }
-    if (!target) {
-      refuse('invalid_argument', 'Invalid executionHost')
-    } else if (!socket) {
-      refuse('remote_runtime_unavailable', 'Servers are reachable only over an encrypted pairing')
-    } else if (!this.mobileDesktopRelay) {
-      refuse('remote_runtime_unavailable', 'This computer does not relay to servers')
-    } else {
-      this.mobileDesktopRelay.forward(
-        {
-          connectionId: socket.connectionId,
-          deviceId: socket.device.deviceId,
-          deviceToken: socket.device.clientId,
-          clientCapabilities: () => socket.clientCapabilities,
-          reply: (response, method) => reply(response, method ?? 'other'),
-          sendBinary: (bytes) => {
-            sendBinary(bytes, {
-              compressible: readTerminalStreamFrameId(bytes) !== null,
-              method: 'other'
-            })
-          }
-        },
-        target.environmentId,
-        request,
-        rawMessage
-      )
-    }
-    return null
-  }
-
   // Why: WebSocket dispatch is streaming (multiple responses) and auths via per-device tokens, not the shared token.
   protected async handleWebSocketMessage(
     rawMessage: string,
@@ -144,7 +67,7 @@ export class RuntimeRpcWebSocketDispatch extends RuntimeRpcDeviceDispatch {
         authenticatedSocket.device.deviceId,
         share
       )
-      if (!shareDevice) {
+      if (shareDevice?.scope !== 'runtime') {
         reply(JSON.stringify(this.buildError(request.id, 'unauthorized', 'Invalid device')))
         return
       }
@@ -196,8 +119,8 @@ export class RuntimeRpcWebSocketDispatch extends RuntimeRpcDeviceDispatch {
     // Recheck device/credential revision per request so revocation refuses immediately, before socket close.
     const device = authenticatedSocket
       ? this.deviceRegistry?.resolveAuthenticatedPrincipal(authenticatedSocket.device)
-      : this.deviceRegistry?.validateToken(token ?? '')
-    if (!device) {
+      : this.deviceRegistry?.validateToken(token ?? '', 'runtime')
+    if (device?.scope !== 'runtime') {
       reply(JSON.stringify(this.buildError(request.id, 'unauthorized', 'Invalid device token')))
       return
     }
@@ -247,28 +170,7 @@ export class RuntimeRpcWebSocketDispatch extends RuntimeRpcDeviceDispatch {
       transport?.transport === 'direct' && transport.hasUpgradeOrigin === true
     )
 
-    // Relay bypasses local dispatcher checks; admit only mobile-allowlisted methods.
-    if (device.scope === 'mobile' && MOBILE_RPC_METHOD_ALLOWLIST.has(request.method)) {
-      // Forward desktop-negotiated capabilities to phone server sockets.
-      if (authenticatedSocket && request.method === 'runtime.clientCapabilities.update') {
-        this.mobileDesktopRelay?.forwardClientCapabilities(authenticatedSocket.connectionId, raw)
-      }
-      // A phone relayed in from another desktop already got that desktop's default host.
-      if (isUntaggedTrackerCall(request) && authenticatedSocket && !device.parentDeviceId) {
-        request = await withDefaultScopeServer(request, this.runtime, this.mobileRelayHostCatalog)
-      }
-      const localRequest = this.relayMobileRequest(
-        request,
-        raw,
-        reply,
-        sendBinary,
-        authenticatedSocket
-      )
-      if (!localRequest) {
-        return
-      }
-      request = localRequest
-    } else if (device.scope === 'runtime' && request.executionHost !== undefined) {
+    if (request.executionHost !== undefined) {
       const runHere = await relayRuntimeClientCall(
         {
           relay: this.mobileDesktopRelay,

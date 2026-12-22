@@ -40,7 +40,7 @@ describe('structuredAgentLaunchAdmission', () => {
   })
 
   it('admits a missing CLI where its start offers Install', async () => {
-    expect(await admit('qwen-code')).toEqual({ supported: true })
+    expect(await admit('antigravity')).toEqual({ supported: true })
     expect(runProcess).not.toHaveBeenCalled()
   })
 
@@ -50,7 +50,7 @@ describe('structuredAgentLaunchAdmission', () => {
       requireInstalledChatProgram?: boolean
     }) =>
       resolveHostStructuredAgentCreateSupport({
-        agent: 'qwen-code',
+        agent: 'antigravity',
         workspacePath: async () => process.cwd(),
         location: {
           executionHostId: LOCAL_EXECUTION_HOST_ID,
@@ -72,7 +72,13 @@ describe('structuredAgentLaunchAdmission', () => {
     expect(await support({})).toEqual({ supported: true })
   })
 
-  it('refuses a missing CLI with no install command, so an OpenCode 2 resume falls back', async () => {
+  it('refuses a missing Gemini CLI without an install command', async () => {
+    expect(await admit('gemini')).toEqual({ supported: false })
+    expect(runProcess).not.toHaveBeenCalled()
+  })
+
+  it('does not probe retired CLIs even when their historical setup includes an install command', async () => {
+    expect(await admit('qwen-code')).toEqual({ supported: false })
     expect(await admit('opencode2')).toEqual({ supported: false })
     expect(runProcess).not.toHaveBeenCalled()
   })
@@ -82,14 +88,14 @@ describe('structuredAgentLaunchAdmission', () => {
     vi.mocked(runProcess).mockResolvedValueOnce({
       code: 0,
       signal: null,
-      stdout: '0.15.0\n',
+      stdout: '1.5.4\n',
       stderr: '',
       timedOut: false,
       outputTruncated: false
     })
-    expect(await admit('qwen-code')).toEqual({
+    expect(await admit('antigravity')).toEqual({
       supported: false,
-      installation: { agent: 'qwen-code', installedVersion: '0.15.0', minimumVersion: '0.16.0' }
+      installation: { agent: 'antigravity', installedVersion: '1.5.4', minimumVersion: '1.5.5' }
     })
   })
 })

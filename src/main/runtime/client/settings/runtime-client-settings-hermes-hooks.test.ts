@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import * as catalog from '../../../../shared/agent-launch/custom-supported-agents'
 import { getDefaultSettings } from '../../../../shared/orca-profiles/constants'
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
 import { HERMES_PLUGIN_NAME } from '../../../hermes/hermes-managed-plugin-source'
@@ -18,6 +19,14 @@ vi.mock('../../../claude/agent-view/agent-view-service', () => ({
 vi.mock('../../../agent-hooks/installation/local-agent-cli-presence', () => ({
   detectLocalManagedAgentCliPresence: detectCli
 }))
+
+// Preserve the upstream installation contract in a synthetic catalog that includes Hermes.
+function includeHermes() {
+  const supported = catalog.isCustomSupportedAgent
+  vi.spyOn(catalog, 'isCustomSupportedAgent').mockImplementation(
+    (agent) => agent === 'hermes' || supported(agent)
+  )
+}
 
 describe('saving Hermes Arguments', () => {
   const originalHermesHome = process.env.HERMES_HOME
@@ -54,7 +63,26 @@ describe('saving Hermes Arguments', () => {
     return { work, controller: new RuntimeClientSettingsController(store) }
   }
 
+  it.each(['mutation', 'settings.update'])(
+    'does not probe or write a retired profile through %s in Custom',
+    async (route) => {
+      const { work, controller } = setup()
+      await (route === 'mutation'
+        ? controller.mutateAgentLaunch({
+            type: 'user-arguments',
+            agent: 'hermes',
+            value: '-p work'
+          })
+        : controller.update({ agentDefaultArgs: { hermes: '-p work' } }))
+      await vi.dynamicImportSettled()
+      expect(detectCli).not.toHaveBeenCalled()
+      expect(existsSync(join(work, 'plugins'))).toBe(false)
+      expect(readFileSync(join(work, 'config.yaml'), 'utf-8')).toBe('model: x\n')
+    }
+  )
+
   it("gives the profile they now select Orca's plugin, without a restart", async () => {
+    includeHermes()
     const { work, controller } = setup()
     const applyHooks = vi.spyOn(hookControls, 'applyAgentStatusHooksEnabled')
     await controller.mutateAgentLaunch({
@@ -84,6 +112,7 @@ describe('saving Hermes Arguments', () => {
   })
 
   it('installs the plugin when an older client saves the Arguments through settings.update', async () => {
+    includeHermes()
     const { work, controller } = setup()
     await controller.update({ agentDefaultArgs: { hermes: '-p work' } })
     expect(existsSync(join(work, 'plugins', HERMES_PLUGIN_NAME, '__init__.py'))).toBe(true)

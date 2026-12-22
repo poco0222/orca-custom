@@ -7,6 +7,7 @@ import type {
 } from '../../shared/automations/automation-definition'
 import {
   isConnectorTrigger,
+  isSupportedAutomationSource,
   type AutomationEventTrigger
 } from '../../shared/automation-event-triggers'
 import { withTriggerNames } from '../../shared/automation-trigger-filters'
@@ -15,7 +16,7 @@ import type {
   ConnectorRefResolver,
   ConnectorRefRole
 } from '../connector-cloud/connector-ref-resolution'
-import { resolvedResultPlace, sameBotPlaces, shownName } from './bot-automation-place-refs'
+import { sameBotPlaces, shownName } from './bot-automation-place-refs'
 
 type Row = Pick<Automation, 'id' | 'on' | 'bot'>
 
@@ -37,7 +38,11 @@ export async function migrateBotAutomationPlaces(
   let rewritten = 0
   for (const automation of host.list()) {
     const bot = automation.bot
-    if (!bot) {
+    if (
+      !bot ||
+      typeof bot.resultsTo === 'object' ||
+      automation.on?.some(({ source }) => !isSupportedAutomationSource(source))
+    ) {
       continue
     }
     const asRef = async (source: string, role: ConnectorRefRole, value: string) =>
@@ -70,14 +75,6 @@ export async function migrateBotAutomationPlaces(
         return next
       })
     )
-    let resultsTo = bot.resultsTo
-    if (typeof resultsTo === 'object' && !resultsTo.ref) {
-      const found = await resolvedResultPlace(resolve, bot.botId, resultsTo).catch(() => null)
-      if (found) {
-        resultsTo = found
-        changed = true
-      }
-    }
     if (!changed) {
       continue
     }
@@ -87,14 +84,7 @@ export async function migrateBotAutomationPlaces(
       continue
     }
     try {
-      await host.update(
-        automation.id,
-        {
-          ...(automation.on ? { on } : {}),
-          ...(resultsTo === bot.resultsTo ? {} : { bot: { ...bot, resultsTo } })
-        },
-        { on: automation.on, bot }
-      )
+      await host.update(automation.id, { on }, { on: automation.on, bot })
       rewritten += 1
     } catch (error) {
       console.warn('[automations] could not rewrite places as refs', automation.id, error)

@@ -16,9 +16,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { botOwnSkillFolders, botOwnSkillsView, linkBotOwnSkills } from './bot-own-skills'
 import { linkedSkillProjects } from './bot-skill-projects'
 import { MAX_SKILL_COPY_DEPTH, SKILL_COPY_LIMITS } from './bot-skill-copy-tree'
-import { makeTestBot } from './bot.test-fixture'
 import { useBotToolCredentialsRoot } from './bot-tool-credentials'
-import { readBotShareable } from './sharing/bot-share-sources'
 import { isNativeChatSkillForAgent } from '../../shared/native-chat/input/commands/native-chat-skill-visibility'
 import type { Repo } from '../../shared/repository/repo-types'
 import { discoverSkills } from '../skills/discovery/skill-native-discovery'
@@ -278,7 +276,7 @@ describe('bot own skills on Windows Antigravity', () => {
     expect(await readFile(join(home, 'keep/SKILL.md'), 'utf8')).toContain('Skill keep')
   })
 
-  it('deduplicates managed copies in Settings and Share identically to symlinks', async () => {
+  it('deduplicates managed copies in Settings identically to symlinks', async () => {
     await writeText(home, 'skills/triage/SKILL.md', skillDoc('triage'))
     await linkBotOwnSkills(home, { agent: 'antigravity', platform: 'win32' })
 
@@ -292,13 +290,6 @@ describe('bot own skills on Windows Antigravity', () => {
       }
     ])
     expect(view.agentOnly).toEqual([])
-
-    const bot = makeTestBot({ id: 'bot-agy', name: 'Agy Bot', agent: 'antigravity' })
-    const shareable = await readBotShareable({ bot, home, automations: [] })
-    expect(
-      shareable.skills.map((skill) => ({ name: skill.name, homePath: skill.homePath }))
-    ).toEqual([{ name: 'triage', homePath: 'skills/triage' }])
-    expect(shareable.leftOut.filter((entry) => entry.kind === 'skill')).toEqual([])
 
     await rm(join(home, 'skills/triage'), { recursive: true, force: true })
     const afterDelete = await botOwnSkillsView(home, 'win32')
@@ -443,26 +434,6 @@ describe('linkBotOwnSkills', () => {
       ])
       expect(view.agentOnly).toEqual([])
 
-      // Share gathers skills/ without a false 'linked' warning for the agent folder links.
-      const bot = makeTestBot({ id: 'bot-fresh', name: 'Fresh Bot', agent: 'claude' })
-      const shareable = await readBotShareable({ bot, home, automations: [] })
-      expect(shareable.skills.map((skill) => skill.name)).toEqual(['mid-chat'])
-      expect(shareable.leftOut.filter((entry) => entry.kind === 'skill')).toEqual([])
-
-      // An external symlink placed inside skills/ is excluded from own skills and must still show as left out.
-      await writeText(root, 'outside/external-guide/SKILL.md', skillDoc('external-guide'))
-      await symlink(
-        join(root, 'outside/external-guide'),
-        join(home, 'skills/external-guide'),
-        process.platform === 'win32' ? 'junction' : 'dir'
-      )
-      const withExternal = await readBotShareable({ bot, home, automations: [] })
-      expect(withExternal.skills.map((skill) => skill.name)).toEqual(['mid-chat'])
-      expect(withExternal.leftOut.filter((entry) => entry.kind === 'skill')).toEqual([
-        { kind: 'skill', name: 'external-guide', why: 'outside-home' }
-      ])
-      await rm(join(home, 'skills/external-guide'))
-
       // Re-running chat start is idempotent and leaves the existing directory links untouched.
       const claudeBefore = await lstat(join(home, '.claude/skills'), { bigint: true })
       const agentsBefore = await lstat(join(home, '.agents/skills'), { bigint: true })
@@ -519,11 +490,6 @@ describe('linkBotOwnSkills', () => {
         { name: 'gamma', loadedBy: ['claude', 'agents'] }
       ])
       expect(view.agentOnly).toEqual([])
-
-      const bot = makeTestBot({ id: 'bot-migrated', name: 'Migrated Bot', agent: 'claude' })
-      const shareable = await readBotShareable({ bot, home, automations: [] })
-      expect(shareable.skills.map((skill) => skill.name)).toEqual(['alpha', 'beta', 'gamma'])
-      expect(shareable.leftOut.filter((entry) => entry.kind === 'skill')).toEqual([])
     } finally {
       useBotToolCredentialsRoot(null)
     }

@@ -16,7 +16,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
-import { getAgentCatalog } from '@/lib/agent-catalog/agent-catalog'
+import { getAgentCatalog, getAgentLabel } from '@/lib/agent-catalog/agent-catalog'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import { searchAgentPickerEntries } from '@/lib/agent-catalog/agent-picker-search'
 import { useTranslate } from '@/i18n/use-translate'
@@ -63,9 +63,7 @@ export function AutomationListFilterPills({
           ? t('auto.components.automations.AutomationListFilterMenu.neverRan', 'Never ran')
           : null
   const agentValueLabel = filter.agentIds.length
-    ? filter.agentIds
-        .map((agentId) => getAgentCatalog().find((agent) => agent.id === agentId)?.label ?? agentId)
-        .join(', ')
+    ? filter.agentIds.map((agentId) => getAgentLabel(agentId)).join(', ')
     : null
   const hostPillLabel = onClearHost ? (hostLabel ?? null) : null
   if (

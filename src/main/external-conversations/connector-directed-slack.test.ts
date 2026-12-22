@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
+import { ConnectorPollResponse } from '../../shared/connectors/connector-cloud-contract'
 import {
   connectorDeliveryUnits,
   dispatchBatch
@@ -7,13 +8,6 @@ import { dispatchDelivery } from '../connector-cloud/connector-deliveries'
 import { fakeMachine, fakeSeam } from '../connector-cloud/fake-connector-seam.test-fixture'
 import { replyEventsOf } from '../connector-cloud/connector-reply-outbox'
 import { outcomeSentence } from '../connector-cloud/connector-reply-outcome-sentence'
-import {
-  ConnectorAccountTransport,
-  type ConnectorToken
-} from '../connector-cloud/connector-transport'
-import type { ConnectorResult } from '../connector-cloud/connector-cloud-request'
-import type { ConnectorTransport } from '../connector-cloud/connector-machine'
-import { postConnectorReply, type ConnectorReplyBody } from '../connector-cloud/connector-replies'
 import { RpcDispatcher } from '../runtime/rpc/dispatcher'
 import { CONNECTOR_METHODS } from '../runtime/rpc/methods/connectors/connector'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
@@ -406,146 +400,44 @@ describe('directed human Slack requests', () => {
     }
   )
 
-  it.each(['reaction', 'attachment', 'aborted', 'removed'] as const)(
-    'settles explicit actions by actual Slack delivery evidence (%s)',
-    async (action) => {
+  it.each(['react', 'attach', 'reply'] as const)(
+    'refuses a %s from an old Slack conversation before opening the cloud',
+    async (verb) => {
       const p = start({ bot: true })
       await ingress(p).send(request('ask', CHANNEL, 'member', { mentioned: true }))
       const opener = p.message('ask')
-      const controller = new AbortController()
-      const cloud = Object.assign(
-        new ConnectorAccountTransport(
-          'https://connector.test',
-          async () => {
-            if (action === 'aborted') {
-              controller.abort()
-            }
-            return { ok: true, value: { connectorToken: 'fixture', expiresAt: 4_102_444_800_000 } }
-          },
-          async (_input, options) => {
-            options?.signal?.throwIfAborted()
-            const verb = action === 'attachment' ? 'reply' : 'react'
-            return Response.json({ ok: true, result: { v: 1, source: 'slack', verb } })
-          }
-        ),
-        { cloudFeatures: () => new Set(['actions']), status: () => 'ready' }
-      )
-      const context = { signal: controller.signal, runtime: installBotRuntime(p, opener, cloud) }
-      const input =
-        action === 'attachment'
-          ? {
-              verb: 'attach' as const,
-              ref: 'slack:T1:C1:1800000000.000001',
-              args: { file: { name: 'check.txt', data: 'b2s=' } }
-            }
-          : {
-              verb: 'react' as const,
-              ref: REF,
-              args:
-                action === 'removed'
-                  ? { emoji: 'thumbsup', remove: true as const }
-                  : { emoji: 'thumbsup' }
-            }
+      const runtime = installBotRuntime(p, opener, null)
       try {
-        const acted = actAsBot(
-          { ...input, sessionId: target.sessionId },
-          // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the runtime supplies the bot and fixture cloud only.
-          context as unknown as Parameters<typeof actAsBot>[1]
-        )
-        await (action === 'aborted'
-          ? expect(acted).rejects.toMatchObject({ code: 'connector_unavailable' })
-          : expect(acted).resolves.toMatchObject({ ok: true }))
+        if (verb === 'reply') {
+          const dispatcher = new RpcDispatcher({
+            // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: provides the reply route's bot and conversation.
+            runtime: runtime as unknown as OrcaRuntimeService,
+            methods: CONNECTOR_METHODS
+          })
+          const answer = await dispatcher.dispatch({
+            id: 'reply',
+            authToken: 'test-token',
+            method: 'connector.reply',
+            params: { sessionId: target.sessionId, replyId: 'reply', text: 'On it.' }
+          })
+          expect(answer).toMatchObject({
+            ok: false,
+            error: { message: 'not_a_cloud_conversation' }
+          })
+        } else {
+          // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: only the current bot and conversation are consulted.
+          const context = { runtime } as unknown as Parameters<typeof actAsBot>[1]
+          await expect(
+            actAsBot({ sessionId: target.sessionId, verb, ref: REF, args: {} }, context)
+          ).rejects.toMatchObject({ code: 'connector_invalid_request' })
+        }
       } finally {
         setStructuredAgentSessionHost(null)
       }
       const restarted = start({ bot: true })
       restarted.show([opener, ...restarted.turn('turn', 'ask', 'completed', 'NO_REPLY')])
       await restarted.recovery.boot()
-      expect(restarted.outcomes().ask).toEqual({
-        outcome: action === 'aborted' || action === 'removed' ? 'no_answer' : 'quiet',
-        head: 'ask'
-      })
-    }
-  )
-
-  it.each([
-    ['stopped', 'no_answer', { replies: 1, mints: 0, posts: 0 }],
-    ['lost', 'quiet', { replies: 1, mints: 1, posts: 1 }],
-    ['renewal-refused', 'no_answer', { replies: 1, mints: 3, posts: 2 }],
-    ['renewal-failed', 'no_answer', { replies: 1, mints: 4, posts: 1 }]
-  ] as const)(
-    'keeps a reply acknowledgement only if the reply may have reached Slack (%s)',
-    async (action, outcome, calls) => {
-      const p = start({ bot: true })
-      await ingress(p).send(request('ask', CHANNEL, 'member', { mentioned: true }))
-      const opener = p.message('ask')
-      const stopped = new AbortController()
-      if (action === 'stopped') {
-        stopped.abort()
-      }
-      const seen = { replies: 0, mints: 0, posts: 0 }
-      const transport = new ConnectorAccountTransport(
-        'https://connector.test',
-        async (): Promise<ConnectorResult<ConnectorToken>> => {
-          seen.mints++
-          // After the reply's 401 the renewal fails: once before a refused retry, or every time.
-          return seen.mints > 1 &&
-            (action === 'renewal-failed' || (action === 'renewal-refused' && seen.mints === 2))
-            ? { ok: false, status: 500, error: null, retryAfterMs: null }
-            : { ok: true, value: { connectorToken: 'fixture', expiresAt: 4_102_444_800_000 } }
-        },
-        async (_input, init) => {
-          // A real fetch on an aborted signal never leaves the machine.
-          init?.signal?.throwIfAborted()
-          seen.posts++
-          if (action === 'renewal-refused' || action === 'renewal-failed') {
-            return Response.json({ error: 'forbidden' }, { status: seen.posts === 1 ? 401 : 403 })
-          }
-          // The client stops while the post is on the wire: it may have reached Slack.
-          stopped.abort()
-          throw new TypeError('network lost')
-        }
-      )
-      const runtime = installBotRuntime(p, opener, {
-        cloudFeatures: () => new Set(),
-        reply: (
-          body: ConnectorReplyBody,
-          proceed?: () => boolean,
-          observe?: (sent: ConnectorTransport) => ConnectorTransport
-        ) => {
-          seen.replies++
-          return postConnectorReply(
-            observe ? observe(transport) : transport,
-            body,
-            stopped.signal,
-            () => 0,
-            proceed
-          )
-        }
-      })
-      try {
-        const dispatcher = new RpcDispatcher({
-          // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: provides the reply route's bot, conversation and cloud seams.
-          runtime: runtime as unknown as OrcaRuntimeService,
-          methods: CONNECTOR_METHODS
-        })
-        const replied = dispatcher.dispatch({
-          id: 'reply',
-          authToken: 'test-token',
-          method: 'connector.reply',
-          params: { sessionId: target.sessionId, replyId: 'reply', text: 'On it.' }
-        })
-        // Past the one backoff after the failed renewal.
-        await vi.advanceTimersByTimeAsync(5_000)
-        await expect(replied).resolves.toMatchObject({ ok: false })
-      } finally {
-        setStructuredAgentSessionHost(null)
-      }
-      const restarted = start({ bot: true })
-      restarted.show([opener, ...restarted.turn('turn', 'ask', 'completed', 'NO_REPLY')])
-      await restarted.recovery.boot()
-      expect(restarted.outcomes().ask).toEqual({ outcome, head: 'ask' })
-      expect(seen).toEqual(calls)
+      expect(restarted.outcomes().ask).toEqual({ outcome: 'no_answer', head: 'ask' })
     }
   )
 
@@ -689,3 +581,35 @@ describe('directed human Slack requests', () => {
     expect(p.outcomes()).toEqual({ ask: { outcome: 'quiet', head: 'ask' } })
   })
 })
+
+it.each([CHANNEL, DM, DM_THREAD])(
+  'never starts a turn or retry for an old Slack delivery to %s',
+  async (externalId) => {
+    const fake = fakeSeam()
+    const machine = fakeMachine(() => fake)
+    const deliveries = [
+      request('mention', externalId, 'member', { mentioned: true }),
+      request('direct', externalId, 'owner'),
+      request('resume', externalId, 'owner', { resume: { turnId: NOW } })
+    ]
+    const { deliveries: raw } = ConnectorPollResponse.parse({
+      serverNow: NOW,
+      holdMs: 0,
+      deliveries
+    })
+    expect(raw).toEqual(deliveries.map(({ deliveryId }) => ({ deliveryId })))
+    const units = connectorDeliveryUnits(raw, () => false)
+    expect(units).toEqual(raw.map((entry) => ({ raw: entry })))
+    for (const entry of raw) {
+      const delivery = dispatchDelivery(
+        fake.seam,
+        machine.conversationHost(),
+        machine,
+        entry,
+        () => 60_000
+      )
+      expect(await delivery?.done).toEqual({ outcome: 'unsupported' })
+    }
+    expect(fake.calls.send).not.toHaveBeenCalled()
+  }
+)

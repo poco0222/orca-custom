@@ -39,7 +39,7 @@ export function getExecutionHostHealthLabel(
       return t('runtime.health.waking', 'Waking')
     case 'blocked':
       return blockedReason === 'access-revoked'
-        ? t('runtime.health.repair', 'Re-pair needed')
+        ? t('auto.components.status.bar.RuntimeHostStatusRow.access_revoked', 'Access revoked')
         : blockedReason === 'server-replaced'
           ? t('runtime.health.serverReplaced', 'Different server')
           : t('runtime.health.update', 'Update needed')

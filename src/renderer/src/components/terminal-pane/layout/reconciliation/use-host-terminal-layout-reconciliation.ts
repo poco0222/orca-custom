@@ -7,6 +7,8 @@ import {
   trackRetiredLeafIds
 } from './terminal-live-layout-reconciliation'
 import { collectLeafIds } from '../../../../../../shared/workspace-layout/terminal-topology/terminal-pane-layout-tree'
+import { isDocumentBodyOrNull } from '../../input/ime/terminal-ime-input-context-refresh'
+import { takePaneMountFocused } from '@/runtime/workspace-layout/intents/layout-owner-pane-intents'
 import type { TerminalPaneMountedController } from '../../mounting/use-terminal-pane-lifecycle-stage'
 
 export function useHostTerminalLayoutReconciliation({
@@ -20,6 +22,7 @@ export function useHostTerminalLayoutReconciliation({
   persistLayoutSnapshot,
   ptyRecoveryStatesByPaneId,
   restoredLayout,
+  tabId,
   hostLayoutLeafIdsRef
 }: Pick<
   TerminalPaneMountedController,
@@ -33,6 +36,7 @@ export function useHostTerminalLayoutReconciliation({
   | 'persistLayoutSnapshot'
   | 'ptyRecoveryStatesByPaneId'
   | 'restoredLayout'
+  | 'tabId'
 > & { hostLayoutLeafIdsRef: React.RefObject<ReadonlySet<string>> }): void {
   useEffect(() => {
     const manager = managerRef.current
@@ -69,6 +73,7 @@ export function useHostTerminalLayoutReconciliation({
       return
     }
     let appliedInsertion = false
+    let userSplitPaneId: number | null = null
     for (const insertion of insertions) {
       const ptyId = restoredLayout.ptyIdsByLeafId?.[insertion.newLeafId]
       const sourcePaneId = manager.getNumericIdForLeaf(insertion.sourceLeafId)
@@ -89,11 +94,15 @@ export function useHostTerminalLayoutReconciliation({
           ...(splitRatio !== undefined && { ratio: splitRatio }),
           leafId: insertion.newLeafId,
           ptyId,
-          placement: insertion.placement
+          placement: insertion.placement,
+          activate: false
         }
       )
       if (createdPane) {
         appliedInsertion = true
+        if (takePaneMountFocused(tabId, insertion.newLeafId)) {
+          userSplitPaneId = createdPane.id
+        }
       }
     }
     // Close host-retired panes only after their PTYs clear; recovery-state changes retry pending exits, preventing blank ghosts without killing live terminals.
@@ -113,9 +122,15 @@ export function useHostTerminalLayoutReconciliation({
       ? manager.getNumericIdForLeaf(restoredLayout.activeLeafId)
       : null
     const fallbackActivePaneId = manager.getActivePane()?.id ?? manager.getPanes()[0]?.id ?? null
-    const nextActivePaneId = activePaneId ?? fallbackActivePaneId
+    const nextActivePaneId = userSplitPaneId ?? activePaneId ?? fallbackActivePaneId
     if (nextActivePaneId !== null) {
-      manager.setActivePane(nextActivePaneId, { focus: isActive })
+      const { activeElement } = document
+      const focusedPane = manager.getPanes().find((pane) => pane.container.contains(activeElement))
+      // Only the user's own split may take the keyboard from an input outside these panes.
+      const takesFocus = focusedPane
+        ? focusedPane.id !== nextActivePaneId
+        : userSplitPaneId !== null || isDocumentBodyOrNull(activeElement, document)
+      manager.setActivePane(nextActivePaneId, { focus: isActive && takesFocus })
     }
     // Why ptyRecoveryStatesByPaneId: a host-retired pane whose PTY has not yet
     // finished ending is kept until this re-run, when its transport reports a new
@@ -128,6 +143,7 @@ export function useHostTerminalLayoutReconciliation({
     persistLayoutSnapshot,
     ptyRecoveryStatesByPaneId,
     restoredLayout,
+    tabId,
     hostRetiredLeafIdsRef,
     managerRef,
     terminalManager,

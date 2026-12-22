@@ -5,13 +5,27 @@ import { useState } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { refreshAvatarCapability } from './avatar-generation-capability-store'
+import { BOT_TEMPLATES } from '../../../../shared/bots/bot-templates'
+import { templateProposal } from '../../../../shared/bots/bot-proposal'
 import { NewBotDialog } from './NewBotDialog'
 import { NewBotPurposeField } from './NewBotPurposeField'
 
+const createBot = vi.hoisted(() =>
+  vi.fn(async (_hostId: string, _params: unknown) => ({
+    id: 'bot-1',
+    name: 'Pebble',
+    hostId: 'local'
+  }))
+)
 vi.mock('@/lib/bot-catalog', () => ({
-  createBot: async () => ({ id: 'bot-1', name: 'Pebble', hostId: 'local' }),
+  createBot,
   openBotHomeTab: async () => true,
   useHostBots: () => []
+}))
+const hostHas = vi.hoisted(() => vi.fn(() => true))
+vi.mock('@/lib/bot-host-status', async (original) => ({
+  ...(await original<Record<string, unknown>>()),
+  useBotHostHas: hostHas
 }))
 vi.mock('./use-bot-agent-choices', () => ({
   useNewBotAgentMenu: () => ({ model: { state: 'loading' }, choices: ['codex'] })
@@ -19,6 +33,8 @@ vi.mock('./use-bot-agent-choices', () => ({
 
 afterEach(() => {
   cleanup()
+  createBot.mockClear()
+  hostHas.mockReturnValue(true)
   vi.unstubAllGlobals()
 })
 
@@ -94,6 +110,68 @@ it('marks a cleared box over an over-limit proposal purpose as the name marks a 
   // Reads as the name's own reason line.
   expect(tooLong.className).toBe(name.className)
 })
+
+// Either answer stands for the host: one with template packages, and an older one that would still create.
+it.each([true, false])(
+  'keeps a retired template’s proposal readable but never creates from it (packages: %s)',
+  async (packages) => {
+    hostHas.mockReturnValue(packages)
+    vi.stubGlobal('api', {})
+    render(
+      <TooltipProvider>
+        <NewBotDialog
+          open
+          onOpenChange={() => {}}
+          proposal={{
+            name: 'Memo',
+            purpose: 'Gets you ready for meetings.',
+            watches: 'Your calendar',
+            templateId: 'meeting-prep'
+          }}
+        />
+      </TooltipProvider>
+    )
+    const name = await screen.findByLabelText<HTMLInputElement>('Name')
+    const identity = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Identity' })
+    const watches = screen.getByLabelText<HTMLTextAreaElement>('Watches')
+    expect([name.value, identity.value, watches.value]).toEqual([
+      'Memo',
+      'Gets you ready for meetings.',
+      'Your calendar'
+    ])
+    expect([name, identity, watches].every((field) => field.readOnly)).toBe(true)
+    const create = screen.getByRole<HTMLButtonElement>('button', { name: 'Create' })
+    expect(create.disabled).toBe(true)
+    fireEvent.click(create)
+    fireEvent.keyDown(name, { key: 'Enter', metaKey: true, ctrlKey: true })
+    const form = name.closest('form')
+    expect(form).toBeTruthy()
+    if (form) {
+      fireEvent.submit(form)
+    }
+    await Promise.resolve()
+    expect(createBot).not.toHaveBeenCalled()
+  }
+)
+
+it.each(BOT_TEMPLATES.map((template) => template.id))(
+  'still creates from the %s template',
+  async (id) => {
+    vi.stubGlobal('api', {})
+    const template = BOT_TEMPLATES.find((entry) => entry.id === id)
+    if (!template) {
+      throw new Error(`Missing template ${id}`)
+    }
+    render(
+      <TooltipProvider>
+        <NewBotDialog open onOpenChange={() => {}} proposal={templateProposal(template)} />
+      </TooltipProvider>
+    )
+    fireEvent.click(await screen.findByRole('button', { name: 'Create' }))
+    await waitFor(() => expect(createBot).toHaveBeenCalledOnce())
+    expect(createBot.mock.calls[0]?.[1]).toMatchObject({ seed: { templateId: id } })
+  }
+)
 
 it('shows the count from 80% of the limit', () => {
   const field = (value: string) =>

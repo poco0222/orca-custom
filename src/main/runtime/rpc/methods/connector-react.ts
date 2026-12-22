@@ -5,31 +5,19 @@ import { ConnectorActError, actAsBot } from './connector-act'
 import { readBotTurn } from './orchestration/messaging/bot-recipient'
 import type { BotRequestConversation, BotWakingPlace } from '../../../bots/bot-request-asker'
 
-/** The message a react goes on: the one the cloud named. From an older cloud, on GitHub the comment
- *  by its link, in Slack the thread's first message; Linear's links name no message it can find. */
+/** Only the GitHub message that woke this conversation. */
 export function wakingMessageRef(
   woken: BotWakingPlace,
   conversation: BotRequestConversation
 ): string | null {
-  if (woken.messageRef) {
-    return woken.messageRef
-  }
-  // An older cloud names no message: the closest it can.
-  if (woken.source === 'github') {
-    return woken.url ?? null
-  }
-  if (woken.source !== 'slack' || conversation.source !== 'slack') {
+  if (woken.source !== 'github' || conversation.source !== 'github') {
     return null
   }
-  // `team:channel:thread:botUser`, the cloud's perThreadBotConversationId.
-  const [team, channel, thread] = conversation.externalId.split(':')
-  return team && channel && thread
-    ? ['slack', team, channel, thread, thread].map((part) => encodeURIComponent(part)).join(':')
-    : null
+  return woken.messageRef ?? woken.url ?? null
 }
 
 const NO_MESSAGE =
-  'Nothing to react to: no Slack or GitHub message woke this run. Reply with `orca bot reply --text` instead.'
+  'Nothing to react to: no GitHub message woke this run. Reply with `orca bot reply --text` instead.'
 
 export const CONNECTOR_REACT_METHOD = defineMethod({
   name: 'connector.react',

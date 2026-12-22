@@ -1,21 +1,12 @@
 import { parseGitRemoteVerboseOutput } from '../../../shared/git/remotes/git-remote-identity'
 import { isUnresolvedSshHostAlias } from '../../../shared/git/remotes/git-remote-host-alias'
 import { getPublicForgeProviderForHost } from '../../../shared/git/remotes/public-forge-host'
-import { isDefaultGitHubHost } from '../../../shared/github/repositories/repository-identity-key'
-import {
-  hasPossibleGitHubEnterpriseHost,
-  isGitHubHostAuthenticated
-} from '../../github/repositories/github-enterprise-repository'
+import { hasPossibleGitHubEnterpriseHost } from '../../github/repositories/github-enterprise-repository'
 import {
   gitHubSshConfigHostAlias,
   parseGitHubRemoteIdentity
 } from '../../github/repositories/github-remote-identity-parsing'
 import { resolveSshConfigHostname } from '../../github/repositories/github-ssh-host-alias-resolution'
-import {
-  getGlabKnownHosts,
-  getGlabPartialHosts
-} from '../../gitlab/projects/gitlab-known-host-probe'
-import { parseGitLabProjectRef } from '../../gitlab/projects/project-ref-parser'
 import { readCachedRemoteVerbose } from './remote-verbose-cache'
 import type { RemoteRefLocalGitOptions } from './remote-ref-probe-cache'
 
@@ -51,6 +42,9 @@ export async function isTaskRepositoryIneligible(
   connectionId?: string | null,
   localGitOptions: RemoteRefLocalGitOptions = {}
 ): Promise<boolean> {
+  if (provider !== 'github') {
+    return true
+  }
   if (connectionId) {
     return false
   }
@@ -64,50 +58,31 @@ export async function isTaskRepositoryIneligible(
     if (remotes.length === 0) {
       return false
     }
-    if (provider === 'github') {
-      // Partial glab auth still proves the hosts that did log in.
-      const gitLabHosts = [
-        ...(await getGlabKnownHosts(connectionId, localGitOptions)),
-        ...getGlabPartialHosts(connectionId, localGitOptions)
-      ]
-      const otherRemotes = remotes.filter(({ url }) => !parseGitLabProjectRef(url, gitLabHosts))
-      if (otherRemotes.length === remotes.length) {
-        return false
-      }
-      const enterpriseCandidates = new Set<string>()
-      for (const { url } of otherRemotes) {
-        const host = await githubCandidateHost(repoPath, url, localGitOptions)
-        if (host === undefined) {
-          return false
-        }
-        if (!host) {
-          continue
-        }
-        const owner = getPublicForgeProviderForHost(host)
-        if (owner === 'github') {
-          return false
-        }
-        if (!owner) {
-          enterpriseCandidates.add(host)
-        }
-      }
-      return !(await hasPossibleGitHubEnterpriseHost(
-        enterpriseCandidates,
-        repoPath,
-        localGitOptions
-      ))
-    }
-    for (const { url } of remotes) {
+    const otherRemotes = remotes.filter(({ url }) => {
       const identity = parseGitHubRemoteIdentity(url)
-      if (
-        !identity ||
-        (!isDefaultGitHubHost(identity.host) &&
-          !(await isGitHubHostAuthenticated(identity.host, repoPath, null, localGitOptions)))
-      ) {
+      return !identity || getPublicForgeProviderForHost(identity.host) !== 'gitlab'
+    })
+    if (otherRemotes.length === remotes.length) {
+      return false
+    }
+    const enterpriseCandidates = new Set<string>()
+    for (const { url } of otherRemotes) {
+      const host = await githubCandidateHost(repoPath, url, localGitOptions)
+      if (host === undefined) {
         return false
       }
+      if (!host) {
+        continue
+      }
+      const owner = getPublicForgeProviderForHost(host)
+      if (owner === 'github') {
+        return false
+      }
+      if (!owner) {
+        enterpriseCandidates.add(host)
+      }
     }
-    return true
+    return !(await hasPossibleGitHubEnterpriseHost(enterpriseCandidates, repoPath, localGitOptions))
   } catch {
     return false
   }

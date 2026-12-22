@@ -1,4 +1,4 @@
-// "Connect in one trip" for Linear and GitHub: listen on 127.0.0.1, let the cloud send the browser
+// "Connect in one trip" for GitHub: listen on 127.0.0.1, let the cloud send the browser
 // through sign-in (and install), then redeem the one-time result it hands back to this computer.
 import { randomBytes } from 'node:crypto'
 import { serveLoopbackCallback } from '../orca-profiles/cloud-auth/loopback-callback'
@@ -14,11 +14,7 @@ import {
   type ConnectorConnectError,
   type ConnectorConnectRedeem
 } from '../../../cloud/packages/connector-contract/src/connect-messages'
-import {
-  createConnectLoginKey,
-  openConnectLogin,
-  type ConnectLogin
-} from '../../../cloud/packages/connector-contract/src/connect-login-seal'
+import type { ConnectLogin } from '../../../cloud/packages/connector-contract/src/connect-login-seal'
 import { englishTranslate } from '../../shared/i18n/english-translate'
 import { getRuntimeDesktopSurface } from '../runtime/construction/runtime-desktop-surface'
 import type { botsCloudClient } from './bots-cloud-client'
@@ -27,13 +23,6 @@ type ConnectClient = Pick<ReturnType<typeof botsCloudClient>, 'startConnect' | '
 
 // The life of the cloud's connect session and of its result code.
 const CONNECT_TIMEOUT_MS = 10 * 60_000
-
-const SOURCE_LABELS: Record<ConnectorConnectSource, string> = {
-  linear: 'Linear',
-  github: 'GitHub',
-  slack: 'Slack',
-  discord: 'Discord'
-}
 
 const EXPIRED: ConnectorConnectError = 'expired'
 
@@ -44,7 +33,6 @@ const FLOW_ERRORS = {
   failed: 'failed'
 } as const
 
-type LoginKey = ReturnType<typeof createConnectLoginKey>
 /** GitHub: the trip adds access, for the org or user login named if any. */
 export type ConnectAddAccess = { workspace?: string }
 /** The asking device signs in in its own browser, whose "Open Orca" link it hands back to redeem. */
@@ -56,9 +44,7 @@ export type KeepConnectLogin = (
 ) => void | Promise<void>
 
 const running = new Map<ConnectorConnectSource, AbortController>()
-// When a trip that ended at "Open Orca" stops accepting its deep link, and the key its login is
-// sealed to; only such a trip redeems one.
-const fallbacks = new Map<ConnectorConnectSource, { until: number; loginKey: LoginKey | null }>()
+const fallbacks = new Map<ConnectorConnectSource, { until: number }>()
 
 /** Stops a trip still waiting on the browser; its listener closes and its "Open Orca" link is refused. */
 export function cancelConnectorConnect(source: ConnectorConnectSource): void {
@@ -74,26 +60,14 @@ export function cancelConnectorConnectsForAccountChange(): void {
   fallbacks.clear()
 }
 
-// Opens and keeps the login the redeem carries, which only this computer's key opens; the
-// renderer gets the link without it.
-async function keptLogin(
-  redeemed: BotSlackResult<ConnectorConnectRedeem>,
-  loginKey: LoginKey | null,
-  keepLogin: KeepConnectLogin | undefined
-): Promise<BotSlackResult<ConnectorConnectRedeem>> {
+// Never return a sealed login from an older cloud to the renderer.
+function linkedAccount(
+  redeemed: BotSlackResult<ConnectorConnectRedeem>
+): BotSlackResult<ConnectorConnectRedeem> {
   if (!redeemed.ok) {
     return redeemed
   }
-  const { sealedLogin, ...linked } = redeemed.value
-  const login = sealedLogin && loginKey ? openConnectLogin(loginKey, sealedLogin) : null
-  if (login && keepLogin) {
-    try {
-      // Saved before the redeem reports success: an immediate status read or a quit must find it.
-      await keepLogin(login, linked)
-    } catch (error) {
-      console.warn('[connector] could not save the Linear login', error)
-    }
-  }
+  const { sealedLogin: _sealedLogin, ...linked } = redeemed.value
   return { ok: true, value: linked }
 }
 
@@ -102,8 +76,11 @@ export async function redeemConnectorFallback(
   source: ConnectorConnectSource,
   client: Pick<ConnectClient, 'redeemConnect'>,
   result: string,
-  keepLogin?: KeepConnectLogin
+  _keepLogin?: KeepConnectLogin
 ): Promise<BotSlackResult<ConnectorConnectRedeem>> {
+  if (source !== 'github') {
+    return { ok: false, error: 'unsupported' }
+  }
   const fallback = fallbacks.get(source)
   if (!fallback || fallback.until <= Date.now()) {
     fallbacks.delete(source)
@@ -113,7 +90,7 @@ export async function redeemConnectorFallback(
   if (redeemed.ok) {
     fallbacks.delete(source)
   }
-  return await keptLogin(redeemed, fallback.loginKey, keepLogin)
+  return linkedAccount(redeemed)
 }
 
 function base64Url(buffer: Buffer): string {
@@ -142,14 +119,16 @@ export async function connectConnector(
     returnTo?: ConnectReturnTo
   }
 ): Promise<BotSlackResult<ConnectorConnectRedeem | null>> {
+  if (source !== 'github') {
+    return { ok: false, error: 'unsupported' }
+  }
   running.get(source)?.abort()
   fallbacks.delete(source)
   const controller = new AbortController()
   running.set(source, controller)
   const nonce = base64Url(randomBytes(32))
-  const loginKey = options.keepLogin ? createConnectLoginKey() : null
   let listening = false
-  let fallback: { until: number; loginKey: LoginKey | null } | null = null
+  let fallback: { until: number } | null = null
   const clearFallback = (): void => {
     if (fallback && fallbacks.get(source) === fallback) {
       fallbacks.delete(source)
@@ -160,7 +139,6 @@ export async function connectConnector(
     const started = await client.startConnect(source, {
       loopback,
       switchAccount: options.switchAccount,
-      ...(loginKey ? { loginKey: loginKey.publicKey } : {}),
       ...(options.addAccess ? { addAccess: options.addAccess } : {})
     })
     if (!started.ok) {
@@ -171,7 +149,7 @@ export async function connectConnector(
       throw new Error(FLOW_ERRORS.cancelled)
     }
     if (loopback === null) {
-      fallback = { until: Date.now() + CONNECT_TIMEOUT_MS, loginKey }
+      fallback = { until: Date.now() + CONNECT_TIMEOUT_MS }
       fallbacks.set(source, fallback)
     }
     await options.openExternal(started.value.authorizeUrl)
@@ -199,7 +177,7 @@ export async function connectConnector(
       signal: controller.signal,
       successPage: orcaCallbackSuccessPage(
         translate('connectors.callback.signedInToSource', 'Signed in to {{source}}', {
-          source: SOURCE_LABELS[source]
+          source: 'GitHub'
         })
       ),
       errors: FLOW_ERRORS,
@@ -224,7 +202,7 @@ export async function connectConnector(
         return start({ port, nonce })
       }
     })
-    return await keptLogin(await client.redeemConnect(source, result), loginKey, options.keepLogin)
+    return linkedAccount(await client.redeemConnect(source, result))
   } catch (error) {
     if (controller.signal.reason === CONNECT_ACCOUNT_CHANGED) {
       return { ok: false, error: CONNECT_ACCOUNT_CHANGED }

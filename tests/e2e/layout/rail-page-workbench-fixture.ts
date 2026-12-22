@@ -2,7 +2,6 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect, type ElectronApplication, type Page } from '@stablyai/playwright-test'
 export { test } from '../desktop/electron-fixtures/orca-app'
-import type { JiraIssue } from '../../../src/shared/jira/jira-types'
 import { waitForSessionReady } from '../desktop/renderer-probes/store'
 
 type Destination = 'automations' | 'skills' | 'tasks'
@@ -91,61 +90,53 @@ export async function seedAutomations(page: Page): Promise<void> {
   })
 }
 
-export async function seedTaskProviders(
-  orcaPage: Page,
-  jiraIssues: JiraIssue[] = []
-): Promise<void> {
+/** Shows GitHub as signed in, with one invented issue in the list. */
+export async function seedGitHubTasks(orcaPage: Page): Promise<void> {
   await waitForSessionReady(orcaPage)
-  await orcaPage.evaluate(async (issues) => {
+  await orcaPage.evaluate(async () => {
     const store = window.__store!
     const state = store.getState()
+    const repo = state.repos[0]
+    if (!repo) {
+      throw new Error('Expected the disposable fixture project')
+    }
+    const row = {
+      id: 'workbench-github-issue',
+      type: 'issue' as const,
+      number: 42,
+      title: 'Example GitHub issue',
+      state: 'open' as const,
+      url: 'https://github.example.invalid/example/workbench/issues/42',
+      labels: [],
+      updatedAt: '2026-01-02T00:00:00Z',
+      author: null,
+      repoId: repo.id,
+      repoHostId: 'local' as const
+    }
     await state.updateSettings({
       defaultTaskSource: 'github',
-      visibleTaskProviders: ['github', 'gitlab', 'linear', 'jira']
+      defaultTaskViewPreset: 'issues',
+      visibleTaskProviders: ['github']
     })
     await state.refreshPreflightStatus()
-    store.setState({
-      listJiraIssues: async () => issues,
-      searchJiraIssues: async () => issues,
+    store.setState((current) => ({
+      repos: current.repos.map((candidate) =>
+        candidate.id === repo.id
+          ? {
+              ...candidate,
+              displayName: 'Example Workbench',
+              upstream: { owner: 'example', repo: 'workbench' }
+            }
+          : candidate
+      ),
+      getCachedWorkItems: () => [row],
+      fetchWorkItems: async () => [row],
       // Keep the seeded preflight when TaskPage refreshes on mount.
       refreshPreflightStatus: async () => {},
       preflightStatus: {
         git: { installed: true },
-        gh: { installed: true, authenticated: true },
-        glab: { installed: true, authenticated: true }
-      },
-      linearStatusChecked: true,
-      linearStatusContextKey: 'local#0',
-      linearStatus: {
-        connected: true,
-        viewer: null,
-        selectedWorkspaceId: 'workbench-linear',
-        workspaces: [
-          {
-            id: 'workbench-linear',
-            organizationId: 'example',
-            organizationName: 'Example Linear',
-            displayName: 'Example Account',
-            email: null
-          }
-        ]
-      },
-      jiraStatusChecked: true,
-      jiraStatusContextKey: 'local#0',
-      jiraStatus: {
-        connected: true,
-        viewer: null,
-        selectedSiteId: 'workbench-jira',
-        sites: [
-          {
-            id: 'workbench-jira',
-            siteUrl: 'https://jira.example.invalid',
-            displayName: 'Example Jira',
-            email: 'example@example.invalid',
-            accountId: 'example'
-          }
-        ]
+        gh: { installed: true, authenticated: true }
       }
-    })
-  }, jiraIssues)
+    }))
+  })
 }

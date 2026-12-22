@@ -236,8 +236,8 @@ it('triggers Antigravity on its own lane when re-enabled or joined by a paired v
     // without dropping behind fullFetchQueued or forcing a redundant second shared-lane cycle.
     const releaseViewer = service.addUsageViewer()
     try {
-      const kimiGate = Promise.withResolvers<ProviderRateLimits>()
-      vi.mocked(fetchKimiRateLimits).mockImplementationOnce(() => kimiGate.promise)
+      const claudeGate = Promise.withResolvers<ProviderRateLimits>()
+      vi.mocked(fetchActiveClaudeRateLimits).mockImplementationOnce(() => claudeGate.promise)
       const inFlight = service.refresh()
       await vi.advanceTimersByTimeAsync(0)
       expect(fetchAntigravityRateLimits).not.toHaveBeenCalled()
@@ -249,10 +249,11 @@ it('triggers Antigravity on its own lane when re-enabled or joined by a paired v
       })
       expect(fetchAntigravityRateLimits).toHaveBeenCalledTimes(1)
 
-      kimiGate.resolve(await unavailable('kimi')())
+      claudeGate.resolve(await unavailable('claude')())
       await inFlight
       await vi.advanceTimersByTimeAsync(0)
-      expect(fetchKimiRateLimits).toHaveBeenCalledTimes(1)
+      expect(fetchActiveClaudeRateLimits).toHaveBeenCalledTimes(1)
+      expect(fetchKimiRateLimits).not.toHaveBeenCalled()
 
       // 2. Disabling then immediately re-enabling Antigravity while its aborted run is still unwinding
       // queues a fresh Antigravity fetch once the aborted run settles.
@@ -292,8 +293,8 @@ it('triggers Antigravity on its own lane when re-enabled or joined by a paired v
     service.reconcileProviderUsage()
     vi.advanceTimersByTime(5 * 60 * 1000)
 
-    const kimiGate2 = Promise.withResolvers<ProviderRateLimits>()
-    vi.mocked(fetchKimiRateLimits).mockImplementationOnce(() => kimiGate2.promise)
+    const claudeGate2 = Promise.withResolvers<ProviderRateLimits>()
+    vi.mocked(fetchActiveClaudeRateLimits).mockImplementationOnce(() => claudeGate2.promise)
     const sharedCycle = service.refresh()
     await vi.advanceTimersByTimeAsync(0)
     expect(fetchAntigravityRateLimits).not.toHaveBeenCalled()
@@ -304,7 +305,7 @@ it('triggers Antigravity on its own lane when re-enabled or joined by a paired v
         expect((await service.getState()).antigravity?.weekly?.usedPercent).toBe(15)
       })
       expect(fetchAntigravityRateLimits).toHaveBeenCalledTimes(1)
-      kimiGate2.resolve(await unavailable('kimi')())
+      claudeGate2.resolve(await unavailable('claude')())
       await sharedCycle
     } finally {
       releaseSecondViewer()

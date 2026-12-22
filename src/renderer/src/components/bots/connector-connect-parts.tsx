@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
-import { Check, ExternalLink, Loader2, Plus } from 'lucide-react'
+import { ExternalLink, Loader2, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -74,77 +74,6 @@ export function ConnectorMoreLink({ more }: { more: ConnectorMore }): React.JSX.
       {more.label}
       <ExternalLink />
     </Button>
-  )
-}
-
-/**
- * Who the trip signed in as, before anything is turned on; "Not you?" follows the last word and
- * starts over with another account (none when several are linked, as each is the owner). `more`
- * adds without signing out, on the line below.
- */
-export function SignedInAs({
-  who,
-  onNotYou,
-  more,
-  disabled
-}: {
-  who: string
-  onNotYou: (() => void) | null
-  more?: ConnectorMore
-  disabled?: boolean
-}): React.JSX.Element {
-  const t = useTranslate()
-  const signedIn = (
-    <p className="break-words text-sm">
-      {t('bots.connect.signedInAs', 'Signed in as {{who}}', { who })}
-      {onNotYou ? (
-        <>
-          {' '}
-          <Button variant="link" size="inlineText" disabled={disabled} onClick={onNotYou}>
-            {t('bots.connect.notYou', 'Not you?')}
-          </Button>
-        </>
-      ) : null}
-    </p>
-  )
-  return more ? (
-    <div className="space-y-1.5">
-      {signedIn}
-      <ConnectorMoreLink more={more} />
-    </div>
-  ) : (
-    signedIn
-  )
-}
-
-/** One row per workspace to pick, and a way to add one not listed. */
-export function ConnectorWorkspacePicker({
-  prompt,
-  workspaces,
-  another
-}: {
-  prompt: string
-  workspaces: { key: string; icon: React.ReactNode; label: React.ReactNode; onPick: () => void }[]
-  another: React.ReactNode
-}): React.JSX.Element {
-  return (
-    <div className="space-y-3">
-      <p className="text-sm text-muted-foreground">{prompt}</p>
-      <div className="-mx-3 flex flex-col gap-0.5">
-        {workspaces.map((workspace) => (
-          <Button
-            key={workspace.key}
-            variant="ghost"
-            className="justify-start"
-            onClick={workspace.onPick}
-          >
-            {workspace.icon}
-            {workspace.label}
-          </Button>
-        ))}
-      </div>
-      <DialogFooter>{another}</DialogFooter>
-    </div>
   )
 }
 
@@ -250,56 +179,5 @@ export function ConnectorSetupHeader({
         </div>
       </div>
     </DialogHeader>
-  )
-}
-
-/** `read()` as it was when the dialog last opened, so the dialog's own change doesn't retitle it mid-flow. */
-export function useReadOnOpen<T>(open: boolean, read: () => T): T {
-  const [at, setAt] = useState(() => ({ open, value: read() }))
-  if (at.open !== open) {
-    const next = { open, value: open ? read() : at.value }
-    setAt(next)
-    return next.value
-  }
-  return at.value
-}
-
-const STEP_CARD_STYLE = {
-  done: ['bg-muted/40 px-3 py-2.5', 'bg-status-success text-white'],
-  active: ['gap-2.5 bg-card px-3.5 py-3', 'bg-primary text-primary-foreground'],
-  upcoming: ['gap-2 bg-muted/40 px-3.5 py-3 opacity-70', 'border border-border bg-card']
-} as const
-
-export function StepCard({
-  n,
-  title,
-  state,
-  meta,
-  children
-}: {
-  n: 1 | 2
-  title: string
-  state: keyof typeof STEP_CARD_STYLE
-  meta?: React.ReactNode
-  children?: React.ReactNode
-}): React.JSX.Element {
-  const [frame, badge] = STEP_CARD_STYLE[state]
-  return (
-    <div className={cn('flex flex-col rounded-[10px] border border-border', frame)}>
-      <div className="flex items-center gap-2.5">
-        <span
-          aria-hidden
-          className={cn(
-            'flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold',
-            badge
-          )}
-        >
-          {state === 'done' ? <Check className="size-3 stroke-[2.75]" /> : n}
-        </span>
-        <span className="min-w-0 flex-1 text-[13px] font-medium">{title}</span>
-        {meta ? <span className="shrink-0 text-xs text-muted-foreground">{meta}</span> : null}
-      </div>
-      {children}
-    </div>
   )
 }

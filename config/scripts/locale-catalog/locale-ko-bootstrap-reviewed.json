@@ -10,79 +10,9 @@
     "ko": "워크플로 #"
   },
   {
-    "key": "auto.components.settings.AccountsPane.0747d6391a",
-    "en": "Use group ID from cookie",
-    "ko": "쿠키의 그룹 ID 사용"
-  },
-  {
-    "key": "auto.components.settings.AccountsPane.2f24f244a4",
-    "en": "MiniMax cookie is required.",
-    "ko": "MiniMax 쿠키가 필요합니다."
-  },
-  {
-    "key": "auto.components.settings.AccountsPane.31d24a4e87",
-    "en": "Cookie expires when you sign out in the browser.",
-    "ko": "브라우저에서 로그아웃하면 쿠키가 만료됩니다."
-  },
-  {
-    "key": "auto.components.settings.AccountsPane.33bba5ad83",
-    "en": "Paste your MiniMax session cookie for local rate-limit fetching.",
-    "ko": "로컬 사용량 한도 가져오기에 사용할 MiniMax 세션 쿠키를 붙여넣으세요."
-  },
-  {
-    "key": "auto.components.settings.AccountsPane.435df0ee51",
-    "en": "Under Request Headers, copy the Cookie value.",
-    "ko": "요청 헤더에서 Cookie 값을 복사합니다."
-  },
-  {
-    "key": "auto.components.settings.AccountsPane.4cab0fa42d",
-    "en": "Go to the Network tab and enable Preserve log.",
-    "ko": "네트워크 탭으로 이동하여 로그 보존을 활성화합니다."
-  },
-  {
-    "key": "auto.components.settings.AccountsPane.4d41177f74",
-    "en": "MiniMax session cookie",
-    "ko": "MiniMax 세션 쿠키"
-  },
-  {
-    "key": "auto.components.settings.AccountsPane.8d61637a77",
-    "en": "MiniMax cookie saved.",
-    "ko": "MiniMax 쿠키가 저장되었습니다."
-  },
-  {
-    "key": "auto.components.settings.AccountsPane.8e6f0cb1d8",
-    "en": "MiniMax cookie was not saved.",
-    "ko": "MiniMax 쿠키가 저장되지 않았습니다."
-  },
-  {
-    "key": "auto.components.settings.AccountsPane.9fec52de4b",
-    "en": "How to copy the cookie",
-    "ko": "쿠키 복사 방법"
-  },
-  {
-    "key": "auto.components.settings.AccountsPane.b1e2743313",
-    "en": "Optional. Leave blank to use minimax_group_id_v2 from the cookie.",
-    "ko": "선택 항목입니다. 비워두면 쿠키의 minimax_group_id_v2가 사용됩니다."
-  },
-  {
-    "key": "auto.components.settings.AccountsPane.b43e761fe5",
-    "en": "MiniMax cookie update failed.",
-    "ko": "MiniMax 쿠키 업데이트에 실패했습니다."
-  },
-  {
-    "key": "auto.components.settings.AccountsPane.bf160bb6c0",
-    "en": "Group ID override",
-    "ko": "그룹 ID 재정의"
-  },
-  {
     "key": "auto.components.stats.UsageBreakdownSection.7765a4c3e1",
     "en": "n/a",
     "ko": "해당 없음"
-  },
-  {
-    "key": "auto.components.status.bar.PetStatusSegment.2021d4f6db",
-    "en": "Pet bundle import needs a full app restart (not just reload).",
-    "ko": "애완동물 번들 가져오기에는 전체 앱을 다시 시작해야 합니다(단순히 다시 로드하는 것이 아님)."
   },
   {
     "key": "auto.components.status.bar.StatusBar.3325d996cb",

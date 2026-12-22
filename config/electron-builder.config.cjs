@@ -69,10 +69,6 @@ const {
   createUpdateManifestReleaseInfo
 } = require('./scripts/release/publication/update-manifest-release-info.cjs')
 const {
-  MOBILE_WEB_BUNDLE_DIR,
-  assertMobileWebBundleBuilt
-} = require('./scripts/desktop-distribution/runtime-verification/verify-packaged-mobile-web-bundle.cjs')
-const {
   verifyPackagedPluginResources,
   verifyPackagedPluginTypings
 } = require('./scripts/desktop-distribution/runtime-verification/verify-packaged-plugin-resources.cjs')
@@ -391,6 +387,7 @@ module.exports = {
     '!.mcp.json',
     '!docs{,/**/*}',
     '!mobile{,/**/*}',
+    '!out/mobile-web{,/**/*}',
     '!native{,/**/*}',
     '!skills{,/**/*}',
     '!tests{,/**/*}',
@@ -439,7 +436,6 @@ module.exports = {
     '!resources/linux{,/**/*}',
     '!resources/licenses/ripgrep{,/**/*}',
     // Renderer-only assets bundled into out/renderer/assets by Vite (?url) and icon source scripts.
-    '!resources/{gremlin,opencode,claude}.webp',
     '!resources/ghostty.svg',
     '!resources/openclaude-logo.png',
     '!resources/icon-source{,/**/*}',
@@ -448,7 +444,7 @@ module.exports = {
   ],
   // Node-mode CLI/daemon/foreign SQLite reader/serve entries cannot read asar; unpack their shared/main dependencies too.
   // Keep out/package.json’s CommonJS boundary and remote CLI WebSocket/E2EE deps. Electron-only workers may stay packed.
-  // Renderer/mobile-web assets need real paths: swept temporary asar extracts are not recreated (#27976).
+  // Renderer assets need real paths: swept temporary asar extracts are not recreated (#27976).
   asarUnpack: [
     'out/package.json',
     'out/cli/**',
@@ -509,7 +505,6 @@ module.exports = {
     'out/main/chunks/node-*.js',
     'out/main/chunks/!(*.js)',
     'out/renderer/**',
-    'out/mobile-web/**',
     'resources/**'
   ],
   artifactBuildCompleted: async ({ file, arch, target }) => {
@@ -520,11 +515,8 @@ module.exports = {
       await verifyWindowsInstallerArchive(file)
     }
   },
-  // electron-builder calls this with the context alone. The second parameter is the bundle root,
-  // so a test can point the guard at a scratch bundle instead of needing the repo's out/ built.
   beforePack: (
     context,
-    mobileWebBundleDir = MOBILE_WEB_BUNDLE_DIR,
     ensureWaylandClipboard = ensureBundledWaylandClipboard,
     orcadTemplateDir = join(__dirname, '..', orcadTemplateExtraResource.from),
     ensureProviderExec = ensureBundledProviderExec
@@ -540,12 +532,11 @@ module.exports = {
     if (custom && typeof context.packager?.config?.afterSign !== 'function') {
       throw new Error('Use config/orca-custom/package.cjs for final signing')
     }
-    assertNotDarkBuild([join(__dirname, '..', 'out', 'main'), mobileWebBundleDir, orcadTemplateDir])
+    assertNotDarkBuild([join(__dirname, '..', 'out', 'main'), orcadTemplateDir])
     assertPackagedNativeVariantsInstalled(context.electronPlatformName, context.arch)
     assertBundledRipgrepInstalled()
     assertProcessHostOutputBuilt()
     assertOrcadTemplateBuilt()
-    assertMobileWebBundleBuilt(mobileWebBundleDir)
     if (context.electronPlatformName === 'linux') {
       ensureWaylandClipboard(context.arch)
     }
@@ -729,6 +720,9 @@ module.exports = {
         if (Object.hasOwn(files, name)) {
           throw new Error(`Unexpected app.asar root entry: ${name}`)
         }
+      }
+      if (files.out?.files?.['mobile-web']) {
+        throw new Error('Unexpected app.asar entry: out/mobile-web')
       }
       if (!files['custom-boot.cjs']?.size) {
         throw new Error('Missing custom-boot.cjs in app.asar')

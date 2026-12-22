@@ -1,9 +1,15 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { BOT_TEMPLATES } from './bot-templates'
+import { BOT_TEMPLATES, isRetiredBotTemplateId } from './bot-templates'
 import { BOT_TEMPLATE_SKILL_LINES } from './bot-template-view'
-import { botTemplateBotName, botTemplatePartWords, botTemplateTextKeys } from './bot-template-text'
+import { RETIRED_BOT_TEMPLATE_TEXT } from './bot-template-catalog/retired'
+import {
+  botTemplateBotName,
+  botTemplatePartWords,
+  botTemplateText,
+  botTemplateTextKeys
+} from './bot-template-text'
 
 // Why: en.json's value is what English renders, so a template edit must land in both catalogs too.
 describe('template words in the English catalogs', () => {
@@ -30,9 +36,9 @@ describe('template words in the English catalogs', () => {
         }
       }
     }
-    // Every template subtree, so a removed or renamed template's leftover words fail too.
+    // Retired templates keep their translations for historical records.
     for (const [id, node] of Object.entries(bots.templates ?? {})) {
-      if (node && typeof node === 'object' && id !== 'category') {
+      if (node && typeof node === 'object' && id !== 'category' && !isRetiredBotTemplateId(id)) {
         walk(node, `templates.${id}`)
       }
     }
@@ -67,13 +73,13 @@ const tZh = (key: string, fallback: string, values: Record<string, unknown> = {}
   (zhWords.get(key) ?? fallback).replace(/\{\{(\w+)\}\}/g, (match, name: string) =>
     name in values ? String(values[name]) : match
   )
-const standup = BOT_TEMPLATES.find((template) => template.id === 'standup')!
+const docsUpkeep = BOT_TEMPLATES.find((template) => template.id === 'docs-upkeep')!
 
 describe('a template in Chinese', () => {
   it('names the new bot in Chinese, free among the bots already there', () => {
-    expect(botTemplateBotName(standup, [], tZh)).toBe(zh.bots.templates.standup.name)
-    expect(botTemplateBotName(standup, [zh.bots.templates.standup.name], tZh)).toBe(
-      `${zh.bots.templates.standup.name} 2`
+    expect(botTemplateBotName(docsUpkeep, [], tZh)).toBe(zh.bots.templates['docs-upkeep'].name)
+    expect(botTemplateBotName(docsUpkeep, [zh.bots.templates['docs-upkeep'].name], tZh)).toBe(
+      `${zh.bots.templates['docs-upkeep'].name} 2`
     )
   })
 
@@ -95,12 +101,38 @@ describe('a template in Chinese', () => {
         action: own.events['review-requested'].action
       }
     ])
-    expect(botTemplatePartWords(standup, tZh).schedules).toEqual(
-      standup.schedules.map((schedule) => ({
+    expect(botTemplatePartWords(docsUpkeep, tZh).schedules).toEqual(
+      docsUpkeep.schedules.map((schedule) => ({
         id: schedule.id,
-        when: zh.bots.templates.standup.schedules[schedule.id].when,
-        what: zh.bots.templates.standup.schedules[schedule.id].what
+        when: zh.bots.templates['docs-upkeep'].schedules[schedule.id].when,
+        what: zh.bots.templates['docs-upkeep'].schedules[schedule.id].what
       }))
     )
+  })
+})
+
+describe('words saved from a retired template', () => {
+  const retired = Object.entries(RETIRED_BOT_TEMPLATE_TEXT)
+  const en = JSON.parse(
+    readFileSync(join(process.cwd(), 'src/renderer/src/i18n/locales/en.json'), 'utf8')
+  )
+
+  it.each(retired)('%s keeps only the words old records show', (id, text) => {
+    expect(isRetiredBotTemplateId(id)).toBe(true)
+    expect(BOT_TEMPLATES.some((template) => template.id === id)).toBe(false)
+    expect(en.bots.templates[id]).toEqual(text)
+  })
+
+  it('covers every retired template left in the catalog', () => {
+    expect(Object.keys(en.bots.templates).filter(isRetiredBotTemplateId).toSorted()).toEqual(
+      retired.map(([id]) => id).toSorted()
+    )
+  })
+
+  it.each(retired)('%s still reads in Chinese on old bots and cards', (id, text) => {
+    expect(botTemplateText(text.line, tZh)).toBe(zh.bots.templates[id].line)
+    for (const english of Object.values(text)) {
+      expect(botTemplateText(english, tZh)).toMatch(/\p{Script=Han}/u)
+    }
   })
 })

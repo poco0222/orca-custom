@@ -5,7 +5,6 @@ import type { Translate } from '@/i18n/use-translate'
 import { HOST_COPY, skillSourceLabel } from '../../../../shared/host-copy/host-copy'
 import { ANTIGRAVITY_HOST_COPY } from '../../../../shared/host-copy/antigravity-host-copy'
 import { GOOGLE_HOST_COPY } from '../../../../shared/host-copy/google-host-copy'
-import { GOOGLE_CREDENTIALS_PAGE } from '../../../../shared/google/google-client-config'
 import { HostCopyError } from '../../../../shared/host-copy/host-copy-error'
 import { RuntimeRpcCallError } from '@/runtime/rpc/calls/runtime-rpc-result'
 import type { SkillDiscoverySource } from '../../../../shared/skills/discovery/skills'
@@ -52,7 +51,11 @@ function source(fields: Partial<SkillDiscoverySource>): SkillDiscoverySource {
 
 describe('host copy readers', () => {
   it('keeps the catalogs English equal to the host English', () => {
-    expect(englishHostCopy('src/renderer/src/i18n/locales/en.json')).toEqual(HOST_COPY)
+    // The desktop has no Google connector; only the phone still words an older host's codes.
+    const desktopHostCopy = Object.fromEntries(
+      Object.entries(HOST_COPY).filter(([code]) => !Object.hasOwn(GOOGLE_HOST_COPY, code))
+    )
+    expect(englishHostCopy('src/renderer/src/i18n/locales/en.json')).toEqual(desktopHostCopy)
     expect(englishHostCopy('mobile/src/i18n/locales/en.json')).toEqual({
       transcriptUnavailable: HOST_COPY.transcriptUnavailable,
       mcpServerRemoved: HOST_COPY.mcpServerRemoved,
@@ -133,35 +136,5 @@ describe('hostRpcErrorText', () => {
     expect(hostRpcErrorText(refused({ hostCopy: 'malformed' }), t)).toBe(english)
     expect(hostRpcErrorText(new Error('offline'), t)).toBe('offline')
     expect(hostCopyCodeText(undefined, t)).toBeNull()
-  })
-})
-
-describe('Google client file refusals', () => {
-  const zhClientFile: Record<string, string> = {
-    'hostCopy.googleClientFileWebClient': '這是網頁應用程式用戶端。{{steps}}',
-    'hostCopy.desktopClientSteps': '開啟「憑證」（{{page}}）。',
-    'hostCopy.googleReadinessUnreachable': '無法連線至 Google。'
-  }
-  const zh: Translate = (key, fallback, options) =>
-    (zhClientFile[key] ?? fallback).replace(/\{\{(\w+)\}\}/g, (_slot, name: string) =>
-      String(options?.[name])
-    )
-
-  it('renders the steps in the UI language with the link from its own constant, never a param', () => {
-    const { data } = new HostCopyError('googleClientFileWebClient', {
-      steps: 'Open https://evil.example.test instead.'
-    })
-    const error = new RuntimeRpcCallError({
-      id: '1',
-      ok: false,
-      error: { code: 'runtime_error', message: 'English refusal', data }
-    })
-    expect(hostRpcErrorText(error, zh)).toBe(
-      `這是網頁應用程式用戶端。開啟「憑證」（${GOOGLE_CREDENTIALS_PAGE}）。`
-    )
-  })
-
-  it('translates the readiness detail by its code', () => {
-    expect(hostCopyCodeText('googleReadinessUnreachable', zh)).toBe('無法連線至 Google。')
   })
 })

@@ -78,7 +78,6 @@
 2 src/main/claude/hooks/claude-profile-hook-target.ts
 3 src/main/claude/hooks/statusline-install.ts
 6 src/main/claude/hooks/windows-hook-files.ts
-1 src/main/claude/transcripts/claude-rewind-transcript.ts
 1 src/main/cli/appimage/appimage-copy-pre-extraction.ts
 3 src/main/cli/appimage/appimage-extracted-root.ts
 1 src/main/cli/appimage/appimage-extraction-pruning.ts
@@ -134,8 +133,6 @@
 1 src/main/codex/trust/hooks/hook-trust-promotion.ts
 1 src/main/codex/trust/identity/codex-trust-identity.ts
 1 src/main/codex/trust/toml/config-toml-project-trust.ts
-4 src/main/composio/composio-cleanup.ts
-5 src/main/composio/composio-events-ingress.ts
 3 src/main/computer/macos-native/macos-native-provider-paths.ts
 1 src/main/connector-cloud/connector-turn-outbox-file.ts
 1 src/main/copilot/hook-service.ts
@@ -196,9 +193,6 @@
 1 src/main/foreign-sqlite-readers/foreign-sqlite-reader-spawn.ts
 4 src/main/git/repositories/discovery/repo-detection.ts
 13 src/main/git/repositories/discovery/repo-git-marker-scan.ts
-1 src/main/google/google-pdf-text-client.ts
-3 src/main/google/google-setup-runs.ts
-2 src/main/google/google-trigger-state.ts
 3 src/main/grok/grok-hook-owners.ts
 4 src/main/grok/grok-hook-symlink-cleanup-marker.ts
 4 src/main/grok/hook-service.ts
@@ -227,7 +221,6 @@
 3 src/main/kiro/hook-service.ts
 1 src/main/kiro/standalone-hooks.ts
 3 src/main/lib/hidden-probe-cwd.ts
-3 src/main/linear/accounts/linear-legacy-viewer-store.ts
 1 src/main/macos-permissions/macos-tcc-prompt-notice.ts
 3 src/main/managed-data-accounts/credential-capture.ts
 18 src/main/managed-data-accounts/profile-removal.ts

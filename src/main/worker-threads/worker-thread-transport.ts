@@ -9,6 +9,7 @@ export type WorkerRequestTransport = Pick<Worker, 'unref' | 'postMessage' | 'ter
 export type WorkerThreadFactory = () => WorkerRequestTransport
 
 export type WorkerThreadRequestQueueOptions<TRequest> = {
+  name?: string
   factory: WorkerThreadFactory
   idleTeardownMs: number
   /** Consecutive deaths after which the remaining queue is failed rather than respawned. */
@@ -27,7 +28,7 @@ export type WorkerThreadRequestQueueOptions<TRequest> = {
   getTransferList?: (request: TRequest) => readonly TransferListItem[]
   /** When true, `timeoutMs` bounds queued wait plus active run time. */
   deadlineIncludesQueue?: boolean
-  /** Refuse new work until the terminated worker exits; native calls can delay its exit. */
+  /** Wait up to two seconds for exit before failing queued calls. Never overlap workers. */
   awaitRetirement?: boolean
 }
 

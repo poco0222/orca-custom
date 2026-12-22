@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ghExecFileAsync } from './gh-exec-file'
-import { glabExecFileAsync } from './glab-exec-file'
 import {
   BRIDGE_CLI_DISTRO_CAP,
   BRIDGE_CLI_MIN_LAUNCH_BUDGET_MS,
@@ -69,11 +68,11 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
-describe('bridge gh/glab per-distro cap', () => {
-  it('never runs more than the cap of bridge gh/glab children for one distro', async () => {
+describe('bridge gh per-distro cap', () => {
+  it('never runs more than the cap of bridge gh children for one distro', async () => {
     const { running, peak } = trackChildren()
-    const calls = Array.from({ length: 6 }, (_, i) =>
-      (i % 2 ? glabExecFileAsync : ghExecFileAsync)(['api', 'Ubuntu'], {
+    const calls = Array.from({ length: 6 }, () =>
+      ghExecFileAsync(['api', 'Ubuntu'], {
         cwd: '\\\\wsl.localhost\\Ubuntu\\repo',
         wslDistro: 'Ubuntu'
       })

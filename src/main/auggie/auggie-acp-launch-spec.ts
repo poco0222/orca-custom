@@ -1,3 +1,4 @@
+import { AUGGIE_SESSION_HISTORY } from '../ai-vault/structured-sessions/retired-agent-history'
 import { join } from 'node:path'
 import type { AcpLaunchSpec } from '../acp/launch/acp-launch-contract'
 import { AUGGIE_ACP_DIALECT } from '../acp/acp-dialects/auggie-dialect'
@@ -5,25 +6,6 @@ import { directoryAccountBinding } from '../acp/launch/acp-account-binding'
 import { deliverAppendSystemPromptInstructions } from '../acp/launch/acp-instructions'
 import { loadAuggieSkillRoots } from '../acp/launch/acp-skill-roots'
 import { agentSessionSetupFor } from '../../shared/agent-session/lifecycle/launch/agent-session-setup-commands'
-import {
-  resumeInvocationFromOptions,
-  sessionFileResumeTargetMatches,
-  type StructuredAgentSessionHistory
-} from '../native-chat/conversation-adoption/structured-agent-cli-conversations'
-
-// Session History doesn't list Auggie's sessions, but a terminal resume still reaches the chat's
-// `sessions-v2` store. `--session` names a file path or an ID prefix.
-const AUGGIE_SESSION_HISTORY: StructuredAgentSessionHistory = {
-  rowAgents: [],
-  resumeAgents: ['aug'],
-  rowSessionId: (link) => link.handle.nativeId,
-  parseResumeArgs: (args) =>
-    resumeInvocationFromOptions(args, {
-      targetless: ['-c', '--continue', '-r', '--resume'],
-      markers: ['--session']
-    }),
-  resumeTargetMatches: sessionFileResumeTargetMatches
-}
 
 export const AUGGIE_LAUNCH_SPEC: AcpLaunchSpec = {
   agent: 'aug',

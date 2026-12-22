@@ -150,6 +150,32 @@ describe('ChatNamingSetting host scope', () => {
     expect(rpcCallMock).not.toHaveBeenCalled()
   })
 
+  it('hides the command field for a saved custom command and leaves the setting alone', () => {
+    const settings = baseSettings()
+    const write = vi.fn(async () => {})
+    render(
+      <ChatNamingSetting
+        settings={{
+          ...settings,
+          nativeChatAutoName: true,
+          sourceControlAi: {
+            ...settings.sourceControlAi!,
+            customAgentCommand: 'my-tool {prompt}',
+            actions: { conversationName: { agentId: 'custom' } }
+          }
+        }}
+        updateSettings={vi.fn()}
+        writeSourceControlAiSettings={write}
+        hostScope={LOCAL_SETTINGS_HOST_SCOPE}
+        forceVisible
+      />
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Advanced' }))
+    expect(screen.getByTestId('local-chat-name-recipe')).toBeDefined()
+    expect(screen.queryByDisplayValue('my-tool {prompt}')).toBeNull()
+    expect(write).not.toHaveBeenCalled()
+  })
+
   it('keeps the local-only naming rows reachable with a remote host selected', () => {
     rpcCallMock.mockResolvedValue({ settings: { nativeChatAutoName: true } })
 

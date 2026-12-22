@@ -1,3 +1,7 @@
+import {
+  invalidateWorktreeIdentityAliasesIndex,
+  invalidateWorktreeMetaStructureIndex
+} from './worktree-meta-structure-index'
 import { randomUUID } from 'node:crypto'
 import type { DiffCommentBaseMutation } from '../../../../shared/file-review/diff-comment-mutation'
 import type { WorkspaceAttachmentMutation } from '../../../../shared/workspace-attachments/workspace-attachment-mutation'
@@ -223,6 +227,11 @@ export function setWorktreeMetaBatchForHost(
         entry.meta,
         () => {
           migratedOnFailure = true
+          invalidateWorktreeIdentityAliasesIndex(runtime.state.worktreeIdentityAliases)
+          // A refused row can notify observers before the batch reaches finally.
+          if (!preservesWorktreeMetaKeys) {
+            invalidateWorktreeMetaStructureIndex(runtime.state.worktreeMeta)
+          }
         }
       )
       applied.push(result)

@@ -12,6 +12,7 @@ import {
 } from '../../agent/agent-launch-picker-drafts'
 import { canonicalSourceControlActionSelection } from '../../../../../shared/source-control/ai/recipes/source-control-action-selection'
 import type { ActionArgumentChoices } from '../../../../../shared/source-control/ai/recipes/source-control-action-argument-document'
+import { savedUnavailableTextAgent } from '@/lib/source-control/ai/saved-unavailable-text-agent'
 import { SourceControlActionAgentPicker } from './SourceControlActionAgentPicker'
 import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
 import type { CustomAgentId } from '../../../../../shared/source-control/ai/generation/commit-message-agent-spec'
@@ -32,6 +33,7 @@ import {
   getSourceControlActionAgentSupportText,
   getSourceControlActionAgentWarningText,
   getSourceControlActionLabel,
+  isSourceControlTextActionId,
   SOURCE_CONTROL_AGENT_ARGS_PLACEHOLDER
 } from './source-control-action-recipe-options'
 import { translate } from '@/i18n/i18n'
@@ -130,7 +132,13 @@ export function SourceControlActionRecipeRow<ActionId extends AiActionId>({
     hasUnsavedChanges ?? JSON.stringify(draftValue) !== JSON.stringify(baseValue)
   const agentArgsPlaceholder =
     (!selectedAgent && defaultAgentArgsPlaceholder) || SOURCE_CONTROL_AGENT_ARGS_PLACEHOLDER
-  const agentWarningText = getSourceControlActionAgentWarningText(actionId, selectedAgent, t)
+  // A row with no agent of its own runs the shared one, which may be a removed agent.
+  const shownAgent =
+    selectedAgent ??
+    (source && isSourceControlTextActionId(actionId)
+      ? savedUnavailableTextAgent({ sourceControlAi: source }, null, actionId)
+      : null)
+  const agentWarningText = getSourceControlActionAgentWarningText(actionId, shownAgent, t)
   const agentSupportText =
     (!selectedAgent && defaultAgentSupportText) ||
     getSourceControlActionAgentSupportText(actionId, t)
@@ -188,7 +196,7 @@ export function SourceControlActionRecipeRow<ActionId extends AiActionId>({
           ) : (
             <SourceControlTextActionAgentPicker
               actionId={actionId}
-              agent={selectedAgent}
+              agent={shownAgent}
               source={source}
               draft={draftValue}
               draftScope={draftScope}

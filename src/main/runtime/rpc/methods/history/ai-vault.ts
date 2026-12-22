@@ -1,3 +1,4 @@
+import { isCustomSupportedAgent } from '../../../../../shared/agent-launch/custom-supported-agents'
 import { prepareStructuredChatCliFork } from '../../../../ai-vault/structured-sessions/structured-chat-cli-fork'
 import { writeAiVaultSessionHandoffSnapshot } from '../../../../ai-vault/session-handoff-snapshot'
 import { prepareAiVaultSessionHandoffPrompts } from '../../../../ai-vault/session-handoff-prompt'
@@ -168,6 +169,9 @@ export const AI_VAULT_METHODS = [
         return prepareStructuredChatCliFork(params, (args) =>
           runtime.prepareAiVaultSessionResume(args)
         )
+      }
+      if (!isCustomSupportedAgent(params.agent)) {
+        throw new Error('This agent is unavailable in this build.')
       }
       const args: AiVaultPrepareSessionResumeArgs = {
         agent: params.agent,

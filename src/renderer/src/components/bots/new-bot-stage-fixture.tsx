@@ -6,7 +6,6 @@ import { PortalContainerContext } from '../ui/portal-container-context'
 import type { TuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent'
 import { STRUCTURED_AGENT_SESSION_RUNTIME_CAPABILITY } from '../../../../shared/agent-session/capabilities/agent-session-runtime-capabilities'
 import type { BotProposal } from '../../../../shared/bots/bot-proposal'
-import type { BotShareReview } from '../../../../shared/bots/bot-share-received'
 import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import { NewBotDialog } from './NewBotDialog'
 
@@ -17,7 +16,6 @@ export function NewBotFixtureStage({
   nudge,
   proposal,
   height = 620,
-  link,
   offerHostId,
   reopen = false
 }: {
@@ -25,8 +23,6 @@ export function NewBotFixtureStage({
   nudge?: boolean
   proposal?: BotProposal
   height?: number
-  /** Opened from a reviewed link, as the link flow opens it. */
-  link?: BotShareReview
   offerHostId?: ExecutionHostId
   reopen?: boolean
 }): React.JSX.Element {
@@ -51,9 +47,6 @@ export function NewBotFixtureStage({
             onImport={nudge ? () => {} : undefined}
             proposal={proposal}
             offerHostId={offerHostId}
-            {...(link
-              ? { fromShare: { review: link, toolIds: [], onBack: () => {}, onMoved: () => {} } }
-              : {})}
           />
         </PortalContainerContext.Provider>
       ) : null}

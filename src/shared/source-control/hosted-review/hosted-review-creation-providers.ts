@@ -11,13 +11,7 @@ export type HostedReviewCreationProvider =
 export function supportsHostedReviewCreation(
   provider: string | null | undefined
 ): provider is HostedReviewCreationProvider {
-  return (
-    provider === 'github' ||
-    provider === 'gitlab' ||
-    provider === 'bitbucket' ||
-    provider === 'azure-devops' ||
-    provider === 'gitea'
-  )
+  return provider === 'github' || provider === 'gitea'
 }
 
 export function resolveHostedReviewCreationProvider(

@@ -3,7 +3,7 @@ import { getPublicForgeProviderForHost } from '../../../shared/git/remotes/publi
 
 // Scoped local fork of the hosted-git-info@9.0.3 behavior Orca used.
 // Keep only the provider parsing and file/commit URL construction needed by source links.
-type HostedRemoteProvider = 'github' | 'gitlab' | 'bitbucket'
+type HostedRemoteProvider = 'github'
 
 type HostedRemote = {
   host: string
@@ -16,21 +16,10 @@ type HostedRemoteHost = {
   provider: HostedRemoteProvider
 }
 
-const shorthandHosts: Record<string, { host: string; provider: HostedRemoteProvider }> = {
-  bitbucket: { host: 'bitbucket.org', provider: 'bitbucket' },
-  github: { host: 'github.com', provider: 'github' },
-  gitlab: { host: 'gitlab.com', provider: 'gitlab' }
-}
-
 function providerForHost(host: string): HostedRemoteHost | null {
   const normalized = normalizeForgeWebHost(host)
   const provider = getPublicForgeProviderForHost(normalized)
-  if (
-    (normalized === 'github.com' ||
-      normalized === 'gitlab.com' ||
-      normalized === 'bitbucket.org') &&
-    (provider === 'github' || provider === 'gitlab' || provider === 'bitbucket')
-  ) {
+  if (normalized === 'github.com' && provider === 'github') {
     return { host: normalized, provider }
   }
   return null
@@ -61,7 +50,7 @@ export function parseHostedRemote(remoteUrl: string): HostedRemote | null {
   const trimmed = remoteUrl.trim().replace(/^git\+/, '')
   const shorthand = trimmed.match(/^([a-z]+):([^/].+)$/i)
   if (shorthand) {
-    const host = shorthandHosts[shorthand[1].toLowerCase()]
+    const host = shorthand[1].toLowerCase() === 'github' ? providerForHost('github.com') : null
     const path = cleanRemotePath(shorthand[2])
     return host && path ? { ...host, path } : null
   }
@@ -96,19 +85,12 @@ function encodeRelativePath(path: string): string {
   return path.split('/').filter(Boolean).map(encodeURIComponent).join('/')
 }
 
-function encodeBitbucketFileLineFragment(path: string, line: number, endLine?: number): string {
-  const fileName = path.split('/').findLast(Boolean)
-  const rangeSuffix = endLine === undefined ? '' : `:${endLine}`
-  return fileName ? `#${encodeURIComponent(`${fileName}-${line}`)}${rangeSuffix}` : ''
-}
-
 export function buildHostedRemoteFileUrl(
   remoteUrl: string,
   relativePath: string,
   branch: string,
   line: number,
-  endLine?: number,
-  atBranch?: string
+  endLine?: number
 ): string | null {
   const remote = parseHostedRemote(remoteUrl)
   if (!remote) {
@@ -122,16 +104,8 @@ export function buildHostedRemoteFileUrl(
   const baseUrl = `https://${remote.host}/${encodedRepoPath}`
   const rangeEnd = endLine !== undefined && endLine > line ? endLine : undefined
 
-  if (remote.provider === 'github') {
-    const rangeSuffix = rangeEnd === undefined ? '' : `-L${rangeEnd}`
-    return `${baseUrl}/blob/${encodedBranch}${filePathSuffix}#L${line}${rangeSuffix}`
-  }
-  if (remote.provider === 'gitlab') {
-    const rangeSuffix = rangeEnd === undefined ? '' : `-${rangeEnd}`
-    return `${baseUrl}/-/blob/${encodedBranch}${filePathSuffix}#L${line}${rangeSuffix}`
-  }
-  const atQuery = atBranch ? `?at=${encodeURIComponent(atBranch)}` : ''
-  return `${baseUrl}/src/${encodedBranch}${filePathSuffix}${atQuery}${encodeBitbucketFileLineFragment(relativePath, line, rangeEnd)}`
+  const rangeSuffix = rangeEnd === undefined ? '' : `-L${rangeEnd}`
+  return `${baseUrl}/blob/${encodedBranch}${filePathSuffix}#L${line}${rangeSuffix}`
 }
 
 export function buildHostedRemoteCommitUrl(remoteUrl: string, sha: string): string | null {
@@ -147,11 +121,5 @@ export function buildHostedRemoteCommitUrl(remoteUrl: string, sha: string): stri
   const baseUrl = `https://${remote.host}/${encodeRemotePath(remote.path)}`
   const encodedSha = encodeURIComponent(normalizedSha)
 
-  if (remote.provider === 'gitlab') {
-    return `${baseUrl}/-/commit/${encodedSha}`
-  }
-  if (remote.provider === 'bitbucket') {
-    return `${baseUrl}/commits/${encodedSha}`
-  }
   return `${baseUrl}/commit/${encodedSha}`
 }

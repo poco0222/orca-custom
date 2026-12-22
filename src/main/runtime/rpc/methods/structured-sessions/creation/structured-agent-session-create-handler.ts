@@ -18,7 +18,7 @@ import { isPersonRpcCaller } from '../../../callers/rpc-caller-identity'
 import {
   ensureStructuredHostInstalled as ensureHostInstalled,
   requireStructuredHost as requireHost,
-  requireStructuredAgentAudience,
+  requireStructuredLaunchAgent,
   requireStructuredCreateSupportAdmission,
   structuredCallerFor as callerFor
 } from './structured-agent-session-gate'
@@ -43,6 +43,7 @@ import {
 
 /** Attach-shaped requests bypass workspace create-support; ask the execution host directly so client-supplied locations cannot forge support. */
 async function resolveClientSuppliedAttach(params: z.infer<typeof AttachParams>, ctx: RpcContext) {
+  requireStructuredLaunchAgent(ctx, params.agent)
   await ensureHostInstalled(ctx, params.agent)
   const host = requireHost(ctx, params.agent)
   if (!host.supportsCreate(params.location, params.agent)) {
@@ -86,7 +87,7 @@ export async function handleStructuredAgentSessionCreate(
   ctx: RpcContext,
   capture?: (surface: StructuredSessionSurface) => void
 ) {
-  requireStructuredAgentAudience(ctx, params.agent)
+  requireStructuredLaunchAgent(ctx, params.agent)
   if (params.envelope.expectedRuntimeFence !== null) {
     throw agentSessionRefusalError('agent_session_operation_invalid', {
       reason: 'requestMalformed'
@@ -251,12 +252,13 @@ export async function handleStructuredAgentSessionCreateSupport(
       return { supported: false, reason: 'hostUnsupported' } as const
     }
     // Validate the handoff before the client closes the terminal or opens the chat.
+    // Check active workers and live writers first so a refusal never reads or caches transcripts.
+    await ctx.runtime.assertStructuredAdoptionTerminalWritersExited(
+      params.agent,
+      params.resumeFrom.providerSessionId,
+      params.resumeFrom.closingPaneKeys
+    )
     await Promise.all([
-      ctx.runtime.assertStructuredAdoptionTerminalWritersExited(
-        params.agent,
-        params.resumeFrom.providerSessionId,
-        params.resumeFrom.closingPaneKeys
-      ),
       ctx.runtime.assertStructuredAdoptionFolder(
         params.worktree,
         params.agent,

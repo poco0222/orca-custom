@@ -1,5 +1,5 @@
 import React from 'react'
-import { Link2, Loader2, RotateCcw } from 'lucide-react'
+import { Loader2, RotateCcw } from 'lucide-react'
 import { useAppStore } from '@/store'
 import { useAppStoreEntry } from '@/store/use-app-store-keys'
 import { retryBackgroundWorktreeCreation } from '@/lib/workspace/creation/worktree-creation-flow'
@@ -13,7 +13,6 @@ import WorktreeCreationTabStrip from './WorktreeCreationTabStrip'
 import { formatElapsedTime, useWorktreeCreationClock } from './worktree-creation-clock'
 import { VmBuildSheet } from './VmBuildSheet'
 import { PaneCard } from '@/components/tab-group/panel/PaneCard'
-import { useFailedSetupRepair } from '../runtime-access/rejected-host-repair'
 
 /** Debounced in-frame creation placeholder: tab strip names the workspace while body shows status, enabling same-frame handoff without duplicating labels. */
 export default function WorktreeCreationPanel({
@@ -28,12 +27,6 @@ export default function WorktreeCreationPanel({
   const progressLabelId = React.useId()
   // Depend on primitive status so stderr’s fresh entry objects cannot continuously reset the interval.
   const now = useWorktreeCreationClock(entry?.status === 'creating')
-  const repair = useFailedSetupRepair(
-    creationId,
-    entry?.request.workspaceRunContext?.hostId ?? entry?.request.executionHostId,
-    entry?.status === 'error',
-    t
-  )
   if (!entry) {
     return null
   }
@@ -94,35 +87,23 @@ export default function WorktreeCreationPanel({
               )}
             </span>
             <span aria-live="polite" className="wrap-anywhere text-muted-foreground">
-              {repair.message ??
-                entry.error ??
+              {entry.error ??
                 t(
                   'auto.components.worktree.creation.WorktreeCreationPanel.767951265d',
                   'Something went wrong while creating the worktree.'
                 )}
             </span>
-            {entry.errorHelp && !repair.state ? (
+            {entry.errorHelp ? (
               <span className="basis-full text-muted-foreground">{entry.errorHelp}</span>
             ) : null}
-            {repair.state === 'rejected' ? (
-              <button
-                type="button"
-                onClick={repair.openRepair}
-                className="inline-flex items-center gap-1 text-foreground hover:underline"
-              >
-                <Link2 className="size-3" />
-                {t('auto.components.sidebar.HostSectionHeaderMenu.repair', 'Re-pair…')}
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => retryBackgroundWorktreeCreation(creationId)}
-                className="inline-flex items-center gap-1 text-foreground hover:underline"
-              >
-                <RotateCcw className="size-3" />
-                {t('auto.components.worktree.creation.WorktreeCreationPanel.34dd5ee38b', 'Retry')}
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => retryBackgroundWorktreeCreation(creationId)}
+              className="inline-flex items-center gap-1 text-foreground hover:underline"
+            >
+              <RotateCcw className="size-3" />
+              {t('auto.components.worktree.creation.WorktreeCreationPanel.34dd5ee38b', 'Retry')}
+            </button>
             <button
               type="button"
               onClick={dismiss}
@@ -150,7 +131,6 @@ export default function WorktreeCreationPanel({
           </div>
         )}
       </PaneCard>
-      {repair.dialog}
     </div>
   )
 }

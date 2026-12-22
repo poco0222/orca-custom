@@ -1,3 +1,4 @@
+import { isCustomSupportedAgent } from '../../../shared/agent-launch/custom-supported-agents'
 import { isTuiAgentEnabled } from '../../../shared/agent-launch/catalog/tui-agent-selection'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
 import { DEFAULT_STATUS_BAR_ITEMS } from '../../../shared/status-bar/status-bar-defaults'
@@ -27,6 +28,9 @@ export function resolveProviderUsagePolicy(
   ui: UsagePolicyUI | undefined,
   context: ProviderUsagePolicyContext
 ): ProviderUsagePolicy {
+  if (!isCustomSupportedAgent(provider === 'deepseek' ? 'dsh' : provider)) {
+    return 'disabled'
+  }
   const statusBarVisible = ui?.statusBarVisible !== false
   const statusBarItems = ui?.statusBarItems ?? DEFAULT_STATUS_BAR_ITEMS
   const statusBarItemShown = statusBarItems.includes(provider)

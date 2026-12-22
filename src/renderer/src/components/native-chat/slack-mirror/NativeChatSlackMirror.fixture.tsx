@@ -5,11 +5,7 @@ import {
   NativeChatSlackMirrorContext,
   type NativeChatSlackMirror
 } from './native-chat-slack-mirror'
-import { NativeChatSlackMirrorItem } from './NativeChatSlackMirrorItem'
-import {
-  NativeChatSlackMirrorPostLine,
-  NativeChatSlackMirrorTag
-} from './NativeChatSlackMirrorPost'
+import { NativeChatSlackMirrorTag } from './NativeChatSlackMirrorPost'
 
 const link = (fields: Partial<ExternalConversationLink>): ExternalConversationLink => ({
   source: 'slack',
@@ -27,14 +23,9 @@ const link = (fields: Partial<ExternalConversationLink>): ExternalConversationLi
 
 function mirror(fields: Partial<ExternalConversationLink>): NativeChatSlackMirror {
   return {
-    bot: () => null,
     botName: 'Atlas',
-    sessionId: 's',
     link: link(fields),
-    anyPosted: true,
-    setOn: async () => true,
-    post: async () => true,
-    status: async () => ({ channelName: '#eng', customize: true })
+    anyPosted: true
   }
 }
 
@@ -50,46 +41,11 @@ function Frame({ value, children }: { value: NativeChatSlackMirror; children: Re
 
 const ITEM = 'orca:send-1'
 
-export const on = defineFixture({
+export const posted = defineFixture({
   width: 520,
   render: () => (
     <Frame value={mirror({ mirrorPosts: { [ITEM]: { state: 'posted', at: 1 } } })}>
       <NativeChatSlackMirrorTag />
-      <NativeChatSlackMirrorPostLine itemId="x" post={{ state: 'posting', at: 1 }} />
-      <NativeChatSlackMirrorPostLine
-        itemId="y"
-        post={{ state: 'failed', at: 1, error: 'transient' }}
-      />
-      <div className="flex w-full">
-        <NativeChatSlackMirrorItem />
-      </div>
     </Frame>
   )
-})
-
-export const off = defineFixture({
-  width: 520,
-  render: () => (
-    <Frame value={mirror({ mirror: false })}>
-      <div className="flex w-full">
-        <NativeChatSlackMirrorItem />
-      </div>
-    </Frame>
-  )
-})
-
-export const menu = defineFixture({
-  width: 520,
-  render: () => (
-    <Frame value={mirror({})}>
-      <div className="flex w-full pt-48">
-        <NativeChatSlackMirrorItem />
-      </div>
-    </Frame>
-  ),
-  interact: async (frame) => {
-    const trigger = frame.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]')
-    trigger?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }))
-    await new Promise((resolve) => setTimeout(resolve, 200))
-  }
 })

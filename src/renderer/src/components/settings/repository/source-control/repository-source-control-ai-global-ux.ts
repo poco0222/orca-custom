@@ -20,11 +20,9 @@ import {
   composeDisplayRepoAi,
   computeActionDirtyById,
   hasOwnActionOverride,
-  retainCustomCommandDraft,
   retainDivergentActionTextDrafts,
   withRepoAiActionMode,
   withRepoAiActionRecipeText,
-  withRepoAiCustomCommand,
   withRepoAiEnabled,
   withRepoAiHostedReviewDefault
 } from './repository-source-control-ai-draft'
@@ -66,7 +64,6 @@ export function useRepositorySourceControlAiGlobalUx({
   const [actionTextDrafts, setActionTextDrafts] = useState<
     Partial<Record<SourceControlActionId, ActionRecipeTextDraft>>
   >({})
-  const [customCommandDraft, setCustomCommandDraft] = useState<string | null>(null)
   const [savingActionIds, setSavingActionIds] = useState<
     Partial<Record<SourceControlActionId, boolean>>
   >({})
@@ -101,7 +98,6 @@ export function useRepositorySourceControlAiGlobalUx({
       pendingWritesRef.current = 0
       setImmediateRepoAi(persistedRepoAi)
       setActionTextDrafts({})
-      setCustomCommandDraft(null)
       setSavingActionIds({})
       setSaveError(null)
       return
@@ -109,9 +105,6 @@ export function useRepositorySourceControlAiGlobalUx({
     if (pendingWritesRef.current === 0) {
       setImmediateRepoAi(persistedRepoAi)
     }
-    setCustomCommandDraft((current) =>
-      retainCustomCommandDraft(current, persistedRepoAi.customAgentCommand)
-    )
     setActionTextDrafts((current) => retainDivergentActionTextDrafts(current, persistedRepoAi))
   }, [persistedSerialized, persistedRepoAi, repoId])
 
@@ -153,26 +146,6 @@ export function useRepositorySourceControlAiGlobalUx({
   const updateEnablement = (value: boolean | undefined): void => {
     commitImmediate(withRepoAiEnabled(immediateRepoAiRef.current, value))
     persist((base) => withRepoAiEnabled(base, value))
-  }
-
-  const commitCustomCommand = (value: string | undefined): void => {
-    setCustomCommandDraft(value ?? '')
-    // Unchanged blur must not enter the persistence queue.
-    const next = withRepoAiCustomCommand(persistedRef.current, value)
-    if (JSON.stringify(next) === JSON.stringify(persistedRef.current)) {
-      setCustomCommandDraft((latest) => (latest === (value ?? '') ? null : latest))
-      return
-    }
-    const repoIdForWrite = beginWrite()
-    void queueRef.current
-      .persistTransform((base) => withRepoAiCustomCommand(base, value))
-      .then((ok) => {
-        if (!endWrite(repoIdForWrite) || !ok) {
-          return
-        }
-        commitImmediate(withRepoAiCustomCommand(immediateRepoAiRef.current, value))
-        setCustomCommandDraft((latest) => (latest === (value ?? '') ? null : latest))
-      })
   }
 
   const updateHostedReviewDefault = (key: HostedReviewDefaultKey, value: string): void => {
@@ -290,8 +263,8 @@ export function useRepositorySourceControlAiGlobalUx({
   }
 
   const displayRepoAi = useMemo(
-    () => composeDisplayRepoAi(immediateRepoAi, customCommandDraft, actionTextDrafts, settings),
-    [actionTextDrafts, customCommandDraft, immediateRepoAi, settings]
+    () => composeDisplayRepoAi(immediateRepoAi, actionTextDrafts, settings),
+    [actionTextDrafts, immediateRepoAi, settings]
   )
 
   return {
@@ -301,8 +274,6 @@ export function useRepositorySourceControlAiGlobalUx({
     actionDirtyById,
     savingActionIds,
     updateEnablement,
-    updateCustomCommand: (value: string | undefined) => setCustomCommandDraft(value ?? ''),
-    commitCustomCommand,
     updateHostedReviewDefault,
     updateActionMode,
     updateActionAgent,

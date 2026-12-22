@@ -13,10 +13,6 @@ import {
   BotUpdate,
   type BotChatResetParams
 } from '../../../../shared/rpc-contract/bots-params'
-import {
-  BotSlackIconUpload,
-  BotSlackIconWanted
-} from '../../../../shared/rpc-contract/bot-avatar-params'
 import { readSharedBotActivity } from '../../../bots/bot-activity-host'
 import { runtimeBotChats, startBotSession, botOnAgent } from '../../../bots/bot-chat-session'
 import { showBotSessionTab } from '../../../bots/bot-session-tab-show'
@@ -228,24 +224,6 @@ export const BOT_METHODS = [
       params.catalogRevision === undefined
         ? { png: (await runtime.bots.readAvatarImage(params.botId))?.toString('base64') ?? null }
         : runtime.bots.generationRevision(params.botId, params.catalogRevision, params.catalogEpoch)
-  }),
-  defineMethod({
-    name: 'bots.avatar.slackIcon.wanted',
-    ...notShared('workspace'),
-    params: BotSlackIconWanted,
-    handler: (params, { runtime }) => runtime.bots.slackIcons.wanted(params.botId, params.look)
-  }),
-  defineMethod({
-    name: 'bots.avatar.slackIcon.upload',
-    ...notShared('workspace'),
-    params: BotSlackIconUpload,
-    handler: async (params, { runtime }) => ({
-      stored: await runtime.bots.slackIcons.store(
-        params.botId,
-        params.look,
-        Buffer.from(params.png, 'base64')
-      )
-    })
   }),
   defineMethod({
     name: 'bots.activity',

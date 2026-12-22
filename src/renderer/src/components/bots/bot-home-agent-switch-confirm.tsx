@@ -82,8 +82,8 @@ function SwitchDetails({
           </li>
           <li>
             {t(
-              'bots.homeAgentSwitch.default',
-              'Becomes the bot’s default for automations, new Slack threads, Look around, Memory upkeep and new side chats'
+              'bots.homeAgentSwitch.defaultGitHub',
+              'Becomes the bot’s default for automations, new GitHub threads, Look around, Memory upkeep and new side chats'
             )}
           </li>
         </Section>
@@ -92,7 +92,10 @@ function SwitchDetails({
             {t('bots.homeAgentSwitch.kept', 'This conversation, memory, skills, tools and items')}
           </li>
           <li>
-            {t('bots.homeAgentSwitch.others', 'Other chats and Slack threads keep their agent')}
+            {t(
+              'bots.homeAgentSwitch.othersGitHub',
+              'Other chats and GitHub threads keep their agent'
+            )}
           </li>
         </Section>
       </div>

@@ -112,10 +112,7 @@ export const TEAMMATE_HANDLER_FILTERED: ReadonlySet<string> = new Set([
   'bots.roster',
   'bots.chats.own',
   'bots.agentChoices',
-  'bots.github.state',
-  'bots.linear.state',
-  'bots.discord.state',
-  'google.status'
+  'bots.github.state'
 ])
 
 export const TEAMMATE_LISTED_METHODS: ReadonlySet<string> = new Set(Object.keys(TEAMMATE_LISTS))

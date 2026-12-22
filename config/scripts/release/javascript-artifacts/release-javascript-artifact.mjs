@@ -27,7 +27,6 @@ const REQUIRED_FILES = [
   // Release builds project only the manifest; packaged apps serve the web client from renderer/.
   'renderer/.orca-web-client-files.json',
   'renderer/web-index.html',
-  'mobile-web/manifest.json',
   'package.json'
 ]
 const NATIVE_FILE = /\.(?:node|exe|dll|dylib|so(?:\.\d+)*|a)$/i
@@ -92,6 +91,7 @@ export function javascriptInventory(directory, prefix = '', { excludeHostOutput 
     .sort((left, right) => (left.name < right.name ? -1 : left.name > right.name ? 1 : 0))
     .flatMap((entry) => {
       const name = prefix ? `${prefix}/${entry.name}` : entry.name
+      assert(name !== 'mobile-web', 'JavaScript artifact contains a stale mobile-web bundle')
       const hostOutput = ['relay', 'orcad-template', 'orcad-prebuilds'].includes(name.split('/')[0])
       if (excludeHostOutput && hostOutput) {
         return []

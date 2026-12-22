@@ -35,9 +35,6 @@ function applyMainWindowViewRequest(request: OpenInMainWindowRequest): void {
     case 'skills':
       store.openSkillsPage()
       return
-    case 'mobile':
-      store.openMobilePage()
-      return
     case 'plugins':
       store.openPluginsPage()
       return

@@ -94,7 +94,8 @@ async function inspectDaemonGeneration(
     getDaemonTokenPath(runtimeDir, protocolVersion),
     parsed.startedAtMs,
     parsed.launchSocketPath,
-    parsed.launchTokenPath
+    parsed.launchTokenPath,
+    parsed.launchNonce
   )
   if (identity === 'match') {
     return { status: 'live', record: parsed }

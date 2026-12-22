@@ -440,19 +440,27 @@
     "reason": "Agent mail for item asks."
   },
   {
-    "filePath": "src/renderer/src/components/bots/telegram/BotTelegramSetupSteps.tsx",
-    "kind": "jsx-text",
-    "text": "@BotFather",
+    "filePath": "src/renderer/src/components/settings/navigation/settings-navigation-capability-sections.ts",
+    "kind": "object-property:description",
+    "text": "Claude, Codex, Gemini, Antigravity, Grok, DeepSeek",
     "dynamic": false,
     "count": 1,
-    "reason": "Telegram account handle; the link must read exactly as it does in Telegram."
+    "reason": "Product names only; they read the same in every language."
   },
   {
-    "filePath": "src/renderer/src/components/bots/telegram/BotTelegramSetupSteps.tsx",
-    "kind": "jsx-attribute:placeholder",
-    "text": "123456789:ABC…",
+    "filePath": "src/renderer/src/components/settings/navigation/settings-navigation-interface-sections.ts",
+    "kind": "object-property:description",
+    "text": "Claude, Codex, Grok",
     "dynamic": false,
     "count": 1,
-    "reason": "Shape of a Telegram bot token, not prose."
+    "reason": "Product names only; they read the same in every language."
+  },
+  {
+    "filePath": "src/renderer/src/components/stats/stats-search.ts",
+    "kind": "object-property:description",
+    "text": "Claude, Codex, Grok",
+    "dynamic": false,
+    "count": 1,
+    "reason": "Product names only; they read the same in every language."
   }
 ]

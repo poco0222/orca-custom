@@ -13,7 +13,7 @@ export function createMobileDeviceAuthResolvers(
 } {
   return {
     resolveAuthenticatedDevice: (token) => {
-      const device = stores.registry.validateToken(token)
+      const device = stores.registry.validateToken(token, 'runtime')
       if (!device) {
         return null
       }

@@ -244,9 +244,13 @@ export class DeviceRegistry extends DeviceRegistrySightings {
     return this.devices
   }
 
-  validateToken(token: string): DeviceEntry | null {
+  validateToken(token: string, requiredScope?: DeviceScope): DeviceEntry | null {
     this.adoptExternalEdits()
     const device = findTokenDevice(this.devices, token, this.seenDeviceIds)
+    // Reject out-of-scope credentials before sign-in can retire the original ticket.
+    if (requiredScope && device?.scope !== requiredScope) {
+      return null
+    }
     return device && isExchangeSignIn(device, token) ? this.retirePairingToken(device) : device
   }
 

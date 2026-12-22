@@ -16,6 +16,7 @@ import {
 import type { ExistingCommandReceipt } from '../../agent-session-journal/writing/command-receipt-table'
 import { CommandReceiptExistsError } from '../../agent-session-journal/writing/command-receipt-transaction'
 import {
+  UNREGISTERED_AGENT_SESSION,
   AGENT_SESSION_NOT_ATTACHED,
   refuseAgentSessionMutation
 } from './structured-agent-session-mutation-refusals'
@@ -68,7 +69,10 @@ export async function admitCommandReceiptMutation<TValue>(
   if (read.verdict !== 'absent') {
     return answerCommandReceipt(request, hostFingerprint, read)
   }
-  store.requireWritableRecord(envelope.sessionId)
+  const writable = store.requireWritableRecord(envelope.sessionId)
+  if (plan.method !== 'agentSession.cancel' && !request.agents.definition(writable.provider)) {
+    return refuseAgentSessionMutation(UNREGISTERED_AGENT_SESSION)
+  }
   const prepared = await request.prepareSession?.(
     'admit',
     store.getConversation(envelope.sessionId)!

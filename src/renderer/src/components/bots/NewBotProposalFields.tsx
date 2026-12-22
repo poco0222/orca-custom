@@ -12,10 +12,12 @@ export type NewBotProposalDraft = Pick<BotProposal, 'watches' | 'does' | 'report
 export function NewBotProposalFields({
   draft,
   worktrees,
+  readOnly,
   onChange
 }: {
   draft: NewBotProposalDraft
   worktrees: BotProposal['worktrees']
+  readOnly?: boolean
   onChange: (draft: NewBotProposalDraft) => void
 }): React.JSX.Element {
   const t = useTranslate()
@@ -31,6 +33,7 @@ export function NewBotProposalFields({
         className={`${BARE_LINE_CLASS} text-pretty`}
         rows={1}
         value={draft[key] ?? ''}
+        readOnly={readOnly}
         onChange={(event) => onChange({ ...draft, [key]: event.target.value })}
       />
     </div>

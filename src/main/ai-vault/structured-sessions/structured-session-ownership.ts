@@ -1,3 +1,4 @@
+import { isCustomSupportedAgent } from '../../../shared/agent-launch/custom-supported-agents'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../shared/execution-host/execution-host'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
@@ -285,6 +286,9 @@ export async function assertLegacyAiVaultResumeCommandAllowed(
     ) {
       refuseLegacyWriter(ownership)
     }
+  }
+  if (invocations.some(({ provider }) => !isCustomSupportedAgent(provider))) {
+    throw new Error('This agent is unavailable in this build.')
   }
 }
 

@@ -8,9 +8,7 @@ describe('integration provider status', () => {
   beforeEach(() => {
     useAppStore.setState({
       preflightStatus: null,
-      preflightStatusContextKey: null,
-      checkLinearConnection: async () => {},
-      checkJiraConnection: async () => {}
+      preflightStatusContextKey: null
     })
   })
 
@@ -43,11 +41,11 @@ describe('integration provider status', () => {
     expect(useAppStore.getState().preflightStatus?.gh.authenticated).toBe(true)
   })
 
-  it('does not re-ask on reopen once gh is signed in and glab is absent', async () => {
+  it('does not re-ask on reopen once gh is signed in, even with a signed-out glab', async () => {
     const check = vi.fn(async () => ({
       git: { installed: true },
       gh: { installed: true, authenticated: true },
-      glab: { installed: false, authenticated: false }
+      glab: { installed: true, authenticated: false }
     }))
     vi.stubGlobal('api', { preflight: { check } })
 

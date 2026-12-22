@@ -10,7 +10,6 @@ import {
   runWithFreshOrcaCloudSession
 } from '../orca-profiles/cloud-session/profile-cloud-session-refresh'
 import { ensureActiveOrcaProfile } from '../orca-profiles/profile-index-store'
-import type { OrcaCloudWakeToken } from '../orca-profiles/cloud-session/profile-cloud-session-exchange'
 import { loadOrCreateHostInstallationId } from '../runtime/hosts/platform-probe/host-descriptor'
 import {
   requestConnector,
@@ -126,31 +125,11 @@ export function connectorAccountCloudCall(
     )
 }
 
-function wakeTokenOf(session: OrcaCloudSession): OrcaCloudWakeToken | null {
-  const token = session.wakeToken
-  return typeof token?.token === 'string' && typeof token.expiresAt === 'number' ? token : null
-}
-
-/** This host's Orca sign-in as the connector cloud uses it: connector tokens for one account at a
- *  time, and the sign-in's own share-list reads and invite wake. */
 export function desktopConnectorCredentials(
   authConfig: OrcaCloudAuthConfig,
   userDataPath: string
-): Pick<ConnectorCloudOptions, 'mintFor' | 'signIn'> {
-  // The sign-in's access token (refreshed once on a 401), this install's id, and its wake token.
-  const cloudCall = connectorAccountCloudCall(authConfig, userDataPath)
-  return {
-    mintFor: (account) => desktopConnectorTokenMint(authConfig, userDataPath, account),
-    signIn: {
-      call: (operation) => cloudCall((accessToken) => operation(accessToken)),
-      machineId: () => loadOrCreateHostInstallationId(userDataPath),
-      // The session's usual refresh runs first if its access token is about to expire.
-      freshWakeToken: async () => {
-        const read = await cloudCall(async (_token, _origin, session) => wakeTokenOf(session))
-        return read.status === 'ok' ? read.value : null
-      }
-    }
-  }
+): Pick<ConnectorCloudOptions, 'mintFor'> {
+  return { mintFor: (account) => desktopConnectorTokenMint(authConfig, userDataPath, account) }
 }
 
 /** The account the connector serves, read like the relay's: the active profile's cloud user. */

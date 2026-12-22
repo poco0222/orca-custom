@@ -1,8 +1,6 @@
 import { z } from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 
-/** Jira HTTP sent by the backend through main's Chromium networking (own rpc bucket per integration). */
-export const DESKTOP_JIRA_HTTP_FETCH_METHOD = 'jira.http'
 export const DESKTOP_HTTP_DEFAULT_MAX_BYTES = 32 * 1024 * 1024
 
 const header = () => z.tuple([z.string().max(256), z.string().max(16_384)])

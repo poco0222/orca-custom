@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { connectorOfferBody, connectorOfferOf } from '../../../../shared/bots/bot-connector-offer'
 import type { RpcContext } from '../core'
 
 const state = vi.hoisted(
@@ -25,10 +26,6 @@ const state = vi.hoisted(
 const BOT = {
   id: 'bot-1',
   name: 'Ada',
-  slack: null,
-  slackApps: [],
-  linear: null,
-  linearWorkspaces: [],
   get github() {
     return state.github
   }
@@ -37,10 +34,6 @@ const BOT = {
 vi.mock('../../../bots/bot-session-tabs', () => ({ botOfSession: () => BOT }))
 vi.mock('../../../bots/bot-group-session-access', () => ({ refuseBotGroupRoomCard: () => {} }))
 vi.mock('../../../bots/orca-sign-in-server', () => ({ orcaSignInServer: () => undefined }))
-vi.mock('../../../bots/bot-google-access', () => ({
-  hostGoogleBotState: async () => ({ allowed: true, host: 'connected' })
-}))
-vi.mock('../../../google/google-card-reach', () => ({ noWindowAnswersGoogleCards: () => false }))
 vi.mock('../../../native-chat/agent-session-wire/host/structured-agent-session-registry', () => ({
   getStructuredAgentSessionHost: () => ({
     captureAgentStartDestination: async (sessionId: string) => ({ sessionId }),
@@ -80,23 +73,23 @@ const context = {
   pairedDeviceId: undefined
 } as unknown as RpcContext
 
-const SLACK_LINK = {
-  source: 'slack',
-  externalId: 'T1:C1:1700000000.000100',
+const GITHUB_LINK = {
+  source: 'github',
+  externalId: 'acme/app#12',
   sessionId: 'chat-1',
   bot: { kind: 'bot', botId: 'bot-1' },
-  place: '#orca'
+  place: 'acme/app#12'
 }
 
 async function offer(
-  source: 'github' | 'google' | 'webhook' = 'github'
+  source: 'github' | 'webhook' = 'github'
 ): Promise<{ offered: boolean; message: string }> {
   return BOT_CONNECTOR_OFFER_METHOD.handler({ callerSessionId: 'chat-1', source }, context)
 }
 
 describe('bots.connector.offer', () => {
   beforeEach(() => {
-    state.links = [{ link: SLACK_LINK }]
+    state.links = [{ link: GITHUB_LINK }]
     state.appended = 0
     state.written = true
     state.conversationTurn = true
@@ -106,34 +99,51 @@ describe('bots.connector.offer', () => {
     state.github = null
   })
 
-  it('tells a bot answering a Slack thread that the card is only in Orca, and what to write there', async () => {
+  it('tells a bot answering a GitHub thread that the card is only in Orca, and what to write there', async () => {
     const result = await offer()
     expect(result.offered).toBe(true)
     expect(state.appended).toBe(1)
     expect(result.message).toContain('Your owner now sees a Connect card for GitHub')
-    expect(result.message).toContain('not in the Slack thread in #orca')
-    expect(result.message).toContain('"Open Orca to connect GitHub."')
+    expect(result.message).toContain('not in acme/app#12 on GitHub')
+    expect(result.message).toContain('Say in it that the card is waiting in Orca.')
     expect(result.message).not.toContain("Don't tell them where to click")
   })
+
+  it.each(['slack', 'linear', 'unknown'])(
+    'does not offer %s or direct an owner to an old thread',
+    async (source) => {
+      expect(
+        BOT_CONNECTOR_OFFER_METHOD.params.safeParse({ callerSessionId: 'chat-1', source }).success
+      ).toBe(false)
+      state.links = [{ link: { ...GITHUB_LINK, source } }]
+      expect((await offer()).message).not.toContain('only in Orca')
+    }
+  )
+
+  it.each(['slack', 'linear', 'google', 'github', 'webhook'] as const)(
+    'keeps %s history and only exposes supported cards',
+    (source) => {
+      const body = connectorOfferBody({ botId: 'bot-1', source }, 'Ada')
+      const text = body.text
+      expect(connectorOfferOf(body)).toEqual(
+        source === 'github' || source === 'webhook' ? body.connectorOffer : null
+      )
+      expect(body.text).toBe(text)
+    }
+  )
 
   it('gives the add-access line when the source is already connected', async () => {
     state.github = { installationId: 'i-1' }
     const { message } = await offer()
-    expect(message).toContain('"Open Orca to add more GitHub repositories or organizations."')
+    expect(message).toContain('add more GitHub repositories or organizations')
   })
 
   it('gives the sign-in line for a Sign in card', async () => {
     state.cloud = 'signed-out'
     const result = await offer('webhook')
     expect(result.offered).toBe(true)
-    expect(result.message).toContain('"Open Orca to sign in to Orca Cloud."')
+    expect(result.message).toContain('Sign in line for webhooks')
     expect(result.message).not.toContain("Don't tell them where to click")
-  })
-
-  it('asks for another Google account when Google is already on', async () => {
-    const result = await offer('google')
-    expect(result.offered).toBe(true)
-    expect(result.message).toContain('"Open Orca to add another Google account."')
   })
 
   it('keeps the answer for Orca when the turn does not answer its thread', async () => {
@@ -160,7 +170,7 @@ describe('bots.connector.offer', () => {
   it('adds nothing for a chat no thread links, or one another bot answers', async () => {
     state.links = []
     expect((await offer()).message).not.toContain('only in Orca')
-    state.links = [{ link: { ...SLACK_LINK, bot: { kind: 'bot', botId: 'bot-2' } } }]
+    state.links = [{ link: { ...GITHUB_LINK, bot: { kind: 'bot', botId: 'bot-2' } } }]
     expect((await offer()).message).not.toContain('only in Orca')
   })
 

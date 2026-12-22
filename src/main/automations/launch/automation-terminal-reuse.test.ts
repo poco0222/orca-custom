@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Automation } from '../../../shared/automations/automation-definition'
 import type { AutomationRun } from '../../../shared/automations/history/automation-run'
 import type { Repo } from '../../../shared/repository/repo-types'
+import * as restSignals from '../../../shared/agent-status/title/tui-agent-rest-signal'
 import type { AgentStatusIpcPayload } from '../../../shared/agent-status/contracts/agent-status-ipc-payload'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import { AutomationDispatchRefusedError } from '../dispatch/automation-launch-runner'
@@ -153,6 +154,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  vi.restoreAllMocks()
   vi.useRealTimers()
 })
 
@@ -234,13 +236,17 @@ describe('reusable terminal automation dispatch', () => {
 
   it('opens a fresh tab when the 250 ms unreported tui-idle probe times out without positive busy/blocked evidence', async () => {
     const timedOut = makeHarness({
-      agentId: 'aider',
+      agentId: 'gemini',
       rows: [],
       exactForeground: 'agent'
     })
     timedOut.waitForTerminal.mockRejectedValueOnce(new Error('timeout'))
 
     expect((await timedOut.runLaunch()).terminalHandle).toBe('term-fresh')
+    expect(timedOut.waitForTerminal).toHaveBeenCalledWith(
+      'term-1',
+      expect.objectContaining({ condition: 'tui-idle', timeoutMs: 250 })
+    )
     expect(timedOut.launchAgentTerminal).toHaveBeenCalledTimes(1)
   })
 
@@ -314,16 +320,17 @@ describe('reusable terminal automation dispatch', () => {
   })
 
   it('opens a fresh tab for unreported agents without a fast rest signal instead of timing out as busy', async () => {
-    const goose = makeHarness({
-      agentId: 'goose',
+    // All supported agents currently have a rest signal. Exercise the fallback without launching a retired agent.
+    vi.spyOn(restSignals, 'getTuiAgentRestSignal').mockReturnValueOnce('none')
+    const noSignal = makeHarness({
       rows: [],
       exactForeground: 'agent',
       tuiIdleSatisfied: false
     })
 
-    expect((await goose.runLaunch()).terminalHandle).toBe('term-fresh')
-    expect(goose.waitForTerminal).not.toHaveBeenCalled()
-    expect(goose.launchAgentTerminal).toHaveBeenCalledTimes(1)
+    expect((await noSignal.runLaunch()).terminalHandle).toBe('term-fresh')
+    expect(noSignal.waitForTerminal).not.toHaveBeenCalled()
+    expect(noSignal.launchAgentTerminal).toHaveBeenCalledTimes(1)
   })
 
   it('refuses with sessionBusy if prompt delivery fails on a still-live agent, or opens fresh if exited', async () => {

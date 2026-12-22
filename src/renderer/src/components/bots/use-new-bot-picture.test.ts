@@ -3,14 +3,18 @@ import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { useNewBotPicture } from './use-new-bot-picture'
 
-const shared = { color: '#f4c4cf', outfit: 'tie' as const }
+describe("a new bot's mascot look", () => {
+  const dressed = (host: { colors: boolean; outfits: boolean }) => {
+    const { result } = renderHook(() => useNewBotPicture(host, 'H1'))
+    act(() => {
+      result.current.onColorChange?.('#f4c4cf')
+      result.current.onOutfitChange?.('tie')
+    })
+    return result.current
+  }
 
-describe('a new bot from a shared mascot', () => {
-  it("is made on the sharer's tile color and outfit", () => {
-    const { result } = renderHook(() =>
-      useNewBotPicture({ colors: true, outfits: true }, 'H1', undefined, shared)
-    )
-    expect(result.current).toMatchObject({
+  it('is made on the picked tile color and outfit', () => {
+    expect(dressed({ colors: true, outfits: true })).toMatchObject({
       avatar: 'mascot:H1',
       avatarColor: '#f4c4cf',
       avatarOutfit: 'tie'
@@ -18,19 +22,9 @@ describe('a new bot from a shared mascot', () => {
   })
 
   it('leaves off what the host cannot store', () => {
-    const { result } = renderHook(() =>
-      useNewBotPicture({ colors: true, outfits: false }, 'H1', undefined, shared)
-    )
-    expect(result.current.avatarColor).toBe('#f4c4cf')
-    expect(result.current.avatarOutfit).toBeUndefined()
-  })
-
-  it("keeps an outfit this version doesn't draw, for a newer Orca", () => {
-    const { result } = renderHook(() =>
-      useNewBotPicture({ colors: true, outfits: true }, 'H1', undefined, { outfit: 'aviator' })
-    )
-    expect(result.current.outfit).toBeNull()
-    expect(result.current.avatarOutfit).toBe('aviator')
+    const picture = dressed({ colors: true, outfits: false })
+    expect(picture.avatarColor).toBe('#f4c4cf')
+    expect(picture.avatarOutfit).toBeUndefined()
   })
 })
 

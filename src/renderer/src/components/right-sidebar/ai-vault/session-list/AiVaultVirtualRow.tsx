@@ -13,6 +13,7 @@ import { VaultSessionRow } from './AiVaultSessionRow'
 import type { AiVaultSessionGroup } from '../../../../../../shared/ai-vault/session-display/ai-vault-session-filters'
 import type { AiVaultOriginalPaneTarget } from '../session-actions/ai-vault-original-pane'
 import {
+  aiVaultSessionAgentCanResume,
   aiVaultSessionResumeLabel,
   aiVaultSessionRowResumeGating,
   type AiVaultSessionResumeActions,
@@ -193,6 +194,7 @@ export const AiVaultVirtualRow = memo(function AiVaultVirtualRow({
     row.type === 'session' &&
     searchResumeAllowed &&
     usesLegacyResumeCommand &&
+    aiVaultSessionAgentCanResume(row.session) &&
     (!isAntigravityReferenceSession(row.session) || !resumeGating.resumeDisabled)
   const resumeStartup = canBuildResumeStartup
     ? buildResumeStartup(row.session, resumeState?.worktreeId)

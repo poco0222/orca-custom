@@ -11,7 +11,6 @@ import { ClaudeRuntimeAuthService } from '../../claude-accounts/runtime-auth-ser
 import { ClaudeAccountService } from '../../claude-accounts/service'
 import { getInitialCodexRateLimitTarget } from '../../rate-limits/providers/codex/codex-rate-limit-target'
 import { getInitialClaudeRateLimitTarget } from '../../rate-limits/providers/claude/claude-rate-limit-target'
-import { resolveKimiHome } from '../../kimi/kimi-runtime-home'
 import { resolveLocalAccountUsageTarget } from '../../../shared/agent-accounts/local-account-runtime'
 import { resolveCodexRateLimitHomeUnlessStopped } from '../../rate-limits/providers/codex/codex-rate-limit-wsl-home-gate'
 import { createAccountRuntimeTargetSettingsSync } from '../../rate-limits/service/account-runtime-target-sync'
@@ -118,10 +117,6 @@ export function createProviderAccountServices(
     resolveCodexRateLimitHomeUnlessStopped(codexRuntimeHome, target)
   )
   rateLimits.setCodexFetchTarget(getInitialCodexRateLimitTarget(store.getSettings()))
-  // Read credentials where Kimi’s CLI refreshes its token, including WSL (#12370).
-  rateLimits.setKimiHomeResolver(() =>
-    resolveKimiHome(resolveLocalAccountUsageTarget(store.getSettings()))
-  )
   rateLimits.setAntigravityFetchTarget(resolveLocalAccountUsageTarget(store.getSettings()))
   rateLimits.setAntigravityAccountUsageRecorder(createAntigravityAccountUsageRecorder())
   rateLimits.setClaudeFetchTarget(getInitialClaudeRateLimitTarget(store.getSettings()))
@@ -161,39 +156,6 @@ export function createProviderAccountServices(
     void syncAccountRuntimeTargets(updates, settings).catch((error) =>
       console.warn('[rate-limits] Failed to apply account runtime target:', error)
     )
-    if ('opencodeSessionCookie' in updates || 'opencodeWorkspaceId' in updates) {
-      rateLimits.invalidateOpenCodeGoCredentialState()
-      void rateLimits.refresh().catch((error: unknown) => {
-        console.warn(
-          '[rate-limits] Failed to refresh OpenCode Go usage after a settings change:',
-          error
-        )
-      })
-    }
-    // Clear quota data from the old MiniMax endpoint/group before the next poll.
-    if (
-      'minimaxEndpoint' in updates ||
-      'minimaxGroupId' in updates ||
-      'minimaxUsageModels' in updates
-    ) {
-      rateLimits.invalidateMiniMaxCredentialState()
-      void rateLimits.refresh().catch((error: unknown) => {
-        console.warn(
-          '[rate-limits] Failed to refresh MiniMax usage after a settings change:',
-          error
-        )
-      })
-    }
-    // Clear quota data from the old GLM Coding Plan site before the next poll.
-    if ('zcodePlanSite' in updates) {
-      rateLimits.invalidateZcodeCredentialState()
-      void rateLimits.refresh().catch((error: unknown) => {
-        console.warn(
-          '[rate-limits] Failed to refresh GLM Coding Plan usage after a settings change:',
-          error
-        )
-      })
-    }
   })
   rateLimits.setClaudeAuthPreparationResolver((target) =>
     claudeRuntimeAuth.prepareForRateLimitFetch(target)
@@ -212,40 +174,6 @@ export function createProviderAccountServices(
   // Live statusLine usage avoids OAuth endpoint polling and its 429s.
   options.setClaudeStatusLineListener((event) => {
     rateLimits.ingestLiveClaudeRateLimits(event)
-  })
-  rateLimits.setOpenCodeGoConfigResolver(
-    () => {
-      const settings = store.getSettings()
-      return {
-        sessionCookie: settings.opencodeSessionCookie,
-        workspaceIdOverride: settings.opencodeWorkspaceId
-      }
-    },
-    async () =>
-      (await import('../../opencode/accounts/opencode-go-api-key-store')).readOpenCodeGoApiKey()
-  )
-  rateLimits.setMiniMaxConfigResolver(async () => {
-    const settings = store.getSettings()
-    const { readMiniMaxApiKey } = await import('../../minimax/minimax-api-key-store')
-    const apiKey = (await readMiniMaxApiKey()) ?? ''
-    const sessionCookie = apiKey
-      ? ''
-      : ((await (await import('../../minimax/minimax-cookie-store')).readMiniMaxSessionCookie()) ??
-        '')
-    return {
-      sessionCookie,
-      groupId: settings.minimaxGroupId,
-      models: settings.minimaxUsageModels,
-      endpoint: settings.minimaxEndpoint,
-      apiKey
-    }
-  })
-  rateLimits.setZcodePlanConfigResolver(async () => {
-    const { readZcodePlanApiKey } = await import('../../zcode/zcode-plan-api-key-store')
-    return {
-      site: store.getSettings().zcodePlanSite ?? 'zai',
-      apiKey: (await readZcodePlanApiKey()) ?? ''
-    }
   })
   rateLimits.setDeepSeekConfigResolver(async () => {
     const { readDeepSeekApiKey } = await import('../../deepseek/deepseek-api-key-store')

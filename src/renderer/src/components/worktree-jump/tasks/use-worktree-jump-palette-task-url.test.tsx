@@ -15,19 +15,7 @@ const ZH_INITIAL_BUNDLE = {
   worktreeJumpPalette: {
     taskUrl: {
       githubPr: 'ZH GitHub PR',
-      createGithub: 'ZH 创建 {{kindLabel}} {{repo}}#{{number}}',
-      gitlabMr: 'ZH GitLab MR',
-      createGitlab: 'ZH 创建 {{kindLabel}} {{project}}{{identifier}}',
-      createJira: 'ZH 创建 Jira {{issueKey}}'
-    }
-  },
-  auto: {
-    components: {
-      sidebar: {
-        SidebarWorkspaceOptionsMenu: {
-          jiraIssue: 'ZH Jira 议题'
-        }
-      }
+      createGithub: 'ZH 创建 {{kindLabel}} {{repo}}#{{number}}'
     }
   }
 }
@@ -67,22 +55,6 @@ describe('useWorktreeJumpPaletteTaskUrl', () => {
       beforeCreate: 'Create worktree from GitHub pull request stablyai/orca#4541',
       afterKind: 'ZH GitHub PR',
       afterCreate: 'ZH 创建 ZH GitHub PR stablyai/orca#4541'
-    },
-    {
-      label: 'GitLab merge request',
-      url: 'https://gitlab.com/acme/app/-/merge_requests/12',
-      beforeKind: 'GitLab merge request',
-      beforeCreate: 'Create worktree from GitLab merge request gitlab.com/acme/app!12',
-      afterKind: 'ZH GitLab MR',
-      afterCreate: 'ZH 创建 ZH GitLab MR gitlab.com/acme/app!12'
-    },
-    {
-      label: 'Jira issue',
-      url: 'https://acme.atlassian.net/browse/ORCA-4541',
-      beforeKind: 'Jira issue',
-      beforeCreate: 'Create worktree from Jira issue ORCA-4541',
-      afterKind: 'ZH Jira 议题',
-      afterCreate: 'ZH 创建 Jira ORCA-4541'
     }
   ])(
     'refreshes $label preview labels when the UI language changes without remounting',

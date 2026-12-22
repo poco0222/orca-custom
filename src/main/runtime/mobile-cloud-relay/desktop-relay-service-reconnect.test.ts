@@ -58,7 +58,7 @@ function createService(): DesktopRelayService {
       publicKeyB64: ''
     }),
     getMobileSocketWiring: () => ({}),
-    getRelayRevokeOutbox: () => ({ pendingFor: () => [] }),
+    getRelayRevokeOutbox: () => ({ pendingFor: () => [], hasPendingForHost: () => false }),
     getDeviceRegistry: () => ({
       listDevices: () => [],
       getDevice: () => null,

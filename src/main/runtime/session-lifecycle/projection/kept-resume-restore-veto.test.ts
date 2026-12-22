@@ -3,6 +3,8 @@ import type { SleepingAgentSessionRecord } from '../../../../shared/agent-sessio
 import type { RuntimeMobileSessionTerminalTab } from '../../../../shared/remote-runtime/session-graph/runtime-mobile-session-tab-contracts'
 import type { WorkspaceSessionState } from '../../../../shared/workspace-session/workspace-session-state-types'
 import { paneAgentIdentity } from '../../../agent-hooks/server/pane-agent-identity'
+import { workspaceWakePanes } from './slept-workspace-wake'
+import { sleepingAgentSessionRecordSchema } from '../../../../shared/workspace-session/workspace-session-sleeping-agents'
 import { OrcaRuntimeService } from '../../orca-runtime'
 
 const WORKTREE_ID = 'repo-1::/workspace'
@@ -35,12 +37,12 @@ const tab: RuntimeMobileSessionTerminalTab = {
 /** A restored pane whose host recorded its agent's exit, kept or not; everything past the
  *  restore veto answers yes, so the veto alone decides. */
 class RestoringRuntime extends OrcaRuntimeService {
-  constructor(exitKeptResume: boolean) {
+  constructor(exitKeptResume: boolean, saved = record) {
     super(null, undefined, {
       getPaneAgentIdentity: (paneKey, savedRecord) =>
         paneAgentIdentity({
           paneKey,
-          savedRecord: savedRecord ?? record,
+          savedRecord: savedRecord ?? saved,
           worktreeId: WORKTREE_ID,
           exitedAt: 2,
           exitKeptResume
@@ -48,7 +50,7 @@ class RestoringRuntime extends OrcaRuntimeService {
     })
     Object.assign(this, {
       getWorkspaceSessionForWorktree: (): Partial<WorkspaceSessionState> => ({
-        sleepingAgentSessionsByPaneKey: { [PANE_KEY]: record }
+        sleepingAgentSessionsByPaneKey: { [PANE_KEY]: saved }
       }),
       resolveTerminalWorkspaceLaunchScope: async () => ({ id: WORKTREE_ID, connectionId: null })
     })
@@ -78,4 +80,11 @@ describe('restoring a pane whose agent ended', () => {
   it('opens a plain shell when its user quit', async () => {
     expect(await new RestoringRuntime(false).restore()).toEqual({})
   })
+})
+
+it('retains a retired session without waking it or launching a substitute on direct open', async () => {
+  const saved = sleepingAgentSessionRecordSchema.parse({ ...record, agent: 'kiro' })
+  expect(workspaceWakePanes({ [PANE_KEY]: saved }, WORKTREE_ID, () => true)).toEqual([])
+  expect(workspaceWakePanes({ [PANE_KEY]: record }, WORKTREE_ID, () => true)).toHaveLength(1)
+  expect(await new RestoringRuntime(true, saved).restore()).toEqual({})
 })

@@ -4,239 +4,87 @@ import type {
   GitLabMRUpdate,
   GitLabProjectRef
 } from '../../../../shared/gitlab/gitlab-types'
-import type { Repo } from '../../../../shared/repository/repo-types'
-import { addIssueComment, createIssue } from '../../../gitlab/issues/gitlab-issue-queries'
-import {
+import type { addIssueComment, createIssue } from '../../../gitlab/issues/gitlab-issue-queries'
+import type {
   addMRComment,
   addMRInlineComment,
   resolveMRDiscussion,
   updateMRReviewers
 } from '../../../gitlab/merge-requests/merge-request-review-mutations'
-import {
-  closeMR,
-  mergeMR,
-  reopenMR
-} from '../../../gitlab/merge-requests/merge-request-state-mutations'
-import { getJobTrace, retryJob } from '../../../gitlab/pipelines/pipeline-job-mutations'
-import { updateIssue } from '../../../gitlab/issues/issue-update'
-import { updateMR } from '../../../gitlab/merge-requests/merge-request-update'
-import { getRepoRoutingConnectionId } from '../../../../shared/execution-host/execution-host'
+import type { closeMR, mergeMR } from '../../../gitlab/merge-requests/merge-request-state-mutations'
+import type { getJobTrace, retryJob } from '../../../gitlab/pipelines/pipeline-job-mutations'
+import type { updateIssue } from '../../../gitlab/issues/issue-update'
+import type { updateMR } from '../../../gitlab/merge-requests/merge-request-update'
 
-type LocalGitArgs = [] | [{ wslDistro?: string }]
-
-export class RuntimeGitLabMutationCommands {
-  constructor(
-    private readonly deps: {
-      resolveRepo: (selector: string) => Promise<Repo>
-      getLocalGitArgs: (repo: Repo) => LocalGitArgs
-    }
-  ) {}
-
-  async createGitLabRepoIssue(repoSelector: string, title: string, body: string) {
-    const repo = await this.deps.resolveRepo(repoSelector)
-    return createIssue(
-      repo.path,
-      title,
-      body,
-      repo.issueSourcePreference,
-      getRepoRoutingConnectionId(repo),
-      ...this.deps.getLocalGitArgs(repo)
-    )
-  }
-
-  async updateGitLabRepoIssue(
+export type RuntimeGitLabMutationCommands = {
+  createGitLabRepoIssue(
+    repoSelector: string,
+    title: string,
+    body: string
+  ): ReturnType<typeof createIssue>
+  updateGitLabRepoIssue(
     repoSelector: string,
     number: number,
     updates: GitLabIssueUpdate,
     projectRef?: GitLabProjectRef | null
-  ) {
-    const repo = await this.deps.resolveRepo(repoSelector)
-    return updateIssue(
-      repo.path,
-      number,
-      updates,
-      repo.issueSourcePreference,
-      getRepoRoutingConnectionId(repo),
-      projectRef,
-      ...this.deps.getLocalGitArgs(repo)
-    )
-  }
-
-  async addGitLabRepoIssueComment(
+  ): ReturnType<typeof updateIssue>
+  addGitLabRepoIssueComment(
     repoSelector: string,
     number: number,
     body: string,
     projectRef?: GitLabProjectRef | null
-  ) {
-    const repo = await this.deps.resolveRepo(repoSelector)
-    return addIssueComment(
-      repo.path,
-      number,
-      body,
-      repo.issueSourcePreference,
-      getRepoRoutingConnectionId(repo),
-      projectRef,
-      ...this.deps.getLocalGitArgs(repo)
-    )
-  }
-
-  async addGitLabRepoMRComment(
+  ): ReturnType<typeof addIssueComment>
+  addGitLabRepoMRComment(
     repoSelector: string,
     iid: number,
     body: string,
     projectRef?: GitLabProjectRef | null
-  ) {
-    const repo = await this.deps.resolveRepo(repoSelector)
-    return addMRComment(
-      repo.path,
-      iid,
-      body,
-      repo.issueSourcePreference,
-      getRepoRoutingConnectionId(repo),
-      projectRef,
-      ...this.deps.getLocalGitArgs(repo)
-    )
-  }
-
-  async addGitLabRepoMRInlineComment(
+  ): ReturnType<typeof addMRComment>
+  addGitLabRepoMRInlineComment(
     repoSelector: string,
     iid: number,
     input: GitLabMRInlineCommentInput,
     projectRef?: GitLabProjectRef | null
-  ) {
-    const repo = await this.deps.resolveRepo(repoSelector)
-    return addMRInlineComment(
-      repo.path,
-      iid,
-      input,
-      repo.issueSourcePreference,
-      getRepoRoutingConnectionId(repo),
-      projectRef,
-      ...this.deps.getLocalGitArgs(repo)
-    )
-  }
-
-  async resolveGitLabRepoMRDiscussion(
+  ): ReturnType<typeof addMRInlineComment>
+  resolveGitLabRepoMRDiscussion(
     repoSelector: string,
     iid: number,
     discussionId: string,
     resolved: boolean,
     projectRef?: GitLabProjectRef | null
-  ) {
-    const repo = await this.deps.resolveRepo(repoSelector)
-    return resolveMRDiscussion(
-      repo.path,
-      iid,
-      discussionId,
-      resolved,
-      repo.issueSourcePreference,
-      getRepoRoutingConnectionId(repo),
-      projectRef,
-      ...this.deps.getLocalGitArgs(repo)
-    )
-  }
-
-  async getGitLabRepoJobTrace(
+  ): ReturnType<typeof resolveMRDiscussion>
+  getGitLabRepoJobTrace(
     repoSelector: string,
     jobId: number,
     projectRef?: GitLabProjectRef | null
-  ) {
-    const repo = await this.deps.resolveRepo(repoSelector)
-    return getJobTrace(
-      repo.path,
-      jobId,
-      repo.issueSourcePreference,
-      getRepoRoutingConnectionId(repo),
-      projectRef,
-      ...this.deps.getLocalGitArgs(repo)
-    )
-  }
-
-  async retryGitLabRepoJob(
+  ): ReturnType<typeof getJobTrace>
+  retryGitLabRepoJob(
     repoSelector: string,
     jobId: number,
     projectRef?: GitLabProjectRef | null
-  ) {
-    const repo = await this.deps.resolveRepo(repoSelector)
-    return retryJob(
-      repo.path,
-      jobId,
-      repo.issueSourcePreference,
-      getRepoRoutingConnectionId(repo),
-      projectRef,
-      ...this.deps.getLocalGitArgs(repo)
-    )
-  }
-
-  async mergeGitLabRepoMR(
+  ): ReturnType<typeof retryJob>
+  mergeGitLabRepoMR(
     repoSelector: string,
     iid: number,
     method?: 'merge' | 'squash' | 'rebase',
     projectRef?: GitLabProjectRef | null
-  ) {
-    const repo = await this.deps.resolveRepo(repoSelector)
-    return mergeMR(
-      repo.path,
-      iid,
-      method ?? 'merge',
-      repo.issueSourcePreference,
-      getRepoRoutingConnectionId(repo),
-      projectRef,
-      ...this.deps.getLocalGitArgs(repo)
-    )
-  }
-
-  async updateGitLabRepoMRState(
+  ): ReturnType<typeof mergeMR>
+  updateGitLabRepoMRState(
     repoSelector: string,
     iid: number,
     state: 'opened' | 'closed',
     projectRef?: GitLabProjectRef | null
-  ) {
-    const repo = await this.deps.resolveRepo(repoSelector)
-    const updateState = state === 'closed' ? closeMR : reopenMR
-    return updateState(
-      repo.path,
-      iid,
-      repo.issueSourcePreference,
-      getRepoRoutingConnectionId(repo),
-      projectRef,
-      ...this.deps.getLocalGitArgs(repo)
-    )
-  }
-
-  async updateGitLabRepoMR(
+  ): ReturnType<typeof closeMR>
+  updateGitLabRepoMR(
     repoSelector: string,
     iid: number,
     updates: GitLabMRUpdate,
     projectRef?: GitLabProjectRef | null
-  ) {
-    const repo = await this.deps.resolveRepo(repoSelector)
-    return updateMR(
-      repo.path,
-      iid,
-      updates,
-      repo.issueSourcePreference,
-      getRepoRoutingConnectionId(repo),
-      projectRef,
-      ...this.deps.getLocalGitArgs(repo)
-    )
-  }
-
-  async updateGitLabRepoMRReviewers(
+  ): ReturnType<typeof updateMR>
+  updateGitLabRepoMRReviewers(
     repoSelector: string,
     iid: number,
     reviewerIds: number[],
     projectRef?: GitLabProjectRef | null
-  ) {
-    const repo = await this.deps.resolveRepo(repoSelector)
-    return updateMRReviewers(
-      repo.path,
-      iid,
-      reviewerIds,
-      repo.issueSourcePreference,
-      getRepoRoutingConnectionId(repo),
-      projectRef,
-      ...this.deps.getLocalGitArgs(repo)
-    )
-  }
+  ): ReturnType<typeof updateMRReviewers>
 }

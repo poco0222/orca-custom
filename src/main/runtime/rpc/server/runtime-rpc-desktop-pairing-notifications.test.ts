@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { DesktopPairingNotification } from '../../../../shared/remote-runtime/pairing/desktop-pairing-notification'
 import { RemoteRuntimeSharedControlConnection } from '../../../../shared/remote-runtime/control/remote-runtime-shared-control-connection'
 import { parsePairingCode } from '../../../../shared/remote-runtime/pairing/pairing'
@@ -40,7 +40,55 @@ function assertAvailableOffer(value: unknown): {
 }
 
 describe('desktop pairing notifications', () => {
-  it('emits cli-offer-created for owner RPC offers and device-paired once on first sighting', async () => {
+  it('refuses owner RPC offers without exposing a listener or rotating stored grants', async () => {
+    const userDataPath = mkdtempSync(join(tmpdir(), 'orca-disabled-offers-'))
+    const server = new OrcaRuntimeRpcServer({
+      runtime: new OrcaRuntimeService(),
+      userDataPath,
+      enableWebSocket: true,
+      wsPort: 0
+    })
+    await server.start()
+    try {
+      const metadata = readRuntimeMetadata(userDataPath)!
+      const registry = server.getDeviceRegistry()!
+      const saved = registry.addDevice('Internal pairing', 'runtime')
+      const before = registry.listDevices()
+      const endpoint = server.getWebSocketEndpoint()
+      const notifications: DesktopPairingNotification[] = []
+      server.setOnDesktopPairingNotification((notification) => notifications.push(notification))
+      const exposure = vi.spyOn(server, 'ensureNetworkExposure').mockResolvedValue(undefined)
+      for (const scope of ['mobile', 'runtime']) {
+        const response = await sendRequest(metadata.transports[0]!.endpoint, {
+          id: 'create-offer',
+          authToken: metadata.authToken,
+          method: 'pairing.createOffer',
+          params: {
+            scope,
+            address: '127.0.0.1',
+            rotate: true,
+            ...(scope === 'runtime' ? { grantDesktopControl: true } : {})
+          }
+        })
+        expect(response.ok).toBe(true)
+        expect(response.result).toEqual({
+          available: false,
+          reason: scope === 'mobile' ? 'mobile_pairing_disabled' : 'runtime_pairing_disabled',
+          guidance: expect.any(String)
+        })
+      }
+      expect(exposure).not.toHaveBeenCalled()
+      expect(server.getWebSocketEndpoint()).toBe(endpoint)
+      expect(registry.listDevices()).toEqual(before)
+      expect(registry.validateToken(saved.token)?.deviceId).toBe(saved.deviceId)
+      expect(notifications).toEqual([])
+    } finally {
+      await server.stop()
+      rmSync(userDataPath, { recursive: true, force: true })
+    }
+  })
+
+  it('emits cli-offer-created for internal admin offers and device-paired once on first sighting', async () => {
     const userDataPath = mkdtempSync(join(tmpdir(), 'orca-desktop-pairing-notice-'))
     const server = new OrcaRuntimeRpcServer({
       runtime: new OrcaRuntimeService(),
@@ -64,16 +112,16 @@ describe('desktop pairing notifications', () => {
       expect(desktopOffer.available).toBe(true)
       expect(notifications).toEqual([])
 
-      // Owner CLI offers (`orca pair`) emit cli-offer-created.
-      const metadata = readRuntimeMetadata(userDataPath)!
-      const rpcResponse = await sendRequest(metadata.transports[0]!.endpoint, {
-        id: 'create-offer',
-        authToken: metadata.authToken,
-        method: 'pairing.createOffer',
-        params: { scope: 'runtime', address: '127.0.0.1', rotate: true }
-      })
-      expect(rpcResponse.ok).toBe(true)
-      const offer = assertAvailableOffer(rpcResponse.result)
+      // Internal pairing remains independent of the disabled owner RPC.
+      const exposure = vi.spyOn(server, 'ensureNetworkExposure').mockResolvedValue(undefined)
+      const offer = assertAvailableOffer(
+        await server['ownerPairingAdmin']().create({
+          scope: 'runtime',
+          address: '127.0.0.1',
+          rotate: true
+        })
+      )
+      exposure.mockRestore()
       expect(offer.available).toBe(true)
       expect(notifications).toEqual([
         expect.objectContaining({

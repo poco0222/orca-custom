@@ -262,7 +262,7 @@ export function promotePreviewTab(
   return updateTab(model, command.workspace, promoted)
 }
 
-/** Place the new tab before closing its compatible preview so the group survives. Refuse the preview close normally for unsaved drafts, retaining both tabs. */
+/** Place the new tab before closing its compatible preview so the group survives. A preview holding an unsaved draft (dirtyTabIds) is skipped for the next one, so a refused promotion does not pile previews up. */
 export function placeContentTab(
   model: WorkspaceLayoutModel,
   key: string,
@@ -274,13 +274,16 @@ export function placeContentTab(
   // A host's open names no group; a window's names one from main's own frame.
   const group =
     workspace.groups.find((entry) => entry.id === placement.groupId) ?? workspace.groups[0]
+  // A pinned preview awaits its promotion (a second round trip after the pin): never replace it.
   const preview = tab.isPreview
     ? workspace.tabs.find(
         (entry) =>
           entry.isPreview &&
+          !entry.isPinned &&
           (!context.visibility || context.visibility.tab(entry)) &&
           group?.tabOrder.includes(entry.id) &&
-          canReplacePreviewContentType(tab.kind, entry.kind)
+          canReplacePreviewContentType(tab.kind, entry.kind) &&
+          !placement.dirtyTabIds?.includes(entry.id)
       )
     : undefined
   const placed = withWorkspace(
@@ -296,18 +299,13 @@ export function placeContentTab(
         index: placement.index
       },
       context,
-      preview && !placement.dirtyTabIds?.includes(preview.id) ? preview.id : undefined
+      preview?.id
     )
   )
   if (!preview) {
     return { model: placed, refused: [] }
   }
-  const closing = closeTabs(placed, {
-    type: 'closeTabs',
-    workspace: key,
-    tabIds: [preview.id],
-    dirtyTabIds: placement.dirtyTabIds
-  })
+  const closing = closeTabs(placed, { type: 'closeTabs', workspace: key, tabIds: [preview.id] })
   return closing.ok
     ? { model: closing.model, refused: closing.result.refused ?? [] }
     : { model: placed, refused: [] }

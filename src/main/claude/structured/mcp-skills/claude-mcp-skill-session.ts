@@ -1,3 +1,4 @@
+import { CUSTOM_BUILD } from '../../../../shared/custom-build'
 import type { McpServerStatus } from '@anthropic-ai/claude-agent-sdk'
 import {
   agentSessionFailureFact,
@@ -48,19 +49,19 @@ export function resolveClaudeStdioServer(
   return { name: row.name, transport: 'stdio', command: cfg.command, args, env, cwd }
 }
 
-async function readSessionPlanType(session: ClaudeSession): Promise<string | undefined> {
+async function readSessionOAuthMetadata(session: ClaudeSession): Promise<S.ClaudeOAuthMetadata> {
   const { claudeConfigDir: dir, account, accountRecipe: recipe } = session.initialization ?? {}
   if (!dir) {
-    return undefined
+    return {}
   }
-  const managed = account === 'managed'
+  const scoped = CUSTOM_BUILD || account === 'managed' || recipe?.route === 'managed'
   const sysDir = recipe?.route === 'system' ? (recipe.configDir ?? undefined) : undefined
   const creds = await readClaudeOAuthCredentials({
     credentialsFileConfigDir: dir,
-    keychainConfigDir: managed ? dir : sysDir,
-    unsuffixedKeychainFallback: !managed && !sysDir
+    keychainConfigDir: scoped ? dir : sysDir,
+    unsuffixedKeychainFallback: !scoped && !sysDir
   }).catch(() => null)
-  return creds?.planType
+  return { planType: creds?.planType, mcpOAuthServers: creds?.mcpOAuthServers }
 }
 
 const verOf = (s: unknown): string | null =>
@@ -107,7 +108,7 @@ export async function refreshClaudeMcpSkills(
       status: () => claudeMcpToolIndex(mcp).refresh(),
       settings: () => conn.getSettings({ timeoutMs: SETTINGS_TIMEOUT_MS }).catch(() => null),
       account: async () => meta.account,
-      planType: () => readSessionPlanType(session),
+      oauthMetadata: () => readSessionOAuthMetadata(session),
       list: options?.list ?? L.mcpSkillsListings.list.bind(L.mcpSkillsListings),
       resolveStdio: (row) => resolveClaudeStdioServer(session, row),
       ...(options?.probeStdioServer ? { probeStdioServer: options.probeStdioServer } : {})

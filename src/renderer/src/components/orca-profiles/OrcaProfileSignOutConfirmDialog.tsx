@@ -57,8 +57,8 @@ export function OrcaProfileSignOutConfirmDialog({
           </DialogTitle>
           <DialogDescription>
             {t(
-              'auto.components.orca.profiles.signout.confirm.description',
-              "Artifacts and Orca Relay will be unavailable until you sign in again. Your local projects and worktrees won't be affected."
+              'auto.components.orca.profiles.signout.confirm.cloudEventsDescription',
+              "GitHub and webhook events for your bots stop until you sign in again. Your local projects and worktrees won't be affected."
             )}
           </DialogDescription>
         </DialogHeader>

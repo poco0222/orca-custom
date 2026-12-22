@@ -1,3 +1,4 @@
+import { botProviderRefusal } from './runtime-automation-provider'
 import type {
   Automation,
   AutomationBotTarget,
@@ -111,15 +112,23 @@ export function requireAutomationBot(
   return bot
 }
 
-/** Again at the write: a bot deleted while a save awaited its lookups must not get the automation. */
-export function assertAutomationBotAtWrite(
+/** Re-read the bot after asynchronous lookups so a deletion or agent change cannot slip through. */
+export function botAgentAtWrite(
   store: RuntimeStore | null,
-  target: AutomationBotTarget | null | undefined,
+  target: AutomationBotTarget,
   pendingOfferBotId?: string
-): void {
-  if (target) {
-    requireAutomationBot(store, target, pendingOfferBotId)
+): Bot['agent'] {
+  const bot = requireAutomationBot(store, target, pendingOfferBotId)
+  return checkedCreateAgent(target, bot)
+}
+
+function checkedCreateAgent(target: AutomationBotTarget, bot: Bot): Bot['agent'] {
+  const agent = botAutomationAgent(target, bot)
+  const refusal = botProviderRefusal(target, agent)
+  if (refusal) {
+    throw new Error(refusal)
   }
+  return agent
 }
 
 /** A bot has no project: runs go to its folder, and re-resolve it and the agent from the bot. */
@@ -208,7 +217,7 @@ export function requireCreatableAutomationBot(
     return null
   }
   const bot = requireAutomationBot(store, input.bot, pendingOfferBotId)
-  const agent = botAutomationAgent(input.bot, bot)
+  const agent = checkedCreateAgent(input.bot, bot)
   assertNoBotOwnedSettings(input, agent)
   assertBotHearsEventTriggers(webhooks.hearing(bot), input.on)
   return bot

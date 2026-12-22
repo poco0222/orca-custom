@@ -26,11 +26,9 @@ describe('a blank --<flag>-file is refused before any write', () => {
     ['bot item set', 'done-means', { id: 'item_1' }],
     ['bot item comment', 'text', { id: 'item_1' }],
     ['bot item cancel', 'reason', { id: 'item_1' }],
-    ['gmail draft', 'body', {}],
-    ['calendar update', 'body', { ref: 'event_1' }],
-    ['docs create', 'body', { title: 'Fixture' }],
-    ['linear comment add', 'body', { id: 'ENG-1' }],
-    ['jira comment add', 'body', { key: 'ENG-1' }]
+    ['bot item add', 'done-means', { title: 'Fixture' }],
+    ['bot item set', 'comment', { id: 'item_1' }],
+    ['bot item set', 'note', { id: 'item_1' }]
   ])('%s --%s-file', async (command, flag, extraFlags: Record<string, string>) => {
     const client = new RuntimeClient('/tmp/orca-unused', 1_000, null, null)
     const call = vi.spyOn(client, 'call').mockRejectedValue(new Error('no RPC expected'))

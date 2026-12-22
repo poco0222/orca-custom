@@ -1,3 +1,5 @@
+import { isCustomSupportedAgent } from '../../../../../shared/agent-launch/custom-supported-agents'
+import { translate } from '@/i18n/i18n'
 import type { ManagedRuntimeInstallState } from '../../../../../shared/agent-launch/installation/managed-runtime-install'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import {
@@ -63,6 +65,17 @@ function shownProgram(subject: ManagedRuntimeInstallSubject): { program?: string
 
 /** Starts, or joins, the host's install; rejects with the host's refusal. */
 export function installManagedRuntime(subject: ManagedRuntimeInstallSubject): Promise<void> {
+  // An older host still offers removed agents' runtimes.
+  if (!isCustomSupportedAgent(subject.agent)) {
+    return Promise.reject(
+      new Error(
+        translate(
+          'components.native-chat.writeNotice.cannotRunHere',
+          "Orca can't run this agent in a chat here."
+        )
+      )
+    )
+  }
   return installs.applyReply(subject, () =>
     callHost<ManagedRuntimeInstallState>(subject, 'managedRuntime.install', shownProgram(subject))
   )

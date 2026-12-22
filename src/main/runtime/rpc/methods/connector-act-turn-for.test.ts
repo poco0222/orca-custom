@@ -106,7 +106,7 @@ function context(callerSessionId?: string) {
       }),
       getExternalConversationSeam: () => ({
         replyTarget: () => ({
-          key: { source: 'slack', externalId: 'T1:C1:1712.1:UBOT' },
+          key: { source: 'github', externalId: 'owner/repo#1' },
           turnId: 2
         })
       }),
@@ -142,7 +142,7 @@ async function sends(verb: 'read' | 'post', callerSessionId?: string): Promise<u
     {
       sessionId: CHAT,
       verb,
-      ref: 'slack:T1:C9:1800000000.000100',
+      ref: 'github:123',
       args: verb === 'post' ? { text: 'hi' } : {}
     },
     context(callerSessionId)

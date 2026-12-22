@@ -1,6 +1,7 @@
 import { Dust, Bolt, EffortStar, glassStyle } from './NativeChatGlassIcons'
 import {
   NativeChatGlassTarget,
+  useGlassLiveOptions,
   selectedTier,
   glassSpeedOption,
   speedName,
@@ -35,7 +36,8 @@ import { useNativeChatPickerFocusReturn } from '../../../composer/focus/native-c
 
 export function NativeChatGlassEffort({
   options: live,
-  modelSource,
+  model,
+  harnessSwitch,
   target,
   pendingIds,
   onSet,
@@ -45,8 +47,9 @@ export function NativeChatGlassEffort({
 }: {
   target?: NativeChatHarnessSwitchControl
   options: readonly SessionOptionDescriptor[]
-  /** Where the live model's value came from; see `selectedTier`. */
-  modelSource?: SessionOptionDescriptor['valueSource']
+  /** The live model's row, which the sorted options leave out. */
+  model: SessionOptionDescriptor
+  harnessSwitch: NativeChatHarnessSwitchControl
   pendingIds: ReadonlySet<string>
   onSet: (row: SessionOptionDescriptor, value: SessionOptionValue) => void
   focusComposer?: () => void
@@ -59,13 +62,11 @@ export function NativeChatGlassEffort({
     nativeChatSessionChoiceLabel(choice, say, 'effort')
   const speedText = (value: string, fallback: string) => {
     const speed = speedName(value)
-    if (speed === 'standard' || speed === 'fast') {
-      return say(speed)
-    }
-    if (speed === 'ultrafast') {
-      return t('components.native-chat.composer.optionValue.ultrafast', 'Ultrafast')
-    }
-    return fallback
+    return speed === 'standard' || speed === 'fast'
+      ? say(speed)
+      : speed === 'ultrafast'
+        ? t('components.native-chat.composer.optionValue.ultrafast', 'Ultrafast')
+        : fallback
   }
   const { triggerRef, notePick, onInteractOutside, onCloseAutoFocus } =
     useNativeChatPickerFocusReturn(focusComposer)
@@ -77,9 +78,10 @@ export function NativeChatGlassEffort({
     selection: string | undefined
     options: readonly SessionOptionDescriptor[]
   }>()
+  const liveRead = useGlassLiveOptions(live, model, harnessSwitch)
   const options = target
     ? (picked?.options ?? (cached && cached.selection === selection ? cached.options : []))
-    : live
+    : liveRead.options
   const effort = options.find((o) => o.id === 'effort' && !o.action)
   const speed = glassSpeedOption(options)
   const choices = effort?.kind.type === 'select' ? effort.kind.choices : []
@@ -104,7 +106,7 @@ export function NativeChatGlassEffort({
   }
   const underlying = effortLevelUnderUltracode(levels, remembered)
   const index = levels.findIndex((l) => l.value === (ultra ? underlying : current))
-  const tier = selectedTier(speed, target, modelSource)
+  const tier = selectedTier(speed, target, model.valueSource)
   const speedIndex = tiers.findIndex((l) => l.value === tier)
   const name = speedName(tier ?? 'default')
   const n = Math.max(1, levels.length - 1)
@@ -227,7 +229,7 @@ export function NativeChatGlassEffort({
           }
         }}
       >
-        {target && <NativeChatGlassTarget target={target} publish={setPicked} />}
+        {target ? <NativeChatGlassTarget target={target} publish={setPicked} /> : liveRead.reader}
         {target && (!picked || picked.loading || (!levels.length && !tiers.length)) && (
           <div data-osp-part="heading">
             {!picked || picked.loading

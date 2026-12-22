@@ -1,3 +1,4 @@
+import { isCustomSupportedAgent } from '../../shared/agent-launch/custom-supported-agents'
 // Orca's own copies of agent CLIs, for hosts without the user's own; the user's install always wins.
 
 import { basename, delimiter, dirname } from 'node:path'
@@ -12,16 +13,7 @@ import {
   codexManagedExecutable,
   codexManagedTarget
 } from '../codex/managed-runtime/codex-managed-runtime'
-import { acpRegistryManagedRuntime } from '../acp/registry/acp-registry-managed-runtime'
-import { COPILOT_MANAGED_CLI } from '../copilot/copilot-managed-runtime'
 import { GROK_MANAGED_CLI } from '../grok/grok-managed-runtime'
-import { KIMI_MANAGED_CLI } from '../kimi/kimi-managed-runtime'
-import { OMP_MANAGED_CLI } from '../omp/omp-managed-runtime'
-import {
-  cursorMinimumVersion,
-  OPENCODE2_MINIMUM_VERSIONS,
-  OPENCODE_MINIMUM_VERSIONS
-} from '../acp/launch/acp-minimum-versions'
 import { readInheritedPath } from '../ipc/pty/host-env/path'
 import { resolvePathEnvKey } from '../pty/environment/windows-path-segment-merge'
 import {
@@ -29,25 +21,18 @@ import {
   peekCachedCodexAppBinDirectory
 } from '../../shared/shell/command-resolution/codex-app-launcher'
 
-// Hermes ships only as a git checkout its installer builds with uv, and Google's installer keeps
-// agy current itself, so both stay the user's own install.
-export const MANAGED_AGENT_CLI_IDS = [
-  'claude',
-  'codex',
-  'opencode',
-  'opencode2',
-  'cursor',
-  'copilot',
-  'grok',
-  'kimi',
-  'omp'
-] as const
-export type ManagedAgentCliId = (typeof MANAGED_AGENT_CLI_IDS)[number]
+// Historical installs may still be referenced by saved host state.
+type ActiveManagedCliId = 'claude' | 'codex' | 'grok'
+export type ManagedAgentCliId =
+  | ActiveManagedCliId
+  | 'opencode'
+  | 'opencode2'
+  | 'cursor'
+  | 'copilot'
+  | 'kimi'
+  | 'omp'
 
-const openCodeBinary = (platform: NodeJS.Platform): string =>
-  platform === 'win32' ? 'opencode.exe' : 'opencode'
-
-const MANAGED_AGENT_CLIS: Record<ManagedAgentCliId, ManagedAgentCli> = {
+const MANAGED_AGENT_CLIS: Record<ActiveManagedCliId, ManagedAgentCli> = {
   claude: {
     runtime: CLAUDE_MANAGED_RUNTIME,
     available: () => claudeManagedPlatform() !== null,
@@ -58,41 +43,19 @@ const MANAGED_AGENT_CLIS: Record<ManagedAgentCliId, ManagedAgentCli> = {
     available: () => codexManagedTarget() !== null,
     executable: codexManagedExecutable
   },
-  opencode: acpRegistryManagedRuntime({
-    label: 'OpenCode',
-    agent: 'opencode',
-    registryId: 'opencode',
-    command: openCodeBinary,
-    minimumVersions: OPENCODE_MINIMUM_VERSIONS
-  }),
-  // The 2.x listing ships the `opencode` binary; `opencode2` is the name its own installer adds.
-  opencode2: acpRegistryManagedRuntime({
-    label: 'OpenCode 2',
-    agent: 'opencode2',
-    registryId: 'opencode-v2',
-    command: openCodeBinary,
-    minimumVersions: OPENCODE2_MINIMUM_VERSIONS,
-    alias: (platform) => (platform === 'win32' ? 'opencode2.exe' : 'opencode2')
-  }),
-  cursor: acpRegistryManagedRuntime({
-    label: 'Cursor',
-    agent: 'cursor',
-    registryId: 'cursor',
-    command: (platform) =>
-      platform === 'win32' ? 'dist-package/cursor-agent.cmd' : 'dist-package/cursor-agent',
-    minimumVersions: cursorMinimumVersion
-  }),
-  copilot: COPILOT_MANAGED_CLI,
-  grok: GROK_MANAGED_CLI,
-  kimi: KIMI_MANAGED_CLI,
-  omp: OMP_MANAGED_CLI
+  grok: GROK_MANAGED_CLI
 }
 
-export function isManagedAgentCli(agent: string): agent is ManagedAgentCliId {
-  return Object.hasOwn(MANAGED_AGENT_CLIS, agent)
+export const MANAGED_AGENT_CLI_IDS = Object.keys(MANAGED_AGENT_CLIS).filter(isManagedAgentCli)
+
+export function isManagedAgentCli(agent: string): agent is ActiveManagedCliId {
+  return isCustomSupportedAgent(agent) && Object.hasOwn(MANAGED_AGENT_CLIS, agent)
 }
 
 export function managedAgentCli(agent: ManagedAgentCliId): ManagedAgentCli {
+  if (!isManagedAgentCli(agent)) {
+    throw new Error(`No managed CLI for ${agent}`)
+  }
   return MANAGED_AGENT_CLIS[agent]
 }
 
@@ -100,7 +63,7 @@ const installedFolders = new Map<ManagedAgentCliId, string>()
 
 /** The installation reports each release it reads from disk, so lookups here never touch the disk. */
 export function rememberManagedAgentRelease(agent: ManagedAgentCliId, folder: string | null): void {
-  if (folder) {
+  if (folder && isManagedAgentCli(agent)) {
     installedFolders.set(agent, folder)
   } else {
     installedFolders.delete(agent)
@@ -129,7 +92,7 @@ export function managedAgentCommandFor(agent: string): string | null {
 /** Orca's installed copy of `agent`, read without counting as use. */
 export function installedManagedAgentCommand(agent: ManagedAgentCliId): string | null {
   const folder = installedFolders.get(agent)
-  return folder ? MANAGED_AGENT_CLIS[agent].executable(folder) : null
+  return folder ? managedAgentCli(agent).executable(folder) : null
 }
 
 /** The version of Orca's installed copy of `agent`; each release folder is named for it. */
@@ -145,7 +108,7 @@ export function managedAgentCommand(agent: ManagedAgentCliId): string | null {
     return null
   }
   managedUseListener?.(agent)
-  return MANAGED_AGENT_CLIS[agent].executable(folder)
+  return managedAgentCli(agent).executable(folder)
 }
 
 let managedUseListener: ((agent: ManagedAgentCliId) => void) | null = null
@@ -168,7 +131,7 @@ export function appendAgentFallbackDirsToChildPath(
   delete env.ORCA_MANAGED_AGENT_PATH
   const folders = MANAGED_AGENT_CLI_IDS.flatMap((agent) => {
     const folder = installedFolders.get(agent)
-    return folder ? [dirname(MANAGED_AGENT_CLIS[agent].executable(folder))] : []
+    return folder ? [dirname(managedAgentCli(agent).executable(folder))] : []
   })
   if (
     options.includeCodexAppFallback !== false &&

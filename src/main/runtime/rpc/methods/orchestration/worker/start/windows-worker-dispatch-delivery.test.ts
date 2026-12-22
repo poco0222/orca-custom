@@ -101,15 +101,24 @@ describe('Windows worker dispatch brief pointer launch and delivery', () => {
     expect(buildWindowsDispatchBriefPointer(DISPATCH_ID, 'orca')).toBe(EXPECTED_POINTER)
     expect(buildWindowsDispatchBriefPointer(DISPATCH_ID, 'orca-dev')).toBe(EXPECTED_DEV_POINTER)
 
-    for (const agent of [
-      'codex',
-      'claude',
-      'pi',
-      'antigravity',
-      'opencode',
-      'copilot',
-      'grok'
-    ] as const) {
+    for (const agent of ['pi', 'opencode', 'copilot'] as const) {
+      for (const shell of ['powershell', 'cmd'] as const) {
+        expect(
+          planStartupWithPromptCandidate(
+            {
+              agent,
+              cmdOverrides: {},
+              platform: 'win32',
+              shell,
+              suppressStartupUpdatePrompt: true
+            },
+            EXPECTED_POINTER,
+            { provesAgentInFront: true }
+          )
+        ).toEqual({ plan: null, promptCarried: false })
+      }
+    }
+    for (const agent of ['codex', 'claude', 'gemini', 'antigravity', 'grok'] as const) {
       for (const shell of ['powershell', 'cmd'] as const) {
         const offered = planStartupWithPromptCandidate(
           {

@@ -302,10 +302,10 @@ describe('desktop conversation workers status counts', () => {
   })
 
   it('gates { open, active, tasks } behind workers.status and produces payloads accepted by old clouds', () => {
-    const link = makeLink()
+    const link = makeLink({ source: 'github', externalId: 'acme/app#42' })
     const event: ConversationEvent = {
       kind: 'workers',
-      conversation: { source: 'slack', externalId: link.externalId },
+      conversation: { source: 'github', externalId: link.externalId },
       paneKey: link.paneKey,
       worktreeId: 'wt-1',
       running: true,
@@ -314,6 +314,12 @@ describe('desktop conversation workers status counts', () => {
       tasks: 3
     }
 
+    expect(
+      toConnectorEvent(
+        { ...event, conversation: { source: 'slack', externalId: link.externalId } },
+        new Set(['workers', CONNECTOR_CLOUD_WORKERS_STATUS_FEATURE])
+      )
+    ).toBeNull()
     // New desktop + new cloud (lists workers.status); preserves event.running and separate tasks count
     const toNew = toConnectorEvent(
       event,
@@ -321,7 +327,7 @@ describe('desktop conversation workers status counts', () => {
     )
     expect(toNew).toEqual({
       kind: 'workers',
-      conversation: { source: 'slack', externalId: link.externalId },
+      conversation: { source: 'github', externalId: link.externalId },
       paneKey: link.paneKey,
       running: true,
       open: 2,
@@ -339,7 +345,7 @@ describe('desktop conversation workers status counts', () => {
     // Old #1503 cloud (knows workers.status, predates `tasks`): strips unknown `tasks` and sees open=0, active=0
     const oldCloudWorkersEventSchema = z.object({
       kind: z.literal('workers'),
-      conversation: z.object({ source: z.literal('slack'), externalId: z.string().min(1) }),
+      conversation: z.object({ source: z.literal('github'), externalId: z.string().min(1) }),
       paneKey: z.string().min(1),
       running: z.boolean(),
       open: z.number().int().min(0).max(1_000).optional(),
@@ -361,7 +367,7 @@ describe('desktop conversation workers status counts', () => {
     )
     expect(toLegacyTasksOnly).toEqual({
       kind: 'workers',
-      conversation: { source: 'slack', externalId: link.externalId },
+      conversation: { source: 'github', externalId: link.externalId },
       paneKey: link.paneKey,
       running: false
     })
@@ -374,7 +380,7 @@ describe('desktop conversation workers status counts', () => {
       kind: 'snapshot' as const,
       conversations: [
         {
-          conversation: { source: 'slack' as const, externalId: link.externalId },
+          conversation: { source: 'github' as const, externalId: link.externalId },
           paneKey: link.paneKey,
           worktreeId: 'wt-1',
           agent: 'claude' as const,

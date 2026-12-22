@@ -107,10 +107,10 @@ export function useWorktreeJumpPaletteLocalState({
   // react-doctor-disable-next-line react-doctor/no-ref-current-in-render
   liveQueryRef.current = query
   // Showing only bots, a link is searched as a bot name; the recovery row hands it back.
-  const taskSourceUrl = useMemo(
-    () => (scoped ? null : parseCmdJTaskSourceUrl(query)),
-    [query, scoped]
-  )
+  const taskSourceUrl = useMemo(() => {
+    const parsed = scoped ? null : parseCmdJTaskSourceUrl(query)
+    return parsed?.provider === 'github' ? parsed : null
+  }, [query, scoped])
   const paletteSearchQuery = taskSourceUrl ? query.trim() : deferredQuery.trim()
   const deferredCreateAction = useMemo(
     () => getWorktreePaletteCreateActionState({ query: deferredQuery }),

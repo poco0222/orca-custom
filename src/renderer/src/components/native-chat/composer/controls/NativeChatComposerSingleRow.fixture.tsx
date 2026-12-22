@@ -10,7 +10,6 @@ import {
   NativeChatDockJoinedCardFrame,
   NativeChatDockJoinedCardProvider
 } from '../../pane/dock/native-chat-dock-joined-card'
-import { NativeChatSlackMirrorContext } from '../../slack-mirror/native-chat-slack-mirror'
 import { NativeChatAntigravityAuthContext } from '../../antigravity-auth/native-chat-antigravity-auth'
 import {
   FIELD_BASE,
@@ -18,7 +17,6 @@ import {
   SINGLE_ROW_TAB,
   SYNTHETIC_AUTH,
   SYNTHETIC_IMAGE,
-  SYNTHETIC_SLACK,
   makeSingleRowStore,
   noop
 } from './native-chat-composer-single-row-fixture'
@@ -40,7 +38,7 @@ type Scene = {
   steerPreview?: 'queue' | 'steer' | null
   joinedCard?: boolean
   editSession?: boolean
-  slackAndAuth?: boolean
+  withAuth?: boolean
   openWorkspacePopover?: boolean
   openPermissionMenu?: boolean
 }
@@ -56,7 +54,7 @@ async function assertScene(
       | 'draft'
       | 'attachments'
       | 'editSession'
-      | 'slackAndAuth'
+      | 'withAuth'
       | 'openWorkspacePopover'
       | 'openPermissionMenu'
     >
@@ -95,7 +93,7 @@ async function assertScene(
     if (!pop || (!opts.folder && !pop.textContent?.includes(opts.branch))) {
       throw new Error('Workspace popover must open and show full branch')
     }
-    if (opts.slackAndAuth && !pop.querySelector('[data-antigravity-auth-chip]')) {
+    if (opts.withAuth && !pop.querySelector('[data-antigravity-auth-chip]')) {
       throw new Error('Workspace popover must keep Antigravity auth chip reachable')
     }
   }
@@ -126,7 +124,7 @@ function singleRowFixture(opts: Scene) {
     steerPreview: null,
     joinedCard: false,
     editSession: false,
-    slackAndAuth: false,
+    withAuth: false,
     openWorkspacePopover: false,
     openPermissionMenu: false,
     ...opts
@@ -155,56 +153,54 @@ function singleRowFixture(opts: Scene) {
         <div className="px-4 pb-3 text-sm text-chat-foreground">
           把设置行与工作区信息合在一条 24px 底栏，同时保留真实权限、分支切换、语音与排队交互。
         </div>
-        <NativeChatSlackMirrorContext value={cfg.slackAndAuth ? SYNTHETIC_SLACK : null}>
-          <NativeChatAntigravityAuthContext value={cfg.slackAndAuth ? SYNTHETIC_AUTH : null}>
-            <NativeChatDockJoinedCardProvider
-              value={
-                cfg.joinedCard
-                  ? {
-                      target: 'composer',
-                      card: (
-                        <NativeChatDockJoinedCardFrame className="px-3 py-2 text-muted-foreground">
-                          会话额度已接近上限，稍后将自动续跑。
-                        </NativeChatDockJoinedCardFrame>
-                      )
-                    }
-                  : null
+        <NativeChatAntigravityAuthContext value={cfg.withAuth ? SYNTHETIC_AUTH : null}>
+          <NativeChatDockJoinedCardProvider
+            value={
+              cfg.joinedCard
+                ? {
+                    target: 'composer',
+                    card: (
+                      <NativeChatDockJoinedCardFrame className="px-3 py-2 text-muted-foreground">
+                        会话额度已接近上限，稍后将自动续跑。
+                      </NativeChatDockJoinedCardFrame>
+                    )
+                  }
+                : null
+            }
+          >
+            <NativeChatComposerField
+              {...FIELD_BASE}
+              draftScopeKey={`fixture:single-row:${cfg.width}:${cfg.branch}:${cfg.details}:${cfg.editSession}`}
+              textareaRef={{ current: null }}
+              draft={cfg.draft}
+              imageAttachments={
+                cfg.attachments
+                  ? [
+                      {
+                        id: 'img-1',
+                        path: '/preview/demo-git/shot.png',
+                        previewUrl: SYNTHETIC_IMAGE
+                      }
+                    ]
+                  : []
               }
-            >
-              <NativeChatComposerField
-                {...FIELD_BASE}
-                draftScopeKey={`fixture:single-row:${cfg.width}:${cfg.branch}:${cfg.details}:${cfg.editSession}`}
-                textareaRef={{ current: null }}
-                draft={cfg.draft}
-                imageAttachments={
-                  cfg.attachments
-                    ? [
-                        {
-                          id: 'img-1',
-                          path: '/preview/demo-git/shot.png',
-                          previewUrl: SYNTHETIC_IMAGE
-                        }
-                      ]
-                    : []
-                }
-                numberImages={cfg.attachments}
-                sendButtonDisabled={!cfg.isWorking && !cfg.draft && !cfg.attachments}
-                isWorking={cfg.isWorking}
-                hasDraft={Boolean(cfg.draft || cfg.attachments)}
-                steerPreview={cfg.steerPreview}
-                editSession={cfg.editSession ? { cancel: noop } : undefined}
-                workspaceFooter={
-                  cfg.editSession ? undefined : (
-                    <NativeChatComposerDetails
-                      terminalTabId={SINGLE_ROW_TAB}
-                      isWorking={cfg.isWorking}
-                    />
-                  )
-                }
-              />
-            </NativeChatDockJoinedCardProvider>
-          </NativeChatAntigravityAuthContext>
-        </NativeChatSlackMirrorContext>
+              numberImages={cfg.attachments}
+              sendButtonDisabled={!cfg.isWorking && !cfg.draft && !cfg.attachments}
+              isWorking={cfg.isWorking}
+              hasDraft={Boolean(cfg.draft || cfg.attachments)}
+              steerPreview={cfg.steerPreview}
+              editSession={cfg.editSession ? { cancel: noop } : undefined}
+              workspaceFooter={
+                cfg.editSession ? undefined : (
+                  <NativeChatComposerDetails
+                    terminalTabId={SINGLE_ROW_TAB}
+                    isWorking={cfg.isWorking}
+                  />
+                )
+              }
+            />
+          </NativeChatDockJoinedCardProvider>
+        </NativeChatAntigravityAuthContext>
       </div>
     ),
     interact: async (frame) => {
@@ -254,9 +250,9 @@ export const sshWorkspace = singleRowFixture({
   hostId: 'ssh:build-box',
   branch: 'release/v1.4-custom'
 })
-export const slackAndAuth360 = singleRowFixture({
+export const withAuth360 = singleRowFixture({
   width: 360,
-  slackAndAuth: true,
+  withAuth: true,
   openWorkspacePopover: true
 })
 export const permissionMenuOpen = singleRowFixture({ width: 600, openPermissionMenu: true })

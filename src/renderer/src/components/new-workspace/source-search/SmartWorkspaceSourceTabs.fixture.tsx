@@ -2,10 +2,10 @@ import { useState } from 'react'
 import { defineFixture } from '../../../component-fixtures/component-fixture'
 import { getSmartWorkspaceNameModes } from './smart-workspace-localized-options'
 import { SmartWorkspaceSourceTabs } from './SmartWorkspaceSourceTabs'
-import type { SmartNameMode } from '../../../../../shared/new-workspace/smart-workspace-source-results'
+import type { WorkItemSourceMode } from '../name-field/smart-workspace-name-field-model'
 
 function Preview() {
-  const [mode, setMode] = useState<SmartNameMode>('smart')
+  const [mode, setMode] = useState<WorkItemSourceMode>('smart')
   return (
     <SmartWorkspaceSourceTabs
       model={{ mode, availableModes: getSmartWorkspaceNameModes() }}

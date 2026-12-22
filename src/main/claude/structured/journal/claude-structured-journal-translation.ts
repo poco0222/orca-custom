@@ -203,7 +203,7 @@ export function createClaudeJournalTranslator(
       journalClaudeResult(resultContext, event.message, at)
     } else if (event.type === 'message') {
       backgroundTasks.observe(event.message, at)
-      messageContext.usageLimits.observe(event.message, at, turn.command?.rejections)
+      messageContext.usageLimits.observe(event.message, at, turn.usageLimitEvidence?.rejections)
       messageContext.assistantFailures.observe(event.message)
       messageContext.assistantFailures.authRetry(event.message, turn.command ? null : turn.id)
       if (

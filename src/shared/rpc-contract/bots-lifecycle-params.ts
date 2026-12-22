@@ -26,6 +26,7 @@ import { BotAvatarColorSchema } from '../bots/bot-avatar-color'
 import { BotStoredOutfitSchema } from '../bots/bot-avatar-outfit'
 import { HANDED_WORKSPACES_MAX, HandedWorkspaceSchema } from '../bots/bot-made-for-workspaces'
 import { BotProposalSchema, BotProposalSeedSchema } from '../bots/bot-proposal'
+import { isRetiredBotTemplateId } from '../bots/bot-templates'
 import { BotLookAroundSchema } from '../bots/bot-look-around'
 import { BotLaunchSchema } from '../bots/bot-launch'
 import { BOT_OFFER_ALREADY_ANSWERED, BotOfferAnswerUpdateSchema } from '../bots/bot-offer-answers'
@@ -48,6 +49,9 @@ const HandedWorkspaces = lazyZodSchema(() =>
   z.array(HandedWorkspaceSchema).min(1).max(HANDED_WORKSPACES_MAX)
 )
 
+const availableTemplate = (id: string | undefined) => !isRetiredBotTemplateId(id)
+const retiredTemplateMessage = 'This bot template is no longer available.'
+
 export const BotCreate = lazyZodSchema(() =>
   z.object({
     name: NewBotNameSchema,
@@ -69,14 +73,17 @@ export const BotCreate = lazyZodSchema(() =>
     /** Made in Hand to bot: its first turn is the hand-over (`bots.takeOver`), sent once the workspace moved. */
     takingOver: z.literal(true).optional(),
     /** What the new bot is for, from a template or a proposal: seeded into its SOUL.md before its first turn. */
-    seed: BotProposalSeedSchema.optional(),
+    seed: BotProposalSeedSchema.refine(
+      (seed) => availableTemplate(seed.templateId),
+      retiredTemplateMessage
+    ).optional(),
     /** The bot-create card the owner accepted: the proposing bot and that card's id. */
     fromOffer: z.object({ botId: z.string().min(1), offerId: z.string().min(1) }).optional(),
     /** A built-in template the owner reviewed: the host applies its own catalog's package, keeping only the
      *  `skills` the owner left ticked. An id the host doesn't have makes the bot from `seed` alone. */
     fromTemplate: z
       .object({
-        id: z.string().min(1).max(64),
+        id: z.string().min(1).max(64).refine(availableTemplate, retiredTemplateMessage),
         skills: z.array(z.string().min(1).max(64)).max(32)
       })
       .optional(),
@@ -115,6 +122,7 @@ export const BotCreateOfferRequest = lazyZodSchema(() =>
         .refine((value) => value.trim().length > 0, 'Missing saved Orca server for --on.')
         .optional()
     })
+    .refine(({ templateId }) => availableTemplate(templateId), retiredTemplateMessage)
     .refine(({ on, worktrees }) => on === undefined || !worktrees?.length, {
       message: '--on cannot be combined with --worktree.'
     })

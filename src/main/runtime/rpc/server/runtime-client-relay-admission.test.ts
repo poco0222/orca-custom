@@ -147,9 +147,9 @@ describe('relay admission for paired clients', () => {
     ['runtime+desktop-control', 'test.workspace', OWN_WSL, 'relayed'],
     // A runtime child relayed in from elsewhere never chains on.
     ['runtime-child', 'test.workspace', OWN_WSL, 'refused:forbidden'],
-    // Phones keep their own path: not on the phone table means never relayed.
-    ['mobile', 'test.workspace', OWN_WSL, 'refused:forbidden'],
-    ['mobile', 'pairing.test', OWN_WSL, 'refused:forbidden']
+    // Phone credentials are refused before routing.
+    ['mobile', 'test.workspace', OWN_WSL, 'refused:unauthorized'],
+    ['mobile', 'pairing.test', OWN_WSL, 'refused:unauthorized']
   ] as const)('%s calling %s on %s is %s', async (scope, name, executionHost, expected) => {
     const { registry, forward, call } = desktop()
     const parent = registry.addDevice('Laptop', 'runtime')
@@ -223,7 +223,10 @@ describe('relay admission for paired clients', () => {
         .capabilities
     expect(await capabilities(laptop)).toContain(RUNTIME_CLIENT_RELAY_RUNTIME_CAPABILITY)
     expect(await capabilities(laptop, false)).not.toContain(RUNTIME_CLIENT_RELAY_RUNTIME_CAPABILITY)
-    expect(await capabilities(phone)).not.toContain(RUNTIME_CLIENT_RELAY_RUNTIME_CAPABILITY)
+    expect(await call(phone, 'status.get')).toMatchObject({
+      ok: false,
+      error: { code: 'unauthorized' }
+    })
     const noRelay = desktop({ relays: false })
     const other = noRelay.registry.addDevice('Laptop', 'runtime')
     expect(await capabilities(other, true, noRelay.call)).not.toContain(

@@ -1,6 +1,5 @@
 import { AgentConversationCopyError } from '../../native-chat/conversation-adoption/agent-conversation-copy-error'
-import { existsSync } from 'node:fs'
-import { rm } from 'node:fs/promises'
+import { access, rm } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import type { AgentSessionRewindFork } from '../../../shared/agent-session/lifecycle/rewind/agent-session-rewind'
 import { retryHeavyWorkers, spawnHeavyWorker } from '../../utility-worker-host/heavy-worker-spawn'
@@ -48,7 +47,7 @@ export async function materializeClaudeConversationTranscript(input: {
   }
   // Rewind and copy are user actions; asking again is how a user retries after repeated crashes.
   retryHeavyWorkers()
-  const worker = spawnClaudeConversationWorker(workerData)
+  const worker = await spawnClaudeConversationWorker(workerData, signal)
   let abort: () => void = () => undefined
   try {
     return await new Promise<ConversationCopy | null>((resolve, reject) => {
@@ -132,17 +131,27 @@ export async function materializeClaudeRewindTranscript(
       }
 }
 
-export function spawnClaudeConversationWorker(workerData: unknown) {
+async function conversationWorkerEntry(): Promise<string | URL> {
   const compiled = resolveWorkerThreadEntryPath(
     currentWorkerEntryLayout(__dirname),
     'claude-conversation-fork-worker-entry.js'
   )
-  const installed = [
+  for (const path of [
     compiled,
     join(dirname(compiled), '..', 'claude-conversation-fork-worker-entry.js')
-  ].find(existsSync)
-  const entry = installed
-    ? installed
-    : new URL('./claude-conversation-fork-worker-entry.ts', import.meta.url)
+  ]) {
+    try {
+      await access(path)
+      return path
+    } catch {
+      // A shared chunk or source checkout may use the next entry instead.
+    }
+  }
+  return new URL('./claude-conversation-fork-worker-entry.ts', import.meta.url)
+}
+
+export async function spawnClaudeConversationWorker(workerData: unknown, signal?: AbortSignal) {
+  const entry = await conversationWorkerEntry()
+  signal?.throwIfAborted()
   return spawnHeavyWorker(entry, { name: 'orca-claude-rewind-transcript', workerData })
 }

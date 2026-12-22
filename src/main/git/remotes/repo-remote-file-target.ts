@@ -12,11 +12,9 @@ type ExactRefRow = {
   upstreamRemote: string
   upstreamSource: string
   upstreamRef: string
-  objectName: string
 }
 
-/** `atBranch` names the branch when `ref` is a commit linked in its place. */
-type RemoteFileTarget = { remoteUrl: string; ref: string; atBranch?: string }
+type RemoteFileTarget = { remoteUrl: string; ref: string }
 
 export async function getRemoteFileTarget(
   repoPath: string,
@@ -72,18 +70,13 @@ export async function getRemoteFileTarget(
       mappings.set(remote, specs)
     }
     const refs = new Map<string, ExactRefRow>()
-    const target = (remote: string, ref: string, trackingRef?: string): RemoteFileTarget | null => {
+    const target = (remote: string, ref: string): RemoteFileTarget | null => {
       const remoteUrl = urls.get(remote)
       const hosted = remoteUrl ? parseHostedRemote(remoteUrl) : null
       if (!remoteUrl || !hosted) {
         return null
       }
-      // Bitbucket's /src/<commitish>/ splits at slashes, even encoded ones, so link the pushed commit.
-      const pushedSha =
-        trackingRef && hosted.provider === 'bitbucket' && ref.includes('/')
-          ? refs.get(trackingRef)?.objectName
-          : undefined
-      return pushedSha ? { remoteUrl, ref: pushedSha, atBranch: ref } : { remoteUrl, ref }
+      return { remoteUrl, ref }
     }
     const owners = (ref: string) => {
       const matches: { remote: string; source: string }[] = []
@@ -102,7 +95,7 @@ export async function getRemoteFileTarget(
       const matches = owners(ref)
       const match = matches.length === 1 ? matches[0] : undefined
       return match && (!remote || remote === match.remote) && match.source.startsWith('refs/heads/')
-        ? target(match.remote, match.source.slice('refs/heads/'.length), ref)
+        ? target(match.remote, match.source.slice('refs/heads/'.length))
         : null
     }
     const sha = (await run(['rev-parse', '--verify', 'HEAD^{commit}'])).trim()
@@ -120,15 +113,14 @@ export async function getRemoteFileTarget(
       }
       const output = await run([
         'for-each-ref',
-        '--format=%(refname)%00%(symref)%00%(upstream:remotename)%00%(upstream:remoteref)%00%(upstream)%00%(objectname)',
+        '--format=%(refname)%00%(symref)%00%(upstream:remotename)%00%(upstream:remoteref)%00%(upstream)',
         ...patterns
       ])
       for (const row of output.trimEnd().split('\n')) {
         checkpoint()
-        const [ref, symref, upstreamRemote, upstreamSource, upstreamRef, objectName] =
-          row.split('\0')
+        const [ref, symref, upstreamRemote, upstreamSource, upstreamRef] = row.split('\0')
         if (requested.has(ref)) {
-          refs.set(ref, { symref, upstreamRemote, upstreamSource, upstreamRef, objectName })
+          refs.set(ref, { symref, upstreamRemote, upstreamSource, upstreamRef })
         }
       }
     }
@@ -149,7 +141,7 @@ export async function getRemoteFileTarget(
     const prepareFallback = () => {
       let selected =
         upstreamRemote !== '.' && refs.has(upstreamRef) && upstreamSource.startsWith('refs/heads/')
-          ? target(upstreamRemote, upstreamSource.slice('refs/heads/'.length), upstreamRef)
+          ? target(upstreamRemote, upstreamSource.slice('refs/heads/'.length))
           : null
       for (const remote of ['origin', ...preference.filter((name) => name !== 'origin')]) {
         checkpoint()

@@ -39,19 +39,15 @@ export type RuntimeHostBlockedCopy = {
   detail?: string
 }
 
-/** `repair`: a new access link re-pairs; `open-settings`: the server must be forgotten there first. */
-export type RuntimeHostBlockedRecovery = 'repair' | 'open-settings'
+/** `open-settings`: the server must be forgotten there first. */
+export type RuntimeHostBlockedRecovery = 'open-settings'
 
 /** The row action that can actually get a refused host back; null when only another surface can. */
 export function runtimeHostBlockedRecovery(
-  reason: RuntimeHostBlockedReason,
-  repairRoute: RuntimePairingRepairRoute
+  reason: RuntimeHostBlockedReason
 ): RuntimeHostBlockedRecovery | null {
-  if (reason === 'server-replaced') {
-    // Why not Connect: SSH access alone can't pair with the host's new server key.
-    return 'open-settings'
-  }
-  return reason === 'access-revoked' && repairRoute === 'access-link' ? 'repair' : null
+  // Why not Connect: SSH access alone can't pair with the host's new server key.
+  return reason === 'server-replaced' ? 'open-settings' : null
 }
 
 export function runtimeHostBlockedCopy(
@@ -69,20 +65,15 @@ export function runtimeHostBlockedCopy(
       ),
       // Why: Orca pairs a managed server over SSH by itself; it reaches here only when that failed.
       explanation:
-        repairRoute === 'access-link'
+        repairRoute === 'ssh'
           ? t(
-              'auto.components.status.bar.RuntimeHostStatusRow.access_revoked_explanation',
-              'Re-pair with a new pairing link from the server to reconnect.'
+              'auto.components.status.bar.RuntimeHostStatusRow.managed_access_revoked_explanation',
+              "Orca couldn't pair with it again over SSH. Connect to try again."
             )
-          : repairRoute === 'ssh'
-            ? t(
-                'auto.components.status.bar.RuntimeHostStatusRow.managed_access_revoked_explanation',
-                "Orca couldn't pair with it again over SSH. Connect to try again."
-              )
-            : t(
-                'auto.components.status.bar.RuntimeHostStatusRow.connect_access_revoked_explanation',
-                'Connect to try again.'
-              )
+          : t(
+              'auto.components.status.bar.RuntimeHostStatusRow.connect_access_revoked_explanation',
+              'Connect to try again.'
+            )
     }
   }
   if (reason === 'server-replaced') {

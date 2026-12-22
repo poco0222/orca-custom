@@ -1,6 +1,5 @@
 import type { SettingsSearchEntry } from '../search/settings-search'
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
-import { isCustomLocalDesktop } from '@/app-shell/platform/web-client-location'
 import { translate } from '@/i18n/i18n'
 import { translateSearchKeyword } from '../search/settings-search-keywords'
 
@@ -133,8 +132,7 @@ export const getSidebarEntries = createLocalizedCatalog((): SettingsSearchEntry[
       ...translateSearchKeyword('auto.components.settings.appearance.search.6cf5f54ce1', 'button'),
       ...translateSearchKeyword('auto.components.settings.appearance.search.648eeada79', 'hide'),
       ...translateSearchKeyword('auto.components.settings.appearance.search.ac79fe4a04', 'show'),
-      ...translateSearchKeyword('auto.components.settings.appearance.search.2ee4810f38', 'github'),
-      ...translateSearchKeyword('auto.components.settings.appearance.search.6b846424cc', 'linear')
+      ...translateSearchKeyword('auto.components.settings.appearance.search.2ee4810f38', 'github')
     ]
   },
   {
@@ -165,51 +163,6 @@ export const getSidebarEntries = createLocalizedCatalog((): SettingsSearchEntry[
       ...translateSearchKeyword('auto.components.settings.appearance.search.ac79fe4a04', 'show')
     ]
   },
-  // Last of the indexed rows, so dropping it leaves the others' positions intact.
-  ...(isCustomLocalDesktop()
-    ? []
-    : [
-        {
-          title: translate(
-            'auto.components.settings.appearance.search.1b404ee6ad',
-            'Show Orca Mobile button'
-          ),
-          description: translate(
-            'auto.components.settings.appearance.search.682293cadf',
-            'Show the Orca Mobile button at the top of the left sidebar.'
-          ),
-          keywords: [
-            ...translateSearchKeyword(
-              'auto.components.settings.appearance.search.74618577c7',
-              'mobile'
-            ),
-            ...translateSearchKeyword(
-              'auto.components.settings.appearance.search.5e5b8878bf',
-              'phone'
-            ),
-            ...translateSearchKeyword(
-              'auto.components.settings.appearance.search.5bff6a2ef0',
-              'sidebar'
-            ),
-            ...translateSearchKeyword(
-              'auto.components.settings.appearance.search.6cf5f54ce1',
-              'button'
-            ),
-            ...translateSearchKeyword(
-              'auto.components.settings.appearance.search.648eeada79',
-              'hide'
-            ),
-            ...translateSearchKeyword(
-              'auto.components.settings.appearance.search.ac79fe4a04',
-              'show'
-            ),
-            ...translateSearchKeyword(
-              'auto.components.settings.appearance.search.839fb1e3ed',
-              'toolbox'
-            )
-          ]
-        }
-      ]),
   getLeftSidebarAppearanceEntry(),
   getShowPinnedWorktreesInGroupsEntry()
 ])

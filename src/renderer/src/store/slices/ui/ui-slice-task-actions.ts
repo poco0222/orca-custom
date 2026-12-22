@@ -3,11 +3,6 @@ import { routeAppViewToMainWindow } from '@/lib/workspace/ownership/route-app-vi
 import type { UISlice, UISliceGet, UISliceSet } from './ui-slice-contract'
 import { findPrevLiveNonTaskStackHistoryIndex } from './workspace-navigation-history'
 import {
-  normalizeVisibleTaskProviders,
-  restoreAvailableDefaultTaskProvider,
-  resolveVisibleTaskProvider
-} from '../../../../../shared/work-items/task-providers'
-import {
   CROSS_REPO_DISPLAY_LIMIT,
   getTaskPagePerRepoLimit,
   PER_REPO_FETCH_LIMIT
@@ -20,8 +15,6 @@ import { stripRepoQualifiers } from '../../../../../shared/work-items/task-query
 import { getTaskPageRepoSourceContext } from '@/lib/work-items/task-repo-source-context'
 import { getGitHubLandingQuery } from '../../../../../shared/work-items/task-github-search'
 
-const LINEAR_TASK_PREFETCH_LIMIT = 36
-
 export function createUiTaskActions(set: UISliceSet, get: UISliceGet): Partial<UISlice> {
   return {
     activeView: 'terminal',
@@ -32,7 +25,6 @@ export function createUiTaskActions(set: UISliceSet, get: UISliceGet): Partial<U
     previousViewBeforeSpace: 'terminal',
     previousViewBeforeSkills: 'terminal',
     pendingSkillShareId: null,
-    previousViewBeforeMobile: 'terminal',
     previousViewBeforePlugins: 'terminal',
     setActiveView: (view) => set({ activeView: view }),
     taskPageData: {},
@@ -51,16 +43,7 @@ export function createUiTaskActions(set: UISliceSet, get: UISliceGet): Partial<U
       if (data.openGitHubWorkItem) {
         get().recordFeatureInteraction?.('github-tasks')
       }
-      if (data.openGitLabWorkItem) {
-        get().recordFeatureInteraction?.('gitlab-tasks')
-      }
-      if (data.openLinearIssue) {
-        get().recordFeatureInteraction?.('linear-tasks')
-      }
-      if (data.openJiraIssue) {
-        get().recordFeatureInteraction?.('jira-tasks')
-      }
-      // Why: record a Tasks visit in shared back/forward history; all task-source variants collapse to one deduped 'tasks' entry.
+      // Why: record a Tasks visit in shared back/forward history.
       const detailEntry = data.openGitHubWorkItem
         ? ({
             kind: 'task-detail',
@@ -69,28 +52,7 @@ export function createUiTaskActions(set: UISliceSet, get: UISliceGet): Partial<U
             sourceContext: data.openGitHubSourceContext,
             initialTab: data.openGitHubInitialTab
           } as const)
-        : data.openGitLabWorkItem
-          ? ({
-              kind: 'task-detail',
-              source: 'gitlab',
-              workItem: data.openGitLabWorkItem,
-              sourceContext: data.openGitLabSourceContext
-            } as const)
-          : data.openLinearIssue
-            ? ({
-                kind: 'task-detail',
-                source: 'linear',
-                issue: data.openLinearIssue,
-                sourceContext: data.openLinearSourceContext
-              } as const)
-            : data.openJiraIssue
-              ? ({
-                  kind: 'task-detail',
-                  source: 'jira',
-                  issue: data.openJiraIssue,
-                  sourceContext: data.openJiraSourceContext
-                } as const)
-              : null
+        : null
       const currentEntry = get().worktreeNavHistory[get().worktreeNavHistoryIndex]
       const currentIsTaskStack =
         currentEntry === 'tasks' ||
@@ -109,23 +71,8 @@ export function createUiTaskActions(set: UISliceSet, get: UISliceGet): Partial<U
       }))
       // Warm work-item SWR cache during first render so the page effect joins it (~300–800ms saved).
       const state = get()
-      const preferredVisibleTaskProviders = normalizeVisibleTaskProviders(
-        state.settings?.visibleTaskProviders
-      )
-      const visibleTaskProviders = restoreAvailableDefaultTaskProvider(
-        preferredVisibleTaskProviders,
-        {
-          gitlabInstalled: state.preflightStatus?.glab?.installed === true,
-          linearConnected: state.linearStatus?.connected === true
-        },
-        state.settings?.defaultTaskSource
-      )
-      const resolvedSource = resolveVisibleTaskProvider(
-        data.taskSource ?? state.settings?.defaultTaskSource,
-        visibleTaskProviders
-      )
       const resolvedMode = state.taskResumeState?.githubMode ?? 'items'
-      if (resolvedSource === 'github' && resolvedMode === 'items') {
+      if (resolvedMode === 'items') {
         const eligibleRepos = getTaskEligibleRepos(state.repos)
         const selection = getInitialTaskRepoSelection(
           eligibleRepos,
@@ -157,28 +104,6 @@ export function createUiTaskActions(set: UISliceSet, get: UISliceGet): Partial<U
               wakeWslDistro: selectedRepos.length === 1
             })
           }
-        }
-      }
-      if (resolvedSource === 'linear' && typeof state.prefetchLinearIssues === 'function') {
-        const resume = state.taskResumeState
-        const query = (resume?.linearQuery ?? '').trim()
-        const sourceContext =
-          data.openLinearSourceContext?.provider === 'linear' ? data.openLinearSourceContext : null
-        if (query) {
-          state.prefetchLinearIssues(
-            { kind: 'search', query, limit: LINEAR_TASK_PREFETCH_LIMIT },
-            { sourceContext }
-          )
-        } else {
-          // Why: TaskPage no longer exposes Linear preset filters; keep prefetch aligned with the default unsearched issue list.
-          state.prefetchLinearIssues(
-            {
-              kind: 'list',
-              filter: 'all',
-              limit: LINEAR_TASK_PREFETCH_LIMIT
-            },
-            { sourceContext }
-          )
         }
       }
     },

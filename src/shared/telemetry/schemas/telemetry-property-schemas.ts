@@ -169,7 +169,6 @@ export const SETTINGS_CHANGED_WHITELIST = [
   'openLinksInAppInBackground',
   'terminalLinkActionPopoverEnabled',
   'experimentalMobile',
-  'experimentalPet',
   'browserExtensionsEnabled',
   'experimentalActivity',
   'experimentalActivityCenter',

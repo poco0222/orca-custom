@@ -20,8 +20,6 @@ export const webPaste = defineFixture({
   width: 372,
   setup: () =>
     stub({
-      linearLinked: true,
-      composio: false,
       host: 'paste',
       owned: [acme({ state: 'signed-out' })]
     }),
@@ -34,8 +32,6 @@ export const phonePaste = defineFixture({
   width: 340,
   setup: () =>
     stub({
-      linearLinked: true,
-      composio: false,
       host: 'paste',
       owned: [acme({ state: 'signed-out' })]
     }),
@@ -48,8 +44,6 @@ export const finishing = defineFixture({
   width: 372,
   setup: () =>
     stub({
-      linearLinked: true,
-      composio: false,
       host: 'finishing',
       owned: [acme({ state: 'signed-out' })]
     }),
@@ -62,8 +56,6 @@ export const updateNeeded = defineFixture({
   width: 372,
   setup: () =>
     stub({
-      linearLinked: true,
-      composio: false,
       host: 'old-host',
       owned: [acme({ state: 'signed-out' })]
     }),
@@ -76,8 +68,6 @@ export const webAddByUrlPaste = defineFixture({
   width: 900,
   setup: () =>
     stub({
-      linearLinked: true,
-      composio: false,
       host: 'paste',
       owned: [],
       added: acme({ state: 'signed-out' })

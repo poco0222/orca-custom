@@ -25,12 +25,10 @@ import {
   type BotReachLine,
   type BotStartingPermission,
   CONNECTOR_REACH_COPY,
-  GOOGLE_REACH_COPY,
-  type GoogleReachArea
+  GOOGLE_REACH_COPY
 } from '../../../../shared/bots/bot-access-reach'
 import { finalSentenceStop, joinSentences } from '../../../../shared/text/sentence-joining'
 import { botAgentLabel } from './bot-presentation'
-import { useBotGoogleReach } from './google/google-connect-client'
 import { useBotAccessPlace } from './use-bot-access-place'
 import { useBotNewChatPermission } from './use-bot-new-chat-permission'
 import { useBotConnectorPaged } from './bot-connector-page'
@@ -38,20 +36,10 @@ import { useBotConnectorPaged } from './bot-connector-page'
 const copy = (t: Translate, id: BotAccessCopyId, values: Record<string, unknown> = {}): string =>
   t(`bots.access.${id}`, BOT_ACCESS_COPY[id], values)
 
-/** What the desktop reads to word a bot's access: its starting permission and whether Google reaches. */
-export function useBotAccessSignals(bot: Bot): {
-  permission: BotStartingPermission
-  google: GoogleReachArea[]
-  /** Google is on but its status isn't known yet, so it may reach anything. */
-  googleUnknown: boolean
-} {
+/** Where the bot's new conversations start: its own setting, else the app's default. */
+export function useBotAccessPermission(bot: Bot): BotStartingPermission {
   const appDefault = useBotNewChatPermission(bot)
-  const { areas, unknown } = useBotGoogleReach(bot)
-  return {
-    permission: botStartingPermission(bot, appDefault ?? null),
-    google: areas,
-    googleUnknown: unknown
-  }
+  return botStartingPermission(bot, appDefault ?? null)
 }
 
 /** Show the access consequence before anyone is added. */
@@ -174,8 +162,8 @@ export function BotAccessReachList({
 }): React.JSX.Element {
   const t = useTranslate()
   const place = useBotAccessPlace(bot.hostId)
-  const { permission, google } = useBotAccessSignals(bot)
-  const lines = botAccessReach({ agent: bot.agent, permission, connector, google })
+  const permission = useBotAccessPermission(bot)
+  const lines = botAccessReach({ agent: bot.agent, permission, connector, google: [] })
   return (
     <ul className={className ?? 'space-y-2.5 text-sm'}>
       {lines.map((line) => {

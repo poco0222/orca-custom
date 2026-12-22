@@ -5,11 +5,6 @@ import { createDesktopCodexSessionMigration } from '../../codex/history/backfill
 import { KeybindingService } from '../../keybindings/keybinding-service'
 import { getUnavailableKeybindingActionIds } from '../../../shared/keybindings/keybinding-feature-gates'
 import { createProviderAccountServices } from '../../providers/accounts/provider-account-services'
-import {
-  hasOpenCodeGoApiKey,
-  readOpenCodeGoApiKey,
-  saveOpenCodeGoApiKey
-} from '../../opencode/accounts/opencode-go-api-key-store'
 import { agentHookServer } from '../../agent-hooks/server/agent-hook-server'
 import { setAgentBrowserUseEnabledResolver } from '../../browser/browser-team-policy'
 import { setGiteaApiBaseUrlResolver } from '../../gitea/auth-config'
@@ -19,7 +14,6 @@ import type { Store } from '../../persistence/loading-store/store'
 import { areFloatingWorkspaceShortcutsActive } from '../../../shared/settings/floating-workspace-cohort'
 import { createDesktopOrcaAccountService } from '../desktop-orca-account-service'
 import { installOrcaServerSignIn } from '../../orca-profiles/orca-server-sign-in-slot'
-import { installGoogleConnect } from '../../google/google-connect-slot'
 import { setBotToolSignInBrowser } from '../../bots/tool-oauth/bot-tool-sign-in-browser-slot'
 import { createDesktopStatusBarVisibilitySource } from '../../window/window-list/window-status-bar-visibility'
 
@@ -72,19 +66,10 @@ export async function initializeMainProcessAccountServices(
     const { OrcaServerSignIn } = await import('../../orca-profiles/orca-server-sign-in')
     return new OrcaServerSignIn({ account: orcaAccount })
   })
-  installGoogleConnect(async () => {
-    const { GoogleConnect } = await import('../../google/google-connect')
-    return new GoogleConnect({ openBrowser: openExternal })
-  })
   setBotToolSignInBrowser(openExternal)
   // Defer shared-home migration; compatibility launches re-arm non-destructive scans for new rollouts (#4444, #8612, #12480).
   core.codexSessionMigration.scheduleInitialRun()
   installProviderAccountCatalogWarmup(store)
-  await store.migrateLegacyOpenCodeGoApiKey({
-    has: hasOpenCodeGoApiKey,
-    read: readOpenCodeGoApiKey,
-    save: saveOpenCodeGoApiKey
-  })
   core.keybindings = new KeybindingService({
     homePath,
     getLegacyOverrides: () => store.getSettings().keybindings,

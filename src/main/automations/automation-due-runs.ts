@@ -1,4 +1,5 @@
 // One scheduler tick: each automation whose time came, a wait at its deadline or expiry included.
+import { hasOnlyRetiredStarts } from '../../shared/automation-event-triggers'
 import type { Automation } from '../../shared/automations/automation-definition'
 import type { ReadonlyAutomationRun } from '../../shared/automations/history/automation-run'
 import {
@@ -10,7 +11,11 @@ import {
 } from '../../shared/automation-once'
 import { AutomationDispatchCancelledError } from './dispatch/automation-dispatch-cancelled-error'
 import { recordUnevaluableAutomation } from './dispatch/dispatch-refusal'
-import { runScheduledOccurrence, type AutomationTriggerRunContext } from './automation-trigger-runs'
+import {
+  activeWaitRuns,
+  runScheduledOccurrence,
+  type AutomationTriggerRunContext
+} from './automation-trigger-runs'
 
 /** Runs what is due, in list order; a malformed one never stops the rest. */
 export async function runDueAutomations(input: {
@@ -33,10 +38,16 @@ export async function runDueAutomations(input: {
     if (!input.isActive()) {
       break
     }
+    if (hasOnlyRetiredStarts(automation)) {
+      continue
+    }
     const onceRuns = automation.once
-      ? waitRuns
-        ? (waitRuns.get(automation.id) ?? [])
-        : ctx.store.listAutomationRuns(automation.id)
+      ? activeWaitRuns(
+          automation,
+          waitRuns
+            ? (waitRuns.get(automation.id) ?? [])
+            : ctx.store.listAutomationRuns(automation.id)
+        )
       : undefined
     if (automation.once && (await removeFinishedWait(ctx, automation.id, onceRuns))) {
       continue
@@ -161,10 +172,13 @@ export async function runOnceDue(
   const admitted = await ctx.inLane(automationId, async () => {
     const automation = ctx.store.listAutomations().find((entry) => entry.id === automationId)
     const dueAt = automation ? onceDueAt(automation) : null
-    if (!automation?.enabled || dueAt === null) {
+    if (!automation?.enabled || hasOnlyRetiredStarts(automation) || dueAt === null) {
       return null
     }
-    const runs = prefetchedRuns ?? ctx.store.listAutomationRuns(automationId)
+    const runs = activeWaitRuns(
+      automation,
+      prefetchedRuns ?? ctx.store.listAutomationRuns(automationId)
+    )
     const retry = onceStartRetryState(runs, now)
     if (retry.kind === 'claimed' || retry.kind === 'waiting' || retry.kind === 'exhausted') {
       return null
@@ -198,7 +212,10 @@ export async function runOnceDue(
       }
     }
     if (prefetchedRuns) {
-      const latestRetry = onceStartRetryState(ctx.store.listAutomationRuns(automationId), now)
+      const latestRetry = onceStartRetryState(
+        activeWaitRuns(automation, ctx.store.listAutomationRuns(automationId)),
+        now
+      )
       if (
         latestRetry.kind === 'claimed' ||
         latestRetry.kind === 'waiting' ||

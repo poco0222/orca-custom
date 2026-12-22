@@ -267,8 +267,8 @@ describe('Slack bots and apps in from= and except=', () => {
   })
 })
 
-describe('cloudTriggerPeopleSearch: Slack apps', () => {
-  it('asks the cloud to include other apps only for from= lookups, never for pickers', async () => {
+describe('cloudTriggerPeopleSearch', () => {
+  it('queries GitHub only, even if an old bot record still lists Slack', async () => {
     const paths: string[] = []
     const client = botsCloudClient({
       call: (path, body, schema, options) => {
@@ -286,11 +286,10 @@ describe('cloudTriggerPeopleSearch: Slack apps', () => {
     })
     const slack = { appId: 'A1', teamId: 'T1' }
     const bot = { id: 'bot-1', slack, slackApps: [slack], linear: null }
-    await cloudTriggerPeopleSearch(client, bot)('slack', 'Scout')
-    await client.slackMembers('bot-1', 'Scout', 'T1')
-    expect(paths).toEqual([
-      '/v1/connector/bots/bot-1/slack/members?q=Scout&team=T1&includeBots=1',
-      '/v1/connector/bots/bot-1/slack/members?q=Scout&team=T1'
-    ])
+    const search = cloudTriggerPeopleSearch(client, bot)
+    expect(await search('slack', 'Scout')).toBeNull()
+    expect(await search('linear', 'Scout')).toBeNull()
+    await search('github', 'Scout')
+    expect(paths).toEqual(['/v1/connector/github/users?q=Scout'])
   })
 })

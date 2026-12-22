@@ -1,6 +1,8 @@
 import { lstat, rm } from 'node:fs/promises'
 import { basename, dirname, join, resolve } from 'node:path'
 import { readNodeFileWithinLimit } from '../../../shared/file-content/node-bounded-file-reader'
+import { SkillBundleEntrySchema } from '../../../shared/skills/packages/skill-bundle-manifest'
+import { isSkillExtractionRootName } from '../transaction-state/skill-extraction-recovery'
 import {
   skillInstallStateKey,
   writeSkillInstallReceipt,
@@ -11,6 +13,7 @@ import {
   type SkillInstallFilesystem,
   type SkillInstalledFileMode
 } from '../filesystem/skill-install-filesystem'
+import { retireUncommittedSkillPlacementJournal } from '../provider-placement/skill-placement-transaction'
 
 type InstallJournalPhase =
   | 'prepared'
@@ -40,7 +43,30 @@ export function skillInstallJournalPath(stateDirectory: string, canonicalPath: s
 }
 
 export async function skillInstallPathExists(path: string): Promise<boolean> {
-  return Boolean(await lstat(path).catch(() => null))
+  try {
+    await lstat(path)
+    return true
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+      return false
+    }
+    throw error
+  }
+}
+
+function isBundleSelectionPath(path: unknown, parent: string): boolean {
+  if (typeof path !== 'string') {
+    return false
+  }
+  const selection = resolve(path)
+  const selectedDirectory = dirname(selection)
+  const extractionRoot = dirname(selectedDirectory)
+  return (
+    basename(selectedDirectory) === 'selected' &&
+    dirname(extractionRoot) === parent &&
+    isSkillExtractionRootName(basename(extractionRoot)) &&
+    SkillBundleEntrySchema.shape.id.safeParse(basename(selection)).success
+  )
 }
 
 function isInstallJournal(value: unknown, canonicalPath: string): value is SkillInstallJournalV1 {
@@ -59,7 +85,8 @@ function isInstallJournal(value: unknown, canonicalPath: string): value is Skill
     journal.operation === 'install' &&
     typeof journal.phase === 'string' &&
     journal.canonicalPath === canonicalPath &&
-    ownedPath(journal.extractionPath, '.orca-skill-extract-') &&
+    (ownedPath(journal.extractionPath, '.orca-skill-extract-') ||
+      isBundleSelectionPath(journal.extractionPath, parent)) &&
     ownedPath(journal.stagingPath, `.${name}.orca-staging-`) &&
     ownedPath(journal.backupPath, `.${name}.orca-backup-`) &&
     journal.extractionPath !== journal.stagingPath &&
@@ -120,7 +147,10 @@ export async function cleanSkillInstallJournalFiles(
   journal: SkillInstallJournalV1,
   filesystem: SkillInstallFilesystem = nativeSkillInstallFilesystem
 ): Promise<void> {
-  await filesystem.remove(journal.extractionPath)
+  // The bundle extraction journal owns the entire root, including any nested selection.
+  if (dirname(resolve(journal.extractionPath)) === dirname(resolve(journal.canonicalPath))) {
+    await filesystem.remove(journal.extractionPath)
+  }
   await removeJournalOwnedSkill(
     journal.stagingPath,
     journal.receipt.packageDigest,
@@ -133,6 +163,19 @@ export async function cleanSkillInstallJournalFiles(
     journal.backupFileModes,
     filesystem
   )
+}
+
+async function finishSkillInstallRollback(
+  stateDirectory: string,
+  journal: SkillInstallJournalV1,
+  filesystem: SkillInstallFilesystem
+): Promise<void> {
+  await cleanSkillInstallJournalFiles(journal, filesystem)
+  // Why: placement commits only after canonical-placed, so earlier phases own an unused journal.
+  if (journal.phase === 'prepared' || journal.phase === 'backup-created') {
+    await retireUncommittedSkillPlacementJournal(stateDirectory, journal.receipt)
+  }
+  await rm(skillInstallJournalPath(stateDirectory, journal.canonicalPath), { force: true })
 }
 
 async function removeJournalOwnedSkill(
@@ -192,14 +235,26 @@ export async function recoverSkillInstallTransaction(
       throw new Error('skill-install-recovery-conflict')
     }
     await filesystem.rename(journal.backupPath, canonicalPath)
-    await filesystem.remove(journal.extractionPath)
-    await filesystem.remove(journal.stagingPath)
-    await rm(skillInstallJournalPath(stateDirectory, canonicalPath), { force: true })
+    await finishSkillInstallRollback(stateDirectory, journal, filesystem)
+    return
+  }
+  if (
+    journal.phase === 'backup-created' &&
+    destinationExists &&
+    !backupExists &&
+    journal.backupDigest &&
+    (await skillInstallDestinationMatches(
+      canonicalPath,
+      journal.backupDigest,
+      filesystem,
+      journal.backupFileModes
+    ))
+  ) {
+    await finishSkillInstallRollback(stateDirectory, journal, filesystem)
     return
   }
   if (journal.phase === 'prepared' && !backupExists) {
-    await cleanSkillInstallJournalFiles(journal, filesystem)
-    await rm(skillInstallJournalPath(stateDirectory, canonicalPath), { force: true })
+    await finishSkillInstallRollback(stateDirectory, journal, filesystem)
     return
   }
   throw new Error('skill-install-recovery-conflict')

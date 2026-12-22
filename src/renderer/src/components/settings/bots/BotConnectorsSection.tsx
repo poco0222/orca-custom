@@ -1,4 +1,3 @@
-import { BotIMessageCard } from '@/components/bots/imessage/BotIMessageCard'
 import React from 'react'
 import { Plus } from 'lucide-react'
 import { AddConnectorButton } from '@/components/bots/AddConnectorButton'
@@ -9,19 +8,9 @@ import {
   useBotConnectorInventory
 } from '@/components/bots/bot-connector-entries'
 import { ACCOUNT_CONNECTORS, useBotConnectorAvailable } from '@/components/bots/bot-connectors'
-import {
-  BotComposioAppRow,
-  BotComposioProblemRow
-} from '@/components/bots/composio/BotComposioAppRow'
 import { useWebhooksConnector } from '@/components/bots/webhooks/use-webhooks-connector'
 import { Button } from '@/components/ui/button'
-import { BotDiscordCard } from '@/components/bots/discord/BotDiscordCard'
 import { BotGitHubCard } from '@/components/bots/github/BotGitHubCard'
-import { BotTelegramCard } from '@/components/bots/telegram/BotTelegramCard'
-import { BotGoogleCard } from '@/components/bots/google/BotGoogleCard'
-import { BotLarkCard } from '@/components/bots/lark/BotLarkCard'
-import { BotLinearCard } from '@/components/bots/linear/BotLinearCard'
-import { BotSlackCard } from '@/components/bots/slack/BotSlackCard'
 import { BotWebhooksCard } from '@/components/bots/webhooks/BotWebhooksCard'
 import { BotCloudSignInNotice } from '@/components/bots/BotCloudSignInNotice'
 import { BotConnectorsHostNotice } from '@/components/bots/BotConnectorsHostNotice'
@@ -60,41 +49,15 @@ function BotConnectorEntryCard({
 }): React.JSX.Element | null {
   const { title } = entry
   switch (entry.kind) {
-    case 'slack':
-      return <BotSlackCard bot={bot} teamId={entry.teamId} title={title} />
-    case 'linear':
-      return <BotLinearCard bot={bot} linear={entry.linear} title={title} />
-    case 'discord':
-      return <BotDiscordCard bot={bot} server={entry.discord} title={title} />
-    case 'imessage':
-      return <BotIMessageCard bot={bot} card={entry.imessage} />
-    case 'telegram':
-      return <BotTelegramCard bot={bot} link={entry.telegram} title={title} />
-    case 'lark':
-      return <BotLarkCard bot={bot} app={entry.lark} title={title} />
     case 'github':
       return <BotGitHubCard bot={bot} installation={entry.installation} title={title} />
-    case 'google':
-      return <BotGoogleCard bot={bot} title={title} />
     case 'webhooks':
       return <BotWebhooksCard bot={bot} title={title} />
-    case 'composio':
-      return (
-        <BotComposioAppRow
-          bot={bot}
-          connection={entry.connection}
-          problem={entry.problem}
-          title={title}
-        />
-      )
-    case 'composio-problem':
-      return <BotComposioProblemRow bot={bot} problem={entry.problem} title={title} />
     case 'app':
       return <BotToolAppRow bot={bot} entry={entry} title={title} />
   }
 }
 
-/** The bot page's Connectors tab when the bot has none: what they're for, and Add a connector. */
 /** No connectors yet: their logos, what they're for, and Add a connector. */
 export function BotNoConnectors({ bot }: { bot: Bot }): React.JSX.Element {
   return (
@@ -114,8 +77,8 @@ function NoConnectors({ bot, onAdd }: { bot: Bot; onAdd: (() => void) | null }):
       </div>
       <p className="max-w-64 text-xs leading-5 text-muted-foreground">
         {t(
-          'bots.connectors.emptyNote',
-          'Let people reach {{name}} in Slack, GitHub and Linear, and let it work in your Google and other apps.',
+          'bots.connectors.emptyNoteGitHub',
+          'Let people reach {{name}} in GitHub, and let it work in your other apps.',
           { name: bot.name }
         )}
       </p>

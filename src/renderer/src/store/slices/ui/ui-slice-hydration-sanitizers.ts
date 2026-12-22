@@ -3,10 +3,7 @@ import { normalizeExplorerDisplayRootByWorktree } from '../../../../../shared/fi
 import type { AppState } from '../../types'
 import type { PersistedTrustedOrcaHooks } from '../../../../../shared/workspace-setup/orca-yaml-hook-types'
 import type { PersistedUIState } from '../../../../../shared/orca-profiles/persisted-ui-state-types'
-import type {
-  TopLevelView,
-  VisibleWorkspaceHostIds
-} from '../../../../../shared/ui-chrome/ui-chrome-types'
+import type { VisibleWorkspaceHostIds } from '../../../../../shared/ui-chrome/ui-chrome-types'
 
 import {
   type WorkspaceCleanupDismissal,
@@ -18,6 +15,7 @@ import { resolveVisibleWorkspaceHostIds } from '../../../../../shared/workspace-
 import { persistedUIValuesEqual } from '../../../../../shared/collections/persisted-ui-equality'
 import '../../../../../shared/orca-profiles/constants'
 import type { UISlice } from './ui-slice-contract'
+import type { UiViewHistory } from './ui-slice-contract-core'
 import { isSafePersistedRecordKey } from '../../../../../shared/agent-session/view/pane-key-timestamp-record'
 import { clampSidebarWidth } from '../../../../../shared/ui-chrome/window-chrome-ui-state'
 
@@ -132,9 +130,10 @@ export function sanitizeWorkspaceCleanupDismissals(
 export function sanitizeHydratedActiveView(
   value: PersistedUIState['activeView'],
   webClient = isWebClientLocation()
-): TopLevelView {
+): UiViewHistory {
   // Why: older data (pre-activeView) or a view a different build doesn't have falls back to terminal rather than rendering nothing.
-  if (!isTopLevelView(value)) {
+  // The phone page was removed, but older profiles can still name it.
+  if (!isTopLevelView(value) || value === 'mobile') {
     return 'terminal'
   }
   // Why: a paired web client reads the desktop's last view, but plugins run only in the desktop app.
@@ -169,16 +168,6 @@ export function normalizeHydratedVisibleWorkspaceHostIds(
   ui: PersistedUIState
 ): VisibleWorkspaceHostIds {
   return resolveVisibleWorkspaceHostIds(ui.visibleWorkspaceHostIds, ui.workspaceHostScope)
-}
-
-export function clampPetSize(
-  size: number,
-  defaults: { min: number; max: number; fallback: number }
-): number {
-  if (!Number.isFinite(size)) {
-    return defaults.fallback
-  }
-  return Math.max(defaults.min, Math.min(defaults.max, Math.round(size)))
 }
 
 export function hydrateUnexpectedSignoutDismissal(

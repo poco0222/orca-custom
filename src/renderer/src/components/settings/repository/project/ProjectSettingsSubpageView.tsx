@@ -3,7 +3,6 @@ import { ChevronLeft } from 'lucide-react'
 import type { OrcaHooks } from '../../../../../../shared/workspace-setup/orca-yaml-hook-types'
 import type { Project, ProjectUpdateArgs } from '../../../../../../shared/project/project-types'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
-import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import type { GlobalSettings } from '../../../../../../shared/settings/global-settings-types'
 import type { SourceControlAiSettingsPatch } from '../../../../../../shared/source-control/ai/settings/source-control-ai-settings-types'
 import { isFolderRepo } from '../../../../../../shared/repository/repo-kind'
@@ -16,7 +15,6 @@ import type { RepositoryPaneRepoUpdate } from '../repository-pane-repo-update'
 import { getRepositoryIconSectionId } from '../repository-settings-targets'
 import { RepositoryIconPicker } from '../identity/RepositoryIconPicker'
 import { RepoSettingsDraftInput } from '../RepositorySettingsDraftInput'
-import { RepositoryJiraProjectSection } from '../RepositoryJiraProjectSection'
 import { RepositorySidebarVisibilitySection } from '../RepositorySidebarVisibilitySection'
 import { RepositoryWorkspaceCleanupSection } from '../workspace-cleanup/RepositoryWorkspaceCleanupSection'
 import { RepositoryWorktreeDefaultsSection } from '../worktrees/RepositoryWorktreeDefaultsSection'
@@ -45,7 +43,6 @@ type ProjectSettingsSubpageViewProps = {
   repo: Repo
   project: Project | null
   yamlHooks: OrcaHooks | null
-  selectedHostId: ExecutionHostId
   settings: GlobalSettings | null
   repoOwnerSettings: GlobalSettings | null
   isLocalWindowsProject: boolean
@@ -69,8 +66,7 @@ type ProjectSettingsSubpageViewProps = {
 export function ProjectSettingsSubpageView(
   props: ProjectSettingsSubpageViewProps
 ): React.JSX.Element {
-  const { subpage, repo, project, yamlHooks, selectedHostId, updateSelectedRepo, updateProject } =
-    props
+  const { subpage, repo, project, yamlHooks, updateSelectedRepo, updateProject } = props
   const t = useTranslate()
   const [openProviderDialog, setOpenProviderDialog] = useState<SecretProviderDialogKind>(null)
   const isFolder = isFolderRepo(repo)
@@ -107,12 +103,6 @@ export function ProjectSettingsSubpageView(
             >
               <RepositoryIconPicker repo={repo} updateRepo={updateSelectedRepo} />
             </div>
-            <RepositoryJiraProjectSection
-              key={`${selectedHostId}:${repo.id}`}
-              repo={repo}
-              updateRepo={updateSelectedRepo}
-              forceVisible
-            />
           </SettingsGroup>
           <RepositorySidebarVisibilitySection
             repo={repo}

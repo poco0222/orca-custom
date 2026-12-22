@@ -36,6 +36,12 @@ const { okReading } = vi.hoisted(() => ({
   })
 }))
 
+// Exercise the upstream scheduler's full catalog, including providers absent in Custom.
+vi.mock(import('../../../shared/agent-launch/custom-supported-agents'), async (original) => ({
+  ...(await original()),
+  isCustomSupportedAgent: () => true
+}))
+
 vi.mock('../providers/claude/claude-active-usage-fetch', () => ({
   fetchActiveClaudeRateLimits: vi.fn()
 }))

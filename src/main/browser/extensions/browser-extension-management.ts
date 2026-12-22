@@ -41,6 +41,7 @@ import { reviewHeldBrowserExtensionUpdate } from './web-store/browser-extension-
 import { withBrowserExtensionLock } from './installation/browser-extension-mutation-lock'
 import {
   BROWSER_EXTENSION_SUPPORT_DISABLED_ERROR,
+  ensureBrowserExtensionSupportInitialized,
   isBrowserExtensionSupportEnabled
 } from './browser-extension-support'
 import {
@@ -70,6 +71,7 @@ async function settle(action: () => Promise<void>): Promise<BrowserExtensionActi
     }
   }
   try {
+    await ensureBrowserExtensionSupportInitialized()
     await action()
     return { ok: true }
   } catch (error) {
@@ -84,6 +86,7 @@ export async function listBrowserExtensionsForProfile(
   if (!isBrowserExtensionSupportEnabled()) {
     return { active: false, extensions: [] }
   }
+  await ensureBrowserExtensionSupportInitialized()
   const enabled = new Set(browserSessionRegistry.getEnabledExtensionIds(browserProfileId))
   const installed = getBrowserExtensionInstallStore().list()
   const extensions = await Promise.all(

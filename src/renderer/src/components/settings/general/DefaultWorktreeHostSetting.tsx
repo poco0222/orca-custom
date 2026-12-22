@@ -5,6 +5,7 @@ import {
   getExecutionHostLabel,
   isOwnedSshTargetId,
   parseExecutionHostId,
+  toRuntimeExecutionHostId,
   type ExecutionHostId
 } from '../../../../../shared/execution-host/execution-host'
 import { normalizeDefaultWorktreeHostId } from '../../../../../shared/execution-host/default-worktree-host'
@@ -14,6 +15,7 @@ import {
   getManagedOrcadSshTargetId,
   isMergedAwayExecutionHost
 } from '../../../../../shared/execution-host/managed-orcad-execution-host'
+import { isRepairableWithAccessLink } from '../../../../../shared/remote-runtime/host-catalog/runtime-environments'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import type { SshConnectionState } from '../../../../../shared/remote-runtime/ssh/ssh-types'
 import type { RuntimeEnvironmentStatus } from '../../../../../shared/remote-runtime/host-status/runtime-host-status'
@@ -53,6 +55,8 @@ type DefaultWorktreeHostOption = {
   label: string
   kind: 'local' | 'ssh' | 'runtime'
   aliasHostIds?: readonly ExecutionHostId[]
+  /** Paired by the user with an access link: listed only while it is the saved default. */
+  standalone: boolean
 }
 
 /** Narrow scalar selector so GeneralRootSettings stays immune to fleet status/repo churn. */
@@ -119,6 +123,13 @@ function useDefaultWorktreeHostOptions(
           hostLabelOverrides: getHostDisplayLabelOverrides({ hostSettingOverrides })
         })
 
+        // The main process refuses these as a new default; WSL hosts relayed through one stay allowed.
+        const standaloneHostIds = new Set<ExecutionHostId>(
+          runtimeEnvironments
+            .filter(isRepairableWithAccessLink)
+            .map((environment) => toRuntimeExecutionHostId(environment.id.trim()))
+        )
+
         return hosts
           .filter((host) => {
             if (isEphemeralVmProjectHost(host) || isMergedAwayExecutionHost(host)) {
@@ -131,6 +142,7 @@ function useDefaultWorktreeHostOptions(
             id: host.id,
             label: translateHostDisplayLabel(host, t),
             kind: host.kind,
+            standalone: standaloneHostIds.has(host.id),
             ...(host.aliasHostIds ? { aliasHostIds: host.aliasHostIds } : {})
           }))
           .sort((a, b) => {
@@ -162,15 +174,18 @@ export function DefaultWorktreeHostSetting({
   updateSettings: (updates: Partial<GlobalSettings>) => void
 }): React.JSX.Element | null {
   const t = useTranslate()
-  const hostOptions = useDefaultWorktreeHostOptions(settings.hostSettingOverrides, t)
+  const configuredHosts = useDefaultWorktreeHostOptions(settings.hostSettingOverrides, t)
   const savedHostId = normalizeDefaultWorktreeHostId(settings.defaultWorktreeHostId)
+  // Match a managed-server host even if its active route switched between ssh:* and runtime:*, or spelling differs.
+  const matchesSavedHost = (candidate: ExecutionHostId): boolean =>
+    candidate === savedHostId || canonicalExecutionHostId(candidate) === savedHostId
+  const hostOptions = configuredHosts.filter(
+    (host) => !host.standalone || matchesSavedHost(host.id)
+  )
   if (isWebClientLocation() || (hostOptions.length <= 1 && savedHostId === null)) {
     return null
   }
 
-  // Match a managed-server host even if its active route switched between ssh:* and runtime:*, or spelling differs.
-  const matchesSavedHost = (candidate: ExecutionHostId): boolean =>
-    candidate === savedHostId || canonicalExecutionHostId(candidate) === savedHostId
   const matchedOption = savedHostId
     ? hostOptions.find(
         (host) => matchesSavedHost(host.id) || Boolean(host.aliasHostIds?.some(matchesSavedHost))

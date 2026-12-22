@@ -135,7 +135,8 @@ export function useTaskPageGitHubCacheReconciliation(model: TaskPageGitHubDetail
     setTasksRefreshing(true)
     setTaskRefreshNonce((current) => current + 1)
   }, [setTasksRefreshing, setTaskRefreshNonce])
-  return Object.assign(model, {
+  return {
+    ...model,
     patchTaskPageWorkItemRows,
     handleDialogReviewRequestsChange,
     perRepoSourceState,
@@ -146,7 +147,7 @@ export function useTaskPageGitHubCacheReconciliation(model: TaskPageGitHubDetail
     setRetryingSourceKeys,
     handleRetryIssuesFetch,
     handleRefreshGithubTasks
-  })
+  }
 }
 export type TaskPageGitHubCacheReconciliationModel = ReturnType<
   typeof useTaskPageGitHubCacheReconciliation

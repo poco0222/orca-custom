@@ -69,10 +69,8 @@ it("skips the host's loopback, and redeems only its own trip's result, once", as
   })
 
   // Another source has no trip here, so its link never reaches the cloud.
-  expect(await call('bots.connect.redeem', { source: 'linear', result: RESULT })).toEqual({
-    ok: false,
-    error: 'expired'
-  })
+  await expect(call('bots.connect.redeem', { source: 'linear', result: RESULT })).rejects.toThrow()
+  expect(fake.requestsTo(REDEEM)).toHaveLength(0)
   // A stranger's result: the cloud refuses another account's trip, and this one still waits.
   fake.forced.set(REDEEM, { status: 409, body: { error: 'wrong_account' } })
   expect(await call('bots.connect.redeem', { source: 'github', result: RESULT })).toEqual({
@@ -135,23 +133,11 @@ it("keeps a newer trip's fallback when an aborted returnTo start finishes late",
   })
 })
 
-it('refuses Slack identity-linking calls when team sharing is off without touching Orca Cloud', async () => {
-  const before = process.env.ORCA_TEST_TEAM_SHARING
-  delete process.env.ORCA_TEST_TEAM_SHARING
-  try {
-    await expect(
-      call('bots.connect.start', { source: 'slack', switchAccount: false, returnTo: 'client' })
-    ).rejects.toThrow('Sharing with teammates is not on for this Orca account.')
-    await expect(call('bots.connect.cancel', { source: 'slack' })).rejects.toThrow(
-      'Sharing with teammates is not on for this Orca account.'
-    )
-    await expect(call('bots.connect.redeem', { source: 'slack', result: RESULT })).rejects.toThrow(
-      'Sharing with teammates is not on for this Orca account.'
-    )
-    expect(fake.requests).toEqual([])
-  } finally {
-    if (before !== undefined) {
-      process.env.ORCA_TEST_TEAM_SHARING = before
-    }
-  }
+it.each(['slack', 'linear', 'unknown'])('refuses %s before opening the cloud', async (source) => {
+  await expect(
+    call('bots.connect.start', { source, switchAccount: false, returnTo: 'client' })
+  ).rejects.toThrow()
+  await expect(call('bots.connect.cancel', { source })).rejects.toThrow()
+  await expect(call('bots.connect.redeem', { source, result: RESULT })).rejects.toThrow()
+  expect(fake.requests).toEqual([])
 })

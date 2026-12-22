@@ -51,7 +51,7 @@ vi.mock('../../platform/external-links/external-link', () => ({
   }
 }))
 
-const AUTHORIZE = 'https://linear.app/oauth/authorize?state=s'
+const AUTHORIZE = 'https://github.com/login/oauth/authorize?state=s'
 const RESULT = 'r'.repeat(43)
 const LINKED = { workspace: { id: 'w1' }, install: 'installed' }
 
@@ -90,20 +90,20 @@ async function connected(capabilities: string[]): Promise<FakeRpcClient> {
   await act(async () => {
     renderer = create(createElement(Harness, { client }))
   })
-  // Linear's setup page is the one shown, so an ended trip stays on it.
-  trips!.shown.current = { source: 'linear', refresh: async () => {} }
+  // GitHub's setup page is the one shown, so an ended trip stays on it.
+  trips!.shown.current = { source: 'github', refresh: async () => {} }
   return client
 }
 
-async function startLinear(client: FakeRpcClient): Promise<void> {
-  act(() => trips!.start({ source: 'linear', switchAccount: false }))
+async function startGitHub(client: FakeRpcClient): Promise<void> {
+  act(() => trips!.start({ source: 'github', switchAccount: false }))
   expect(
     await answer(client, 'bots.connect.start', {
       ok: true,
       value: { tripId: 't1', authorizeUrl: AUTHORIZE }
     })
   ).toEqual({
-    source: 'linear',
+    source: 'github',
     switchAccount: false
   })
 }
@@ -122,7 +122,7 @@ afterEach(() => {
 
 it("keeps today's trip when Orca's browser shows the page", async () => {
   const client = await connected([CONNECTOR_SIGN_IN_ON_PHONE_RUNTIME_CAPABILITY])
-  await startLinear(client)
+  await startGitHub(client)
   await answer(client, 'browser.tabCreate', { browserPageId: 'p1' })
   expect(trips!.current?.trip).toMatchObject({ status: 'waiting', page: { url: AUTHORIZE } })
   expect(client.requests[answered]?.method).toBe('bots.connect.wait')
@@ -131,7 +131,7 @@ it("keeps today's trip when Orca's browser shows the page", async () => {
 
 it("keeps today's not-routed on a host that can't take the sign-in back", async () => {
   const client = await connected([])
-  await startLinear(client)
+  await startGitHub(client)
   await answer(client, 'browser.tabCreate', null)
   expect(client.requests.slice(answered).map((request) => request.method)).toEqual([
     'bots.connect.cancel'
@@ -140,19 +140,20 @@ it("keeps today's not-routed on a host that can't take the sign-in back", async 
   expect(opened).toEqual([])
 })
 
-it("asks to update Orca Mobile for Linear and GitHub where Open Orca's link can't reach the waiting trip", async () => {
+it("asks to update Orca Mobile for GitHub, first try and account switch alike, where Open Orca's link can't reach the waiting trip", async () => {
   const client = await connected([CONNECTOR_SIGN_IN_ON_PHONE_RUNTIME_CAPABILITY])
-  await startLinear(client)
+  await startGitHub(client)
   await answer(client, 'browser.tabCreate', null)
   expect(trips!.current?.trip).toEqual({ status: 'failed', error: CONNECT_UPDATE_MOBILE })
   await answer(client, 'bots.connect.cancel', { ok: true, value: null })
 
-  trips!.shown.current = { source: 'github', refresh: async () => {} }
-  act(() => trips!.start({ source: 'github', switchAccount: false }))
-  await answer(client, 'bots.connect.start', {
-    ok: true,
-    value: { tripId: 't2', authorizeUrl: 'https://github.com/login/oauth/authorize?state=s' }
-  })
+  act(() => trips!.start({ source: 'github', switchAccount: true }))
+  expect(
+    await answer(client, 'bots.connect.start', {
+      ok: true,
+      value: { tripId: 't2', authorizeUrl: AUTHORIZE }
+    })
+  ).toEqual({ source: 'github', switchAccount: true })
   await answer(client, 'browser.tabCreate', null)
   expect(trips!.current).toMatchObject({
     source: 'github',
@@ -167,31 +168,33 @@ it("asks to update Orca Mobile for Linear and GitHub where Open Orca's link can'
 it("opens the page in this phone's browser and redeems its own Open Orca link on its host", async () => {
   publishConnectorReturnReach(true)
   const client = await connected([CONNECTOR_SIGN_IN_ON_PHONE_RUNTIME_CAPABILITY])
-  await startLinear(client)
+  await startGitHub(client)
   await answer(client, 'browser.tabCreate', null)
   expect(
     await answer(client, 'bots.connect.start', {
       ok: true,
       value: { tripId: 't2', authorizeUrl: AUTHORIZE }
     })
-  ).toEqual({ source: 'linear', switchAccount: false, returnTo: 'client' })
+  ).toEqual({ source: 'github', switchAccount: false, returnTo: 'client' })
   expect(opened).toEqual([AUTHORIZE])
   expect(trips!.current?.trip).toMatchObject({ status: 'waiting', page: null, here: AUTHORIZE })
 
-  // Another source's link finds no trip waiting here and is dropped.
-  expect(takeConnectorReturn(`orca://github/link?t=${RESULT}`)).toBe(true)
+  // A retired source's link isn't a connector link any more, so it never reaches the waiting trip.
+  for (const retired of ['linear', 'slack', 'discord']) {
+    expect(takeConnectorReturn(`orca://${retired}/link?t=${RESULT}`)).toBe(false)
+  }
   expect(client.requests).toHaveLength(answered)
 
   await act(async () => {
-    takeConnectorReturn(`orca://linear/link?t=${RESULT}`)
+    takeConnectorReturn(`orca://github/link?t=${RESULT}`)
   })
   expect(await answer(client, 'bots.connect.redeem', { ok: true, value: LINKED })).toEqual({
-    source: 'linear',
+    source: 'github',
     result: RESULT
   })
   expect(trips!.current?.trip).toEqual({ status: 'linked', link: LINKED })
   // Spent: a second link reaches no host.
-  expect(takeConnectorReturn(`orca://linear/link?t=${RESULT}`)).toBe(true)
+  expect(takeConnectorReturn(`orca://github/link?t=${RESULT}`)).toBe(true)
   expect(client.requests).toHaveLength(answered)
 })
 
@@ -274,7 +277,7 @@ it('resets Google paste state on retry after a failed token exchange', async () 
 it('releases a phone-browser return listener and host fallback on unmount', async () => {
   publishConnectorReturnReach(true)
   const client = await connected([CONNECTOR_SIGN_IN_ON_PHONE_RUNTIME_CAPABILITY])
-  await startLinear(client)
+  await startGitHub(client)
   await answer(client, 'browser.tabCreate', null)
   await answer(client, 'bots.connect.start', {
     ok: true,
@@ -285,7 +288,7 @@ it('releases a phone-browser return listener and host fallback on unmount', asyn
   expect(client.requests.slice(answered).map((request) => request.method)).toEqual([
     'bots.connect.cancel'
   ])
-  expect(takeConnectorReturn(`orca://linear/link?t=${RESULT}`)).toBe(true)
+  expect(takeConnectorReturn(`orca://github/link?t=${RESULT}`)).toBe(true)
   expect(client.requests.slice(answered).map((request) => request.method)).toEqual([
     'bots.connect.cancel'
   ])
@@ -294,16 +297,16 @@ it('releases a phone-browser return listener and host fallback on unmount', asyn
 it('drops a replaced fallback start that finishes in flight without opening or cancelling the newer trip', async () => {
   publishConnectorReturnReach(true)
   const client = await connected([CONNECTOR_SIGN_IN_ON_PHONE_RUNTIME_CAPABILITY])
-  await startLinear(client)
+  await startGitHub(client)
   await answer(client, 'browser.tabCreate', null)
   const staleFallback = client.requests[answered]
   expect(staleFallback?.method).toBe('bots.connect.start')
   answered += 1
 
-  act(() => trips!.start({ source: 'linear', switchAccount: true }))
+  act(() => trips!.start({ source: 'github', switchAccount: true }))
   const newerStart = client.requests[answered]
   expect(newerStart?.method).toBe('bots.connect.start')
-  expect(newerStart?.args[1]).toEqual({ source: 'linear', switchAccount: true })
+  expect(newerStart?.args[1]).toEqual({ source: 'github', switchAccount: true })
   answered += 1
 
   await act(async () => {
@@ -316,7 +319,7 @@ it('drops a replaced fallback start that finishes in flight without opening or c
   })
   expect(opened).toEqual([])
   expect(client.requests.slice(answered)).toEqual([])
-  expect(takeConnectorReturn(`orca://linear/link?t=${RESULT}`)).toBe(true)
+  expect(takeConnectorReturn(`orca://github/link?t=${RESULT}`)).toBe(true)
   expect(client.requests.slice(answered)).toEqual([])
 })
 
@@ -595,9 +598,12 @@ it('refuses connectorReturn on legacy pages and preserves claims across host reb
 it('does not let a keyboard-inset reassert from an earlier claimant steal same-provider ownership', async () => {
   let ownerA!: ShellConnectorReturnOwner
   let ownerB!: ShellConnectorReturnOwner
+  const claimsReadFromA: string[][] = []
   const hostA = createFakeBridgePortPair({
-    onConnectorReturnClaim: (sources, reassert) =>
+    onConnectorReturnClaim: (sources, reassert) => {
+      claimsReadFromA.push([...sources])
       updateShellConnectorReturnClaim(ownerA, sources, reassert)
+    }
   })
   const hostB = createFakeBridgePortPair({
     onConnectorReturnClaim: (sources, reassert) =>
@@ -617,9 +623,17 @@ it('does not let a keyboard-inset reassert from an earlier claimant steal same-p
     hostA.host.publishKeyboardInset(280)
     await hostA.flush()
 
-    // Document A starts an unrelated Slack trip and sends [github, slack]: B still keeps GitHub ownership.
+    // A claim naming a retired source is refused whole: the shell never reads it, so nothing changes hands.
+    const claimsBeforeMixed = claimsReadFromA.length
+    expect(claimsBeforeMixed).toBeGreaterThan(0)
     hostA.client.claimConnectorReturns(['github', 'slack'])
     await hostA.flush()
+    expect(claimsReadFromA).toHaveLength(claimsBeforeMixed)
+
+    // Document A restates its GitHub claim without a reassert: B still keeps GitHub ownership.
+    hostA.client.claimConnectorReturns(['github'])
+    await hostA.flush()
+    expect(claimsReadFromA.slice(claimsBeforeMixed)).toEqual([['github']])
 
     const link = parseConnectorLinkUrl(`orca://github/link?t=${RESULT}`)!
     expect(forwardConnectorReturnToShell(link)).toBe(true)

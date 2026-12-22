@@ -211,8 +211,8 @@ export function NotificationsPane({
             'Notify about hidden workspaces'
           )}
           description={t(
-            'auto.components.settings.NotificationsPane.e4b5e909ff',
-            "When off, workspaces hidden by a Hide switch in the sidebar's Filters menu show no unread dot and send no notifications to this computer or your phone."
+            'auto.components.settings.NotificationsPane.hiddenWorkspacesDescription',
+            "When off, workspaces hidden by a Hide switch in the sidebar's Filters menu show no unread dot and send no notifications."
           )}
           checked={notificationSettings.notifyHiddenWorkspaces}
           onToggle={() =>

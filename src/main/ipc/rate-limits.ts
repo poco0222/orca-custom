@@ -1,3 +1,4 @@
+import { rejectRetiredProvider } from '../providers/accounts/retired-provider'
 import { ipcMain } from 'electron'
 import type { RateLimitService } from '../rate-limits/service/rate-limit-service'
 import type {
@@ -69,13 +70,11 @@ export function registerRateLimitHandlers(
     rateLimits.fetchInactiveAntigravityAccountsOnOpen(force === true)
   )
   ipc.handle('rateLimits:refreshGrok', () => rateLimits.refreshGrok())
-  ipc.handle('rateLimits:refreshKimi', () => rateLimits.refreshKimi())
-  ipc.handle('rateLimits:refreshCursor', () =>
-    rateLimits.refreshCursor({ desktopPrompt: process.platform === 'darwin' })
-  )
-  ipc.handle('rateLimits:refreshCopilot', () => rateLimits.refreshCopilot())
-  ipc.handle('rateLimits:refreshOpenCodeGo', () => rateLimits.refreshOpenCodeGo())
-  ipc.handle('rateLimits:refreshZcode', () => rateLimits.refreshZcode())
+  ipc.handle('rateLimits:refreshKimi', rejectRetiredProvider)
+  ipc.handle('rateLimits:refreshCursor', rejectRetiredProvider)
+  ipc.handle('rateLimits:refreshCopilot', rejectRetiredProvider)
+  ipc.handle('rateLimits:refreshOpenCodeGo', rejectRetiredProvider)
+  ipc.handle('rateLimits:refreshZcode', rejectRetiredProvider)
   ipc.handle('rateLimits:refreshDeepSeek', () => rateLimits.refreshDeepSeek())
   ipc.handle('rateLimits:refreshAntigravity', () =>
     rateLimits.refreshAntigravity({ allowDisabled: false })
@@ -91,7 +90,7 @@ export function registerRateLimitHandlers(
     ) =>
       rateLimits.readUsageForRuntimeTarget(
         target,
-        providers,
+        Array.isArray(providers) ? providers.filter((provider) => provider !== 'copilot') : [],
         () => {
           const settings = getSettings()
           return {

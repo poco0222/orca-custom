@@ -1,5 +1,3 @@
-import { ComposioSetupChatCard } from '../bots/composio/ComposioSetupChatCard'
-import { GoogleSetupChatCard } from '../bots/google/setup-cards/GoogleSetupChatCard'
 import type {
   NativeChatBlockBotCardKind,
   NativeChatBotCardValues,
@@ -24,6 +22,10 @@ export type NativeChatBotCardContext = {
 export type NativeChatBlockBotCard = {
   [K in NativeChatBlockBotCardKind]: { kind: K; value: NativeChatBotCardValues[K] }
 }[NativeChatBlockBotCardKind]
+
+function PastCardLine({ text }: { text: string }): React.JSX.Element {
+  return <p className="text-sm text-chat-foreground-faint">{text}</p>
+}
 
 const DESKTOP_BOT_CARDS: {
   [K in NativeChatBlockBotCardKind]: (
@@ -50,8 +52,9 @@ const DESKTOP_BOT_CARDS: {
   sentSessionRequest: (card, { timestamp }) => (
     <NativeChatSentSessionRequest card={card} timestamp={timestamp} />
   ),
-  googleSetup: (card, { fallback }) => <GoogleSetupChatCard card={card} fallback={fallback} />,
-  composioSetup: (card, { fallback }) => <ComposioSetupChatCard card={card} fallback={fallback} />,
+  // Past chats only: Orca no longer sets these up, so the host's own line stays readable.
+  googleSetup: (_card, { fallback }) => <PastCardLine text={fallback} />,
+  composioSetup: (_card, { fallback }) => <PastCardLine text={fallback} />,
   createOffer: (offer, { messageId, fallback }) => (
     <NativeChatBotCreateOfferCard offer={offer} messageId={messageId} fallback={fallback} />
   )

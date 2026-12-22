@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { DESKTOP_JIRA_HTTP_FETCH_METHOD } from '../../shared/backend/desktop-http-contract'
 import { applySavedProxySettings, relayDesktopHttpFetch } from '../host/desktop-http-relay'
 import { setDefaultProxySessionResolver } from '../network/electron-default-proxy-session'
 import { setMainHttpClient } from '../network/http-client'
@@ -29,7 +28,7 @@ describe('desktop HTTP relay', () => {
       proxySession: () => null
     })
     const params = {
-      url: 'https://jira.example.test/rest/api/3/myself',
+      url: 'https://example.test/me',
       method: 'GET',
       headers: [],
       body: null,
@@ -57,11 +56,11 @@ describe('desktop HTTP relay', () => {
     const lifetime = new AbortController()
     const relayFetch = createDesktopHttpRelayFetch(
       (_method, params, signal) => relayDesktopHttpFetch(params, signal ?? lifetime.signal),
-      DESKTOP_JIRA_HTTP_FETCH_METHOD,
+      'test.http',
       lifetime.signal
     )
 
-    const response = await relayFetch('https://jira.example.test/a', {})
+    const response = await relayFetch('https://example.test/a', {})
 
     expect([...new Uint8Array(await response.arrayBuffer())]).toEqual([...PNG])
     expect(response.headers.get('x-h299')).toBe('v')

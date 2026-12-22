@@ -1,21 +1,10 @@
+import { CLINE_SESSION_HISTORY } from '../ai-vault/structured-sessions/retired-agent-history'
 import { join } from 'node:path'
 import type { AcpLaunchSpec } from '../acp/launch/acp-launch-contract'
 import { CLINE_ACP_DIALECT } from '../acp/acp-dialects/cline-dialect'
 import { directoryAccountBinding } from '../acp/launch/acp-account-binding'
 import { deliverClineInstructions } from '../acp/launch/acp-instructions'
 import { agentSessionSetupFor } from '../../shared/agent-session/lifecycle/launch/agent-session-setup-commands'
-import {
-  resumeInvocationFromOptions,
-  type StructuredAgentSessionHistory
-} from '../native-chat/conversation-adoption/structured-agent-cli-conversations'
-
-// Chats and terminals share Cline's session store; `cline --id <id>` resumes one.
-const CLINE_SESSION_HISTORY: StructuredAgentSessionHistory = {
-  rowAgents: ['cline'],
-  rowSessionId: (link) => link.handle.nativeId,
-  parseResumeArgs: (args) =>
-    resumeInvocationFromOptions(args, { targetless: [], markers: ['--id'] })
-}
 
 export const CLINE_LAUNCH_SPEC: AcpLaunchSpec = {
   agent: 'cline',

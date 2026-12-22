@@ -1,13 +1,5 @@
 import { runProcess } from '@orca/process-host'
 import { resolveCommandOnLocalPath } from '../../ipc/command-path/command-path-resolver'
-import {
-  installedManagedAgentVersion,
-  launchReleasesPending,
-  managedAgentCli
-} from '../../managed-agent-cli/managed-agent-cli-registry'
-import { resolveInstalledRuntimeReleaseAsync } from '../../node-runtime/managed-runtime-release-async'
-import { getProfileUserDataPath } from '../../orca-profiles/profile-storage-paths'
-import { readInstalledManagedAgents } from '../../preflight/managed-agent-detection'
 import { createHash } from 'node:crypto'
 import { stat } from 'node:fs/promises'
 
@@ -31,7 +23,7 @@ export function resetOpenCodeCredentialBackendProbes(): void {
   probes.clear()
 }
 
-/** managedCopy: no CLI on this host's PATH, so Orca's own copy answered. */
+/** Legacy receipts do not identify the user's active login backend. */
 type OpenCodeCredentialBackendDetection = {
   backend: OpenCodeCredentialBackend
   managedCopy: boolean
@@ -45,35 +37,11 @@ export async function detectOpenCodeCredentialBackend(
   const program =
     (await resolveCommandOnLocalPath('opencode', { env: environment, cwd })) ??
     (await resolveCommandOnLocalPath('opencode2', { env: environment, cwd }))
-  const backend = program
-    ? await cachedProbe(program, environment, cwd)
-    : await managedOpenCodeBackend()
-  return backend && { backend, managedCopy: !program }
-}
-
-// Orca's copies serve hosts without one; only child launches get them on PATH. Install proved each
-// release answers its folder's version, so nothing runs here.
-async function managedOpenCodeBackend(): Promise<OpenCodeCredentialBackend | null> {
-  // Until launch reclaim records the releases, read the ones it will record instead of waiting.
-  const onDisk = launchReleasesPending() && (await readInstalledManagedAgents())
-  const [openCode, openCode2] = await Promise.all(
-    (['opencode', 'opencode2'] as const).map(async (agent) => {
-      if (!onDisk) {
-        return installedManagedAgentVersion(agent)
-      }
-      if (!onDisk.includes(agent)) {
-        return null
-      }
-      const { runtime } = managedAgentCli(agent)
-      const root = runtime.root(getProfileUserDataPath())
-      const { release } = await resolveInstalledRuntimeReleaseAsync(root, runtime.pin())
-      return release?.version ?? null
-    })
-  )
-  // With both copies installed, which one the user runs is unknown.
-  return openCode && openCode2
-    ? null
-    : backendForMajorVersion((openCode ?? openCode2)?.split('.')[0])
+  if (!program) {
+    return null
+  }
+  const backend = await cachedProbe(program, environment, cwd)
+  return backend && { backend, managedCopy: false }
 }
 
 function backendForMajorVersion(major: string | undefined): OpenCodeCredentialBackend | null {

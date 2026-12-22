@@ -12,7 +12,7 @@ import {
   createAcpStructuredLaunchResolver,
   TEST_SPAWN_TOKEN
 } from '../../runtime/agent-session/launch/structured-agent-launch-composition.test-support'
-import { acpLaunchSpecFor } from './acp-launch-registry'
+import { acpLaunchSpecFor } from './acp-launch-registry.test-fixture'
 import { resolveAcpLaunchInvocation } from './acp-structured-launch-resolution'
 
 const PREAMBLE =

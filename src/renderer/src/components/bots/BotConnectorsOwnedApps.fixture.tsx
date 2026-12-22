@@ -34,8 +34,6 @@ export const ownedAppsRows = defineFixture({
   width: 372,
   setup: () =>
     stub({
-      linearLinked: true,
-      composio: false,
       owned: [vercelOwned({ state: 'signed-in', limited: false }), docsOwned({ state: 'lost' })]
     }),
   render: () => <Panel bot={base} />
@@ -46,8 +44,6 @@ export const ownedAppSignedInOpen = defineFixture({
   width: 372,
   setup: () =>
     stub({
-      linearLinked: true,
-      composio: false,
       owned: [vercelOwned({ state: 'signed-in', limited: false })]
     }),
   render: () => <Panel bot={base} />,
@@ -59,8 +55,6 @@ export const ownedAppUnsupported = defineFixture({
   width: 372,
   setup: () =>
     stub({
-      linearLinked: true,
-      composio: false,
       owned: [acmeOwned({ state: 'signed-out', problem: 'unsupported' })]
     }),
   render: () => <Panel bot={base} />
@@ -71,8 +65,6 @@ export const ownedAppUnreachable = defineFixture({
   width: 372,
   setup: () =>
     stub({
-      linearLinked: true,
-      composio: false,
       owned: [acmeOwned({ state: 'signed-out', problem: 'unreachable' })]
     }),
   render: () => <Panel bot={base} />
@@ -81,7 +73,7 @@ export const ownedAppUnreachable = defineFixture({
 /** Adding Vercel: Orca opened the browser and waits for its own page to come back. */
 export const addDialogOwnedConnecting = defineFixture({
   width: 900,
-  setup: () => stub({ linearLinked: true, composio: false, connect: 'waiting', owned: [] }),
+  setup: () => stub({ connect: 'waiting', owned: [] }),
   render: () => <Panel bot={base} />,
   interact: async () => {
     await clickWhenShown(named('Add'))
@@ -95,8 +87,6 @@ export const addDialogOwnedUnsupported = defineFixture({
   width: 900,
   setup: () =>
     stub({
-      linearLinked: true,
-      composio: false,
       connect: 'unsupported',
       owned: [],
       added: acmeOwned({ state: 'signed-out' })
@@ -130,8 +120,6 @@ export const addByUrlUnsupported = defineFixture({
   width: 900,
   setup: () =>
     stub({
-      linearLinked: true,
-      composio: false,
       owned: [],
       addRefused: 'This app isn’t supported yet.'
     }),
@@ -144,8 +132,6 @@ export const addByUrlUnreachable = defineFixture({
   width: 900,
   setup: () =>
     stub({
-      linearLinked: true,
-      composio: false,
       owned: [],
       addRefused: 'Can’t reach this app. Check the address, then try again.'
     }),
@@ -156,7 +142,7 @@ export const addByUrlUnreachable = defineFixture({
 /** Add by URL, an address that needs a sign-in: Orca signs in to it, in the browser. */
 export const addByUrlNeedsSignIn = defineFixture({
   width: 900,
-  setup: () => stub({ linearLinked: true, composio: false, connect: 'waiting', owned: [] }),
+  setup: () => stub({ connect: 'waiting', owned: [] }),
   render: () => <Panel bot={base} />,
   interact: () => addByUrl('https://mcp.vercel.com')
 })

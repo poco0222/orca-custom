@@ -22,9 +22,6 @@ vi.mock('../filesystem/watchers/filesystem-watcher-handlers', () => ({
   registerFilesystemWatcherHandlers: vi.fn()
 }))
 vi.mock('../source-control/github', () => ({ registerGitHubHandlers: vi.fn() }))
-vi.mock('../source-control/lazy-gitlab-handlers', () => ({ registerLazyGitLabHandlers: vi.fn() }))
-vi.mock('../linear/lazy-linear-handlers', () => ({ registerLazyLinearHandlers: vi.fn() }))
-vi.mock('../jira/lazy-jira-handlers', () => ({ registerLazyJiraHandlers: vi.fn() }))
 vi.mock('../crash-reporting/lazy-crash-reporting-handlers', () => ({
   registerLazyCrashReportingHandlers: vi.fn()
 }))

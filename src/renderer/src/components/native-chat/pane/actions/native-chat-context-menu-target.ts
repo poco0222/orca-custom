@@ -13,8 +13,6 @@ export type NativeChatContextMenuTarget = {
   codeText: string | null
   messageText: string | null
   rewindItemId: string | null
-  /** A message of the owner's posted to the chat's Slack thread, which Delete from Slack takes back. */
-  slackPostedItemId: string | null
   /** The message a Reply would answer, and where in the chat it was right-clicked. */
   replyTo: { source: NativeChatReplySource; from: Element } | null
 }
@@ -25,7 +23,6 @@ export const noNativeChatContextMenuTarget: NativeChatContextMenuTarget = {
   codeText: null,
   messageText: null,
   rewindItemId: null,
-  slackPostedItemId: null,
   replyTo: null
 }
 
@@ -75,10 +72,6 @@ export function readNativeChatContextMenuTarget(
       element
         ?.closest('[data-native-chat-rewind-item]')
         ?.getAttribute('data-native-chat-rewind-item') ?? null,
-    slackPostedItemId:
-      element
-        ?.closest('[data-native-chat-slack-posted]')
-        ?.getAttribute('data-native-chat-slack-posted') ?? null,
     replyTo:
       element &&
       messageId &&

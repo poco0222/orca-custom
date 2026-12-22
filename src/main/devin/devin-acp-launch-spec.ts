@@ -1,3 +1,4 @@
+import { DEVIN_SESSION_HISTORY } from '../ai-vault/structured-sessions/retired-agent-history'
 import { join } from 'node:path'
 import type { AcpLaunchSpec } from '../acp/launch/acp-launch-contract'
 import { DEVIN_ACP_DIALECT } from '../acp/acp-dialects/devin-dialect'
@@ -5,21 +6,6 @@ import { devinAcpAccountBinding } from './devin-acp-account-binding'
 import { noteProfileSignIn } from '../managed-data-accounts/profile-sign-in-marks'
 import { deliverDevinInstructions } from '../acp/launch/acp-instructions'
 import { agentSessionSetupFor } from '../../shared/agent-session/lifecycle/launch/agent-session-setup-commands'
-import {
-  resumeInvocationFromOptions,
-  type StructuredAgentSessionHistory
-} from '../native-chat/conversation-adoption/structured-agent-cli-conversations'
-
-// Chats and terminals share Devin's session store; `--resume` reopens a session by its id.
-const DEVIN_SESSION_HISTORY: StructuredAgentSessionHistory = {
-  rowAgents: ['devin'],
-  rowSessionId: (link) => link.handle.nativeId,
-  parseResumeArgs: (args) =>
-    resumeInvocationFromOptions(args, {
-      targetless: ['-c', '--continue'],
-      markers: ['-r', '--resume']
-    })
-}
 
 export const DEVIN_LAUNCH_SPEC: AcpLaunchSpec = {
   agent: 'devin',

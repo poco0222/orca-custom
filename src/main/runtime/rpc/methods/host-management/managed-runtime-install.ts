@@ -49,8 +49,11 @@ const revisionClocks = new Map<string, RevisionClock>()
 /** What Orca keeps for `agent`: its ACP launch's own server, its copy of the CLI, or both. */
 function installationPrograms(agent: string): ManagedRuntimeProgram[] {
   const cli = isManagedAgentCli(agent)
-  const server = Boolean(acpLaunchSpecFor(agent)?.managedRuntime) || !cli
-  return [...(server ? (['server'] as const) : []), ...(cli ? (['cli'] as const) : [])]
+  const server = acpLaunchSpecFor(agent)?.managedRuntime
+  if (!cli && !server) {
+    throw noRuntimeError(agent)
+  }
+  return cli ? (server ? ['server', 'cli'] : ['cli']) : ['server']
 }
 
 function installationOf(
@@ -85,19 +88,17 @@ function selectedInstallation(
   program?: ManagedRuntimeProgram
 ): ManagedRuntimeInstallation {
   const programs = installationPrograms(agent)
-  const selected =
-    program && programs.includes(program) ? program : programs.includes('cli') ? 'cli' : 'server'
+  const selected = program && programs.includes(program) ? program : programs.at(-1)!
   return installationOf(agent, selected, runtime)
 }
 
 // An older client may still offer Install for agy, which Orca no longer downloads.
 function noRuntimeError(agent: string): Error {
   const command = agent === 'antigravity' && agentSessionInstallCommand(agent, process.platform)
-  return new Error(
-    command
-      ? `Orca no longer installs agy. Install it with: ${command}`
-      : `Orca installs no runtime for ${agent}.`
-  )
+  const message = command
+    ? `Orca no longer installs agy. Install it with: ${command}`
+    : `Orca installs no runtime for ${agent}.`
+  return new Error(message)
 }
 
 function managedRuntimeUpdatePolicy(

@@ -4,6 +4,8 @@ import os from 'node:os'
 import path from 'node:path'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { WorktreeMeta } from '../../../../shared/worktree/meta-types'
+import { setGiteaApiBaseUrlResolver } from '../../../gitea/auth-config'
+import { buildComparePrUrl } from './companion-compare-url'
 import { collectMultiRepoWorkspaceStatus } from '../source-control/multi-repo-status-aggregator'
 import {
   commitCompanionMember,
@@ -32,6 +34,8 @@ vi.mock('./task-folder-git', async (importOriginal) => {
 const tempDirs: string[] = []
 
 afterEach(async () => {
+  setGiteaApiBaseUrlResolver(null)
+  vi.unstubAllEnvs()
   forgeRemote.url = null
   for (const dir of tempDirs.splice(0)) {
     await fs.rm(dir, { recursive: true, force: true }).catch(() => undefined)
@@ -243,20 +247,24 @@ it.each([
   {
     name: 'a GitLab group named _git',
     remoteUrl: 'https://gitlab.example.com/platform/_git/web.git',
-    expected:
-      'https://gitlab.example.com/platform/_git/web/-/merge_requests/new?merge_request[source_branch]=release'
+    expected: null
   },
   {
     name: 'a Bitbucket path containing _git',
     remoteUrl: 'https://bitbucket.example.com/scm/_git/web.git',
-    expected: 'https://bitbucket.example.com/scm/_git/web/pull-requests/new?source=release'
+    expected: null
   },
   {
     name: 'an Azure DevOps SSH remote',
     remoteUrl: 'git@ssh.dev.azure.com:v3/contoso/Fabrikam/web',
-    expected: 'https://dev.azure.com/contoso/Fabrikam/_git/web/pullrequestcreate?sourceRef=release'
+    expected: null
+  },
+  {
+    name: 'GitHub',
+    remoteUrl: 'git@github.com:team/web.git',
+    expected: 'https://github.com/team/web/compare/release?expand=1'
   }
-])('opens the create-PR page for $name', async ({ remoteUrl, expected }) => {
+])('returns the expected compare link after pushing to $name', async ({ remoteUrl, expected }) => {
   const parent = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'orca-companion-push-')))
   tempDirs.push(parent)
   const remote = path.join(parent, 'remote.git')
@@ -275,4 +283,14 @@ it.each([
   })
 
   expect(result.compareUrl).toBe(expected)
+})
+
+it('keeps configured Gitea links on the right instance for SSH and explicit HTTP remotes', () => {
+  vi.stubEnv('ORCA_GITEA_API_BASE_URL', '')
+  setGiteaApiBaseUrlResolver(() => 'http://forge.example:3000/sub')
+  expect(buildComparePrUrl('git@forge.example:team/web.git', 'topic/x')).toBe(
+    'http://forge.example:3000/sub/team/web/compare/topic%2Fx?expand=1'
+  )
+  expect(buildComparePrUrl('http://forge.example:4000/team/web.git', 'topic')).toBeNull()
+  expect(buildComparePrUrl('http://forge.example:3000/other/team/web.git', 'topic')).toBeNull()
 })

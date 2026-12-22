@@ -169,8 +169,7 @@ export async function getRemoteFileUrl(
         gitReportedPath(relativePath, repoPath, options),
         target.ref,
         line,
-        endLine,
-        target.atBranch
+        endLine
       )
     : null
 }

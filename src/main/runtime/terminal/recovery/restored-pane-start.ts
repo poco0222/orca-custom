@@ -25,6 +25,8 @@ export type RestoredPaneTrigger = {
   launchToken?: string
   /** A layout command's start (Restart, wake, startPane): the command already ruled on a spent start. */
   byLayoutCommand?: true
+  /** Local Codex terminal stopped by this restart. */
+  replacesPtyId?: string
   /** A user open's client-held conversation, resumed only when the host holds no record. */
   resumeHint?: PaneResumeHint
 }
@@ -65,7 +67,10 @@ export function restoredPaneStartPlan(
 
 /** Every start of a main-owned pane, from any trigger: one in flight per pane; a window tab's start is not re-run once spent. */
 export class PaneStarter {
-  private readonly inFlight = new Map<string, Promise<StartedPty | null>>()
+  private readonly inFlight = new Map<
+    string,
+    { start: Promise<StartedPty | null>; replaced: Set<string> }
+  >()
   /** Each pane's last started terminal: its bind write can land after the start resolves. */
   private readonly started = new Map<string, StartedPty>()
   /** Each pane's window-tab start, by the terminal it ran: that terminal's own end spends it. */
@@ -80,7 +85,12 @@ export class PaneStarter {
     const key = makePaneKey(pane.tabId, pane.leafId)
     const running = this.inFlight.get(key)
     if (running) {
-      return running
+      // A layout command's start replaces a start whose terminal main stopped instead of adopting it.
+      return trigger.byLayoutCommand
+        ? running.start.then((pty) =>
+            pty && running.replaced.has(pty.id) ? this.ensureStarted(pane, trigger) : pty
+          )
+        : running.start
     }
     const bound = this.ports.boundPtyId(pane)
     if (bound === null) {
@@ -108,11 +118,12 @@ export class PaneStarter {
     if (trigger.automatic && this.ports.isHeld?.(pane, bound)) {
       return Promise.reject(new Error(NEWER_DAEMON_HOLD_ERROR))
     }
+    const replaced = new Set<string>()
     this.ports.starting?.(pane)
     const start = Promise.resolve()
       .then(() => this.ports.start(pane, restoredPaneStartPlan(pane, bound), trigger))
       .then((pty) => {
-        if (pty) {
+        if (pty && !replaced.has(pty.id)) {
           this.started.set(key, pty)
         }
         return pty
@@ -131,11 +142,11 @@ export class PaneStarter {
         throw error
       })
       .finally(() => {
-        if (this.inFlight.get(key) === start) {
+        if (this.inFlight.get(key)?.start === start) {
           this.inFlight.delete(key)
         }
       })
-    this.inFlight.set(key, start)
+    this.inFlight.set(key, { start, replaced })
     return start
   }
 
@@ -153,6 +164,7 @@ export class PaneStarter {
       return null
     }
     // Published before the first await, so a view reloaded meanwhile waits rather than starting it.
+    const replaced = new Set<string>()
     this.ports.starting?.(pane)
     const result = run()
     // A start that left no terminal on a pane main still holds (it failed) is spent as it ends; a refused tab leaves none.
@@ -169,8 +181,10 @@ export class PaneStarter {
             ranWithout()
             return null
           }
-          this.started.set(key, { id })
-          remember(this.windowStarts, key, id)
+          if (!replaced.has(id)) {
+            this.started.set(key, { id })
+            remember(this.windowStarts, key, id)
+          }
           return { id }
         },
         (error: unknown) => {
@@ -180,18 +194,18 @@ export class PaneStarter {
       )
       .finally(() => {
         this.ports.startEnded?.(pane)
-        if (this.inFlight.get(key) === start) {
+        if (this.inFlight.get(key)?.start === start) {
           this.inFlight.delete(key)
         }
       })
-    this.inFlight.set(key, start)
+    this.inFlight.set(key, { start, replaced })
     start.catch(() => {})
     return result
   }
 
   /** Settles once the pane's in-flight start does; at once when none runs. */
   async settled(paneKey: string): Promise<void> {
-    await this.inFlight.get(paneKey)?.catch(() => {})
+    await this.inFlight.get(paneKey)?.start.catch(() => {})
   }
 
   /** The terminal the pane's last start bound, while it lives: its binding write may still trail. */
@@ -223,6 +237,10 @@ export class PaneStarter {
 
   /** Main is stopping this terminal to replace it: a start it made no longer answers for the pane. */
   forget(ptyId: string): void {
+    // A later start may reuse the same PTY id. Only pending starts can still return the old process.
+    for (const { replaced } of this.inFlight.values()) {
+      replaced.add(ptyId)
+    }
     for (const [key, started] of this.started) {
       if (started.id === ptyId) {
         this.started.delete(key)

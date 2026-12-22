@@ -4,7 +4,6 @@ import { join } from 'node:path'
 import { afterEach, expect, it, vi } from 'vitest'
 import { CONNECTOR_PATHS } from '../../shared/connectors/connector-cloud-contract'
 import { makeTestBot } from '../bots/bot.test-fixture'
-import { BotSlackIconShownRecords } from '../bots/bot-slack-icon-shown'
 import type { Store } from '../persistence/loading-store/store'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import type { ConnectorCloud } from './connector-cloud'
@@ -50,31 +49,17 @@ vi.mock('./connector-origin', () => ({
 }))
 vi.mock('./connector-token-mint', () => ({
   connectorAccount: () => 'ada',
-  connectorAccountCloudCall: () => async () => ({ ok: false, status: null, error: null }),
   connectorAccountName: () => 'Ada',
   desktopConnectorCredentials: () => ({
     mintFor: (account: string) => state.fake.mintFor(account),
     fetchImpl: fetchWithAvatarRoute
   })
 }))
-vi.mock('../google/google-connect', () => ({ getGoogleConnect: () => null }))
-vi.mock('../google/google-credential-store', () => ({ onGoogleAccountWritten: () => () => {} }))
-vi.mock('../runtime/rpc/methods/bots-composio-upkeep', () => ({
-  installComposioUpkeep: () => ({ soon: () => {}, stop: () => {} })
-}))
-vi.mock('../lark/lark-host-install', () => ({
-  installLarkHost: () => ({ stop: () => {}, ensureStarted: async () => null })
-}))
 vi.mock('../orca-profiles/cloud-auth/active-team-capabilities', () => ({
   isActiveCloudFlagOff: () => false,
   onTeamCapabilitiesInvalidated: () => () => {},
   onTeamFeatureBlockChanged: () => () => {}
 }))
-vi.mock('../bots/bot-access-request-watch', () => ({
-  botAccessSeenFile: (dir: string) => join(dir, 'access-seen.json'),
-  createBotAccessRequestWatch: () => ({ start: () => () => {} })
-}))
-vi.mock('../bots/bot-access-host', () => ({ botAccessHost: () => ({}) }))
 vi.mock('../bots/bot-could-not-finish', () => ({
   notifyBotCouldNotFinish: () => {},
   runtimeBotOwnerNotice: () => ({})
@@ -118,21 +103,14 @@ it('retries a 404 avatar upload immediately when PUT /hello succeeds through ins
   state.fake = new FakeConnectorCloud()
   state.avatarAttempts = []
 
-  const discordBot = makeTestBot({
-    id: 'agent-discord-1',
+  const githubBot = makeTestBot({
+    id: 'agent-github-1',
     avatar: 'mascot:A1',
     slack: null,
-    github: null,
-    discordServers: [{ guildId: '200000000000000001', guildName: 'Alpha Server' }]
+    github: {}
   })
   const seam = fakeSeam()
   const holder: { cloud: ConnectorCloud | null } = { cloud: null }
-  const shownRecords = new BotSlackIconShownRecords({
-    read: async () => null,
-    write: async () => {},
-    exists: () => true
-  })
-
   const runtimeStub = {
     botCloudAuth: null,
     botAccessWatch: null,
@@ -157,17 +135,12 @@ it('retries a 404 avatar upload immediately when PUT /hello succeeds through ins
     runAutomationForEvent: async () => {},
     bots: {
       enabled: () => true,
-      list: () => [discordBot],
-      readAvatarImage: async () => null,
-      slackIcons: {
-        onStored: () => () => {},
-        read: async () => null,
-        shownRecords
-      }
+      list: () => [githubBot],
+      readAvatarImage: async () => null
     }
   }
   const storeStub = {
-    getBots: () => [discordBot],
+    getBots: () => [githubBot],
     getFolderWorkspaces: () => [],
     listAutomations: () => [],
     listAutomationRuns: () => [],
@@ -194,7 +167,7 @@ it('retries a 404 avatar upload immediately when PUT /hello succeeds through ins
     // Initial avatar upload lands before PUT /hello commits -> 404 unknown_bot (enters 60s backoff).
     await settle()
     expect(state.avatarAttempts).toEqual([
-      { path: `/v1/connector/bots/${discordBot.id}/avatar`, status: 404 }
+      { path: `/v1/connector/bots/${githubBot.id}/avatar`, status: 404 }
     ])
     expect(state.fake.requestsTo(CONNECTOR_PATHS.hello)).toHaveLength(1)
 
@@ -203,10 +176,10 @@ it('retries a 404 avatar upload immediately when PUT /hello succeeds through ins
     state.fake.release(CONNECTOR_PATHS.hello)
     await settle()
     expect(state.avatarAttempts).toEqual([
-      { path: `/v1/connector/bots/${discordBot.id}/avatar`, status: 404 },
-      { path: `/v1/connector/bots/${discordBot.id}/avatar`, status: 204 }
+      { path: `/v1/connector/bots/${githubBot.id}/avatar`, status: 404 },
+      { path: `/v1/connector/bots/${githubBot.id}/avatar`, status: 204 }
     ])
-    expect(state.fake.registeredBots).toContain(discordBot.id)
+    expect(state.fake.registeredBots).toContain(githubBot.id)
   } finally {
     holder.cloud?.signOutStarted()
     host.stop()

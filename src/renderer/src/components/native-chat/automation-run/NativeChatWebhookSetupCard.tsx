@@ -1,8 +1,7 @@
 // A webhook automation's setup card in its chat: Copy URL up front, key, secret and sample call one
 // link away. Drawn in place of the saved row, so the URL is never folded away.
 import React, { useId, useState } from 'react'
-import { ChevronRight, Webhook } from 'lucide-react'
-import { GoogleSetupReceipt } from '@/components/bots/google/setup-cards/GoogleSetupCardParts'
+import { Check, ChevronRight, Webhook } from 'lucide-react'
 import { useWebhookActions } from '@/components/bots/webhooks/use-webhook-actions'
 import {
   usePendingWebhookSummary,
@@ -129,9 +128,13 @@ export function NativeChatWebhookSetupCard({
         ) : null}
       </NativeChatCardFrame>
       {copied ? (
-        <GoogleSetupReceipt
-          text={t('components.native-chat.webhookSetup.copiedReceipt', '✓ URL copied')}
-        />
+        <p className="mt-1 flex items-center justify-end gap-1 text-xs text-chat-foreground-faint">
+          <Check className="size-3" aria-hidden />
+          {t('components.native-chat.webhookSetup.copiedReceipt', '✓ URL copied').replace(
+            /^✓ /,
+            ''
+          )}
+        </p>
       ) : null}
     </div>
   )

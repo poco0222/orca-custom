@@ -1,3 +1,4 @@
+import { KIRO_SESSION_HISTORY } from '../ai-vault/structured-sessions/retired-agent-history'
 import { join } from 'node:path'
 import type { AcpLaunchSpec } from '../acp/launch/acp-launch-contract'
 import { directoryAccountBinding } from '../acp/launch/acp-account-binding'
@@ -6,21 +7,6 @@ import { KIRO_MODEL_LISTING_ARGS, parseKiroModelListing } from './kiro-model-lis
 import { deliverKiroInstructions } from '../acp/launch/acp-instructions'
 import { agentSessionSetupFor } from '../../shared/agent-session/lifecycle/launch/agent-session-setup-commands'
 import { ACP_CHAT_COMMAND_IGNORING_TERMINAL } from '../../shared/agent-launch/catalog/acp-chat-command-display'
-import {
-  resumeInvocationFromOptions,
-  type StructuredAgentSessionHistory
-} from '../native-chat/conversation-adoption/structured-agent-cli-conversations'
-
-// Chats and terminals share Kiro's session store and `sess_<uuid>` ids.
-const KIRO_SESSION_HISTORY: StructuredAgentSessionHistory = {
-  rowAgents: ['kiro'],
-  rowSessionId: (link) => link.handle.nativeId,
-  parseResumeArgs: (args) =>
-    resumeInvocationFromOptions(args, {
-      targetless: ['-r', '--resume', '--resume-picker'],
-      markers: ['--resume-id']
-    })
-}
 
 export const KIRO_LAUNCH_SPEC: AcpLaunchSpec = {
   agent: 'kiro',

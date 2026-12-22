@@ -1,11 +1,7 @@
 import { memo, Suspense } from 'react'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
-import { useBotShareReceiveRequest } from '@/components/bots/sharing/bot-share-receive-open'
 import { useHandToBotRequest } from '@/components/bots/hand-to-bot/hand-to-bot-open'
-import { useDiscordSetupRequest } from '@/components/bots/discord/discord-setup-request'
-import { useSlackSetupRequest } from '@/components/bots/slack/slack-setup-request'
-import { useTelegramSetupRequest } from '@/components/bots/telegram/telegram-setup-request'
 import { useSharedBotPendingBot } from '@/lib/shared-bot-pending-open'
 import {
   clampRightSidebarPanelWidth,
@@ -19,29 +15,9 @@ const HandToBotFlow = lazy(() =>
   }))
 )
 const BotTemplatesDialog = lazy(() => import('../components/bots/templates/BotTemplatesDialog'))
-const BotShareReceiveFlow = lazy(() =>
-  import('../components/bots/sharing/BotShareReceiveFlow').then((module) => ({
-    default: module.BotShareReceiveFlow
-  }))
-)
 const GitHubInstallMount = lazy(() =>
   import('../components/bots/github/GitHubInstallMount').then((module) => ({
     default: module.GitHubInstallMount
-  }))
-)
-const SlackSetupMount = lazy(() =>
-  import('../components/bots/slack/SlackSetupMount').then((module) => ({
-    default: module.SlackSetupMount
-  }))
-)
-const DiscordSetupMount = lazy(() =>
-  import('../components/bots/discord/DiscordSetupMount').then((module) => ({
-    default: module.DiscordSetupMount
-  }))
-)
-const TelegramSetupMount = lazy(() =>
-  import('../components/bots/telegram/TelegramSetupMount').then((module) => ({
-    default: module.TelegramSetupMount
   }))
 )
 const NativeChatLoadingCue = lazy(() =>
@@ -49,15 +25,6 @@ const NativeChatLoadingCue = lazy(() =>
     default: module.NativeChatLoadingCue
   }))
 )
-
-function BotShareReceiveMount(): React.JSX.Element | null {
-  const request = useBotShareReceiveRequest()
-  return request ? (
-    <Suspense fallback={null}>
-      <BotShareReceiveFlow key={request.key} request={request} />
-    </Suspense>
-  ) : null
-}
 
 function BotTemplatesMount(): React.JSX.Element | null {
   const open = useAppStoreKey('activeModal', (activeModal) => activeModal === 'bot-templates')
@@ -73,30 +40,6 @@ function HandToBotMount(): React.JSX.Element | null {
   return request ? (
     <Suspense fallback={null}>
       <HandToBotFlow key={request.key} request={request} />
-    </Suspense>
-  ) : null
-}
-
-function SlackSetupHost(): React.JSX.Element | null {
-  return useSlackSetupRequest() ? (
-    <Suspense fallback={null}>
-      <SlackSetupMount />
-    </Suspense>
-  ) : null
-}
-
-function DiscordSetupHost(): React.JSX.Element | null {
-  return useDiscordSetupRequest() ? (
-    <Suspense fallback={null}>
-      <DiscordSetupMount />
-    </Suspense>
-  ) : null
-}
-
-function TelegramSetupHost(): React.JSX.Element | null {
-  return useTelegramSetupRequest() ? (
-    <Suspense fallback={null}>
-      <TelegramSetupMount />
     </Suspense>
   ) : null
 }
@@ -140,12 +83,8 @@ export function RightSidebarLoadingFallback({
 export const BotDialogMounts = memo(function BotDialogMounts(): React.JSX.Element {
   return (
     <>
-      <BotShareReceiveMount />
       <BotTemplatesMount />
       <HandToBotMount />
-      <SlackSetupHost />
-      <DiscordSetupHost />
-      <TelegramSetupHost />
       <Suspense fallback={null}>
         <GitHubInstallMount />
       </Suspense>

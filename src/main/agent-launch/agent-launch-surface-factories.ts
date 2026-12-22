@@ -1,3 +1,4 @@
+import { isCustomSupportedAgent } from '../../shared/agent-launch/custom-supported-agents'
 import type { RuntimeTerminalCreate } from '../../shared/terminal/runtime/runtime-terminal-create-contract'
 /**
  * The factories `executeAgentLaunch` is handed: how a surface and a workspace are BUILT once the
@@ -159,6 +160,12 @@ export function assertTerminalLaunchAdmissible(
   intent: AgentLaunchIntent | AgentLaunchParams,
   mode: AgentLaunchMode
 ): void {
+  if (!isCustomSupportedAgent(intent.agent)) {
+    throw new OrchestrationError(
+      'agent_unconfigured',
+      `Agent ${intent.agent} is unsupported in this build.`
+    )
+  }
   if (
     mode === 'terminal' &&
     isStructuredOnlyWorkerLaunchPreferences(intent.agent) &&

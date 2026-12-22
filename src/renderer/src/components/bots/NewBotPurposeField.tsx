@@ -14,6 +14,7 @@ export function NewBotPurposeField({
   prefilled,
   tooLong,
   sentLength,
+  readOnly,
   onChange
 }: {
   value: string
@@ -22,6 +23,7 @@ export function NewBotPurposeField({
   tooLong: boolean
   /** How long the purpose Create sends is; a cleared box sends a proposal's own. */
   sentLength: number
+  readOnly?: boolean
   onChange: (value: string) => void
 }): React.JSX.Element {
   const t = useTranslate()
@@ -42,6 +44,7 @@ export function NewBotPurposeField({
           aria-invalid={tooLong || undefined}
           aria-describedby={tooLong ? counterId : undefined}
           value={value}
+          readOnly={readOnly}
           maxLength={BOT_PURPOSE_MAX_LENGTH}
           placeholder={t('bots.new.purposePlaceholder', 'Who it is and what it does')}
           onChange={(event) => onChange(event.target.value)}

@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest'
 import type { SessionConfigOption } from '../generated/acp-protocol.generated'
-import { acpLaunchSpecFor } from '../launch/acp-launch-registry'
+import { acpLaunchSpecFor } from '../launch/acp-launch-registry.test-fixture'
 import { applyAcpSessionOption, writeAcpSessionOption } from '../options/acp-session-option-write'
 import { AcpStructuredOptions } from '../options/acp-structured-options'
 import type { AcpStructuredSession } from '../session/acp-structured-session-contract'

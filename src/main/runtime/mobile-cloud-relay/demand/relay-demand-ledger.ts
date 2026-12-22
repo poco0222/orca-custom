@@ -4,7 +4,7 @@ import type { RelayDeviceBinding, RelayRevokeOutbox } from '../pairing/relay-rev
 
 type RelayDemandLedgerOptions = {
   deviceRegistry: DeviceRegistry
-  // Teammates reach a shared bot through Relay alone, so their devices keep it up like phones.
+  // Teammates reach a shared bot through Relay alone, so their devices keep it up.
   botShareDevices?: () => readonly { relayBinding?: RelayDeviceBinding }[]
   revokeOutbox: RelayRevokeOutbox
   relayHostId: string
@@ -43,11 +43,15 @@ export class RelayDemandLedger {
     if (this.options.revokeOutbox.pendingFor(ownerIdentityKey, this.options.relayHostId).length) {
       return true
     }
+    return this.hasLiveBinding(ownerIdentityKey)
+  }
+
+  private hasLiveBinding(ownerIdentityKey?: string): boolean {
     const now = (this.options.now ?? Date.now)()
     return this.relayClients().some(({ relayBinding: binding }) => {
       if (
         !binding ||
-        binding.ownerIdentityKey !== ownerIdentityKey ||
+        (ownerIdentityKey !== undefined && binding.ownerIdentityKey !== ownerIdentityKey) ||
         binding.relayHostId !== this.options.relayHostId
       ) {
         return false
@@ -57,12 +61,18 @@ export class RelayDemandLedger {
     })
   }
 
-  /** Phones and teammates' share devices: what reaches this host through Relay. */
+  // A retained phone is only a revocation record. It must never keep a broker or timer alive.
+  needsLivenessChecks(): boolean {
+    return (
+      this.transientRefs.size > 0 ||
+      this.options.revokeOutbox.hasPendingForHost(this.options.relayHostId) ||
+      this.hasLiveBinding()
+    )
+  }
+
   private relayClients(): readonly { relayBinding?: RelayDeviceBinding }[] {
     return [
-      ...this.options.deviceRegistry
-        .listDevices()
-        .filter((device) => device.scope === 'mobile' || isTestRelayRuntimeDevice(device)),
+      ...this.options.deviceRegistry.listDevices().filter(isTestRelayRuntimeDevice),
       ...(this.options.botShareDevices?.() ?? [])
     ]
   }
@@ -70,10 +80,7 @@ export class RelayDemandLedger {
   nextPendingExpiry(): number | null {
     const now = (this.options.now ?? Date.now)()
     let next: number | null = null
-    for (const device of [
-      ...this.options.deviceRegistry.listDevices(),
-      ...(this.options.botShareDevices?.() ?? [])
-    ]) {
+    for (const device of this.relayClients()) {
       const expiresAt = device.relayBinding?.inviteExpiresAt
       if (expiresAt && expiresAt > now && (next === null || expiresAt < next)) {
         next = expiresAt

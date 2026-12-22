@@ -9,6 +9,7 @@ import {
   normalizeDisabledTuiAgents,
   pickTuiAgent
 } from '../../../../../../shared/agent-launch/catalog/tui-agent-selection'
+import { isCustomSupportedAgent } from '../../../../../../shared/agent-launch/custom-supported-agents'
 import type { TuiAgent } from '../../../../../../shared/agent-launch/catalog/tui-agent'
 import type { AppState } from '@/store/types'
 import { loadDetectedAgentsForWorktree } from '@/lib/agent-session/launch/inventory/agent-detection-target-inventory'
@@ -39,7 +40,7 @@ export function listBoundAgentTabActions(
   const disabled = new Set(normalizeDisabledTuiAgents(disabledTuiAgents))
   const bound: BoundAgentTabAction[] = []
   for (const agent of ALL_TUI_AGENTS) {
-    if (disabled.has(agent)) {
+    if (disabled.has(agent) || !isCustomSupportedAgent(agent)) {
       continue
     }
     const actionId = agentTabActionId(agent)

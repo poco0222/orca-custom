@@ -13,7 +13,7 @@ function resolveWithDisabled(disabledTuiAgents: string[], params: Partial<AgentL
     showTerminalWorkspaceLaunchScope
   } as unknown as OrcaRuntimeService
   const resolved = resolveUnlaunchedIntent(
-    { agent: 'opencode', target: { kind: 'existing', worktree: 'id:wt' }, ...params },
+    { agent: 'gemini', target: { kind: 'existing', worktree: 'id:wt' }, ...params },
     runtime,
     null
   )
@@ -21,15 +21,28 @@ function resolveWithDisabled(disabledTuiAgents: string[], params: Partial<AgentL
 }
 
 describe('resolveUnlaunchedIntent', () => {
+  it.each([
+    { surface: 'chat' as const },
+    { surface: 'terminal' as const },
+    { reuseTerminal: { handle: 'term-1' } }
+  ])('refuses retired agents before workspace lookup for %j', async (params) => {
+    const { resolved, showTerminalWorkspaceLaunchScope } = resolveWithDisabled([], {
+      ...params,
+      agent: 'opencode'
+    })
+    await expect(resolved).rejects.toMatchObject({ code: 'agent_unconfigured' })
+    expect(showTerminalWorkspaceLaunchScope).not.toHaveBeenCalled()
+  })
+
   it.each(['chat', 'terminal'] as const)(
     'refuses a disabled agent on the %s surface before resolving its workspace',
     async (surface) => {
-      const { resolved, showTerminalWorkspaceLaunchScope } = resolveWithDisabled(['opencode'], {
+      const { resolved, showTerminalWorkspaceLaunchScope } = resolveWithDisabled(['gemini'], {
         surface
       })
       await expect(resolved).rejects.toMatchObject({
         code: 'agent_unconfigured',
-        message: 'Agent opencode is disabled. Choose an enabled agent.'
+        message: 'Agent gemini is disabled. Choose an enabled agent.'
       })
       expect(showTerminalWorkspaceLaunchScope).not.toHaveBeenCalled()
     }
@@ -39,7 +52,7 @@ describe('resolveUnlaunchedIntent', () => {
     ['an enabled agent', ['codex'], { surface: 'chat' as const }],
     [
       'a prompt for a terminal a disabled agent already runs',
-      ['opencode'],
+      ['gemini'],
       { reuseTerminal: { handle: 'term-1' } }
     ]
   ])('resolves %s', async (_, disabled, params) => {

@@ -5,7 +5,7 @@ description: >-
   comments, and Orca's embedded browser through the `orca` CLI. Use when the user says
   "$orca-cli", "Orca worktree", "child worktree", "spawn codex/claude in a worktree",
   "read/wait/send Orca terminal", "handoff" / "handover" / "give this to another agent",
-  "ask/tell/message another agent" (including an agent on a paired Orca server), or
+  "ask/tell/message another agent", or
   "Orca browser". Also use for opening, testing, screenshotting, or checking how a local or
   external web page renders while working in Orca, unless the user or project names another
   browser tool; plain HTTP or API calls (curl, fetch) do not need it. Prefer it over raw git
@@ -18,6 +18,8 @@ description: >-
 Use `orca` when Orca's running editor/runtime is the source of truth. Use plain shell tools when Orca state does not matter.
 
 ## Start Here
+
+Use the local desktop by default. Remote runtime examples apply only to an existing managed workspace or VM. Standalone server pairing and phone access are unavailable.
 
 `ORCA` is a placeholder for the executable you resolved in the stub; substitute it before running.
 
@@ -159,8 +161,7 @@ ORCA worktree set --worktree active --unread --json
 ORCA worktree set --worktree id:<repoId>::<worktreePath> --parent-worktree id:<parentRepoId>::<parentPath> --json
 ORCA worktree set --worktree id:<repoId>::<worktreePath> --no-parent --json
 ORCA worktree set --worktree id:<repoId>::<worktreePath> --parent-worktree folder:<folderId> --json
-ORCA worktree set --worktree active --gitlab-issue '#42' --gitlab-mr '!77' --json
-ORCA worktree set --worktree active --pr null --gitlab-mr null --json
+ORCA worktree set --worktree active --pr null --json
 ORCA worktree rm --worktree id:<repoId>::<worktreePath> --force --json
 ```
 
@@ -183,7 +184,7 @@ Selectors:
 - When several workspaces match, the error usually lists each choice's kind, host, path and exact selector; pass one of those. If it lists none, find the row with `ORCA worktree ps --json` (if `truncated`, repeat with `--limit <totalCount>`) and pass `identity:<identity.key>`, `folder:<folderId>`, or `id:<worktreeId>` when no other row has that id. A folder id that two folder workspaces share can't be selected; the error says how to repair it.
 - For a workspace in another environment, add `--environment <id>` to the command, as with any other selector.
 - The full id is the exact `<repo-id>::<path>` value returned by `ORCA worktree create --json` or `ORCA worktree list --json`; a bare repo id is not a worktree id.
-- `active` / `current` for the Orca workspace enclosing the shell cwd, worktree or folder workspace: the innermost one wins, so a worktree nested inside a folder workspace is picked over the folder; at equal depth this terminal's own workspace wins, otherwise the error lists the choices. Pass `folder:<folderId>` to get the folder itself. `worktree rm` refuses `current`/`active` and needs an explicit selector; its error prints the one `current` resolves to. Run from a terminal or agent session inside the workspace it removes, `worktree rm` answers `removing: true` with `stopsCaller: true` once its pre-stop checks pass, then Orca stops that session and continues removing the workspace, so report anything you still need to before running it; `removing: true` is not confirmation, and any later failure reaches only the Orca log (leaving the workspace in place or partially removed). `current` resolves on this machine's Orca, so it is refused with `--environment <id>` or `--pairing-code`; use an explicit selector from that environment instead (`--environment local` keeps it on this machine even when `ORCA_ENVIRONMENT` is set).
+- `active` / `current` for the Orca workspace enclosing the shell cwd, worktree or folder workspace: the innermost one wins, so a worktree nested inside a folder workspace is picked over the folder; at equal depth this terminal's own workspace wins, otherwise the error lists the choices. Pass `folder:<folderId>` to get the folder itself. `worktree rm` refuses `current`/`active` and needs an explicit selector; its error prints the one `current` resolves to. Run from a terminal or agent session inside the workspace it removes, `worktree rm` answers `removing: true` with `stopsCaller: true` once its pre-stop checks pass, then Orca stops that session and continues removing the workspace, so report anything you still need to before running it; `removing: true` is not confirmation, and any later failure reaches only the Orca log (leaving the workspace in place or partially removed). `current` resolves on this machine's Orca, so it is refused with `--environment <id>`; use an explicit selector from that environment instead (`--environment local` keeps it on this machine even when `ORCA_ENVIRONMENT` is set).
 - `--environment` selects which Orca receives the command (`local` is this machine's own Orca); `host` is that Orca's stored location metadata. Never derive an environment from `host`.
 - `worktree ps` and `worktree show` give each workspace an `address` (text: an `address:` line). Copy `address.line` as is, keeping its `--environment`, or pass `address.environment` and `address.worktree` as `--environment` and `--worktree`. If `address` is null, follow `addressUnavailable` (`one-off-connection`, `unverifiable-row` or `duplicate-folder-id`) and never construct a route yourself. `parent` names the parent's environment when it is known; with `state: unknown-environment` there is no route to it from here.
 - For `worktree create --parent-worktree`, folder/worktree parent context keys are also valid: `folder:<folderId>`, `worktree:<repoId>::<worktreePath>`, `id:folder:<folderId>`, `id:worktree:<repoId>::<worktreePath>`. `worktree set --parent-worktree` also takes the folder keys, `folder:<folderId>` or `id:folder:<folderId>`. On both, `path:` and `name:` record a folder workspace parent when they match one.
@@ -221,17 +222,16 @@ ORCA worktree create --name task --parent-worktree active --setup skip --json
 
 ```text
 ORCA reference list --worktree name:api --json
-ORCA reference add https://github.com/acme/api/pull/5123 https://linear.app/acme/issue/STA-1234 --worktree name:api --json
-ORCA reference add ENG-123 --reference-site <jira-site-id> --worktree name:api --json
+ORCA reference add https://github.com/acme/api/pull/5123 https://github.com/acme/api/issues/42 --worktree name:api --json
 ORCA reference remove https://github.com/acme/api/pull/5123 --worktree name:api --json
 ORCA reference remove --key <key-from-list> --worktree name:api --json
-ORCA worktree create --name fix --parent-worktree active --reference https://github.com/acme/api/pull/5123 --reference https://linear.app/acme/issue/STA-1234 --json
-ORCA reference find STA-1234 --json
+ORCA worktree create --name fix --parent-worktree active --reference https://github.com/acme/api/pull/5123 --reference https://github.com/acme/api/issues/42 --json
+ORCA reference find https://github.com/acme/api/issues/42 --json
 ```
 
-- Add/remove require explicit `--worktree`, including `current` or a folder selector. Add and create accept full URLs or bare Jira keys. Keys resolve on the selected execution-host Jira site; use `--reference-site <id>` from `ORCA jira connection` to choose one. Other providers require full URLs, which need no Jira authentication. Every input must validate and each Jira key must resolve before writing. `remove --key` also accepts opaque keys from list for URL-less entries. Source-unknown legacy links cannot match exact URLs; stored native issue keys remain searchable. Duplicate adds and absent removals do nothing; unrelated links and selection survive concurrent edits. Unsupported older hosts refuse writes.
-- Repeat create `--reference` to seed links before setup/agent startup. Do not combine it with legacy `--pr`, `--issue`, `--linear-issue`, `--gitlab-issue`, or `--gitlab-mr` flags. Legacy `worktree set --pr` still appends/selects; `linkedItems` remains the worktree output field.
-- Find accepts a full URL or native issue key such as `STA-1234`; no bare numbers or custom shorthand. It searches stored links across sources, not conversation text (`ORCA search`). Narrow with `--worktree` or `--repo`; optionally `--include-archived`, `--limit` (default 50 workspaces). Check `truncated` before assuming complete coverage. Remote selectors refer to the execution host; never use local `current` for a paired host.
+- Add/remove require explicit `--worktree`, including `current` or a folder selector. Use full GitHub URLs. Every input must validate before writing. `remove --key` also accepts opaque keys from list for URL-less entries. Source-unknown legacy links cannot match exact URLs; stored native issue keys remain searchable. Duplicate adds and absent removals do nothing; unrelated links and selection survive concurrent edits. Unsupported older hosts refuse writes.
+- Repeat create `--reference` to seed links before setup/agent startup. Do not combine it with legacy `--pr` or `--issue` flags. Legacy `worktree set --pr` still appends/selects; `linkedItems` remains the worktree output field.
+- Find accepts a full URL; no bare numbers or custom shorthand. It searches stored links across sources, not conversation text (`ORCA search`). Narrow with `--worktree` or `--repo`; optionally `--include-archived`, `--limit` (default 50 workspaces). Check `truncated` before assuming complete coverage. Remote selectors refer to the execution host; never use local `current` for a paired host.
 - Find returns all known agents in each matching workspace. `linked: true` requires recorded reference/session evidence; `linked: false` means ownership is unknown. Check `liveness` (`live`, `unverifiable`, `exited`) and choose the intended agent; never infer ownership merely from workspace membership.
 - Message the agent with `orchestration send` to the returned `mailbox` (`dispatch:<id>` / `orca_session_id:<id>`) when there is one, otherwise to its exact `terminal` handle. A `dispatch:<id>` mailbox means the agent is a supervised worker. A `run:<id>` targets a coordinator. Find does not send, and adding links from a shell records no agent ownership.
 
@@ -252,12 +252,8 @@ Update after a repro, fix, validation, handoff, or blocker. Keep it short and cu
 
 Card status uses `--workspace-status <id>`; defaults are `todo`, `in-progress`, `in-review`, `completed`. `--unread` puts the workspace's unread dot in the sidebar to ask for a person's attention; `--read` clears it.
 
-Issue/review links: `--pr` writes the GitHub pull request number; `--gitlab-issue` and
-`--gitlab-mr` write separate GitLab numbers and accept `#42` / `!77` respectively.
-All numbers must be positive safe integers. The GitLab flags also accept HTTP(S) URLs
-whose host/project match the workspace's stored GitLab source context or the repo's
-stored remote. They never select a foreign project or fetch a review branch. Absent
-flags leave links unchanged; literal `null` clears only the named link on `set` and
+Issue/review links: `--pr` writes a positive GitHub pull request number.
+Absent flags leave links unchanged; literal `null` clears only the named link on `set` and
 is refused on `create`. Folder-based repos can store numeric links, but missing
 source/remote identity prevents URL validation and may leave provider links unavailable.
 Old runtimes that predate these existing fields may ignore them; verify with `worktree show --json`.
@@ -313,7 +309,7 @@ Terminal rules:
 - An older host reports a legacy `old-host` fallback for an ordinary send and refuses `--wait-submit` or `--retry-request` before input, because it cannot provide durable replay.
 - For structured coordination, invoke the `orchestration` skill; it uses `orca orchestration ...` commands for messages, task DAGs, dispatches, inbox/reply flows, and coordinator loops. A receiving agent can run `orca orchestration check --peek --format --json` to render its unread mail in agent-readable form; this checks the caller's inbox and does not remotely deliver input to another terminal.
 - Start a fresh agent with `agent launch` in the current worktree, or `worktree create --agent` for a separate checkout (see Starting agents).
-- Use `terminal wait --for tui-idle` for agent CLIs such as Claude Code, Codex, Gemini, Antigravity, OMP, Pi, and Grok; always pass `--timeout-ms`.
+- Use `terminal wait --for tui-idle` for agent CLIs such as Claude Code, Codex, Gemini, Antigravity, and Grok; always pass `--timeout-ms`.
 - For long output, use cursor reads. After a limited tail preview, page from `oldestCursor`; after a cursor read, continue with `nextCursor` while `limited` is true and `nextCursor !== latestCursor`.
 - `--direction vertical` splits left/right. `--direction horizontal` splits top/bottom.
 
@@ -335,7 +331,7 @@ a plugin. To design, write and debug a plugin end to end, invoke the `orca-plugi
 
 ## Agent Session Search
 
-`ORCA search` runs a full-text search over the agent sessions indexed on one Orca host: this machine, or the paired server named by `--environment` or `--pairing-code`. There is no all-computers search.
+`ORCA search` searches agent sessions indexed on one Orca host at a time.
 
 Common commands:
 
@@ -365,13 +361,10 @@ Search rules:
 
 This guide covers worktrees, terminals, and handoffs on its own. At a gate below, run `ORCA skills get orca-cli --reference references/<file>.md` and read only that document; `--references` lists the names. If the CLI rejects `--reference`, run `ORCA skills get orca-cli --full` once instead: it returns this guide plus every reference this CLI build serves on this host, so read only the named one. If `--full` is rejected too, the CLI predates bundled references: use `ORCA <command> --help`, keep the rules above, and do not guess flags.
 
-| Action gate                                                                                                                  | Reference                    |
-| ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
-| Driving Orca's embedded browser: navigation, snapshots, refs, tabs, concurrent pages, or `browser_*` recoveries              | `references/browser.md`      |
-| Creating, editing, running, or inspecting scheduled automations                                                              | `references/automations.md`  |
-| Running as a bot: which command reaches Slack, Linear or GitHub, finds a place, starts an automation or hands over a webhook | `references/bots.md`         |
-| Using a card when a chart, structured table or visual comparison clarifies a Slack message                                   | `references/slack-cards.md`  |
-| Running as a bot that uses or sets up an app through Composio, or starts on its events                                       | `references/composio.md`     |
-| Running as a bot that is setting up Google for its owner: paths, step checks, misses, recovery                               | `references/google-setup.md` |
-| Running as a bot made to take over a bot from another app (OpenClaw, Hermes, OpenBot, an export): what to read, the plan     | `references/bot-import.md`   |
-| Creating, loading, installing, updating, approving, or publishing an Orca plugin, or adding a plugin catalog                 | `references/plugins.md`      |
+| Action gate                                                                                                              | Reference                   |
+| ------------------------------------------------------------------------------------------------------------------------ | --------------------------- |
+| Driving Orca's embedded browser: navigation, snapshots, refs, tabs, concurrent pages, or `browser_*` recoveries          | `references/browser.md`     |
+| Creating, editing, running, or inspecting scheduled automations                                                          | `references/automations.md` |
+| Running as a bot: which command reaches GitHub, finds a place, starts an automation or hands over a webhook              | `references/bots.md`        |
+| Running as a bot made to take over a bot from another app (OpenClaw, Hermes, OpenBot, an export): what to read, the plan | `references/bot-import.md`  |
+| Creating, loading, installing, updating, approving, or publishing an Orca plugin, or adding a plugin catalog             | `references/plugins.md`     |

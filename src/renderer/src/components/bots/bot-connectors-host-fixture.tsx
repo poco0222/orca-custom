@@ -5,9 +5,7 @@ import React from 'react'
 import { ConfirmationDialogProvider } from '../dismiss/confirmation/confirmation-dialog'
 import { publishBots } from '@/lib/bot-catalog-snapshot'
 import { refreshBotGitHub } from '@/lib/bot-github-state'
-import { refreshBotLinear } from '@/lib/bot-linear-state'
 import { emitBotsChangedWindowEvent } from '@/lib/bots-changed-window-event'
-import { resetComposioClientForTest } from './composio/composio-client'
 import { resetBotToolSignInsForTest } from './bot-tools-client'
 import { retryBotToolCheck } from './bot-tools-revision'
 import type { Bot } from '../../../../shared/bot-types'
@@ -29,12 +27,10 @@ export const base: Bot = {
   avatar: mascotAvatar('K2'),
   paused: false,
   notifications: { needsPermission: true, taskComplete: true, couldNotFinish: true },
-  members: [{ id: 'U-sam', name: 'Sam Lee' }],
-  slack: { appId: 'A1', teamId: 'T1' },
+  members: [{ id: '7', name: 'Sam Lee', source: 'github' }],
+  slack: null,
   linear: null,
-  linearWorkspaces: [{ workspaceId: 'org-globex', workspaceName: 'Globex', urlKey: 'globex' }],
   github: {},
-  google: true,
   chatSessionId: null,
   createdAt: 1,
   updatedAt: 1
@@ -44,30 +40,7 @@ export const empty: Bot = {
   id: 'bot-new',
   name: 'Scout',
   members: [],
-  slack: null,
-  linearWorkspaces: [],
-  github: null,
-  google: false
-}
-
-// Only in Slack: its lone row starts closed like any other.
-export const slackOnly: Bot = {
-  ...base,
-  id: 'bot-builder',
-  name: 'Bot builder',
-  linearWorkspaces: [],
-  github: null,
-  google: false
-}
-
-// In two Slack workspaces; with `sameService`, also in two GitHub orgs and on GitHub through Composio.
-export const twoOfEach: Bot = {
-  ...base,
-  id: 'bot-pair',
-  slackApps: [
-    { appId: 'A1', teamId: 'T1' },
-    { appId: 'A2', teamId: 'T2' }
-  ]
+  github: null
 }
 
 // Signed in to Vercel on Claude Code, then switched to Codex, whose CLI holds no sign-in for it.
@@ -80,14 +53,8 @@ const notAnswered = async (): Promise<{ ok: false; error: string }> => ({
 const neverReturns = (): Promise<never> => new Promise(() => {})
 
 export type StubOptions = {
-  linearLinked: boolean
-  composio: boolean
   /** The host's bots, listed and answered on every re-read; the shared five by default. */
   bots?: readonly Bot[]
-  /** The key's state on each read of the status, the last one repeating. */
-  keys?: ('ok' | 'rejected')[]
-  /** The sign-ins can't be read. */
-  connectionsFail?: boolean
   /** Vercel and a server added by URL, as the bot's tools; Vercel needs sign-in on Codex. */
   tools?: boolean
   /** The bot's tools, when Orca signs in to them (in place of `tools`). */
@@ -98,15 +65,13 @@ export type StubOptions = {
   connect?: 'waiting' | 'unsupported'
   /** The host refuses a new address with this message (Add by URL's sorting). */
   addRefused?: string
-  /** Two GitHub orgs, two Slack workspaces, and GitHub signed in through Composio too. */
+  /** Two GitHub orgs. */
   sameService?: boolean
   /** The tool the host answers an add with; Vercel, signed out, by default. */
   added?: BotOwnTool
   /** A web or phone window, whose bots run on its paired server: `paste` signs in there by paste;
    *  `finishing` has the pasted address being exchanged; `old-host` runs an Orca that can't. */
   host?: 'paste' | 'finishing' | 'old-host'
-  /** A Google setup run the host still has open for every bot. */
-  googleSetupRunning?: boolean
   /** gh is signed out on the host the bot runs on. */
   ghSignedOut?: boolean
   /** The bot's hooks and the calls each one lists; none by default. */
@@ -115,69 +80,18 @@ export type StubOptions = {
 
 const HOST_PAGE = 'https://mcp.acme-notes.example/authorize?client_id=orca&state=fixture'
 
-export function stub(options: StubOptions): void {
-  const bots = options.bots ?? [base, empty, slackOnly, switchedToCodex, twoOfEach]
+export function stub(options: StubOptions = {}): void {
+  const bots = options.bots ?? [base, empty, switchedToCodex]
   publishBots(bots)
   retryBotToolCheck()
-  // The page stays warm between fixtures; each starts from no Composio read.
-  resetComposioClientForTest()
+  // The page stays warm between fixtures; each starts from no sign-in under way.
   resetBotToolSignInsForTest()
   if (options.host) {
     Reflect.set(window, '__ORCA_WEB_CLIENT__', true)
   } else {
     Reflect.deleteProperty(window, '__ORCA_WEB_CLIENT__')
   }
-  const keys = options.keys ?? ['ok']
-  let statusReads = 0
-  // A Connect leaves one read that shows the wait; the next shows it dropped, as after a denial.
-  let connectReads = 0
   let waits = 0
-  const globex = {
-    state: 'installed',
-    teamId: 'T1',
-    teamName: 'Globex',
-    appId: 'A1',
-    botUserId: 'UB',
-    installerUserId: 'U-carol',
-    installerName: 'Carol'
-  }
-  const acme = {
-    ...globex,
-    teamId: 'T2',
-    teamName: 'Acme Design Partners',
-    appId: 'A2',
-    botUserId: 'UB2'
-  }
-  Reflect.set(window.api, 'botSlack', {
-    state: async () => ({
-      ok: true,
-      value: options.sameService ? { ...globex, teams: [globex, acme] } : globex
-    }),
-    members: notAnswered
-  })
-  Reflect.set(window.api, 'botLinear', {
-    state: async () => ({
-      ok: true,
-      value: {
-        installUrl: 'https://connector.example/linear/install',
-        workspaces: options.linearLinked
-          ? [
-              {
-                workspaceId: 'org-globex',
-                name: 'Globex',
-                urlKey: 'globex',
-                installed: true,
-                userId: 'L-1',
-                userName: 'Carol',
-                defaultBotId: null
-              }
-            ]
-          : []
-      }
-    }),
-    members: notAnswered,
-    connect: neverReturns
-  })
   Reflect.set(window.api, 'botGitHub', {
     state: async () => ({
       ok: true,
@@ -214,50 +128,7 @@ export function stub(options: StubOptions): void {
   })
   Reflect.set(window.api, 'shell', { ...window.api.shell, openUrl: async () => undefined })
   const answers: Record<string, () => unknown> = {
-    'google.status': () => ({
-      client: null,
-      accounts: [
-        {
-          email: 'carol@example.com',
-          status: 'connected',
-          services: [
-            { service: 'gmail', state: 'ready' },
-            { service: 'calendar', state: 'ready' },
-            { service: 'drive', state: 'ready' }
-          ],
-          connectedAt: 1
-        },
-        {
-          email: 'carol.lee@gmail.com',
-          status: 'connected',
-          services: [
-            { service: 'gmail', state: 'ready' },
-            { service: 'calendar', state: 'ready' },
-            { service: 'drive', state: 'ready' }
-          ],
-          connectedAt: 2
-        }
-      ],
-      defaultAccount: 'carol@example.com',
-      bots: []
-    }),
     'bots.list': () => ({ bots }),
-    'bots.googleSetup.read': () => ({
-      run: options.googleSetupRunning
-        ? {
-            id: 'run-left-open',
-            botId: base.id,
-            state: 'running',
-            mode: 'guide-here',
-            steps: {},
-            answers: {},
-            startedAt: 1,
-            updatedAt: 1,
-            revision: 1
-          }
-        : null,
-      blocker: null
-    }),
     'webhooks.list': () => ({ hooks: options.webhooks?.hooks ?? [] }),
     'webhooks.calls': () => ({ calls: options.webhooks?.calls ?? [] }),
     'bots.tools.list': () => ({
@@ -330,52 +201,7 @@ export function stub(options: StubOptions): void {
     'bots.tools.signIn.wait': () =>
       options.host === 'finishing' && waits++ === 0
         ? { flowId: 'flow-1', revision: 2, expiresAt: Date.now() + 300_000, state: 'finishing' }
-        : neverReturns(),
-    'bots.composio.status': () => ({
-      key: keys[Math.min(statusReads++, keys.length - 1)],
-      limit: null,
-      added: true
-    }),
-    'bots.composio.connections': () => {
-      if (options.connectionsFail) {
-        throw new Error('Composio didn’t answer')
-      }
-      const pending =
-        connectReads > 0
-          ? [{ app: 'notion', url: 'https://composio.example/connect', startedAt: 1 }]
-          : []
-      connectReads = Math.max(0, connectReads - 1)
-      return {
-        connections: options.composio
-          ? [
-              {
-                id: 'ca-jira',
-                app: 'jira',
-                name: 'Jira',
-                status: 'active',
-                label: 'carol@example.com'
-              },
-              { id: 'ca-figma', app: 'figma', name: 'Figma', status: 'active', label: 'Carol' },
-              ...(options.sameService
-                ? [
-                    {
-                      id: 'ca-github',
-                      app: 'github',
-                      name: 'GitHub',
-                      status: 'active',
-                      label: 'Alice-H'
-                    }
-                  ]
-                : [])
-            ]
-          : [],
-        pending
-      }
-    },
-    'bots.composio.connect': () => {
-      connectReads = 1
-      return { url: 'https://composio.example/connect' }
-    }
+        : neverReturns()
   }
   Reflect.set(window.api, 'runtime', {
     ...window.api.runtime,
@@ -403,7 +229,6 @@ export function stub(options: StubOptions): void {
   // The page stays warm between fixtures, so account-wide state is read again for each.
   withBotConnectorRuntime(window.api)
 
-  void refreshBotLinear('local')
   void refreshBotGitHub('local')
 }
 

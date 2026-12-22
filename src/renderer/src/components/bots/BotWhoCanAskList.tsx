@@ -21,15 +21,13 @@ import { requestLine, useBotWhoCanAsk } from './use-bot-who-can-ask'
 
 /** complete is false when the service's people are too many to read whole. */
 export type BotWhoCanAskFound = {
-  /** `app`: another Slack app's bot user; `role`: a Discord role with optional 24-bit RGB color. */
+  /** `app`: another app's bot user. */
   members: {
     id: string
     name: string
     handle?: string
     avatarUrl?: string
     app?: true
-    role?: true
-    color?: number
   }[]
   complete: boolean
 }
@@ -46,12 +44,6 @@ export type BotWhoCanAskService = {
   searchPlaceholder: string
   /** The picker's heading over found people, e.g. "People in Globex". */
   peopleHeading: string
-  /** Optional heading when the picker also offers Discord roles. */
-  rolesHeading?: string
-  /** Optional label for the inset list's Add row (defaults to "Add people"). */
-  addLabel?: string
-  /** Optional live role metadata (color and deleted status) for saved role entries. */
-  roleMeta?: (memberId: string) => { color?: number; deleted?: boolean } | null
   /** What an empty search says, naming the query and where it looked. */
   noMatch: (query: string) => { title: string; detail: string }
   /** Shown instead of people while the search box is empty, for a service that can't list them. */
@@ -284,7 +276,6 @@ export function BotWhoCanAskList({
             remove(member)
           }}
           ownerTag={!compact}
-          roleMeta={service.roleMeta}
           add={compact ? undefined : addPeople}
         />
         {showConfirmOnlyMe ? (

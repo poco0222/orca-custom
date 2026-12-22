@@ -41,10 +41,8 @@ import {
   runtimeHostStatusForOverall,
   sshStatusForOverall
 } from './remote-host-connection-status'
-import type { RuntimeHostBlockedRecovery } from './remote-host-connection-status'
 import { runtimeHostConnectionStateForEntry } from '@/runtime/hosts/connections/runtime-host-connection-state'
 import { isConnectedRuntimeHostState } from '../../../../../shared/remote-runtime/host-status/runtime-host-connection-state'
-import { RuntimeRepairDialog } from '../../runtime-access/RuntimeRepairDialog'
 import type { SshConnectionStatus } from '../../../../../shared/remote-runtime/ssh/ssh-types'
 import { appStoreActions } from '@/store/actions'
 
@@ -66,7 +64,6 @@ export const SshStatusSegment = React.memo(function SshStatusSegment(): React.JS
   const hasOpenedMenu = useLatchedOpen(menuOpen)
   const hasOpenedFind = useLatchedOpen(findOpen)
   const triggerRef = useRef<HTMLButtonElement>(null)
-  const [repairTarget, setRepairTarget] = useState<{ id: string; label: string } | null>(null)
 
   const projectHostIds = useMemo(
     () => new Set(repos.flatMap((repo) => (repo.connectionId ? [repo.connectionId] : []))),
@@ -142,7 +139,7 @@ export const SshStatusSegment = React.memo(function SshStatusSegment(): React.JS
                     repairRoute,
                     t
                   ),
-                  recovery: runtimeHostBlockedRecovery(blockedReason, repairRoute)
+                  recovery: runtimeHostBlockedRecovery(blockedReason)
                 }
               : null,
             snapshot: statusEntry?.snapshot,
@@ -226,20 +223,11 @@ export const SshStatusSegment = React.memo(function SshStatusSegment(): React.JS
       connectedHostCount += 1
     }
   }
-  const openRecovery = (host: {
-    id: string
-    label: string
-    blocked: { recovery: RuntimeHostBlockedRecovery | null } | null
-  }): void => {
-    // Why close first: the dialog must not open underneath the menu's focus trap.
+  const openRecovery = (hostId: string): void => {
     setMenuOpen(false)
-    if (host.blocked?.recovery === 'open-settings') {
-      const state = useAppStore.getState()
-      state.openSettingsTarget({ pane: 'servers', repoId: null, sectionId: host.id })
-      state.openSettingsPage()
-      return
-    }
-    setRepairTarget({ id: host.id, label: host.label })
+    const state = useAppStore.getState()
+    state.openSettingsTarget({ pane: 'servers', repoId: null, sectionId: hostId })
+    state.openSettingsPage()
   }
   return (
     <DropdownMenu
@@ -293,7 +281,7 @@ export const SshStatusSegment = React.memo(function SshStatusSegment(): React.JS
               blocked={host.blocked}
               onConnect={() => connectRuntimeHost(host.id)}
               onDisconnect={() => disconnectRuntimeHost(host.id)}
-              onRecover={() => openRecovery(host)}
+              onRecover={() => openRecovery(host.id)}
             />
           ))}
           {menuRows.connectedTargets.map((target) => (
@@ -314,7 +302,7 @@ export const SshStatusSegment = React.memo(function SshStatusSegment(): React.JS
               blocked={host.blocked}
               onConnect={() => connectRuntimeHost(host.id)}
               onDisconnect={() => disconnectRuntimeHost(host.id)}
-              onRecover={() => openRecovery(host)}
+              onRecover={() => openRecovery(host.id)}
             />
           ))}
           {menuRows.disconnectedTargets.map((target) => (
@@ -351,14 +339,6 @@ export const SshStatusSegment = React.memo(function SshStatusSegment(): React.JS
           anchorRef={triggerRef}
         />
       ) : null}
-      {repairTarget && (
-        <RuntimeRepairDialog
-          open
-          onOpenChange={(open) => !open && setRepairTarget(null)}
-          environmentId={repairTarget.id}
-          name={repairTarget.label}
-        />
-      )}
     </DropdownMenu>
   )
 })

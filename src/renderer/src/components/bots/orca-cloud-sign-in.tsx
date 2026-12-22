@@ -69,41 +69,12 @@ function SignInButton({
   )
 }
 
-/** Sign in, for a dialog that draws its own ask; `onSignedIn` carries on once signed in. */
-export function OrcaCloudSignInButton({
-  onSignedIn,
-  ...props
-}: Omit<React.ComponentProps<typeof SignInButton>, 'onClick' | 'busy'> & {
-  onSignedIn?: () => unknown
-}): React.JSX.Element {
-  const { start, busy } = useSignInThen(onSignedIn)
-  return <SignInButton {...props} busy={busy} onClick={start} />
-}
-
 /** "<what> connects through Orca Cloud. Sign in to Orca to continue." */
-export function orcaCloudSignInReason(what: 'slack' | 'github' | 'linear' | 'discord'): string {
-  switch (what) {
-    case 'slack':
-      return translate(
-        'bots.cloudSignIn.slack',
-        'Slack connects through Orca Cloud. Sign in to Orca to continue.'
-      )
-    case 'github':
-      return translate(
-        'bots.cloudSignIn.github',
-        'GitHub connects through Orca Cloud. Sign in to Orca to continue.'
-      )
-    case 'linear':
-      return translate(
-        'bots.cloudSignIn.linear',
-        'Linear connects through Orca Cloud. Sign in to Orca to continue.'
-      )
-    case 'discord':
-      return translate(
-        'bots.cloudSignIn.discord',
-        'Discord connects through Orca Cloud. Sign in to Orca to continue.'
-      )
-  }
+export function orcaCloudSignInReason(): string {
+  return translate(
+    'bots.cloudSignIn.github',
+    'GitHub connects through Orca Cloud. Sign in to Orca to continue.'
+  )
 }
 
 /** A dialog's whole body while it waits on sign-in: title, one line of why, Cancel then Sign in. */

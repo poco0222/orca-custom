@@ -1,3 +1,4 @@
+import { isCustomSupportedAgent } from '../../../../../../../shared/agent-launch/custom-supported-agents'
 import type { AgentJournalCursor } from '../../../../../../../shared/agent-session/journal/agent-session-journal-identity'
 import type { AgentJournalSubmission } from '../../../../../../../shared/agent-session/journal/agent-session-journal-types'
 import type {
@@ -129,6 +130,11 @@ export async function attemptStructuredAgentSessionSend(args: {
   reconcile: (uncertain: boolean) => void
 }): Promise<StructuredAgentSessionSendAttempt | null> {
   const { entry, target } = args
+  // An older host would still run a removed agent, so refuse here; a switch away from one may go.
+  const runs = entry.targetSelection?.agent ?? entry.optionsAgent ?? entry.chatAgent
+  if (runs && !isCustomSupportedAgent(runs)) {
+    return { kind: 'not-sent', parts: ['cannotRunHere', 'notDoneSend'] }
+  }
   // Measured as the host measures it, so a message it would refuse comes back saying why.
   if (structuredAgentSessionBlocksTooLarge(entry.body.blocks)) {
     return { kind: 'not-sent', parts: [...AGENT_SESSION_MESSAGE_TOO_LARGE_PARTS] }

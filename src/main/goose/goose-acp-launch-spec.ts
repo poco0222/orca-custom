@@ -1,3 +1,4 @@
+import { GOOSE_SESSION_HISTORY } from '../ai-vault/structured-sessions/retired-agent-history'
 import { join } from 'node:path'
 import type { AcpLaunchSpec } from '../acp/launch/acp-launch-contract'
 import { GOOSE_ACP_DIALECT } from '../acp/acp-dialects/goose-dialect'
@@ -6,34 +7,6 @@ import type { AcpAccountBinding } from '../acp/launch/acp-account-binding'
 import { isLegacyAgentSessionAccountHome } from '../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
 import { agentSessionSetupFor } from '../../shared/agent-session/lifecycle/launch/agent-session-setup-commands'
 import { resolveStructuredEnvAccountHomePath } from '../runtime/agent-session/environment/structured-agent-account-home'
-import { sessionIdFromFileName } from '../ai-vault/parsing/session-scanner-accumulator'
-import {
-  resumeInvocationFromOptions,
-  type StructuredAgentResumeInvocation,
-  type StructuredAgentSessionHistory
-} from '../native-chat/conversation-adoption/structured-agent-cli-conversations'
-
-// Goose's identifier flags can resume any stored session, including an ACP session an Orca chat owns;
-// `--fork` copies the session into a new ID instead.
-function parseGooseResumeArgs(args: readonly string[]): StructuredAgentResumeInvocation | null {
-  if ((!args.includes('--resume') && !args.includes('-r')) || args.includes('--fork')) {
-    return null
-  }
-  return resumeInvocationFromOptions(args, {
-    targetless: [],
-    markers: ['--session-id', '--id', '-n', '--name', '--path']
-  })
-}
-
-const GOOSE_SESSION_HISTORY: StructuredAgentSessionHistory = {
-  rowAgents: [],
-  resumeAgents: ['goose'],
-  rowSessionId: (link) => link.handle.nativeId,
-  parseResumeArgs: parseGooseResumeArgs,
-  // Goose resolves IDs exactly, and `--path` resumes the file stem as the ID.
-  resumeTargetMatches: (target, id) =>
-    sessionIdFromFileName(target).toLowerCase() === id.toLowerCase()
-}
 
 // GOOSE_PATH_ROOT moves config, sessions and state together; without it they sit in per-platform
 // folders no one variable names, so a chat runs on whatever store its inherited environment selects.

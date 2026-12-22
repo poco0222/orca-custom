@@ -1,7 +1,6 @@
 import type * as ChildProcessModule from 'node:child_process'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ghExecFileAsync } from './gh-exec-file'
-import { glabExecFileAsync } from './glab-exec-file'
 import { wslAwareSpawn } from '../host-routing/wsl-aware-spawn'
 
 const mocks = vi.hoisted(() => ({
@@ -29,7 +28,7 @@ afterEach(() => {
 })
 
 describe('resolveCommand env forwarding', () => {
-  it('forwards options.env in ghExecFileAsync, glabExecFileAsync, and wslAwareSpawn', async () => {
+  it('forwards options.env in ghExecFileAsync and wslAwareSpawn', async () => {
     const customEnv: NodeJS.ProcessEnv = { PATH: 'C:\\custom-bin', SystemRoot: 'C:\\Windows' }
     mocks.resolveCommand.mockImplementation((command: string, args: string[], cwd?: string) => ({
       binary: `C:\\custom-bin\\${command}.exe`,
@@ -49,16 +48,6 @@ describe('resolveCommand env forwarding', () => {
       'C:\\repo',
       undefined,
       expect.objectContaining({ env: customEnv })
-    )
-
-    mocks.resolveCommand.mockClear()
-    await glabExecFileAsync(['--version'], { cwd: 'C:\\repo', env: customEnv })
-    expect(mocks.resolveCommand).toHaveBeenCalledWith(
-      'glab',
-      ['--version'],
-      'C:\\repo',
-      undefined,
-      expect.objectContaining({ env: expect.objectContaining({ PATH: 'C:\\custom-bin' }) })
     )
 
     mocks.resolveCommand.mockClear()

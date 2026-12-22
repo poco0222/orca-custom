@@ -1,3 +1,4 @@
+import { isCustomSupportedAgent } from '../../shared/agent-launch/custom-supported-agents'
 import type { Bot } from '../../shared/bot-types'
 import { getRequiredStringFlag } from '../arguments/flags'
 import { applyBotAgentSetupEdit, getBotAgentSetupEdit } from '../automations/automation-bot-create'
@@ -15,6 +16,12 @@ export const BOT_SET_HANDLERS: Record<string, CommandHandler> = {
     }
 
     const bot = await findBot(client, selector)
+    if (!isCustomSupportedAgent(bot.agent)) {
+      throw new RuntimeClientError(
+        'invalid_argument',
+        `Switch ${bot.name} to a supported agent in Orca first.`
+      )
+    }
     const launch = applyBotAgentSetupEdit(bot, edit)?.launch
     if (
       !launch ||

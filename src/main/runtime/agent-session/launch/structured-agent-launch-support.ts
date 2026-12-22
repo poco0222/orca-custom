@@ -116,7 +116,11 @@ export async function structuredAgentLaunchAdmission(
   workspaceAccessDenied?: true
   installedVersion?: string
 }> {
-  if (structuredAgentRuntimeMetadata(agent)?.chatProgram?.onlyHostAlternative?.()) {
+  const metadata = structuredAgentRuntimeMetadata(agent)
+  if (!metadata) {
+    return { supported: false }
+  }
+  if (metadata.chatProgram?.onlyHostAlternative?.()) {
     return { supported: await structuredAgentHostAlternativeReady(agent, runtime) }
   }
   try {

@@ -126,24 +126,20 @@ it('routes accounts.list refreshProvider to single-provider explicit refreshes w
       listMethod.params!.parse({ refreshUsage: true, refreshProvider: 'grok' }),
       context
     )
-    await listMethod.handler(
-      listMethod.params!.parse({ refreshUsage: true, refreshProvider: 'cursor' }),
-      context
-    )
-    await listMethod.handler(
-      listMethod.params!.parse({ refreshUsage: true, refreshProvider: 'opencode-go' }),
-      context
-    )
-    await listMethod.handler(
-      listMethod.params!.parse({ refreshUsage: true, refreshProvider: 'zcode' }),
-      context
-    )
+    for (const refreshProvider of ['cursor', 'opencode-go', 'zcode', 'kimi', 'copilot']) {
+      await expect(
+        listMethod.handler(
+          listMethod.params!.parse({ refreshUsage: true, refreshProvider }),
+          context
+        )
+      ).rejects.toThrow('unavailable')
+    }
 
     expect(refreshAccountsForMobile).toHaveBeenCalledTimes(1)
     expect(fetchGrokRateLimits).toHaveBeenCalledTimes(1)
-    expect(fetchCursorRateLimits).toHaveBeenCalledTimes(1)
-    expect(fetchOpenCodeGoUsage).toHaveBeenCalledTimes(1)
-    expect(fetchZcodeRateLimits).toHaveBeenCalledTimes(1)
+    expect(fetchCursorRateLimits).not.toHaveBeenCalled()
+    expect(fetchOpenCodeGoUsage).not.toHaveBeenCalled()
+    expect(fetchZcodeRateLimits).not.toHaveBeenCalled()
 
     const refreshClaudeSpy = vi
       .spyOn(rateLimits, 'refreshClaudeForTarget')

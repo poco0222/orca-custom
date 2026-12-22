@@ -244,8 +244,7 @@ export class RuntimeRpcMobileDevices extends RuntimeRpcRequestAdmission {
     }
   }
 
-  /** Make the syncing installation's phones under `parentDeviceId` exactly `phones`; dropped ones are
-   *  fully revoked. Several desktops can share one row, so another installation's phones stay. */
+  /** Only runtime children participate in reconciliation. Keep old phone grants for manual revocation. */
   protected syncDelegatedMobileDevices(
     parentDeviceId: string,
     phones: readonly DelegatedPhone[],
@@ -262,10 +261,9 @@ export class RuntimeRpcMobileDevices extends RuntimeRpcRequestAdmission {
     if (!registry || !parent || !mayMintDelegatedDevices(parent)) {
       throw new Error('delegated_device_parent_unavailable')
     }
-    // Runtime children only on a desktop's own WSL orcad; elsewhere they are dropped, never minted.
-    const wanted = hostsRuntimeChildren() ? phones : phones.filter((p) => p.scope !== 'runtime')
+    const wanted = hostsRuntimeChildren() ? phones.filter((p) => p.scope === 'runtime') : []
     const dropped = droppedDelegatedPhones(
-      registry.listDevices(),
+      registry.listDevices().filter((device) => device.scope === 'runtime'),
       parentDeviceId,
       wanted,
       originClientInstanceId

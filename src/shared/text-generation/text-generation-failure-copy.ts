@@ -15,7 +15,7 @@ export const TEXT_GENERATION_FAILURE_COPY = {
   outputTooLarge:
     '{{label}} CLI command produced too much output. Check the agent CLI configuration and try again.',
   windowsBatchUnsafeArguments:
-    "{{label}} runs through a Windows batch script that cannot take the multi-line prompt as an argument. Point Settings at the agent's executable, or use a custom command without {prompt} so Orca sends the prompt on stdin.",
+    "{{label}} runs through a Windows batch script that cannot take the multi-line prompt as an argument. Point Settings at the agent's executable.",
   cliTerminated: '{{label}} CLI command was terminated before exiting.',
   cliTerminatedWithDetail: '{{label}} CLI command was terminated before exiting: {{detail}}',
   cliFailed: '{{label}} CLI command failed with code {{exitCode}}.',
@@ -47,27 +47,28 @@ export const TEXT_GENERATION_FAILURE_COPY = {
   commandTemplateEmptyDictationCleanup: 'Command template is empty for dictation cleanup.',
   claudeCliCannotRunToolFree: 'Claude Code needs an update.',
   sourceControlAgentUnsupported:
-    'Choose a supported Source Control AI agent for this action in Settings -> Git -> Source Control AI. Supported agents: {{agents}}, or Custom command.',
+    'Choose a supported Source Control AI agent for this action in Settings -> Git -> Source Control AI. Supported agents: {{agents}}.',
   chatNameAgentUnsupported:
-    'Choose a supported chat name agent for this action in Settings -> Chat -> Chat names. Supported agents: {{agents}}, or Custom command.',
+    'Choose a supported chat name agent for this action in Settings -> Chat -> Chat names. Supported agents: {{agents}}.',
   sourceControlCustomCommandEmpty:
-    'Custom command is empty. Add one in Settings -> Git -> Source Control AI.',
-  chatNameCustomCommandEmpty: 'Custom command is empty. Add one in Settings -> Chat -> Chat names.',
+    'Custom command is empty. Choose an agent in Settings -> Git -> Source Control AI.',
+  chatNameCustomCommandEmpty:
+    'Custom command is empty. Choose an agent in Settings -> Chat -> Chat names.',
   dictationCleanupAgentUnsupported:
-    'Choose a supported agent for AI cleanup in Settings -> Voice -> Cleanup. Supported agents: {{agents}}, or Custom command.',
+    'Choose a supported agent for AI cleanup in Settings -> Voice -> Cleanup. Supported agents: {{agents}}.',
   agentCannotGenerateCommitMessage:
-    'Agent "{{agent}}" does not support Source Control AI commit messages. Supported agents: {{agents}}, or Custom command.',
+    'Agent "{{agent}}" does not support Source Control AI commit messages. Supported agents: {{agents}}.',
   agentCannotGeneratePullRequest:
-    'Agent "{{agent}}" does not support Source Control AI pull request details. Supported agents: {{agents}}, or Custom command.',
+    'Agent "{{agent}}" does not support Source Control AI pull request details. Supported agents: {{agents}}.',
   agentCannotGenerateBranchName:
-    'Agent "{{agent}}" does not support Source Control AI branch names. Supported agents: {{agents}}, or Custom command.',
+    'Agent "{{agent}}" does not support Source Control AI branch names. Supported agents: {{agents}}.',
   agentCannotGenerateChatName:
-    'Agent "{{agent}}" does not support chat names. Supported agents: {{agents}}, or Custom command.',
+    'Agent "{{agent}}" does not support chat names. Supported agents: {{agents}}.',
   agentCannotGenerateDictationCleanup:
-    'Agent "{{agent}}" does not support dictation cleanup. Supported agents: {{agents}}, or Custom command.',
+    'Agent "{{agent}}" does not support dictation cleanup. Supported agents: {{agents}}.',
   noModelForAgent: 'No model is available for {{label}}.',
   planCustomCommandEmpty:
-    'Custom command is empty. Add one in Settings → Git → AI Commit Messages.',
+    'Custom command is empty. Choose an agent in Settings -> Git -> Source Control AI.',
   planAgentUnsupported: 'Agent "{{agent}}" does not support AI commit messages.',
   planModelUnavailable: 'Model "{{model}}" is not available for {{label}}.',
   planModelWithoutThinking: 'Model "{{model}}" does not support a thinking effort level.',

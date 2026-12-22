@@ -59,6 +59,17 @@ describe('structured agent session message sender', () => {
     vi.useRealTimers()
   })
 
+  it('never asks a host to run a removed agent, but lets a chat switch away from one', async () => {
+    mocks.call.mockReturnValue(new Promise(() => {}))
+    const refused = send('keep going', { chatAgent: 'opencode' })
+    expect(await refused.outcome).not.toBe('recorded')
+    expect(sendCalls()).toBe(0)
+    expect(getStructuredAgentSessionSendNotice(SESSION)).toContain("can't run this agent")
+    send('move over', { chatAgent: 'opencode', targetSelection: { agent: 'codex' } })
+    await flush()
+    expect(sendCalls()).toBe(1)
+  })
+
   it('holds a message for a shared agent’s away host with no status probe or fence read first', async () => {
     vi.stubGlobal('window', {
       api: {

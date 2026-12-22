@@ -19,8 +19,8 @@ export function botGitHubErrorMessage(code: string, hostName: string | null): st
       return translate('bots.github.errors.off', 'GitHub is coming soon.')
     case 'expired':
       return translate(
-        'bots.github.errors.replaced',
-        'GitHub didn’t finish. A newer Linear or GitHub connect may have replaced it. Start again.'
+        'bots.github.errors.replacedByGitHub',
+        'GitHub didn’t finish. A newer GitHub connect may have replaced it. Start again.'
       )
     case 'already_linked':
       return translate(

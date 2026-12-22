@@ -1,3 +1,4 @@
+import { KIMI_SESSION_HISTORY } from '../ai-vault/structured-sessions/retired-agent-history'
 import { join } from 'node:path'
 import type { AcpLaunchSpec } from '../acp/launch/acp-launch-contract'
 import { KIMI_ACP_DIALECT } from '../acp/acp-dialects/kimi-dialect'
@@ -5,21 +6,6 @@ import { KIMI_TRANSCRIPT_IMPORT } from './kimi-transcript-import'
 import { directoryAccountBinding } from '../acp/launch/acp-account-binding'
 import { deliverKimiInstructions } from '../acp/launch/acp-instructions'
 import { agentSessionSetupFor } from '../../shared/agent-session/lifecycle/launch/agent-session-setup-commands'
-import {
-  resumeInvocationFromOptions,
-  type StructuredAgentSessionHistory
-} from '../native-chat/conversation-adoption/structured-agent-cli-conversations'
-
-// Chats and terminals share Kimi's session store and `session_<uuid>` ids.
-const KIMI_SESSION_HISTORY: StructuredAgentSessionHistory = {
-  rowAgents: ['kimi'],
-  rowSessionId: (link) => link.handle.nativeId,
-  parseResumeArgs: (args) =>
-    resumeInvocationFromOptions(args, {
-      targetless: ['-c', '--continue'],
-      markers: ['-S', '--session', '-r', '--resume']
-    })
-}
 
 export const KIMI_LAUNCH_SPEC: AcpLaunchSpec = {
   agent: 'kimi',

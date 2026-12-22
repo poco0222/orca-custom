@@ -22,7 +22,7 @@ import {
 } from './connector-snapshot-trace'
 import { ConnectorPromptPublications } from './connector-prompt-publications'
 import { answerFor, answerTextFor, toConnectorEvent } from './connector-event-wire'
-import { slackReplyBody } from './connector-slack-text'
+
 import { installedLeaveLines } from '../external-conversations/external-conversation-leave-lines'
 import type { ConnectorCallObserver } from './connector-transport'
 import {
@@ -272,8 +272,7 @@ export class ConnectorTurnEvents {
       client: flush && {
         // As the events path sends it: within the older cap for a cloud without answers.long.
         post: (reply) => {
-          const shown = slackReplyBody(reply)
-          return post({ ...shown, text: answerTextFor(shown.text, this.cloudFeatures) })
+          return post({ ...reply, text: answerTextFor(reply.text, this.cloudFeatures) })
         },
         hostName,
         push: (events) => {

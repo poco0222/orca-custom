@@ -1,3 +1,4 @@
+import { isCustomSupportedAgent } from '../custom-supported-agents'
 import type {
   AgentProviderSessionMetadata,
   ResumableTuiAgent
@@ -134,17 +135,20 @@ const FORKS_THROUGH_CHAT: ReadonlySet<string> = new Set<ResumableTuiAgent>([
 /** Whether "Resume in New CLI" can open a copy of this agent's conversations at all. A row's own
  *  gate (`aiVaultSessionCliForkWorktreeId`) also checks that its copy can be made. */
 export function agentForksConversations(agent: string): boolean {
-  return Object.hasOwn(FORK_ARGV, agent) || FORKS_THROUGH_CHAT.has(agent)
+  return (
+    isCustomSupportedAgent(agent) &&
+    (Object.hasOwn(FORK_ARGV, agent) || FORKS_THROUGH_CHAT.has(agent))
+  )
 }
 
 export function agentForksThroughChat(agent: string): boolean {
-  return FORKS_THROUGH_CHAT.has(agent)
+  return isCustomSupportedAgent(agent) && FORKS_THROUGH_CHAT.has(agent)
 }
 
 export function getAgentForkArgv(
   agent: ResumableTuiAgent,
   providerSession: AgentProviderSessionMetadata
 ): string[] | null {
-  const forkArgv = FORK_ARGV[agent]
+  const forkArgv = isCustomSupportedAgent(agent) && FORK_ARGV[agent]
   return forkArgv && providerSession.key === 'session_id' ? forkArgv(providerSession) : null
 }

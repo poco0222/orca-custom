@@ -96,6 +96,16 @@ describe('rich markdown round trip', () => {
     )
   })
 
+  it('keeps typed backticks inside code next to a linked code span', () => {
+    const saved = markdownAfterTextReplace(
+      'Use [`key`](https://example.org)`value`.',
+      'value',
+      '`value`'
+    )
+    expect(saved).toBe('Use [`key`](https://example.org)`` `value` ``.')
+    expect(roundTripMarkdown(saved)).toBe(saved)
+  })
+
   it('preserves an image in a details summary across an edit', () => {
     expect(
       markdownAfterTextReplace(
@@ -523,6 +533,22 @@ describe('rich markdown table cell pipes', () => {
       `<sup><a href="${href}">${label}</a></sup>`
     const savedRow = (markdown: string): string | undefined =>
       markdownAfterTextReplace(markdown, 'x', 'y').split('\n').at(-1)
+
+    it('preserves whitespace in inline code across cells', () => {
+      const saved = markdownAfterTextReplace(table('`a  b\tc`'), 'x', 'y')
+      expect(cellTexts(saved).at(-1)).toEqual(['y', 'a  b\tc'])
+    })
+
+    it.each([
+      ['a backtick, spaces, a tab and a pipe', '``a`  b\t\\|  c``', 'a`  b\t|  c'],
+      ['edge backticks around spaces and a pipe', '`` `a  \\|\tb` ``', '`a  |\tb`'],
+      ['one- and two-backtick runs', '```a`  b``\t\\|c```', 'a`  b``\t|c'],
+      ['padded outer spaces', '``  a`b  \\| c  ``', ' a`b  | c ']
+    ])('keeps inline code holding %s in its cell', (_name, cell, text) => {
+      const saved = markdownAfterTextReplace(table(cell), 'x', 'y')
+      expect(cellTexts(saved).at(-1)).toEqual(['y', text])
+      expect(roundTripMarkdown(saved)).toBe(saved)
+    })
 
     it('keeps a superscript link label after a code span holding its source', () => {
       const cell = `\`${superscriptLink('https://x/a\\|b', 'l\\|m')}\` ${superscriptLink('https://x/a|b', 'l|m')}`

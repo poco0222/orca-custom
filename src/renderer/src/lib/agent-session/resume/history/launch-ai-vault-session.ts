@@ -1,3 +1,5 @@
+import { isCustomSupportedAgent } from '../../../../../../shared/agent-launch/custom-supported-agents'
+import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store/index'
 import { persistAgentLaunchTabOrder } from '@/lib/agent-session/launch/pane/launch-agent-tab-order'
 import '@/diagnostics/telemetry/telemetry'
@@ -34,6 +36,15 @@ export function launchAiVaultSessionInNewTab(args: {
   targetGroupId?: string
   splitDirection?: TabSplitDirection
 }): LaunchAiVaultSessionInNewTabResult {
+  // Backstop for drags and commands from rows built before the agent was removed.
+  if (!isCustomSupportedAgent(args.agent)) {
+    throw new Error(
+      translate(
+        'auto.components.NativeChatResumeFailureGuidance.unsupportedShort',
+        'Orca can’t resume this agent.'
+      )
+    )
+  }
   const store = useAppStore.getState()
   const savedName = savedNameForResume(store, args)
   // Why both paths split: the runtime path used to return first and drop the split (#22791).

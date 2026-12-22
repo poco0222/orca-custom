@@ -309,40 +309,43 @@ export const filterMany = scaleCase({
   filterRepoIds: filterRepos.map((filterRepo) => filterRepo.id)
 })
 
+const githubRepo: Repo = {
+  ...repo,
+  gitRemoteIdentity: {
+    canonicalKey: 'github.com/acme/orca',
+    remoteName: 'origin',
+    remoteUrl: 'https://github.com/acme/orca.git'
+  }
+}
+
 export const taskSelected = defineFixture({
   width: 900,
   store: {
     activeModal: 'worktree-palette',
-    repos: [repo, secondRepo],
+    repos: [githubRepo],
     worktreesByRepo: {},
     openFiles: [],
     tabsByWorktree: {},
     unifiedTabsByWorktree: {}
   },
   setup: () => {
-    const linear: unknown = window.api.linear
-    Reflect.set(window.api, 'linear', {
-      ...(typeof linear === 'object' && linear ? linear : {}),
-      status: async () => ({
-        connected: true,
-        selectedWorkspaceId: 'ws-acme',
-        activeWorkspaceId: 'ws-acme'
-      }),
-      searchIssues: async () => [
+    const stub: Pick<AppState, 'fetchWorkItems'> = {
+      fetchWorkItems: async () => [
         {
-          id: 'issue-acme-42',
-          identifier: 'ACME-42',
+          id: 'issue-42',
+          repoId: githubRepo.id,
+          type: 'issue',
+          number: 42,
           title: 'Align palette footer hints and clear rail',
-          url: 'https://linear.example/acme/issue/ACME-42',
-          workspaceId: 'ws-acme',
-          workspaceName: 'Acme',
-          state: { name: 'In Progress', color: '#f59e0b', type: 'started' },
-          team: { id: 'team-acme', key: 'ACME', name: 'Acme' },
-          assignee: null,
-          labels: []
+          state: 'open',
+          url: 'https://github.com/acme/orca/issues/42',
+          labels: [],
+          updatedAt: '2026-01-05T10:00:00.000Z',
+          author: 'sample-author'
         }
       ]
-    })
+    }
+    useAppStore.setState(stub)
   },
   render: () => <WorktreeJumpPalette />,
   interact: async (frame) => {
@@ -356,7 +359,7 @@ export const taskSelected = defineFixture({
     }
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(
       input,
-      'ACME-42'
+      'footer hints'
     )
     input.dispatchEvent(new Event('input', { bubbles: true }))
     // Wait for the 600ms task-search debounce and result render.

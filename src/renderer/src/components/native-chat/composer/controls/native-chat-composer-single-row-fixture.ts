@@ -5,7 +5,7 @@ import type {
   SessionOptionsSurface
 } from '../../../../../../shared/native-chat/input/native-chat-session-options'
 import type { NativeChatContextUsageSummary } from '../../../../../../shared/native-chat/native-chat-context-usage-summary'
-import type { NativeChatSlackMirror } from '../../slack-mirror/native-chat-slack-mirror'
+
 import type { NativeChatAntigravityAuth } from '../../antigravity-auth/native-chat-antigravity-auth'
 
 export const SINGLE_ROW_TAB = 'composer-single-row-tab'
@@ -80,26 +80,6 @@ export const USAGE: NativeChatContextUsageSummary = {
 }
 
 export const SYNTHETIC_IMAGE = `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120"><rect width="120" height="120" rx="12" fill="#334155"/><circle cx="44" cy="46" r="14" fill="#93c5fd"/><path d="M18 96 L52 62 L76 84 L92 70 L108 96 Z" fill="#64748b"/></svg>')}`
-
-export const SYNTHETIC_SLACK: NativeChatSlackMirror = {
-  bot: () => null,
-  botName: 'Atlas',
-  sessionId: 'fixture-session',
-  anyPosted: true,
-  link: {
-    source: 'slack',
-    externalId: 'T0001:C0001:1700000000.000100',
-    sessionId: 'fixture-session',
-    agent: 'claude',
-    paneKey: 'fixture-pane',
-    title: '#design-sync',
-    mirror: true,
-    createdAt: 1
-  },
-  setOn: async () => true,
-  post: async () => true,
-  status: async () => null
-}
 
 export const SYNTHETIC_AUTH: NativeChatAntigravityAuth = {
   host: { kind: 'local' },

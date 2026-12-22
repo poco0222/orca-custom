@@ -9,7 +9,7 @@ import { GITHUB_COMPLETE_PR_CHECK_OBSERVATION_CAPABILITY } from '../../../../../
 import { PrioritySemaphore } from '../../../../../../shared/concurrency/priority-semaphore'
 import { setLocalRuntimeCapabilitiesForTests } from '@/runtime/hosts/capabilities/local-runtime-capabilities'
 import * as lookup from '@/lib/work-items/github/github-work-item-source-lookup'
-import type { TaskPageJiraCreationMetadataModel } from '../../jira/creation/use-task-page-jira-creation-metadata'
+import type { TaskPageGitHubMutationStateModel } from '../mutations/use-task-page-github-mutation-state'
 import { patchTaskPageGitHubWorkItemPages } from '../mutations/task-page-github-work-item-mutation-pages'
 import { useTaskPagePRCheckHydration } from './use-task-page-pr-check-hydration'
 
@@ -73,7 +73,7 @@ function renderHydration(fetchPRChecks: ReturnType<typeof vi.fn>, rows: GitHubWo
         taskSource: 'github',
         githubMode: 'items',
         patchTaskPageWorkItemRows
-      } as unknown as TaskPageJiraCreationMetadataModel
+      } as unknown as TaskPageGitHubMutationStateModel
       const demand = useTaskPagePRCheckHydration(model, pages[0] ?? [], true)
       return { rows: pages[0] ?? [], setPages, setQuery, landQuery, demand }
     },

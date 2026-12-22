@@ -14,7 +14,8 @@ vi.mock('@/runtime/hosts/relayed-wsl-hosts/relayed-wsl-host-catalog', () => ({
   refreshRelayedWslHostsFresh: async () => []
 }))
 
-const { refuseUnavailableAgentTabLaunch } = await import('./launch-agent-tab-refusal')
+const { refuseRemovedAgentTabLaunch, refuseUnavailableAgentTabLaunch } =
+  await import('./launch-agent-tab-refusal')
 
 const relayedId = toRelayedWslHostEnvironmentId({
   pairedEnvironmentId: 'windows',
@@ -92,5 +93,27 @@ describe('an agent launch refused on a relayed WSL host asleep on its machine', 
       true
     )
     expect(lastToast().action).toBeUndefined()
+  })
+})
+
+describe('an agent launch naming an agent this build removed', () => {
+  it('is refused with its name, while kept agents pass through', () => {
+    const refused = refuseRemovedAgentTabLaunch({ agent: 'opencode' }, true)
+    expect(refused).toMatchObject({ refused: { delivered: false, failureNotified: true } })
+    expect(lastToast().description).toBe('OpenCode is not available on this host.')
+
+    toastError.mockReset()
+    for (const agent of [
+      'claude',
+      'claude-agent-teams',
+      'codex',
+      'gemini',
+      'antigravity',
+      'grok',
+      'dsh'
+    ] as const) {
+      expect(refuseRemovedAgentTabLaunch({ agent }, true)).toBeNull()
+    }
+    expect(toastError).not.toHaveBeenCalled()
   })
 })

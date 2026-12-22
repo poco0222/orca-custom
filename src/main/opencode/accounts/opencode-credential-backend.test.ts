@@ -1,4 +1,4 @@
-import { chmod, mkdir, mkdtemp, rm, stat, symlink, writeFile } from 'node:fs/promises'
+import { chmod, mkdir, mkdtemp, readFile, rm, stat, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -53,7 +53,7 @@ describe.skipIf(process.platform === 'win32')('detectOpenCodeCredentialBackend',
     })
   })
 
-  it("reads the backend from Orca's copies without running them, before and after launch reclaim", async () => {
+  it('ignores old managed receipts before and after launch reclaim without modifying them', async () => {
     profile.directory = root
     const runs = path.join(root, 'runs')
     const installManagedCopy = async (agent: string, version: string): Promise<string> => {
@@ -73,20 +73,20 @@ describe.skipIf(process.platform === 'win32')('detectOpenCodeCredentialBackend',
     provideInstalledManagedAgents(async () => ['opencode2'])
     try {
       const environment = { PATH: path.join(root, 'empty') }
-      const expected = { backend: 'v2', managedCopy: true }
-      await expect(detectOpenCodeCredentialBackend(environment, root)).resolves.toEqual(expected)
+      await expect(detectOpenCodeCredentialBackend(environment, root)).resolves.toBeNull()
       rememberManagedAgentRelease('opencode2', release)
       noteLaunchReleasesRecorded()
-      await expect(detectOpenCodeCredentialBackend(environment, root)).resolves.toEqual(expected)
+      await expect(detectOpenCodeCredentialBackend(environment, root)).resolves.toBeNull()
 
       const v1 = await installManagedCopy('opencode', '1.18.31')
       rememberManagedAgentRelease('opencode', v1)
       await expect(detectOpenCodeCredentialBackend(environment, root)).resolves.toBeNull()
       rememberManagedAgentRelease('opencode2', null)
-      await expect(detectOpenCodeCredentialBackend(environment, root)).resolves.toEqual({
-        backend: 'v1',
-        managedCopy: true
-      })
+      await expect(detectOpenCodeCredentialBackend(environment, root)).resolves.toBeNull()
+      for (const folder of [release, v1]) {
+        const receipt = await readFile(path.join(folder, RUNTIME_RELEASE_RECEIPT), 'utf8')
+        expect(JSON.parse(receipt).version).toBe(path.basename(folder))
+      }
       await expect(stat(runs)).rejects.toMatchObject({ code: 'ENOENT' })
     } finally {
       provideInstalledManagedAgents(async () => [])

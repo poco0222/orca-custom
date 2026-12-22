@@ -1,5 +1,6 @@
 // A hook's calls on its execution host: taken into the ledger before the delivery is acknowledged,
 // then run through the same event path as every trigger. Outcomes stay in the ledger.
+import { retiredIngressHooks } from '../composio/composio-key-store'
 import { randomUUID } from 'node:crypto'
 import {
   automationWebhookTrigger,
@@ -11,9 +12,8 @@ import type { AutomationRun } from '../../shared/automations/history/automation-
 import type { ConnectorDelivery } from '../../shared/connectors/connector-cloud-contract'
 import { hookIdOfRule } from '../../shared/connector-webhook-contract'
 import type { WebhookEnvelope } from '../../shared/connector-webhook-routes'
-import type { WebhookCallView } from '../../../cloud/packages/connector-contract/src/webhook-matcher'
 import type { EventStartGate } from '../automations/automation-trigger-runs'
-import { webhookCallQuote, webhookCallView, writeWebhookCallFile } from './webhook-call-file'
+import { webhookCallQuote, writeWebhookCallFile } from './webhook-call-file'
 import type { ConnectorFailure } from '../connector-cloud/connector-cloud-request'
 import type { WebhookCloudCalls } from './webhook-cloud-routes'
 import type { LedgerCall, WebhookHostLedger } from './webhook-host-ledger'
@@ -25,10 +25,6 @@ import {
 } from './webhook-call-outcomes'
 
 type TriggerDelivery = Extract<ConnectorDelivery, { kind: 'trigger' }>
-
-export type WebhookCallRoute =
-  | { kind: 'automation'; automationId: string }
-  | { kind: 'handled'; reason: string }
 
 // A call the cloud can't place under the caps right now is offered again after this.
 const START_RETRY_MS = 60_000
@@ -48,11 +44,6 @@ export type WebhookCallRunsDeps = {
     event: AutomationRunEvent,
     gate: EventStartGate
   ) => Promise<AutomationRun | null>
-  /**
-   * A host-level hook's calls go to the automation they're for (another automation's id), or are
-   * handled by the host and settle with `reason`. Null leaves the call with its own automation.
-   */
-  route?: (hookId: string, call: WebhookCallView) => Promise<WebhookCallRoute | null>
   now?: () => number
   setTimer?: (run: () => void, delayMs: number) => () => void
 }
@@ -63,6 +54,7 @@ export class WebhookCallRuns {
   private readonly processing = new Set<string>()
   private readonly timers = new Map<string, () => void>()
   private readonly attempts = new Map<string, number>()
+  private retiredHooks?: Promise<ReadonlySet<string>>
   private readonly slots = new WebhookStartSlots()
 
   constructor(private readonly deps: WebhookCallRunsDeps) {
@@ -171,62 +163,41 @@ export class WebhookCallRuns {
     }
   }
 
-  private async offer(taken: LedgerCall): Promise<void> {
-    const envelope = await this.deps.cloud.envelope(taken.callId)
+  private async offer(call: LedgerCall): Promise<void> {
+    // The old project-wide router was the sole producer of routed ledger entries.
+    const receiver = this.deps.automations().find((entry) => entry.id === call.automationId)
+    if (
+      call.routed ||
+      receiver?.prompt ===
+        'Orca hands each Composio event to the automation of the bot it is for. This one only receives them; there is nothing to do.' ||
+      (await (this.retiredHooks ??= retiredIngressHooks())).has(call.hookId)
+    ) {
+      this.settle(call.callId, { state: 'refused', reason: 'automation_not_listening' })
+      return
+    }
+    const envelope = await this.deps.cloud.envelope(call.callId)
     if (!envelope) {
       // Signed out: the call waits here and is missed once its grace ends, as any event's would.
-      this.retry(taken.callId)
+      this.retry(call.callId)
       return
     }
     if (!envelope.ok) {
       if (envelope.status === 404 || envelope.status === 410) {
         // The cloud cancelled it (pause, delete, revoke) and no longer keeps its body.
-        this.attempts.delete(taken.callId)
-        this.deps.ledger.forget(taken.callId)
+        this.attempts.delete(call.callId)
+        this.deps.ledger.forget(call.callId)
         return
       }
-      this.retry(taken.callId, envelope)
-      return
-    }
-    const call = await this.routed(taken, envelope.value)
-    if (!call) {
+      this.retry(call.callId, envelope)
       return
     }
     const target = this.deps.automations().find((entry) => entry.id === call.automationId)
-    // Counted against the bot the call runs for, which a routed call names only now.
     const release = target?.bot ? await this.slots.take(target.bot.botId) : () => {}
     try {
       await this.start(call, target, envelope.value)
     } finally {
       release()
     }
-  }
-
-  /**
-   * A host-level hook's call, bound once to the automation and rule it goes to, so admission,
-   * recovery and history all name that automation; null when the host handled it.
-   */
-  private async routed(call: LedgerCall, value: WebhookEnvelope): Promise<LedgerCall | null> {
-    const routed =
-      !call.routed && this.deps.route
-        ? await this.deps.route(call.hookId, webhookCallView(value))
-        : null
-    if (routed?.kind === 'handled') {
-      this.settle(call.callId, { state: 'refused', reason: routed.reason })
-      return null
-    }
-    if (routed?.kind !== 'automation') {
-      return call
-    }
-    const target = this.deps.automations().find((entry) => entry.id === routed.automationId)
-    const rule = target && automationWebhookTrigger(target)
-    if (!rule) {
-      this.settle(call.callId, { state: 'refused', reason: 'automation_not_listening' })
-      return null
-    }
-    const binding = { automationId: routed.automationId, triggerId: rule.id, routed: true as const }
-    this.deps.ledger.bind(call.callId, binding)
-    return { ...call, ...binding }
   }
 
   private async start(

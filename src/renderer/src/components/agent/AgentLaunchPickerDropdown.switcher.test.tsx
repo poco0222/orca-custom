@@ -12,7 +12,7 @@ afterEach(cleanup)
 
 const MODELS = { claude: ['Opus 5.5', 'Sonnet 5.5'], codex: ['GPT-6.2-Sol', 'GPT-6.1 Terra'] }
 const entry = (
-  agent: 'claude' | 'codex' | 'opencode',
+  agent: 'claude' | 'codex' | 'gemini',
   label: string,
   extra?: Partial<AgentPickerEntry>
 ): AgentPickerEntry => ({
@@ -27,8 +27,8 @@ const entry = (
     origin: 'probe',
     fetchedAt: 1,
     models:
-      agent === 'opencode'
-        ? [{ id: 'opencode-default', label: 'Default', isDefault: true, efforts: [] }]
+      agent === 'gemini'
+        ? [{ id: 'gemini-default', label: 'Default', isDefault: true, efforts: [] }]
         : MODELS[agent].map((id) => ({
             id,
             label: id,
@@ -122,7 +122,7 @@ it('keeps cmdk fuzzy subsequence matching with constant score in local setup sea
 it('draws 30px rounded rail tiles centered in the 40px rail in switcher variant', () => {
   renderDropdown({
     variant: 'switcher',
-    entries: [...ENTRIES, entry('opencode', 'OpenCode', { surfaces: [] })]
+    entries: [...ENTRIES, entry('gemini', 'Gemini', { surfaces: [] })]
   })
   const selected = screen.getByRole('tab', { name: 'Claude' })
   const other = screen.getByRole('tab', { name: 'Codex' })
@@ -144,13 +144,13 @@ it('draws 30px rounded rail tiles centered in the 40px rail in switcher variant'
 it('opens on the running agent and keeps it on the rail when the host has no ready row for it', () => {
   renderDropdown({
     variant: 'switcher',
-    agent: 'opencode',
-    keptAgent: 'opencode',
-    entries: [entry('opencode', 'OpenCode'), ...READY_ENTRIES]
+    agent: 'gemini',
+    keptAgent: 'gemini',
+    entries: [entry('gemini', 'Gemini'), ...READY_ENTRIES]
   })
-  expect(screen.getByRole('tab', { name: 'OpenCode' }).getAttribute('aria-selected')).toBe('true')
+  expect(screen.getByRole('tab', { name: 'Gemini' }).getAttribute('aria-selected')).toBe('true')
   expect(screen.getAllByRole('tab').map((tab) => tab.getAttribute('aria-label'))).toEqual([
-    'OpenCode',
+    'Gemini',
     'Claude',
     'Codex'
   ])
@@ -159,13 +159,13 @@ it('opens on the running agent and keeps it on the rail when the host has no rea
 it('keeps a pending pick with no ready row on the rail while open on the running agent', () => {
   renderDropdown({
     variant: 'switcher',
-    agent: 'opencode',
+    agent: 'gemini',
     keptAgent: 'claude',
-    entries: [entry('opencode', 'OpenCode'), ...READY_ENTRIES]
+    entries: [entry('gemini', 'Gemini'), ...READY_ENTRIES]
   })
   expect(screen.getByRole('tab', { name: 'Claude' }).getAttribute('aria-selected')).toBe('true')
   expect(screen.getAllByRole('tab').map((tab) => tab.getAttribute('aria-label'))).toEqual([
-    'OpenCode',
+    'Gemini',
     'Claude',
     'Codex'
   ])
@@ -287,10 +287,10 @@ it('commits on rail click for switcher variant without browseOnTab, and only bro
   renderDropdown({
     variant: 'switcher',
     browseOnTab: true,
-    entries: [...ENTRIES, entry('opencode', 'OpenCode', { surfaces: [] })],
+    entries: [...ENTRIES, entry('gemini', 'Gemini', { surfaces: [] })],
     onPick: onBrowsePick
   })
-  await act(async () => fireEvent.click(screen.getByRole('tab', { name: 'OpenCode' })))
+  await act(async () => fireEvent.click(screen.getByRole('tab', { name: 'Gemini' })))
   expect(onBrowsePick).not.toHaveBeenCalled()
   const uninstalledFooter = document.querySelector<HTMLElement>(
     '[data-agent-launch-picker] > [data-agent-launch-setup] > div:last-child'
@@ -342,4 +342,15 @@ it('does not crash when rendered with empty entries under React Compiler', () =>
     </TooltipProvider>
   )
   expect(screen.getByRole('menuitem', { name: 'Use chat default' })).toBeTruthy()
+})
+
+it('leaves a removed agent off the rail even when an older host lists it', () => {
+  renderDropdown({
+    variant: 'switcher',
+    entries: [...READY_ENTRIES, entry('claude', 'OpenCode', { agent: 'opencode' })]
+  })
+  expect(screen.getAllByRole('tab').map((tab) => tab.getAttribute('aria-label'))).toEqual([
+    'Claude',
+    'Codex'
+  ])
 })

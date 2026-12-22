@@ -4,7 +4,7 @@ import type {
 } from '../../../../shared/agent-session/lifecycle/leases/agent-session-conversation-view'
 import type { StructuredAgentId } from '../../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle'
 import { agentSessionOwnerObservationVerdict } from '../../../../shared/agent-session/lifecycle/leases/agent-session-lease-adjudication'
-import { structuredAgentRuntimeMetadata } from '../../../runtime/agent-session/installation/structured-agent-runtime-metadata'
+import { agentHistoryIndex } from '../../../ai-vault/structured-sessions/agent-history-index'
 import {
   keysMayMatch,
   recordConversationKey,
@@ -29,7 +29,7 @@ export function listStructuredProviderSessionOwnership(
   records: readonly AgentSessionConversationView[]
 ): StructuredProviderSessionOwnership[] {
   return records.flatMap((record) => {
-    const history = structuredAgentRuntimeMetadata(record.provider)?.sessionHistory
+    const history = agentHistoryIndex.get(record.provider)
     const head = record.providerHandleChain.at(-1)
     const headKey = head ? recordConversationKey(record, head) : null
     return history && headKey

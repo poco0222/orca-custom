@@ -66,6 +66,10 @@ export class RelayRevokeOutbox {
     return item
   }
 
+  hasPendingForHost(relayHostId: string): boolean {
+    return this.items.some((item) => item.relayHostId === relayHostId)
+  }
+
   pendingFor(ownerIdentityKey: string, relayHostId: string): readonly RelayRevokeOutboxItem[] {
     return this.items.filter(
       (item) => item.ownerIdentityKey === ownerIdentityKey && item.relayHostId === relayHostId

@@ -106,7 +106,7 @@ function sessionFor(
 
 function resumeInChat(
   folderWorkspaces: AiVaultSessionResumeTargetState['folderWorkspaces'],
-  agent: AiVaultSession['agent'] = 'pi'
+  agent: AiVaultSession['agent'] = 'dsh'
 ) {
   const targetState: AiVaultSessionResumeTargetState = {
     folderWorkspaces,
@@ -167,12 +167,9 @@ it('does not wait for a paired host that is offline', () => {
   expect(awaitHostAnswer).not.toHaveBeenCalled()
 })
 
-it('refuses Copilot resume on a v1.4.287 host while keeping Claude and Codex available', () => {
+it('refuses Copilot resume whatever the host supports while keeping Claude and Codex available', () => {
   hostCapabilities.current = [STRUCTURED_AGENT_SESSION_RESUME_HISTORY_RUNTIME_CAPABILITY]
-  expect(resumeInChat([pairedFolder], 'copilot')).toEqual({
-    available: false,
-    reason: 'workspace'
-  })
+  expect(resumeInChat([pairedFolder], 'copilot')).toEqual({ available: false, reason: 'agent' })
   expect(resumeInChat([pairedFolder], 'claude')).toEqual({
     available: true,
     workspaceId: FOLDER_KEY
@@ -186,10 +183,7 @@ it('refuses Copilot resume on a v1.4.287 host while keeping Claude and Codex ava
     STRUCTURED_AGENT_SESSION_RESUME_HISTORY_RUNTIME_CAPABILITY,
     STRUCTURED_AGENT_SESSION_COPILOT_RESUME_RUNTIME_CAPABILITY
   ]
-  expect(resumeInChat([pairedFolder], 'copilot')).toEqual({
-    available: true,
-    workspaceId: FOLDER_KEY
-  })
+  expect(resumeInChat([pairedFolder], 'copilot')).toEqual({ available: false, reason: 'agent' })
 })
 
 it('waits for a live teammate-view host whose status resolves via readRuntimeHostStatusEntry', () => {
@@ -222,7 +216,7 @@ it('waits for a live teammate-view host whose status resolves via readRuntimeHos
     activeWorkspaceExecutionHostId: TEAMMATE_VIEW_HOST
   })
   const eligibility = resolveAiVaultHistoryRowResume({
-    session: sessionFor('pi', TEAMMATE_VIEW_HOST),
+    session: sessionFor('dsh', TEAMMATE_VIEW_HOST),
     worktreeInfo: null,
     activeWorktreeId: FOLDER_KEY,
     worktrees: [],

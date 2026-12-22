@@ -32,10 +32,8 @@ import {
 import { FileDirRead, FileTreePath } from '../../../../shared/rpc-contract/filesystem/files-params'
 import { confinedFolderRead, confinedFolderWatch } from '../methods/files/files-bot-folder-read'
 import { FileOpen } from '../../../../shared/rpc-contract/filesystem/files-target-params'
-import {
-  BotSlackBot,
-  BotSlackSetUp
-} from '../../../../shared/rpc-contract/bots-connector-setup-params'
+import { BotGitHubUnlink } from '../../../../shared/rpc-contract/bots-connector-setup-params'
+import { BotToolsList } from '../../../../shared/rpc-contract/bots-tools-params'
 import { botShareMethodNames } from '../methods/rpc-method-share'
 import { defineMethod } from '../core'
 import { AgentSessionAttachmentStore } from '../../../native-chat/agent-session-attachments/agent-session-attachment-store'
@@ -57,11 +55,7 @@ import { botPeoplePicker } from '../../../../shared/bots/bot-chat-people'
 
 const SHARED = { id: 'bot-shared', folderWorkspaceId: 'home-shared' }
 const OTHER = { id: 'bot-other', folderWorkspaceId: 'home-other' }
-const SCOPE: BotShareCallerScope = {
-  kind: 'bot-share',
-  botId: SHARED.id,
-  accountId: 'acct-alice'
-}
+const SCOPE: BotShareCallerScope = { kind: 'bot-share', botId: SHARED.id, accountId: 'acct-alice' }
 const alice: BotRequestAsker = {
   kind: 'person',
   source: 'orca',
@@ -86,7 +80,8 @@ const ids = {
   mixedChat: chat(5),
   bobsChat: chat(6),
   unrecordedChat: chat(7),
-  alicesOtherBotChat: chat(8)
+  alicesOtherBotChat: chat(8),
+  deletedChat: chat(9)
 }
 const SESSIONS: { id: string; bot: typeof SHARED; actsFor: BotRequestAsker[] | null }[] = [
   { id: ids.alicesChat, bot: SHARED, actsFor: [alice] },
@@ -195,6 +190,9 @@ beforeEach(() => {
       // Every chat on the host, as the owner's own stream carries them.
       subscribeStatus: ({ emit }: { emit: (event: unknown) => void }) => {
         const summary = (sessionId: string) => ({ sessionId, agent: 'claude' })
+        // Removal tombstones replay ahead of a reconnecting reader's snapshot: closed chats still on
+        // record, and one deleted while the reader was away.
+        emit({ type: 'removed', sessionIds: [ids.deletedChat, ...SESSIONS.map(({ id }) => id)] })
         emit({
           type: 'snapshot',
           sessions: SESSIONS.map(({ id }) => summary(id)),
@@ -204,6 +202,9 @@ beforeEach(() => {
         for (const { id } of SESSIONS) {
           emit({ type: 'status', session: summary(id) })
         }
+        // Out of scope with its record kept, a chat this stream was sent still leaves it.
+        workspaceOf.set(ids.alicesChat, folderWorkspaceKey(OTHER.folderWorkspaceId))
+        emit({ type: 'removed', sessionIds: SESSIONS.map(({ id }) => id) })
         return () => {}
       }
     } as unknown as StructuredAgentSessionHost
@@ -276,17 +277,17 @@ beforeEach(() => {
         handler: ran
       }),
       defineMethod({
-        name: 'bots.slack.state',
-        permission: 'accounts-admin',
+        name: 'bots.tools.list',
+        permission: 'workspace',
         share: SHARE_BY_BOT,
-        params: BotSlackBot,
+        params: BotToolsList,
         handler: ran
       }),
       defineMethod({
-        name: 'bots.slack.setUpApp',
+        name: 'bots.github.unlink',
         permission: 'accounts-admin',
         share: 'not-shared',
-        params: BotSlackSetUp,
+        params: BotGitHubUnlink,
         handler: ran
       }),
       defineMethod({
@@ -341,7 +342,8 @@ const StatusEvent = z.discriminatedUnion('type', [
     conversationNames: z.array(Session),
     namingActiveSessionIds: z.array(z.string())
   }),
-  z.object({ type: z.literal('status'), session: Session })
+  z.object({ type: z.literal('status'), session: Session }),
+  z.object({ type: z.literal('removed'), sessionIds: z.array(z.string()) })
 ])
 
 async function streamStatus(): Promise<string[]> {
@@ -358,7 +360,9 @@ async function streamStatus(): Promise<string[]> {
                 ...event.conversationNames.map((note) => `name:${note.sessionId}`),
                 ...event.namingActiveSessionIds.map((sessionId) => `naming:${sessionId}`)
               ]
-            : [`status:${event.session.sessionId}`])
+            : event.type === 'status'
+              ? [`status:${event.session.sessionId}`]
+              : event.sessionIds.map((sessionId) => `removed:${sessionId}`))
         )
       }
     },
@@ -630,13 +634,11 @@ describe('the share guard', () => {
     expect(forwarded).toEqual(['before'])
   })
 
-  it('reads the shared bot’s connectors only, and none of their setup', async () => {
-    expect(errorCode(await call('bots.slack.state', { botId: SHARED.id }))).toBeNull()
-    expect(errorCode(await call('bots.slack.state', { botId: OTHER.id }))).toBe('not_found')
-    expect(errorCode(await call('bots.slack.state', {}))).not.toBeNull()
-    expect(errorCode(await call('bots.slack.setUpApp', { botId: SHARED.id, teamId: 'T1' }))).toBe(
-      'forbidden'
-    )
+  it('reads only the shared bot’s tools and refuses account-wide GitHub unlinking', async () => {
+    expect(errorCode(await call('bots.tools.list', { botId: SHARED.id }))).toBeNull()
+    expect(errorCode(await call('bots.tools.list', { botId: OTHER.id }))).toBe('not_found')
+    expect(errorCode(await call('bots.tools.list', {}))).not.toBeNull()
+    expect(errorCode(await call('bots.github.unlink', { userId: '123' }))).toBe('forbidden')
   })
 
   it('stages an upload for any chat of the shared agent, so it can’t probe another agent’s', async () => {
@@ -716,14 +718,12 @@ describe('the share guard', () => {
     expect(errorCode(await call('bots.chats.seen', undefined))).toBe('forbidden')
   })
 
-  it('streams a teammate the status of every chat of the shared agent alone', async () => {
+  it('streams a teammate the status and removals of every chat of the shared agent alone', async () => {
     const theirs = SESSIONS.filter((session) => session.bot === SHARED).map((session) => session.id)
-    expect(await streamStatus()).toEqual([
-      ...theirs.map((id) => `snapshot:${id}`),
-      ...theirs.map((id) => `name:${id}`),
-      ...theirs.map((id) => `naming:${id}`),
-      ...theirs.map((id) => `status:${id}`)
-    ])
+    const frames = ['removed', 'snapshot', 'name', 'naming', 'status', 'removed']
+    const live = frames.flatMap((kind) => theirs.map((id) => `${kind}:${id}`))
+    // A replayed removal hides another bot's closed chat but still clears a deleted chat's row.
+    expect(await streamStatus()).toEqual([`removed:${ids.deletedChat}`, ...live])
   })
 
   it('gives a teammate the shared bot’s roster line with where it is linked, without its SOUL.md', async () => {
@@ -829,15 +829,11 @@ describe('the share guard', () => {
         'bots.offer.answer',
         'bots.roster',
         'bots.session.start',
-        'botShare.provisionPhone',
-        'botShare.revokePhone',
         'pairing.getEndpoints',
         'pairing.provisionRelay',
         'status.get',
         'bots.activity',
-        'bots.discord.state',
         'bots.github.state',
-        'bots.linear.state',
         'files.list',
         'files.read',
         'files.readChunk',
@@ -852,6 +848,12 @@ describe('the share guard', () => {
     const scoped = ALL_RPC_METHODS.filter(
       (method) => method.share !== 'not-shared' && method.share.kind === 'scoped'
     ).map((method) => method.name)
-    expect(scoped.sort()).toEqual([...BOT_SHARE_SCOPED_METHODS].sort())
+    // Older hosts still have views for these services, but this build must not expose their RPCs.
+    const legacyViews = ['bots.discord.state', 'bots.linear.state', 'google.status']
+    const registered = new Set<string>(ALL_RPC_METHODS.map((method) => method.name))
+    for (const name of [...legacyViews, 'bots.slack.state', 'bots.slack.setUpApp']) {
+      expect(registered.has(name), name).toBe(false)
+    }
+    expect([...scoped, ...legacyViews].sort()).toEqual([...BOT_SHARE_SCOPED_METHODS].sort())
   })
 })

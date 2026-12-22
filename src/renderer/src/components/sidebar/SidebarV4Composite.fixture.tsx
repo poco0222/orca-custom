@@ -338,7 +338,6 @@ function makeCompositeFixture(
           experimentalAppRail: false,
           showTasksButton: true,
           showAutomationsButton: true,
-          showMobileButton: true,
           experimentalNewWorktreeCardStyle: true
         },
         repos: REPO_LIST,

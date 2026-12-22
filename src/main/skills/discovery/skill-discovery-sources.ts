@@ -1,4 +1,4 @@
-import { primaryClaudeDir } from '../../claude-accounts/runtime-auth/primary-claude'
+import { claudeSkillHome } from '../../claude-accounts/runtime-auth/primary-claude'
 import { homedir } from 'node:os'
 import { basename, join, type posix } from 'node:path'
 import type {
@@ -61,7 +61,7 @@ function providerHomeSources(
     const label = `${provider.displayName} home`
     const providers = skillProvidersFor(provider.id)
     const defaultPath = pathApi.join(home, ...provider.globalSegments)
-    const primary = keepsDefaultHomes && provider.id === 'claude' && primaryClaudeDir()
+    const primary = keepsDefaultHomes && provider.id === 'claude' && claudeSkillHome()
     if (primary) {
       const path = pathApi.join(primary, 'skills')
       return [source(id, label, path, 'home', providers, provider.id)]

@@ -87,7 +87,8 @@ export function useSourceControlCreateReviewComposer({
     baseSearchError: prBaseSearchError,
     generating: prGenerating,
     generateError: prGenerateError,
-    generateDisabled: prGenerateDisabled,
+    generateDisabled: prGenerationBlocked,
+    needsSupportedAgent: prNeedsSupportedAgent,
     generateDisabledReason: prGenerateDisabledReason,
     handleGenerate: handleGeneratePullRequestFields,
     handleCancelGenerate: handleCancelGeneratePullRequestFields,
@@ -137,6 +138,8 @@ export function useSourceControlCreateReviewComposer({
     fetchHostedReviewForBranch
   })
 
+  // The generation dialog offers other agents, so its button stays usable.
+  const prGenerateDisabled = prGenerationBlocked && !prNeedsSupportedAgent
   const handleGeneratePullRequestFieldsClick = useCallback((): void => {
     const currentSettings = useAppStore.getState().settings
     if (
@@ -146,6 +149,7 @@ export function useSourceControlCreateReviewComposer({
       return
     }
     if (
+      !prNeedsSupportedAgent &&
       hasConfiguredSourceControlTextGenerationDefaults({
         actionId: 'pullRequest',
         settings: useAppStore.getState().settings,
@@ -156,7 +160,12 @@ export function useSourceControlCreateReviewComposer({
       return
     }
     openPullRequestGenerationDialog()
-  }, [activeRepo, handleGeneratePullRequestFields, openPullRequestGenerationDialog])
+  }, [
+    activeRepo,
+    handleGeneratePullRequestFields,
+    openPullRequestGenerationDialog,
+    prNeedsSupportedAgent
+  ])
 
   useEffect(() => {
     // Hydrate after the fields hook seeds defaults on remount, or those defaults overwrite generation.

@@ -214,17 +214,6 @@ function buildAndApplyMenu(options: RegisterAppMenuOptions): void {
         checked: appearance.showAutomationsButton,
         click: () => onToggleAppearance('showAutomationsButton')
       },
-      // Orca Custom is single-user desktop only: no phone pairing entry.
-      ...(CUSTOM_BUILD
-        ? []
-        : ([
-            {
-              label: translateMain('menu.showMobileButton', 'Show Orca Mobile Button'),
-              type: 'checkbox',
-              checked: appearance.showMobileButton,
-              click: () => onToggleAppearance('showMobileButton')
-            }
-          ] satisfies Electron.MenuItemConstructorOptions[])),
       {
         label: translateMain('menu.showTitlebarAppName', 'Show Titlebar App Name'),
         type: 'checkbox',

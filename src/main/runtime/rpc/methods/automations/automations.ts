@@ -1,3 +1,5 @@
+import { botProviderRefusal } from '../../../integrations/automations/runtime-automation-provider'
+import { isCustomSupportedAgent } from '../../../../../shared/agent-launch/custom-supported-agents'
 import '../../../../../shared/remote-runtime/protocol/protocol-version'
 import { AUTOMATION_OWNER_FENCING_RUNTIME_CAPABILITY } from '../../../../../shared/automations/automation-runtime-capabilities'
 import type { AutomationOwnerPrecondition } from '../../../../../shared/automations/ownership/automation-owner-precondition'
@@ -20,6 +22,7 @@ import {
 import { recordAutomationSavedCard } from '../../../automation-saved-card'
 import { deleteAutomationRecordingCancelledWait } from '../../../../bots/bot-wait-cancel'
 import { LOOK_AROUND_REFUSAL } from '../../../../bots/bot-look-around-policy'
+import { isSupportedAutomationSource } from '../../../../../shared/automation-event-triggers'
 import { automationForClient, readsGoogleRules } from '../../google-rules-for-client'
 import {
   assertBotGroupRoomAutomationCaller,
@@ -123,6 +126,15 @@ export const AUTOMATION_METHODS = [
     params: AutomationCreate,
     handler: async ({ callerSessionId, runsInDefault, waitInCallerChat, ...params }, context) => {
       refuseFromLookAround(callerSessionId, context)
+      if (!isCustomSupportedAgent(params.agentId)) {
+        throw new InvalidArgumentError(`Unsupported automation provider: ${params.agentId}`)
+      }
+      if (typeof params.bot?.resultsTo === 'object') {
+        throw new InvalidArgumentError('Choose chat, thread or none for automation results.')
+      }
+      if (params.on?.some(({ source }) => !isSupportedAutomationSource(source))) {
+        throw new InvalidArgumentError('Only GitHub and webhook events are supported.')
+      }
       const caller = chatOfCaller(callerSessionId, context)
       const inChat =
         params.bot &&
@@ -132,6 +144,16 @@ export const AUTOMATION_METHODS = [
           : params.bot
       const bot = inChat && withCallerHome(context.runtime, caller, inChat)
       assertBotGroupRoomAutomationCaller(bot, caller, context)
+      if (bot) {
+        const agent =
+          bot.agentSetup?.agent ??
+          context.runtime.bots.list().find((entry) => entry.id === bot.botId)?.agent ??
+          params.agentId
+        const refusal = botProviderRefusal(bot, agent)
+        if (refusal) {
+          throw new InvalidArgumentError(refusal)
+        }
+      }
       const { plugin } = context
       const input = { ...params, bot }
       const automation = plugin
@@ -154,11 +176,36 @@ export const AUTOMATION_METHODS = [
     params: AutomationUpdate,
     handler: async (params, context) => {
       refuseFromLookAround(params.callerSessionId, context)
+      if (typeof params.updates.bot?.resultsTo === 'object') {
+        throw new InvalidArgumentError('Choose chat, thread or none for automation results.')
+      }
+      if (params.updates.on?.some(({ source }) => !isSupportedAutomationSource(source))) {
+        throw new InvalidArgumentError('Only GitHub and webhook events are supported.')
+      }
       const caller = chatOfCaller(params.callerSessionId, context)
       assertBotGroupRoomAutomationCaller(params.updates.bot, caller, context)
       const expectedOwner = mutationOwner(params.id, params.expectedOwner, context)
       const current = context.runtime.showAutomation(params.id, expectedOwner)
       assertBotGroupRoomAutomationCaller(current.bot, caller, context)
+      const { agentId } = params.updates
+      if (
+        agentId !== undefined &&
+        agentId !== current.agentId &&
+        !isCustomSupportedAgent(agentId)
+      ) {
+        throw new InvalidArgumentError(`Unsupported automation provider: ${agentId}`)
+      }
+      const target = params.updates.bot ?? current.bot
+      if (target && (params.updates.bot || params.updates.enabled === true)) {
+        const agent =
+          target.agentSetup?.agent ??
+          context.runtime.bots.list().find((entry) => entry.id === target.botId)?.agent ??
+          current.agentId
+        const refusal = botProviderRefusal(target, agent, current, params.updates.enabled)
+        if (refusal) {
+          throw new InvalidArgumentError(refusal)
+        }
+      }
       const automation = await context.runtime.updateAutomation(params.id, params.updates, {
         expectedOwner,
         destination: params.destination,

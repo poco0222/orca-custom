@@ -34,7 +34,7 @@ describe('automations --on except= RPC round-trip', () => {
                 id: 'agent-1',
                 name: 'Scout',
                 agent: 'claude',
-                linear: { workspaceId: 'org-1', workspaceName: 'Acme' }
+                github: {}
               }
             ],
             threadReplies: true
@@ -86,9 +86,9 @@ describe('automations --on except= RPC round-trip', () => {
         '--bot',
         'Scout',
         '--name',
-        'Triage Linear',
+        'Triage issues',
         '--on',
-        'linear.issue_moved in=ENG except=@release-service',
+        'github.comment in=acme/web except=@release-service',
         '--prompt',
         'Triage updates'
       ]),
@@ -103,7 +103,7 @@ describe('automations --on except= RPC round-trip', () => {
         'edit',
         'automation-1',
         '--on',
-        'linear.issue_moved in=ENG from=@sam except=@release-service,@ci'
+        'github.comment in=acme/web from=@sam except=@release-service,@ci'
       ]),
       client,
       cwd: '/unused',
@@ -114,9 +114,9 @@ describe('automations --on except= RPC round-trip', () => {
       expect.objectContaining({
         on: [
           expect.objectContaining({
-            source: 'linear',
-            event: 'issue_moved',
-            in: ['ENG'],
+            source: 'github',
+            event: 'comment',
+            in: ['acme/web'],
             exceptFrom: ['@release-service']
           })
         ]
@@ -126,9 +126,9 @@ describe('automations --on except= RPC round-trip', () => {
       expect.objectContaining({
         on: [
           expect.objectContaining({
-            source: 'linear',
-            event: 'issue_moved',
-            in: ['ENG'],
+            source: 'github',
+            event: 'comment',
+            in: ['acme/web'],
             from: ['@sam'],
             exceptFrom: ['@ci', '@release-service']
           })

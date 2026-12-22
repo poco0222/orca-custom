@@ -62,12 +62,7 @@ import {
   argvRequestsBackgroundOpen,
   BACKGROUND_OPEN_ARG
 } from '../shared/app-lifecycle/launch/background-open-argv'
-import {
-  consumePendingOpenMobilePairing,
-  dispatchMobilePairingUiOpen,
-  setBackgroundWindowOpener,
-  setMobilePairingUiOpener
-} from './window/activation/background-window-open'
+import { setBackgroundWindowOpener } from './window/activation/background-window-open'
 import { installFatalSignalListenerGuard } from './crash-reporting/fatal-signal-listener-guard'
 import { installStdioWriteErrorSink } from './startup/process-failure/main-process-error-guards'
 import { installWorkerThreadDiagnostics } from './worker-threads/worker-thread-diagnostics'
@@ -92,12 +87,7 @@ if (process.platform === 'linux') {
 
 setMainWindowOpener(openMainWindow)
 setBackgroundWindowOpener(() => requestDesktopActivation([BACKGROUND_OPEN_ARG]))
-ipcMain.handle('ui:consumePendingOpenMobilePairing', (e) =>
-  consumePendingOpenMobilePairing(e.sender.id)
-)
-setMobilePairingUiOpener((envId) =>
-  dispatchMobilePairingUiOpen(mainWindow(), envId, focusExistingWindowAction)
-)
+ipcMain.handle('ui:consumePendingOpenMobilePairing', () => null)
 
 const requestDesktopHandoff = createDesktopHandoff({
   drainArguments: () => desktopHandoffArguments(state)

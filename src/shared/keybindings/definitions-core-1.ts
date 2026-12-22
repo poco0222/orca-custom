@@ -177,7 +177,7 @@ export const KEYBINDING_DEFINITION_CORE_1: readonly KeybindingDefinition[] = [
     title: 'Open Tasks',
     group: 'Global',
     scope: 'global',
-    searchKeywords: ['shortcut', 'tasks', 'github issues', 'linear'],
+    searchKeywords: ['shortcut', 'tasks', 'github issues'],
     defaultBindings: platformBindings([])
   },
   {

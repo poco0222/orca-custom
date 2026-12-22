@@ -10,7 +10,6 @@ import { useNativeChatShownRows } from './conversation/slots/use-native-chat-sho
 import { useCallback, useMemo, useRef } from 'react'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { nativeChatShowsTurnDiffSummary } from '../../../../shared/native-chat/settings/native-chat-appearance-settings'
-import { describeNativeChatActiveTurnLabel } from '../../../../shared/native-chat/transcript/turns/native-chat-turn-status'
 import { useNativeChatTranscriptProjection } from './conversation/projection/use-native-chat-transcript-projection'
 import { useNativeChatQuestionReceipts } from './conversation/projection/use-native-chat-question-receipts'
 import { useNativeChatTaskListPredecessors } from './tools/use-native-chat-task-list-predecessors'
@@ -30,6 +29,7 @@ import {
 import { useNativeChatTranscriptRowContext } from './conversation/slots/use-native-chat-transcript-row-context'
 import { splitNativeChatSlotsWaitingBehindLiveTurn } from './conversation/slots/native-chat-transcript-slot-selection'
 import { useNativeChatTranscriptSlots } from './conversation/slots/use-native-chat-transcript-slots'
+import { useNativeChatLiveLineRepeatsTurnBar } from './conversation/turns/use-native-chat-live-turn-bar-in-view'
 import { useNativeChatTranscriptWindow } from './viewport/virtualization/use-native-chat-transcript-window'
 import { useNativeChatHistoryRetention } from './viewport/history/use-native-chat-history-retention'
 import { useNativeChatSubagentScope } from './subagents/use-native-chat-subagent-scope'
@@ -162,7 +162,6 @@ export function NativeChatMessageList({
   const {
     slots: allSlots,
     liveLine,
-    hasLiveTurnStatus,
     forkPoint,
     botChat,
     unfoldedForFind
@@ -195,12 +194,6 @@ export function NativeChatMessageList({
     }
   })
   useNativeChatSideChatForkPointReport(forkPoint)
-  const liveLineLabel = liveLine ? describeNativeChatActiveTurnLabel(liveLine) : null
-  const visibleLiveLine =
-    liveLine !== null &&
-    !(hasLiveTurnStatus && liveLineLabel?.source === 'status' && liveLineLabel.key === 'working')
-      ? liveLine
-      : null
   // A message waiting behind the live turn draws after that turn's live activity, not inside it.
   const { slots, waitingSlots } = useMemo(
     () =>
@@ -237,7 +230,7 @@ export function NativeChatMessageList({
     contentRef,
     itemCount: slots.length,
     isWorking: working,
-    showsTailRow: visibleLiveLine !== null || tailRow === 'awaiting-input',
+    showsTailRow: tailRow !== null,
     isVisible,
     alignToViewportTop: transcriptWindow.alignToViewportTop,
     isAlignPending: transcriptWindow.isAlignPending,
@@ -333,6 +326,11 @@ export function NativeChatMessageList({
     onScrollMessageToTop: scrollMessageToTop,
     onRevealDiff: navigation.revealDiff
   })
+  const repeatsTurnBar = useNativeChatLiveLineRepeatsTurnBar(liveLine, scrollRef, isVisible, [
+    slots,
+    transcriptWindow.virtualItems,
+    rowContext
+  ])
 
   return (
     <NativeChatBotHomeScope kickoff={botHome} isVisible={isVisible}>
@@ -386,10 +384,11 @@ export function NativeChatMessageList({
                     isFollowingEnd={transcriptScroll.isFollowingEnd}
                     newRowsMarker={newRows.marker}
                   />
-                  {liveLine ? (
-                    visibleLiveLine ? (
-                      <NativeChatTurnActivityLine line={visibleLiveLine} context={rowContext} />
-                    ) : null
+                  {repeatsTurnBar ? (
+                    // Holds the line's height, so its return moves nothing the reader is on.
+                    <div aria-hidden className="h-[1lh] min-h-6 text-sm leading-relaxed" />
+                  ) : liveLine ? (
+                    <NativeChatTurnActivityLine line={liveLine} context={rowContext} />
                   ) : tailRow === 'awaiting-input' ? (
                     <NativeChatAwaitingInputRow subject={null} pending />
                   ) : subagentId === null ? (

@@ -62,6 +62,37 @@ export function takesOwnEvents(trigger: { source: string; event: string }): bool
 }
 
 export type AutomationEventSource = keyof typeof AUTOMATION_EVENT_KINDS
+
+// Keep the full persisted union readable, but admit only sources this build can run.
+export function isSupportedAutomationSource(source: string): source is 'github' | 'webhook' {
+  return source === 'github' || source === 'webhook'
+}
+
+export function matchesAutomationEvent(
+  automation: Pick<Automation, 'on'>,
+  event: AutomationRunEvent
+): boolean {
+  const rule = automation.on?.find(({ id }) => id === event.triggerId)
+  return (
+    isSupportedAutomationSource(event.source) &&
+    rule?.source === event.source &&
+    rule.event === event.event &&
+    (!event.conversation || event.conversation.source === event.source) &&
+    (!event.threadOwner || event.threadOwner.conversation.source === event.source)
+  )
+}
+
+export function hasOnlyRetiredStarts(
+  automation: Pick<Automation, 'on' | 'dtstart' | 'once'>
+): boolean {
+  return (
+    !hasAutomationSchedule(automation) &&
+    automation.once?.by === undefined &&
+    Boolean(automation.on?.length) &&
+    !automation.on?.some(({ source }) => isSupportedAutomationSource(source))
+  )
+}
+
 /** One source's event, as `AUTOMATION_EVENT_KINDS` lists it. */
 export type AutomationEventKind = {
   [Source in AutomationEventSource]: {

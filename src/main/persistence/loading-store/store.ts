@@ -1,3 +1,4 @@
+import { PROTECTED_SECRET_SLOT } from '../../credentials/protected-secret-persistence'
 import { dirname } from 'node:path'
 import { setMigrationUnsupportedPtyPersistenceListener } from '../../agent-hooks/observations/migration-unsupported-pty-state'
 import { agentHookServer } from '../../agent-hooks/server/agent-hook-server'
@@ -22,12 +23,13 @@ import { trackIndexedWorktreeMetaState } from './worktree-metadata/worktree-meta
 import { dropInvalidWorkspaceLayoutsAtLoad } from '../restoring-sessions/invalid-workspace-layout-purge'
 import { repairPersistedTabTerminalPanes } from '../restoring-sessions/tab-terminal-pane-binding-repair'
 import { enqueuePrimaryStateOperation } from './profile-writing/primary-state-writes'
+import { isMissingWorkerBundleError } from '../profile-state/writer/profile-state-writer-errors'
 import { scheduleFullProfileSave, scheduleSave } from './profile-writing/write-scheduling'
-import { initializeLoadedDurableSessionDomains } from './profile-writing/primary-state-write-runtime'
 import {
-  migrateLegacyOpenCodeGoApiKey,
-  type OpenCodeGoApiKeyTarget
-} from './profile-loading/legacy-opencode-go-api-key-migration'
+  initializeLoadedDurableSessionDomains,
+  retireWorkerAuthorityForMissingBundle
+} from './profile-writing/primary-state-write-runtime'
+import { LEGACY_OPENCODE_GO_API_KEY_SLOT } from './profile-loading/legacy-opencode-go-api-key-migration'
 import type { ProfileStateDatabaseQuarantine } from '../profile-state/recovery/profile-state-database-quarantine'
 import { createInitialHomeWorkspaceState } from './profile-loading/initial-home-workspace'
 import { registerLoadedPaneIdentity } from './profile-loading/register-loaded-pane-identity'
@@ -180,11 +182,24 @@ export class Store {
     trackIndexedWorktreeMetaState(this.state)
   }
 
-  /** Retain the legacy settings key until migration to the main-owned store succeeds. */
-  async migrateLegacyOpenCodeGoApiKey(target: OpenCodeGoApiKeyTarget): Promise<void> {
-    if (await migrateLegacyOpenCodeGoApiKey(this.runtime.protectedSecrets, target)) {
-      scheduleSave(this.domains.scheduling, ['settings'])
+  hasOpenCodeSessionCookie(): boolean {
+    return Boolean(
+      this.runtime.state.settings.opencodeSessionCookie ||
+      this.runtime.protectedSecrets.sealedBlob(PROTECTED_SECRET_SLOT.opencodeSessionCookie)
+    )
+  }
+
+  hasLegacyOpenCodeGoApiKey(): boolean {
+    return this.runtime.protectedSecrets.sealedBlob(LEGACY_OPENCODE_GO_API_KEY_SLOT) !== null
+  }
+
+  async clearLegacyOpenCodeGoApiKey(): Promise<void> {
+    if (!this.hasLegacyOpenCodeGoApiKey()) {
+      return
     }
+    this.runtime.protectedSecrets.removeRetainedBlob(LEGACY_OPENCODE_GO_API_KEY_SLOT)
+    scheduleSave(this.domains.scheduling, ['settings'])
+    await this.flushPendingOrThrowAsync({ trackedOnly: true })
   }
 
   getProfileStorageDirectory(): string {
@@ -213,7 +228,19 @@ export class Store {
       if (!authority?.assertCurrentRevision || this.runtime.writesFrozen) {
         throw new Error('Profile revision unavailable')
       }
-      await authority.assertCurrentRevision()
+      try {
+        await authority.assertCurrentRevision()
+      } catch (error) {
+        if (
+          authority.asynchronous &&
+          isMissingWorkerBundleError(error) &&
+          (await retireWorkerAuthorityForMissingBundle(this.runtime, authority))
+        ) {
+          // initializeFromRevision() already verified the on-disk revision during retirement.
+          return
+        }
+        throw error
+      }
     })
   }
 

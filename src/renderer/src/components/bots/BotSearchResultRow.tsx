@@ -1,6 +1,5 @@
-import React, { memo, useMemo, useState } from 'react'
+import React, { memo } from 'react'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@/components/ui/context-menu'
-import { useTeamSharingOffered } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import { useBotWorkspaceActivityStatus } from './use-bot-home-status'
 import { WORKTREE_CARD_SURFACE_CLASS_NAME } from '@/components/sidebar/workspace-card/surface/worktree-card-surface'
 import { useTranslate } from '@/i18n/use-translate'
@@ -35,8 +34,6 @@ import {
 import { BotSidebarFace } from './BotSidebarFace'
 import { BotGroupFaces } from './BotGroupFaces'
 import { BotGroupContextMenuBody, BotRowContextMenuBody } from './BotRowContextMenu'
-import { botSidebarEntryKey } from './bot-sidebar-entry-keys'
-import { BotTeamShareDialogHost } from './team-share/BotTeamShareDialogHost'
 
 export type BotSearchEntry =
   | { kind: 'bot'; id: string; bot: Bot; home: FolderWorkspace }
@@ -44,41 +41,7 @@ export type BotSearchEntry =
 
 export type BotSearchResultMenuActions = {
   onRename: (entryId: string) => void
-  onShareBot?: (botKey: string) => void
   onManageGroupMembers: (group: BotGroup) => void
-}
-
-/** Owns search result menu callbacks and the Share dialog so it survives search dismissal. */
-export function useBotSearchMenuActions({
-  bots,
-  onRenameEntry,
-  onManageGroupMembers
-}: {
-  bots: readonly Bot[]
-  onRenameEntry: (entryId: string) => void
-  onManageGroupMembers: (group: BotGroup) => void
-}): { menuActions: BotSearchResultMenuActions; shareDialog: React.JSX.Element | null } {
-  const [sharingBotKey, setSharingBotKey] = useState<string | null>(null)
-  const sharingOffered = useTeamSharingOffered()
-  const sharingBot =
-    sharingOffered && sharingBotKey !== null
-      ? (bots.find((bot) => botSidebarEntryKey(bot) === sharingBotKey) ?? null)
-      : null
-  if (sharingBotKey !== null && sharingBot === null) {
-    setSharingBotKey(null)
-  }
-  const menuActions = useMemo<BotSearchResultMenuActions>(
-    () => ({
-      onRename: onRenameEntry,
-      onShareBot: sharingOffered ? setSharingBotKey : undefined,
-      onManageGroupMembers
-    }),
-    [onRenameEntry, sharingOffered, onManageGroupMembers]
-  )
-  const shareDialog = sharingBot ? (
-    <BotTeamShareDialogHost bot={sharingBot} onClose={() => setSharingBotKey(null)} />
-  ) : null
-  return { menuActions, shareDialog }
 }
 
 // Find's match color; contrast on both themes: dark text on a light tint, light text on a dim one.
@@ -227,11 +190,6 @@ export const BotSearchResultRow = memo(function BotSearchResultRow({
             home={entry.home}
             windowKey={menuWindowKey}
             onRename={() => menuActions.onRename(entry.id)}
-            onShare={
-              menuActions.onShareBot
-                ? () => menuActions.onShareBot?.(botSidebarEntryKey(entry.bot))
-                : undefined
-            }
           />
         ) : (
           <BotGroupContextMenuBody

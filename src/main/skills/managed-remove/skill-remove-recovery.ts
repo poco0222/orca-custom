@@ -168,7 +168,29 @@ export async function readSkillRemovalRecoveryJournal(
 }
 
 export async function skillRemovalPathExists(path: string): Promise<boolean> {
-  return Boolean(await lstat(path).catch(() => null))
+  try {
+    await lstat(path)
+    return true
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+      return false
+    }
+    throw error
+  }
+}
+
+async function backupAlreadyRemoved(
+  path: string,
+  receipt: SkillInstallReceiptV1,
+  filesystem: SkillInstallFilesystem
+): Promise<boolean> {
+  const missing = !(await skillRemovalPathExists(path))
+  if (!missing || !receipt.wslDistro) {
+    return missing
+  }
+  // A disconnected WSL share can look empty to the host.
+  const inspections = await filesystem.inspectPaths?.([path])
+  return inspections?.get(path)?.kind === 'missing'
 }
 
 export async function recoverSkillRemovalTransaction(
@@ -182,10 +204,11 @@ export async function recoverSkillRemovalTransaction(
   }
   if (journal.phase === 'receipt-removed') {
     for (const move of journal.moves.slice(0, journal.movedCount)) {
-      if (!(await movedBackupMatches(move, journal.receipt, filesystem))) {
+      if (await movedBackupMatches(move, journal.receipt, filesystem)) {
+        await filesystem.remove(move.backupPath)
+      } else if (!(await backupAlreadyRemoved(move.backupPath, journal.receipt, filesystem))) {
         throw new Error('skill-removal-recovery-conflict')
       }
-      await filesystem.remove(move.backupPath)
     }
     await rm(skillRemovalJournalPath(stateDirectory, canonicalPath), { force: true })
     return

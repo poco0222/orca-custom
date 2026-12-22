@@ -77,3 +77,34 @@ it('updates only the matching isolated plan label after a Pro to Max upgrade', a
     await rm(dir, { recursive: true, force: true })
   }
 })
+
+it('keeps only signed-in mcpOAuth server identities and never their secrets', () => {
+  const result = parseClaudeOAuthCredentialsJson(
+    JSON.stringify({
+      mcpOAuth: {
+        'home-assistant|abc123': {
+          serverName: 'home-assistant',
+          serverUrl: 'https://ha.local/api/mcp',
+          accessToken: 'secret-access-token',
+          refreshToken: 'secret-refresh-token',
+          clientId: 'secret-client-id',
+          clientSecret: 'secret-client-secret'
+        },
+        'registered-only|def456': {
+          serverName: 'registered-only',
+          serverUrl: 'https://registered.example/mcp',
+          accessToken: '',
+          clientId: 'secret-dcr-client-id'
+        },
+        'malformed|000': ['secret-array-entry']
+      }
+    }),
+    'credentials-file'
+  )
+
+  expect(result.mcpOAuthServers).toEqual([
+    { name: 'home-assistant', url: 'https://ha.local/api/mcp' }
+  ])
+  expect(result.unavailable).toBeUndefined()
+  expect(JSON.stringify(result)).not.toMatch(/secret-/)
+})

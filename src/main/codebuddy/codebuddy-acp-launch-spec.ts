@@ -1,3 +1,4 @@
+import { CODEBUDDY_SESSION_HISTORY } from '../ai-vault/structured-sessions/retired-agent-history'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import type { AcpLaunchSpec } from '../acp/launch/acp-launch-contract'
@@ -5,37 +6,6 @@ import { CODEBUDDY_ACP_DIALECT } from '../acp/acp-dialects/codebuddy-dialect'
 import { directoryAccountBinding, type AcpAccountBinding } from '../acp/launch/acp-account-binding'
 import { deliverCodeBuddyInstructions } from '../acp/launch/acp-instructions'
 import { agentSessionSetupFor } from '../../shared/agent-session/lifecycle/launch/agent-session-setup-commands'
-import {
-  resumeInvocationFromOptions,
-  type StructuredAgentResumeInvocation,
-  type StructuredAgentSessionHistory
-} from '../native-chat/conversation-adoption/structured-agent-cli-conversations'
-import { parseClaudeResumeArgs } from '../claude/claude-cli-conversations'
-
-// Chats and terminals share CodeBuddy's session store, which Session History lists.
-const CODEBUDDY_SESSION_HISTORY: StructuredAgentSessionHistory = {
-  rowAgents: ['codebuddy'],
-  rowSessionId: (link) => link.handle.nativeId,
-  parseResumeArgs: parseCodeBuddyResumeArgs
-}
-
-// Same flag names as Claude Code, but a fork without a --resume ID reads the --session-id
-// conversation and writes a random new one, and outside a fork --session-id wins over --resume.
-function parseCodeBuddyResumeArgs(args: readonly string[]): StructuredAgentResumeInvocation | null {
-  const folded = args.map((token) => token.toLowerCase())
-  const sessionId = resumeInvocationFromOptions(folded, {
-    targetless: [],
-    markers: ['--session-id']
-  })
-  if (!folded.includes('--fork-session')) {
-    return sessionId ?? parseClaudeResumeArgs(folded)
-  }
-  const resumeId = resumeInvocationFromOptions(folded, {
-    targetless: [],
-    markers: ['--resume', '-r']
-  })
-  return resumeId?.target ? sessionId : null
-}
 
 const configDirectory = directoryAccountBinding('CODEBUDDY_CONFIG_DIR', (homePath) =>
   join(homePath, '.codebuddy')

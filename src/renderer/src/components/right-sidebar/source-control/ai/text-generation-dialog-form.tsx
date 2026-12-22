@@ -1,6 +1,6 @@
 import { useAppStore } from '@/store/index'
 import React, { useCallback, useMemo, useState } from 'react'
-import { RefreshCw, Save, Sparkles, Terminal, TriangleAlert } from 'lucide-react'
+import { RefreshCw, Save, Sparkles, TriangleAlert } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { DialogFooter } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -19,10 +19,13 @@ import {
 } from '@/components/source-control-agent-picker/ai-commit-pr-picker'
 import { getRepoExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import { planSourceControlTextGeneration } from '@/lib/source-control/ai/source-control-generation-plan'
+import { isCustomSupportedAgent } from '../../../../../../shared/agent-launch/custom-supported-agents'
+import { isCustomAgentId } from '../../../../../../shared/source-control/ai/generation/commit-message-agent-spec'
 import {
-  CUSTOM_AGENT_ID,
-  isCustomAgentId
-} from '../../../../../../shared/source-control/ai/generation/commit-message-agent-spec'
+  agentUnavailableLabel,
+  getSourceControlActionAgentWarningText
+} from '@/components/settings/source-control/source-control-action-recipe-options'
+import type { UnavailableTextRecipe } from '@/lib/source-control/ai/saved-unavailable-text-agent'
 import type { ResolvedSourceControlAiGenerationParams } from '../../../../../../shared/source-control/ai/source-control-ai-operation-resolution'
 import { formatLinkedIssueTemplateValue } from '../../../../../../shared/source-control/ai/recipes/source-control-ai-action-variables'
 import type { SourceControlTextActionId } from '../../../../../../shared/source-control/ai/recipes/source-control-ai-actions'
@@ -53,6 +56,8 @@ type SourceControlTextGenerationDialogFormProps = {
   settings: SourceControlRenderSettings | null
   repo: Pick<Repo, 'id' | 'sourceControlAi' | 'connectionId' | 'executionHostId'> | null
   baseParams: ResolvedSourceControlAiGenerationParams | null
+  /** The saved recipe when this build can't run its agent; its other fields survive a new pick. */
+  unavailable?: UnavailableTextRecipe | null
   /** Omitted by workspace-less callers (Settings dry-run); `null` means "linked to nothing". */
   linkedIssue?: number | null
   saveTargets: SourceControlTextGenerationSaveTarget[]
@@ -84,6 +89,7 @@ export function SourceControlTextGenerationDialogForm({
   settings,
   repo,
   baseParams,
+  unavailable,
   linkedIssue,
   saveTargets,
   onGenerate,
@@ -97,16 +103,13 @@ export function SourceControlTextGenerationDialogForm({
     repo ? getRepoExecutionHostId(repo) : 'local',
     true
   )
-  const showCustomAgent = Boolean(
-    baseParams && (isCustomAgentId(baseParams.agentId) || baseParams.customAgentCommand?.trim())
-  )
   const [agentId, setAgentId] = useState<CommitMessageGenerationAgentChoice>(
-    baseParams?.agentId ?? ''
+    baseParams?.agentId ?? unavailable?.agentId ?? ''
   )
   const [commandTemplate, setCommandTemplate] = useState(
-    baseParams?.commandInputTemplate ?? '{basePrompt}'
+    baseParams?.commandInputTemplate ?? unavailable?.commandInputTemplate ?? '{basePrompt}'
   )
-  const [agentArgs, setAgentArgs] = useState(baseParams?.agentArgs ?? '')
+  const [agentArgs, setAgentArgs] = useState(baseParams?.agentArgs ?? unavailable?.agentArgs ?? '')
   const [generationError, setGenerationError] = useState<string | null>(null)
   const [savingTargetKey, setSavingTargetKey] = useState<string | null>(null)
   const defaultSaveTargetKey = getDefaultSourceControlTextGenerationSaveTargetKey(saveTargets)
@@ -136,7 +139,10 @@ export function SourceControlTextGenerationDialogForm({
     return previews
   }, [actionId, linkedIssue])
   const paramsPlanResult = params ? planSourceControlTextGeneration(actionId, params, t) : null
-  const canRunGeneration = Boolean(params && paramsPlanResult?.ok)
+  const agentWarning = getSourceControlActionAgentWarningText(actionId, agentId || null, t)
+  const canRunGeneration = Boolean(
+    params && paramsPlanResult?.ok && isCustomSupportedAgent(params.agentId)
+  )
   const saving = savingTargetKey !== null
   const defaultsAlreadySaved = Boolean(
     params &&
@@ -246,11 +252,8 @@ export function SourceControlTextGenerationDialogForm({
             setupDisabled
             agent={agentId && !isCustomAgentId(agentId) ? agentId : null}
             triggerLabel={
-              isCustomAgentId(agentId)
-                ? t(
-                    'auto.components.right.sidebar.SourceControlTextGenerationDialogForm.914c8f6ac2',
-                    'Custom command'
-                  )
+              agentId && !isCustomSupportedAgent(agentId)
+                ? agentUnavailableLabel(agentId, t)
                 : undefined
             }
             emptyLabel={t(
@@ -261,25 +264,8 @@ export function SourceControlTextGenerationDialogForm({
               setAgentId(agent)
               setGenerationError(null)
             }}
-            choices={
-              showCustomAgent
-                ? [
-                    {
-                      id: CUSTOM_AGENT_ID,
-                      label: t(
-                        'auto.components.right.sidebar.SourceControlTextGenerationDialogForm.914c8f6ac2',
-                        'Custom command'
-                      ),
-                      icon: <Terminal className="size-3.5 text-muted-foreground" />,
-                      onSelect: () => {
-                        setAgentId(CUSTOM_AGENT_ID)
-                        setGenerationError(null)
-                      }
-                    }
-                  ]
-                : undefined
-            }
           />
+          {agentWarning ? <p className="text-[11px] text-destructive">{agentWarning}</p> : null}
         </div>
 
         <div className="space-y-2">

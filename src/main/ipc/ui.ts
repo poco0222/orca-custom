@@ -27,17 +27,9 @@ import {
   isFullTrustRendererSender,
   type FullTrustRendererSender
 } from './renderer-requests/main-renderer-sender-trust'
-import { registerLazyIpcHandleGroup } from './lazy-ipc-handle-group'
 import { consumePendingNativePaste } from '../window/editing/app-menu-paste-request'
 import { activityMarkRegistryFor } from '../runtime/client/activity-marks/activity-mark-registry'
 import type { ActivityMarkPatch } from '../../shared/agent-status/activity-marks/activity-mark-patch'
-
-const UI_JIRA_FILTER_IPC_CHANNELS = [
-  'ui:getJiraQuickFilters',
-  'ui:setJiraQuickFilters',
-  'ui:getJiraSavedFilters',
-  'ui:mutateJiraSavedFilters'
-] as const
 
 export type SecondaryWindowUIStore = Pick<WindowListUIStore, 'get' | 'seed' | 'update'>
 
@@ -96,10 +88,6 @@ export function registerUIHandlers(
     }
   })
 
-  registerLazyIpcHandleGroup(UI_JIRA_FILTER_IPC_CHANNELS, async (ipc) => {
-    const { registerUiJiraFilterHandlers } = await import('./ui-jira-filters-ipc')
-    registerUiJiraFilterHandlers(store, ipc)
-  })
   ipcMain.handle('ui:get', (event) => {
     const sharedUI = store.getUI()
     const senderWindow = windowOfSender(event.sender)

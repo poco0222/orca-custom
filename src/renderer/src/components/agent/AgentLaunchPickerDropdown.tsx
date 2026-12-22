@@ -57,6 +57,8 @@ export type AgentLaunchPickerDropdownProps = {
   draftForEntry?: (entry: AgentPickerEntry) => AgentPickerDraft
   draftScope: AgentPickerDraftOwner
   disabled?: boolean
+  /** A live option write holds further picks without disabling the pane. */
+  optionWriteInFlight?: boolean
   selectAgentOnTab?: boolean
   /** Rail tabs and search agent rows only browse; picking a model commits. */
   browseOnTab?: boolean

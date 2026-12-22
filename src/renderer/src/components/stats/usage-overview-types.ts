@@ -8,18 +8,8 @@ import type {
   CodexUsageScanState,
   CodexUsageSummary
 } from '../../../../shared/agent-usage/analytics/codex-usage-types'
-import type {
-  OpenCodeUsageDailyPoint,
-  OpenCodeUsageScanState,
-  OpenCodeUsageSummary
-} from '../../../../shared/agent-usage/analytics/opencode-usage-types'
-import type {
-  MuseUsageDailyPoint,
-  MuseUsageScanState,
-  MuseUsageSummary
-} from '../../../../shared/agent-usage/analytics/muse-usage-types'
 
-export type UsageProviderId = 'claude' | 'codex' | 'opencode' | 'muse'
+export type UsageProviderId = 'claude' | 'codex'
 
 export type UsageProviderOverview = {
   id: UsageProviderId
@@ -50,8 +40,6 @@ export type UsageOverviewDailyPoint = {
   totalTokens: number
   claudeTokens: number
   codexTokens: number
-  openCodeTokens: number
-  museTokens: number
   intensity: 0 | 1 | 2 | 3 | 4
 }
 
@@ -87,15 +75,5 @@ export type UsageOverviewInput = {
     scanState: CodexUsageScanState | null
     summary: CodexUsageSummary | null
     daily: CodexUsageDailyPoint[]
-  }
-  opencode: {
-    scanState: OpenCodeUsageScanState | null
-    summary: OpenCodeUsageSummary | null
-    daily: OpenCodeUsageDailyPoint[]
-  }
-  muse: {
-    scanState: MuseUsageScanState | null
-    summary: MuseUsageSummary | null
-    daily: MuseUsageDailyPoint[]
   }
 }

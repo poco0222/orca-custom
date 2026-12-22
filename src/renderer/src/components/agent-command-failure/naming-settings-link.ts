@@ -5,10 +5,7 @@ import {
   SOURCE_CONTROL_AI_SETTINGS_SECTION_ID,
   getSourceControlAiActionRecipeSectionId
 } from '@/components/settings/source-control/source-control-ai-settings-targets'
-import {
-  getRepositorySourceControlAiActionRecipeSectionId,
-  getRepositorySourceControlAiCustomCommandSectionId
-} from '@/components/settings/repository/repository-settings-targets'
+import { getRepositorySourceControlAiActionRecipeSectionId } from '@/components/settings/repository/repository-settings-targets'
 import { CHAT_NAME_AGENT_SECTION_ID } from '@/components/settings/chat/chat-naming-search'
 import {
   LOCAL_EXECUTION_HOST_ID,
@@ -80,7 +77,7 @@ type BranchNamingRepo = Pick<
 function repoBranchNamingOwner(
   repo: BranchNamingRepo,
   settings: BranchNamingSettings | null
-): 'custom-command' | 'recipe' | null {
+): 'recipe' | null {
   const repoOverrides = normalizeRepoSourceControlAiOverrides(repo.sourceControlAi)
   if (!repoOverrides) {
     return null
@@ -103,10 +100,6 @@ function repoBranchNamingOwner(
     settings?.defaultTuiAgent,
     settings?.disabledTuiAgents
   )
-  // Generation prefers the repo's custom command over the global one (operation resolution).
-  if (isCustomAgentId(agent) && repoOverrides.customAgentCommand) {
-    return 'custom-command'
-  }
   const recipeOverridden = summarizeReposOverridingActionRecipe({
     repos: [repo],
     actionId: 'branchName'
@@ -147,10 +140,7 @@ export function branchNamingSettingsTarget(input: {
       pane: 'repo',
       repoId: repo.id,
       hostId,
-      sectionId:
-        owner === 'custom-command'
-          ? getRepositorySourceControlAiCustomCommandSectionId(repo.id)
-          : getRepositorySourceControlAiActionRecipeSectionId(repo.id, 'branchName')
+      sectionId: getRepositorySourceControlAiActionRecipeSectionId(repo.id, 'branchName')
     }
   }
   const recipesShown = normalizeSourceControlAiSettings(

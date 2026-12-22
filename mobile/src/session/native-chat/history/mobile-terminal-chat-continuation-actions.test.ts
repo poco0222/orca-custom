@@ -3,6 +3,7 @@ import {
   STRUCTURED_AGENT_SESSION_COPILOT_RESUME_RUNTIME_CAPABILITY,
   STRUCTURED_AGENT_SESSION_RESUME_HISTORY_RUNTIME_CAPABILITY
 } from '../../../../../src/shared/agent-session/capabilities/structured-agent-session-surface-capabilities'
+import type { AgentStatusOrchestrationContext } from '../../../../../src/shared/agent-status/contracts/agent-status-types'
 import { SESSION_TABS_CONTINUE_TERMINAL_IN_CHAT_RUNTIME_CAPABILITY } from '../../../../../src/shared/remote-runtime/protocol/session-tabs-runtime-capabilities'
 import type { MobileSessionTab } from '../../tabs/mobile-session-tabs'
 import { resolveMobileTerminalChatContinuation } from './mobile-terminal-chat-continuation-actions'
@@ -68,5 +69,27 @@ describe('resolveMobileTerminalChatContinuation', () => {
       providerSessionId: 'session-copilot',
       paneKey: 'pane-copilot'
     })
+  })
+
+  it('hides continuation while a worker task is open and keeps ordinary terminals available', () => {
+    const offered = (orchestration?: AgentStatusOrchestrationContext) => {
+      const tab = makeTerminalTab('pi')
+      if (tab.type !== 'terminal' || !tab.agentStatus) {
+        throw new Error('expected a terminal with agent status')
+      }
+      return (
+        resolveMobileTerminalChatContinuation({
+          tab: {
+            ...tab,
+            agentStatus: { ...tab.agentStatus, ...(orchestration && { orchestration }) }
+          },
+          hostCapabilities: V1_4_287_CAPABILITIES
+        }) !== null
+      )
+    }
+    const dispatch = { taskId: 'task-1', dispatchId: 'dispatch-1' }
+    expect(offered()).toBe(true)
+    expect(offered({ ...dispatch, dispatchStatus: 'dispatched' })).toBe(false)
+    expect(offered({ ...dispatch, dispatchStatus: 'completed' })).toBe(true)
   })
 })

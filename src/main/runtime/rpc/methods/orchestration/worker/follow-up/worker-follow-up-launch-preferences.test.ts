@@ -14,6 +14,7 @@ import {
 } from '../../../../../../../shared/agent-session/lifecycle/records/agent-session-record.test-fixture'
 import { agentSessionConversationView } from '../../../../../../../shared/agent-session/lifecycle/leases/agent-session-conversation-view'
 import { setStructuredAgentSessionHost } from '../../../../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
+import { resolveLocalWorkerStartLaunch } from '../start/launch/worker-opencode-model-preflight'
 import { recordWorkerResumeSession } from '../../../../../orchestration/db/dispatch-context/worker-follow-up-lineage'
 import {
   mintStructuredWorkerHandle,
@@ -390,92 +391,85 @@ describe('worker follow-up model and effort inheritance (#63365)', () => {
     })
   })
 
-  it('drops unsupported inherited preferences as a unit with a warning on reopened and fresh follow-ups', async () => {
-    const { db, runtime, resumedCommands, startFinishedWorker, sendFollowUp } =
-      createFollowUpLaunchFixture()
+  it('drops historical OpenCode preferences at preflight without launching the retired agent', async () => {
+    const { db, runtime } = createFollowUpLaunchFixture()
     activeDb = db
     const probe = vi
       .spyOn(runtime, 'probeOrchestrationOpenCodeModelLaunchSupport')
-      .mockResolvedValueOnce(true)
-      .mockResolvedValueOnce(true)
-      .mockResolvedValueOnce(false)
-
-    // 1. OpenCode terminal reopen cannot verify resume model preferences -> drop with warning.
-    const openCodeReopenWorker = await startFinishedWorker(
-      { agent: 'opencode', model: 'anthropic/claude-sonnet-4-5' },
-      { sessionId: 'oc-sess-1' }
-    )
-    const openCodeReopened = await sendFollowUp(openCodeReopenWorker.dispatchId)
-    expect(openCodeReopened).toMatchObject({
-      state: 'ready',
-      delivery: 'reopened',
-      followUpOf: openCodeReopenWorker.dispatchId,
-      launch: {
-        requested: { agent: 'opencode', model: null, effort: null },
-        effective: { agent: 'opencode', model: null, effort: null }
-      },
+      .mockResolvedValue(false)
+    const model = 'anthropic/claude-sonnet-4-5'
+    const prepare = (reopen: boolean) =>
+      resolveLocalWorkerStartLaunch({
+        runtime,
+        params: { from: 'term_coord', agent: 'opencode', model, inheritedLaunchPreferences: true },
+        createsWorktree: false,
+        existingWorktree: 'repo::worktree',
+        ...(reopen ? { reopensTerminal: true as const } : {}),
+        targetLabel: { flag: '--worktree', value: 'repo::worktree' },
+        resolveTarget: async () => ({ worktree: 'repo::worktree' })
+      })
+    const selection = { agent: 'opencode', model: null, effort: null }
+    const launch = {
+      preferences: undefined,
+      receipt: { requested: selection, effective: selection }
+    }
+    await expect(prepare(true)).resolves.toMatchObject({
+      launch,
       warning:
         'not carrying over model anthropic/claude-sonnet-4-5 from the earlier worker: OpenCode resume preferences are not verified by this execution host.'
     })
-    expect(resumedCommands).toHaveLength(1)
-    expect(resumedCommands[0]).not.toContain('anthropic/claude-sonnet-4-5')
-
-    // 2. OpenCode fresh follow-up where host probe now returns false -> drop with warning.
-    const openCodeFreshWorker = await startFinishedWorker({
-      agent: 'opencode',
-      model: 'anthropic/claude-sonnet-4-5'
-    })
-    const createCountBefore = vi.mocked(runtime.createTerminal).mock.calls.length
-    const openCodeFresh = await sendFollowUp(openCodeFreshWorker.dispatchId)
-    expect(openCodeFresh).toMatchObject({
-      state: 'ready',
-      delivery: 'started_fresh',
-      followUpOf: openCodeFreshWorker.dispatchId,
-      launch: {
-        requested: { agent: 'opencode', model: null, effort: null },
-        effective: { agent: 'opencode', model: null, effort: null }
-      },
+    expect(probe).not.toHaveBeenCalled()
+    await expect(prepare(false)).resolves.toMatchObject({
+      launch,
       warning:
         'not carrying over model anthropic/claude-sonnet-4-5 from the earlier worker: OpenCode cannot apply a model choice on this execution host. Use a fresh local terminal in an existing workspace, or omit --model.'
     })
-    expect(vi.mocked(runtime.createTerminal).mock.calls[createCountBefore]?.[1]).not.toHaveProperty(
-      'launchPreferences'
-    )
-    expect(probe).toHaveBeenCalledTimes(3)
-
-    // 3. Incompatible model/effort pair on fresh follow-up -> drop both as a unit with warning.
-    const claudeWorker = await startFinishedWorker({
-      agent: 'claude',
-      model: 'opus',
-      effort: 'high'
-    })
-    db.db.prepare('UPDATE worker_dispatches SET start_options = ? WHERE dispatch_id = ?').run(
-      JSON.stringify({
-        agent: 'claude',
-        launch: {
-          requested: { agent: 'claude', model: 'haiku', effort: 'high' },
-          effective: { agent: 'claude', model: 'haiku', effort: 'high' }
-        }
-      }),
-      claudeWorker.dispatchId
-    )
-    const claudeCountBefore = vi.mocked(runtime.createTerminal).mock.calls.length
-    const droppedPair = await sendFollowUp(claudeWorker.dispatchId)
-    expect(droppedPair).toMatchObject({
-      state: 'ready',
-      delivery: 'started_fresh',
-      followUpOf: claudeWorker.dispatchId,
-      launch: {
-        requested: { agent: 'claude', model: null, effort: null },
-        effective: { agent: 'claude', model: null, effort: null }
-      },
-      warning:
-        'not carrying over model haiku / effort high from the earlier worker: Agent claude model haiku does not support effort high.'
-    })
-    expect(vi.mocked(runtime.createTerminal).mock.calls[claudeCountBefore]?.[1]).not.toHaveProperty(
-      'launchPreferences'
-    )
+    expect(probe).toHaveBeenCalledExactlyOnceWith({ worktree: 'repo::worktree', model })
+    expect(runtime.createTerminal).not.toHaveBeenCalled()
   })
+
+  it.each(['reopened', 'started_fresh'] as const)(
+    'drops incompatible inherited model and effort together on %s follow-up',
+    async (delivery) => {
+      const { db, runtime, resumedCommands, startFinishedWorker, sendFollowUp } =
+        createFollowUpLaunchFixture()
+      activeDb = db
+      const previous = await startFinishedWorker(
+        { agent: 'claude', model: 'opus', effort: 'high' },
+        delivery === 'reopened' ? { sessionId: 'claude-old' } : undefined
+      )
+      const oldSelection = { agent: 'claude', model: 'haiku', effort: 'high' }
+      db.db.prepare('UPDATE worker_dispatches SET start_options = ? WHERE dispatch_id = ?').run(
+        JSON.stringify({
+          agent: 'claude',
+          launch: { requested: oldSelection, effective: oldSelection }
+        }),
+        previous.dispatchId
+      )
+      const createCountBefore = vi.mocked(runtime.createTerminal).mock.calls.length
+      const result = await sendFollowUp(previous.dispatchId)
+      expect(result).toMatchObject({
+        state: 'ready',
+        delivery,
+        followUpOf: previous.dispatchId,
+        launch: {
+          requested: { agent: 'claude', model: null, effort: null },
+          effective: { agent: 'claude', model: null, effort: null }
+        },
+        warning:
+          'not carrying over model haiku / effort high from the earlier worker: Agent claude model haiku does not support effort high.'
+      })
+      if (delivery === 'reopened') {
+        expect(resumedCommands).toHaveLength(1)
+        expect(resumedCommands[0]).not.toContain('haiku')
+        expect(resumedCommands[0]).not.toContain('high')
+      } else {
+        expect(
+          vi.mocked(runtime.createTerminal).mock.calls[createCountBefore]?.[1]
+        ).not.toHaveProperty('launchPreferences')
+      }
+    }
+  )
 
   it('does not carry prior model and effort when the saved conversation belongs to a different agent', async () => {
     const { db, resumedCommands, startFinishedWorker, sendFollowUp } = createFollowUpLaunchFixture()

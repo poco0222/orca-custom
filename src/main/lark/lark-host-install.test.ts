@@ -4,8 +4,6 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { makeTestBot } from '../bots/bot.test-fixture'
-import type { RpcContext } from '../runtime/rpc/core'
-import { BOT_LARK_METHODS } from '../runtime/rpc/methods/bots-lark'
 import { defaultLarkCredentialStorePath } from './lark-credential-store'
 import type { LarkHostService } from './lark-host-service'
 import { installLarkHost } from './lark-host-install'
@@ -41,23 +39,6 @@ describe('installLarkHost (zero startup cost when no Lark app is configured)', (
     })
 
     // Startup and reading state with zero configured apps must not load Lark modules or create files.
-    const stateMethod = BOT_LARK_METHODS[0]!
-    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: minimal RpcContext for bots.lark.state idle check.
-    const ctx = {
-      runtime: {
-        bots: { list: () => [bot] },
-        larkHost: null,
-        larkHostLifecycle: installed
-      }
-    } as unknown as RpcContext
-    expect(stateMethod.name).toBe('bots.lark.state')
-    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: narrowed from BOT_LARK_METHODS union to bots.lark.state handler.
-    const callState = stateMethod.handler as unknown as (
-      params: undefined,
-      context: RpcContext
-    ) => Promise<unknown>
-    expect(await callState(undefined, ctx)).toEqual({ ok: true, value: { apps: [] } })
-
     expect(loadService).not.toHaveBeenCalled()
     expect(instances).toEqual([])
     expect(existsSync(join(dir, 'lark-state.json'))).toBe(false)
@@ -110,7 +91,7 @@ describe('installLarkHost (zero startup cost when no Lark app is configured)', (
     expect(stop).toHaveBeenCalledTimes(1)
   })
 
-  it('activates startup and bots.lark.state when saved credentials exist even with empty bot.larkApps', async () => {
+  it('activates startup when saved credentials exist even with empty bot.larkApps', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'lark-cred-only-startup-'))
     dirs.push(dir)
     const credPath = defaultLarkCredentialStorePath(dir)
@@ -119,18 +100,8 @@ describe('installLarkHost (zero startup cost when no Lark app is configured)', (
 
     const start = vi.fn(async () => undefined)
     const stop = vi.fn()
-    const listAppStates = vi.fn(async () => [
-      {
-        appId: 'cli_a1b2c3d4e5f60001',
-        region: 'feishu' as const,
-        botId: 'bot-scout',
-        wsState: 'connected' as const,
-        wsHistory: [],
-        apiErrors: []
-      }
-    ])
-    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test stub implements lifecycle and state methods called by installLarkHost and bots.lark.state.
-    const fakeService = { start, stop, listAppStates } as unknown as LarkHostService
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: only lifecycle methods are used.
+    const fakeService = { start, stop } as unknown as LarkHostService
     const FakeCtor = vi.fn(function () {
       return fakeService
     })
@@ -151,33 +122,7 @@ describe('installLarkHost (zero startup cost when no Lark app is configured)', (
       loadService
     })
 
-    const stateMethod = BOT_LARK_METHODS[0]!
-    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: minimal RpcContext for bots.lark.state check.
-    const ctx = {
-      runtime: {
-        bots: { list: () => [botWithoutLarkApps] },
-        larkHost: null,
-        larkHostLifecycle: installed
-      }
-    } as unknown as RpcContext
-    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: narrowed from BOT_LARK_METHODS union to bots.lark.state handler.
-    const callState = stateMethod.handler as unknown as (
-      params: undefined,
-      context: RpcContext
-    ) => Promise<unknown>
-    expect(await callState(undefined, ctx)).toEqual({
-      ok: true,
-      value: {
-        apps: [
-          {
-            appId: 'cli_a1b2c3d4e5f60001',
-            region: 'feishu',
-            botId: 'bot-scout',
-            wsState: 'connected'
-          }
-        ]
-      }
-    })
+    await vi.waitFor(() => expect(start).toHaveBeenCalledTimes(1))
     expect(loadService).toHaveBeenCalledTimes(1)
     expect(start).toHaveBeenCalledTimes(1)
 

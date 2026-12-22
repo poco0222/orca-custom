@@ -34,14 +34,14 @@ describe('botNewChatAgents', () => {
       [
         { kind: 'chat', agent: 'claude' },
         { kind: 'cli', agent: 'gemini', chat: true },
-        { kind: 'chat-unavailable', agent: 'cursor', reason: 'not-on-host' },
+        { kind: 'chat-unavailable', agent: 'codex', reason: 'not-on-host' },
         // Offers to install the agent first: not one the user has.
         { kind: 'chat', agent: 'grok', setup: true },
         { kind: 'chat', agent: 'kimi', setup: true }
       ],
-      ['claude', 'gemini', 'cursor']
+      ['claude', 'gemini', 'codex']
     )
-    // Cursor's chat can't start here, so like the + menu it waits for a search.
+    // Codex's chat can't start here, so like the + menu it waits for a search.
     expect(botNewChatAgents({ agent: 'gemini' }, model)).toEqual([
       { agent: 'gemini' },
       { agent: 'claude' }
@@ -49,20 +49,20 @@ describe('botNewChatAgents', () => {
     expect(botNewChatAgents({ agent: 'gemini' }, model, true)).toEqual([
       { agent: 'gemini' },
       { agent: 'claude' },
-      { agent: 'cursor', unavailable: 'not-on-host' }
+      { agent: 'codex', unavailable: 'not-on-host' }
     ])
   })
 
   it('lists every agent when none starts a side chat, and never offers one that can’t', () => {
     const noneStarts = settled([
-      { kind: 'chat-unavailable', agent: 'copilot', reason: 'too-old' },
-      { kind: 'cli', agent: 'copilot' },
+      { kind: 'chat-unavailable', agent: 'grok', reason: 'too-old' },
+      { kind: 'cli', agent: 'grok' },
       { kind: 'chat-unavailable', agent: 'claude', reason: 'windows' },
       { kind: 'cli', agent: 'claude' }
     ])
     expect(botNewChatAgents({ agent: 'claude' }, noneStarts)).toEqual([
       { agent: 'claude', unavailable: 'windows' },
-      { agent: 'copilot', unavailable: 'too-old' }
+      { agent: 'grok', unavailable: 'too-old' }
     ])
     // The bot's own agent alone, still never startable: a CLI with no chat, or one to install first.
     expect(botNewChatAgents({ agent: 'pi' }, settled([{ kind: 'cli', agent: 'pi' }]))).toEqual([
@@ -77,21 +77,32 @@ describe('botNewChatAgents', () => {
   it('keeps a CLI too old for chat listed, disabled, and never an agent with no chat', () => {
     const model = settled([
       { kind: 'chat', agent: 'claude' },
-      { kind: 'chat-unavailable', agent: 'copilot', reason: 'too-old' },
-      { kind: 'cli', agent: 'copilot' },
-      { kind: 'chat-unavailable', agent: 'cursor', reason: 'not-on-host' },
-      { kind: 'cli', agent: 'cursor' },
+      { kind: 'chat-unavailable', agent: 'grok', reason: 'too-old' },
+      { kind: 'cli', agent: 'grok' },
+      { kind: 'chat-unavailable', agent: 'codex', reason: 'not-on-host' },
+      { kind: 'cli', agent: 'codex' },
       // An installed CLI with no chat at all: a bot can't run it.
       { kind: 'cli', agent: 'pi' }
     ])
     expect(botNewChatAgents({ agent: 'claude' }, model)).toEqual([
       { agent: 'claude' },
-      { agent: 'copilot', unavailable: 'too-old' }
+      { agent: 'grok', unavailable: 'too-old' }
     ])
     expect(hostNewChatAgents(model)).toEqual([
       { agent: 'claude' },
-      { agent: 'cursor', unavailable: 'not-on-host' },
-      { agent: 'copilot', unavailable: 'too-old' }
+      { agent: 'codex', unavailable: 'not-on-host' },
+      { agent: 'grok', unavailable: 'too-old' }
+    ])
+  })
+
+  it('does not trust a retired agent advertised by a legacy host', () => {
+    const model = settled([{ kind: 'chat', agent: 'copilot' }], ['copilot'])
+    expect(botAgentChoices(model)).toEqual([])
+    expect(hostNewChatAgents(model)).toEqual([])
+    expect(botAgentsNotRunnable(model).copilot).toBe('off')
+    expect(newBotAgent(['copilot'], 'copilot')).toBeUndefined()
+    expect(botNewChatAgents({ agent: 'copilot' }, model, true)).toEqual([
+      { agent: 'copilot', unavailable: 'not-on-host' }
     ])
   })
 

@@ -13,7 +13,7 @@ afterEach(() => dirs.splice(0).forEach((dir) => rmSync(dir, { recursive: true, f
 const row: JournalConnectorReplyRow = {
   account: 'ada',
   deliveryId: 'd1',
-  conversation: { source: 'slack', externalId: 'T0TEAM:C0CHANNEL:1.0:U0BOT' },
+  conversation: { source: 'github', externalId: 'T0TEAM:C0CHANNEL:1.0:U0BOT' },
   sessionId: 'chat-1',
   epoch: 'e',
   messageId: 'm1',

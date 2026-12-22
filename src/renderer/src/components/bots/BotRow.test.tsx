@@ -39,7 +39,7 @@ afterEach(() => {
 })
 
 describe('BotRow context menu', () => {
-  it('Share… opens the Share dialog for that row', async () => {
+  it('has no Share… even where team sharing is offered', async () => {
     const pending = (): Promise<never> => new Promise(() => {})
     Reflect.set(window, 'api', {
       sharedBotHosts: {
@@ -63,9 +63,8 @@ describe('BotRow context menu', () => {
         </TooltipProvider>
       </ConfirmationDialogProvider>
     )
-    expect(screen.queryByRole('dialog')).toBeNull()
     fireEvent.contextMenu(screen.getByText('Ada'))
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Share…' }))
-    expect(screen.getByRole('dialog').textContent).toBe('ada')
+    expect(screen.getByRole('menuitem', { name: 'Pause bot' })).toBeTruthy()
+    expect(screen.queryByRole('menuitem', { name: /Share/ })).toBeNull()
   })
 })

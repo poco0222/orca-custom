@@ -1,6 +1,7 @@
 import type * as Commit from '../operations/structured-agent-session-provider-switch-commit'
 import type * as Handoff from '../operations/structured-agent-session-provider-handoff'
 import { it, expect, vi } from 'vitest'
+import { CLAUDE_STRUCTURED_AGENT } from '../../../claude/structured/claude-structured-agent-definition'
 import { switchIsolatedClaude } from './isolated-claude-switch'
 import { claudeRecord, NOW } from './testing/structured-agent-session-restart-resume.test-fixture'
 import { commitAgentSessionProviderSwitch } from '../../../runtime/agent-session/records/agent-session-record-provider-switch'
@@ -79,6 +80,7 @@ it.each(['/ny', '/work', 'refuse', 'throw'])(
       serialize: async (_: string, task: () => Promise<unknown>) => task(),
       publishWorkChanged: vi.fn(),
       deps: {
+        agents: { definition: (id: string) => (id === 'claude' ? CLAUDE_STRUCTURED_AGENT : null) },
         store: {
           selectWritableRecord: () => ({ kind: path === 'refuse' ? 'missing' : 'writable' }),
           readCommandReceipt: async () => ({ verdict: 'absent' }),

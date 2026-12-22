@@ -28,9 +28,7 @@ import {
 import { cn } from '@/lib/class-names'
 import { BotHostMcpServersRow } from './BotHostMcpServersRow'
 import { SettingsSubsectionHeader } from '../form-controls/SettingsFormControls'
-import { ComposioToolRow } from '@/components/bots/composio/ComposioToolRow'
 import { BotToolLogo } from '@/components/bots/apps/BotToolAppRow'
-import { COMPOSIO_SESSION_MCP_URL } from '../../../../../shared/composio/composio-apps'
 
 function OwnToolRow(props: {
   bot: Bot
@@ -313,19 +311,15 @@ export function BotToolsSection({ bot }: { bot: Bot }): React.JSX.Element {
             workspaceKey={tools.hostMcpWorkspaceKey ?? null}
           />
         ) : null}
-        <ComposioToolRow bot={bot} />
         {tools
-          ? tools.own
-              // The Composio row above is this tool, drawn as its app catalog.
-              .filter((tool) => !COMPOSIO_SESSION_MCP_URL.test(tool.detail))
-              .map((tool) => (
-                <OwnToolRow
-                  key={tool.name}
-                  bot={bot}
-                  tool={tool}
-                  problem={view.status === 'ready' ? view.problems[tool.name] : undefined}
-                />
-              ))
+          ? tools.own.map((tool) => (
+              <OwnToolRow
+                key={tool.name}
+                bot={bot}
+                tool={tool}
+                problem={view.status === 'ready' ? view.problems[tool.name] : undefined}
+              />
+            ))
           : null}
         {tools && tools.inherited.length > 0 ? (
           <InheritedToolsRow agent={bot.agent} tools={tools.inherited} />

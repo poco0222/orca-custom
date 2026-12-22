@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { acpLaunchSpecFor } from '../launch/acp-launch-registry'
+import { acpLaunchSpecFor } from '../launch/acp-launch-registry.test-fixture'
 import { acpModelCatalogInputStamp } from './acp-model-catalog-input-stamp'
 
 describe('ACP model catalog stamp follows the files an agent lists models from', () => {

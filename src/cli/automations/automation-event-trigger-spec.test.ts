@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  describeAutomationEventTrigger,
   formatAutomationEventTrigger,
   offeredEvents,
   parseAutomationEventTrigger
@@ -13,10 +12,10 @@ describe('--on trigger specs', () => {
   it('reads an event with its filters', () => {
     expect(
       parseAutomationEventTrigger(
-        'slack.mentioned in=C2,C1 contains="deploy \\"now\\"" subject=T:C:1'
+        'github.mentioned in=C2,C1 contains="deploy \\"now\\"" subject=T:C:1'
       )
     ).toMatchObject({
-      source: 'slack',
+      source: 'github',
       event: 'mentioned',
       in: ['C1', 'C2'],
       textContains: 'deploy "now"',
@@ -29,31 +28,29 @@ describe('--on trigger specs', () => {
       'needs a closing double quote'
     )
     expect(() =>
-      parseAutomationEventTrigger('gmail.new_email subject="deploy"label=INBOX')
+      parseAutomationEventTrigger('github.ci_failed subject="deploy"label=INBOX')
     ).toThrow('needs whitespace between filters')
   })
 
   it('formats a trigger back to the spec it was read from', () => {
-    const trigger = parseAutomationEventTrigger('slack.message subject=T:C:1 contains="a b"')
-    expect(formatAutomationEventTrigger(trigger)).toBe('slack.message contains="a b" subject=T:C:1')
-    expect(parseAutomationEventTrigger(formatAutomationEventTrigger(trigger))).toEqual(trigger)
-    const spaced = parseAutomationEventTrigger(
-      'linear.issue_created in="Core Platform,Mobile Apps"'
+    const trigger = parseAutomationEventTrigger('github.comment subject=T:C:1 contains="a b"')
+    expect(formatAutomationEventTrigger(trigger)).toBe(
+      'github.comment contains="a b" subject=T:C:1'
     )
+    expect(parseAutomationEventTrigger(formatAutomationEventTrigger(trigger))).toEqual(trigger)
+    const spaced = parseAutomationEventTrigger('github.issue_opened in="Core Platform,Mobile Apps"')
     expect(formatAutomationEventTrigger(spaced)).toBe(
-      'linear.issue_created in="Core Platform,Mobile Apps"'
+      'github.issue_opened in="Core Platform,Mobile Apps"'
     )
     expect(parseAutomationEventTrigger(formatAutomationEventTrigger(spaced))).toEqual(spaced)
   })
 
-  it('says "1 minute" for a calendar rule one minute before an event', () => {
-    const describeBefore = (before: number) =>
-      describeAutomationEventTrigger(
-        parseAutomationEventTrigger(`calendar.starting_soon before=${before}`)
-      )
-    expect(describeBefore(1)).toBe('1 minute before an event on the primary calendar starts')
-    expect(describeBefore(15)).toBe('15 minutes before an event on the primary calendar starts')
-  })
+  it.each(['gmail.new_email', 'calendar.starting_soon'])(
+    'refuses a retired %s trigger',
+    (event) => {
+      expect(() => parseAutomationEventTrigger(event)).toThrow('Unknown event')
+    }
+  )
 
   it('parses and formats webhook filters for a new hook', () => {
     const trigger = parseAutomationEventTrigger(
@@ -86,29 +83,27 @@ describe('--on trigger specs', () => {
   })
 
   it('keeps one id for the same rule however it is written', () => {
-    const a = parseAutomationEventTrigger('slack.message in=C1,C2')
-    const b = parseAutomationEventTrigger('  slack.message   in=C2,C1,C2 ')
+    const a = parseAutomationEventTrigger('github.comment in=C1,C2')
+    const b = parseAutomationEventTrigger('  github.comment   in=C2,C1,C2 ')
     expect(a.id).toMatch(/^on-[0-9a-f]{16}$/)
     expect(b.id).toBe(a.id)
-    expect(parseAutomationEventTrigger('slack.message in=C1').id).not.toBe(a.id)
+    expect(parseAutomationEventTrigger('github.comment in=C1').id).not.toBe(a.id)
   })
 
   it.each([
     ['', '--on needs an event'],
-    ['slack', 'Unknown event "slack"'],
-    ['slack.pinged', 'Unknown event "slack.pinged"'],
-    ['slack.message in=C1,', 'needs in= to list places'],
-    ['slack.mentioned.extra', 'Unknown event'],
-    ['slack.mentioned on=mine', 'on=mine is for slack.reaction only'],
-    ['slack.reaction on=yours', 'on=mine is for slack.reaction only'],
-    ['slack.mentioned from=,', 'needs from= to list people'],
-    ['slack.mentioned who=me', 'Unknown filter "who=me"'],
-    ['slack.mentioned deploy', 'Unknown filter "deploy"'],
-    ['slack.mentioned in=C1 in=C2', 'needs one value for in='],
-    ['slack.mentioned contains=', 'needs one value for contains='],
-    ['slack.message subject="   "', 'needs one value for subject='],
-    ['gmail.new_email from=,', 'needs from= to list addresses or domains'],
-    ['gmail.new_email to=,', 'needs to= to list addresses'],
+    ['slack.message', 'Unknown event'],
+    ['linear.assigned', 'Unknown event'],
+    ['github.comment in=C1,', 'needs in= to list places'],
+    ['github.mentioned.extra', 'Unknown event'],
+    ['github.comment on=mine', 'Unknown filter'],
+    ['github.comment project=ENG', 'Unknown filter'],
+    ['github.mentioned from=,', 'needs from= to list people'],
+    ['github.mentioned who=me', 'Unknown filter "who=me"'],
+    ['github.mentioned deploy', 'Unknown filter "deploy"'],
+    ['github.mentioned in=C1 in=C2', 'needs one value for in='],
+    ['github.mentioned contains=', 'needs one value for contains='],
+    ['github.comment subject="   "', 'needs one value for subject='],
     ['webhook.call in=C0123', 'Unknown filter "in="'],
     ['webhook.call where="body.action ~ x"', 'where= takes "<path> <op> <value>"'],
     ['webhook.call where="body.draft exists false"', 'where="body.draft exists" takes no value'],
@@ -119,80 +114,32 @@ describe('--on trigger specs', () => {
   })
 
   it('keeps a name, link or ref as written, for the host to look up; an id or key in its one spelling', () => {
-    expect(parseAutomationEventTrigger('slack.mentioned in=#eng,c0123abcd')).toMatchObject({
-      in: ['#eng', 'C0123ABCD']
-    })
     expect(
       parseAutomationEventTrigger('github.pr_opened in=Acme/Web subject=Acme/Web#8')
     ).toMatchObject({
       in: ['acme/web'],
       subject: 'acme/web#8'
     })
-    expect(
-      parseAutomationEventTrigger('linear.issue_created in=linear:org-1:team:t1 subject=ENG-7')
-    ).toMatchObject({
-      in: ['linear:org-1:team:t1'],
-      subject: 'ENG-7'
-    })
-  })
-
-  it('takes from= people as written and on=mine, keeping the id of a rule without them', () => {
-    const plain = parseAutomationEventTrigger('slack.reaction in=C1')
-    const narrowed = parseAutomationEventTrigger('slack.reaction in=C1 from=@sam,@dana on=mine')
-    expect(narrowed).toMatchObject({ from: ['@dana', '@sam'], onOwnerMessage: true })
-    expect(narrowed.id).not.toBe(plain.id)
-    expect(parseAutomationEventTrigger(formatAutomationEventTrigger(narrowed))).toEqual(narrowed)
-    expect(plain.id).toBe(parseAutomationEventTrigger('slack.reaction in=C1').id)
   })
 
   it('takes except= people beside from=, round-trips, and keeps the id of a rule without it', () => {
-    const plain = parseAutomationEventTrigger('linear.issue_moved in=ENG from=@sam')
+    const plain = parseAutomationEventTrigger('github.comment in=acme/web from=@sam')
     const narrowed = parseAutomationEventTrigger(
-      'linear.issue_moved in=ENG from=@sam except=@release-service,@ci'
+      'github.comment in=acme/web from=@sam except=@release-service,@ci'
     )
     expect(narrowed).toMatchObject({ from: ['@sam'], exceptFrom: ['@ci', '@release-service'] })
     expect(narrowed.id).not.toBe(plain.id)
     expect(parseAutomationEventTrigger(formatAutomationEventTrigger(narrowed))).toEqual(narrowed)
     // Hardcoded pre-except= digest so rules saved before except= stay byte-identical.
-    expect(plain.id).toBe('on-7d7dd67766c3c3e0')
+    expect(plain.id).toBe('on-f84891a340bcdeb1')
     expect(plain).not.toHaveProperty('exceptFrom')
-    const spaced = parseAutomationEventTrigger('linear.issue_moved except="Release Service"')
-    expect(formatAutomationEventTrigger(spaced)).toBe('linear.issue_moved except="Release Service"')
+    const spaced = parseAutomationEventTrigger('github.comment except="Release Service"')
+    expect(formatAutomationEventTrigger(spaced)).toBe('github.comment except="Release Service"')
     expect(parseAutomationEventTrigger(formatAutomationEventTrigger(spaced))).toEqual(spaced)
-    expect(() => parseAutomationEventTrigger('linear.assigned except=@ci,')).toThrow(
+    expect(() => parseAutomationEventTrigger('github.assigned except=@ci,')).toThrow(
       'needs except= to list people'
     )
-    expect(() => parseAutomationEventTrigger('linear.assigned except=me')).toThrow('not me')
-  })
-
-  it('takes project= on Linear only, round-trips, and keeps the id of a rule without it', () => {
-    const plain = parseAutomationEventTrigger('linear.issue_created in=ENG')
-    const scoped = parseAutomationEventTrigger(
-      'linear.issue_created in=ENG project="Web App,Billing"'
-    )
-    expect(scoped).toMatchObject({ project: ['Billing', 'Web App'] })
-    expect(scoped.id).not.toBe(plain.id)
-    expect(parseAutomationEventTrigger(formatAutomationEventTrigger(scoped))).toEqual(scoped)
-    // Hardcoded pre-project= digest so rules saved before project= stay byte-identical.
-    expect(plain.id).toBe('on-b7c2b857bf23246a')
-    expect(plain).not.toHaveProperty('project')
-    expect(() => parseAutomationEventTrigger('github.issue_opened project=Web')).toThrow(
-      'project= is for Linear events only'
-    )
-    expect(() => parseAutomationEventTrigger('linear.mentioned project=Web,')).toThrow(
-      'needs project= to list projects'
-    )
-  })
-
-  it('reads a pasted Slack channel or message link as its channel id', () => {
-    expect(
-      parseAutomationEventTrigger(
-        'slack.mentioned in=https://acme.slack.com/archives/C0123ABCD,https://acme.slack.com/archives/C0999/p1800000000000100?thread_ts=1800000000.000100&cid=C0999,https://app.slack.com/client/T0123/g0456'
-      )
-    ).toMatchObject({ in: ['C0123ABCD', 'C0999', 'G0456'] })
-    expect(
-      parseAutomationEventTrigger('slack.message in=https://acme.slack.com/archives/C1')
-    ).toEqual(parseAutomationEventTrigger('slack.message in=C1'))
+    expect(() => parseAutomationEventTrigger('github.assigned except=me')).toThrow('not me')
   })
 
   it('reads a GitHub rule on one pull request', () => {
@@ -293,11 +240,7 @@ describe('--on trigger specs', () => {
     const anyone = parseAutomationEventTrigger('github.pr_opened in=acme/web')
     expect(mine.id).not.toBe(anyone.id)
     expect(parseAutomationEventTrigger('github.pr_opened from=@dana').id).not.toBe(withDana.id)
-    for (const spec of [
-      'github.comment from=me',
-      'github.pr_pushed from=me',
-      'slack.message from=me'
-    ]) {
+    for (const spec of ['github.comment from=me', 'github.pr_pushed from=me']) {
       expect(() => parseAutomationEventTrigger(spec)).toThrow(
         'from=me is for github.pr_opened only'
       )
@@ -318,7 +261,6 @@ describe('--on trigger specs', () => {
     expect(formatAutomationTriggerOptions('github', newer)).toContain('label=<name>')
     expect(formatAutomationTriggerOptions('github', newer)).not.toContain("doesn't send")
     expect(offeredEvents('github', newer)).toContain('security_alert')
-    expect(offeredEvents('slack', bot)).toEqual(['mentioned', 'message', 'reaction'])
     expect(formatAutomationTriggerOptions(undefined, { name: 'Scout' })).not.toContain(
       'webhook.call'
     )
@@ -333,15 +275,11 @@ describe('--on trigger specs', () => {
       cloudSignedOut: true,
       signInServer: null
     })
-    expect(desktop).toContain(
-      "This computer isn't signed in to Orca Cloud, and Slack, GitHub, Linear and webhook events reach Scout through Orca Cloud"
-    )
+    expect(desktop).toContain("This computer isn't signed in to Orca Cloud")
     expect(desktop).not.toContain('orca auth login')
     // An older host doesn't say whether it has a window: its terminal sign-in stays in view.
     const older = formatAutomationTriggerOptions(undefined, { name: 'Scout', cloudSignedOut: true })
-    expect(older).toContain(
-      "This computer isn't signed in to Orca Cloud, and Slack, GitHub, Linear and webhook events reach Scout through Orca Cloud"
-    )
+    expect(older).toContain("This computer isn't signed in to Orca Cloud")
     expect(older).toContain('On a server with no Orca window, `orca auth login` on it signs it in.')
     const server = formatAutomationTriggerOptions(undefined, {
       name: 'Scout',

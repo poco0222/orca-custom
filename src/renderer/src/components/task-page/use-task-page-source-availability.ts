@@ -1,22 +1,16 @@
 import type { TaskPageRuntimeHostsModel } from './use-task-page-runtime-hosts'
 import { useCallback, useMemo } from 'react'
 import { useAppStore } from '@/store/index'
-import { getJiraAccountLabel } from '@/lib/work-items/jira/jira-account-label'
 import type { Repo } from '../../../../shared/repository/repo-types'
 import { getTaskPageRepoSourceContext } from '../../lib/work-items/task-repo-source-context'
 import { getTaskSourceHostAvailabilityForHost } from './task-page-source-context'
 import type { TaskSourceHostAvailability } from './source-selection/task-source-context-summary'
-import { getRepoBackedProviderAvailability } from '@/components/task-page/source-selection/task-source-provider-availability'
+import { getGitHubSourceAvailability } from '@/components/task-page/source-selection/task-source-provider-availability'
 import {
   getSettingsFocusedExecutionHostId,
   parseExecutionHostId
 } from '../../../../shared/execution-host/execution-host'
 import { isRuntimeHostKnownUnreachable } from '@/runtime/hosts/connections/runtime-host-connection-state'
-import {
-  type TaskSourceContext,
-  normalizeTaskSourceContext,
-  getTaskSourceCacheScope
-} from '../../../../shared/work-items/task-source-context'
 import { useTaskPageSourceSummary } from './use-task-page-source-summary'
 export type TaskPageSourceAvailabilityPreludeModel = ReturnType<
   typeof useTaskPageSourceAvailabilityPrelude
@@ -26,15 +20,8 @@ export function useTaskPageSourceAvailabilityPrelude(model: TaskPageRuntimeHosts
     settings,
     preflightStatus,
     preflightStatusChecked,
-    providerRuntimeContextKey,
     preflightStatusCurrent,
     preflightDescribesDesktop,
-    selectedRepos,
-    selectedLinearWorkspaceId,
-    selectedLinearWorkspace,
-    selectedJiraSiteId,
-    selectedJiraSite,
-    taskSource,
     runtimePreflightStatusByHostId,
     taskSourceRepoContexts,
     hostRegistryById,
@@ -42,25 +29,20 @@ export function useTaskPageSourceAvailabilityPrelude(model: TaskPageRuntimeHosts
   } = model
   const getTaskPickerRepoHostLabel = useCallback(
     (repo: Repo): string | null => {
-      const provider = taskSource === 'gitlab' ? 'gitlab' : 'github'
-      const context = getTaskPageRepoSourceContext(repo, provider)
+      const context = getTaskPageRepoSourceContext(repo, 'github')
       const hostId = context?.hostId ?? repo.executionHostId ?? 'local'
       return hostRegistryById.get(hostId)?.label ?? null
     },
-    [hostRegistryById, taskSource]
+    [hostRegistryById]
   )
   const taskSourceHostAvailability = useMemo<TaskSourceHostAvailability[]>(() => {
-    if (taskSource !== 'github' && taskSource !== 'gitlab') {
-      return []
-    }
     return [
       ...taskSourceRepoContexts.flatMap((context) => {
         const host = hostRegistryById.get(context.hostId)
         const availability = getTaskSourceHostAvailabilityForHost(host, context.hostId)
         return availability ? [availability] : []
       }),
-      ...getRepoBackedProviderAvailability({
-        provider: taskSource,
+      ...getGitHubSourceAvailability({
         contexts: taskSourceRepoContexts,
         preflightStatus,
         preflightReady:
@@ -75,7 +57,6 @@ export function useTaskPageSourceAvailabilityPrelude(model: TaskPageRuntimeHosts
     preflightStatusCurrent,
     preflightDescribesDesktop,
     runtimePreflightStatusByHostId,
-    taskSource,
     taskSourceRepoContexts
   ])
   // Lists skip these hosts instead of waiting out their connect bound; the key re-runs them when one returns.
@@ -114,83 +95,15 @@ export function useTaskPageSourceAvailabilityPrelude(model: TaskPageRuntimeHosts
     () => getSettingsFocusedExecutionHostId(settings),
     [settings]
   )
-  const fallbackTaskSourceProjectId = useMemo(() => {
-    const firstRepoContext = selectedRepos
-      .map((repo) => getTaskPageRepoSourceContext(repo, 'github'))
-      .find((context): context is TaskSourceContext => context !== null)
-    return firstRepoContext?.projectId ?? 'account-backed-task-source'
-  }, [selectedRepos])
-  const linearTaskSourceContext = useMemo(
-    () =>
-      normalizeTaskSourceContext({
-        provider: 'linear',
-        projectId: fallbackTaskSourceProjectId,
-        hostId: accountBackedTaskSourceHostId,
-        providerIdentity: {
-          provider: 'linear',
-          workspaceId:
-            selectedLinearWorkspaceId && selectedLinearWorkspaceId !== 'all'
-              ? selectedLinearWorkspaceId
-              : null,
-          workspaceName:
-            selectedLinearWorkspace?.organizationName ??
-            selectedLinearWorkspace?.displayName ??
-            null
-        },
-        accountLabel:
-          selectedLinearWorkspace?.organizationName ?? selectedLinearWorkspace?.displayName ?? null
-      }),
-    [
-      accountBackedTaskSourceHostId,
-      fallbackTaskSourceProjectId,
-      selectedLinearWorkspace,
-      selectedLinearWorkspaceId
-    ]
-  )
-  const jiraTaskSourceContext = useMemo(
-    () =>
-      normalizeTaskSourceContext({
-        provider: 'jira',
-        projectId: fallbackTaskSourceProjectId,
-        hostId: accountBackedTaskSourceHostId,
-        providerIdentity: {
-          provider: 'jira',
-          siteId: selectedJiraSiteId && selectedJiraSiteId !== 'all' ? selectedJiraSiteId : null,
-          siteUrl: selectedJiraSite?.siteUrl ?? null
-        },
-        accountLabel: getJiraAccountLabel(selectedJiraSite)
-      }),
-    [
-      accountBackedTaskSourceHostId,
-      fallbackTaskSourceProjectId,
-      selectedJiraSite,
-      selectedJiraSiteId
-    ]
-  )
-  const jiraTaskSourceScopeKey = jiraTaskSourceContext
-    ? getTaskSourceCacheScope(jiraTaskSourceContext)
-    : providerRuntimeContextKey
-  const accountBackedTaskSourceHostAvailability = useMemo<TaskSourceHostAvailability[]>(() => {
-    if (taskSource !== 'linear' && taskSource !== 'jira') {
-      return []
-    }
-    const host = hostRegistryById.get(accountBackedTaskSourceHostId)
-    const availability = getTaskSourceHostAvailabilityForHost(host, accountBackedTaskSourceHostId)
-    return availability ? [availability] : []
-  }, [accountBackedTaskSourceHostId, hostRegistryById, taskSource])
-  return Object.assign(model, {
+  return {
+    ...model,
     getTaskPickerRepoHostLabel,
     taskSourceHostAvailability,
     unreachableTaskSourceHostIds,
     unreachableTaskSourceHostKey,
     recheckUnreachableTaskSourceHosts,
-    accountBackedTaskSourceHostId,
-    fallbackTaskSourceProjectId,
-    linearTaskSourceContext,
-    jiraTaskSourceContext,
-    jiraTaskSourceScopeKey,
-    accountBackedTaskSourceHostAvailability
-  })
+    accountBackedTaskSourceHostId
+  }
 }
 export function useTaskPageSourceAvailability(model: TaskPageRuntimeHostsModel) {
   const preludeModel = useTaskPageSourceAvailabilityPrelude(model)

@@ -66,6 +66,8 @@ export function restoreMonacoViewState(
   if (savedViewState || savedScrollTop !== undefined || savedSelections) {
     // Why: Monaco renders synchronously so one RAF suffices; focus inside it to avoid a scroll-0 flash before restore.
     requestAnimationFrame(() => {
+      // Why: the editor was created in a display:none container and still holds Monaco's 5px width; re-measure or wrapped offsets land far off.
+      editorInstance.layout(undefined, true)
       if (savedViewState) {
         editorInstance.restoreViewState(savedViewState)
       } else {

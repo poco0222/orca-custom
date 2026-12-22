@@ -2,10 +2,6 @@ import {
   cloudConversation,
   type ConnectorCloudFeature
 } from '../../../../shared/connectors/connector-cloud-contract'
-import {
-  CONNECTOR_CLOUD_POST_SCHEDULE_FEATURE,
-  CONNECTOR_CLOUD_SLACK_TOOLS_FEATURE
-} from '../../../../shared/connector-cloud-features'
 import { ConnectorAct } from '../../../../shared/rpc-contract/connectors/connector-params'
 import { botOfSession } from '../../../bots/bot-session-tabs'
 import {
@@ -14,7 +10,7 @@ import {
   REPLY_ONLY_REFUSAL
 } from '../../../bots/bot-look-around-policy'
 import { postConnectorAction } from '../../../connector-cloud/connector-actions'
-import { actionGoesToSlack, slackActionArgs } from '../../../connector-cloud/connector-slack-text'
+import { gitHubTarget } from '../../../connector-cloud/connector-replies'
 import { chatPaneKey } from '../../../external-conversations/external-conversation-chat'
 import { defineMethod, type RpcContext } from '../core'
 import type { z } from 'zod'
@@ -23,16 +19,8 @@ import { botTurnFor } from '../../../bots/bot-turn-for'
 import { sessionCallerOf } from '../../orchestration/addressing/orchestration-caller-identity'
 import { noteBotRequestPost } from './orchestration/messaging/bot-request-outcome'
 import { connectorPostAttempts } from '../../../external-conversations/connector-post-attempts'
-import {
-  observeSlackAction,
-  slackActionAcknowledgement
-} from '../../../external-conversations/connector-acknowledgement'
 import { orcaSignInServer } from '../../../bots/orca-sign-in-server'
-import {
-  ConnectorActError,
-  requireCardCapability,
-  requireChoicesCapability
-} from './connector-act-error'
+import { ConnectorActError } from './connector-act-error'
 import {
   hostNotSignedIn,
   orcaCloudNeedsSignIn,
@@ -41,19 +29,6 @@ import {
 } from '../../../../shared/bots/host-orca-sign-in'
 
 export { ConnectorActError } from './connector-act-error'
-
-/** `slack find --search` with no place searches the Slack workspace of the conversation the run
- *  answers (its id starts with the workspace); elsewhere the bot names one. */
-function searchedWorkspace(key: { source: string; externalId: string } | undefined): string {
-  const workspace = key?.source === 'slack' ? key.externalId.split(':')[0] : undefined
-  if (!workspace) {
-    throw new ConnectorActError(
-      'connector_invalid_request',
-      "Name the Slack workspace to search: `orca slack find --search '<words>' --workspace <name>` (`orca bot connectors` lists them)."
-    )
-  }
-  return `slack:${workspace}:workspace`
-}
 
 /** The host signed out of Orca, for the bot to relay: a headless server names itself and how it signs in. */
 function signedOutError(host: { server: OrcaSignInServer; botName: string }): ConnectorActError {
@@ -91,12 +66,6 @@ export function actFailure(
         `Orca Cloud didn't answer, so the ${verb === 'post' ? 'post' : 'file'} may have gone. Read ${ref ?? (verb === 'reply' ? 'the thread that woke you' : 'the place')} before trying again.`
       )
     }
-    if (verb === 'canvas' || verb === 'list') {
-      return new ConnectorActError(
-        'connector_post_unknown',
-        `Orca Cloud didn't answer, so the ${verb} may have been created. Check ${ref ?? 'the channel'} before trying again.`
-      )
-    }
     return new ConnectorActError(
       'connector_unavailable',
       verb === 'edit' || verb === 'delete'
@@ -107,7 +76,7 @@ export function actFailure(
   if (failure.status === 404 && failure.error === 'unknown_bot') {
     return new ConnectorActError(
       'bot_not_in_cloud',
-      "This bot isn't on Orca Cloud from this machine yet: connect it to Slack, Linear or GitHub, or wait a moment after connecting it."
+      "This bot isn't on Orca Cloud from this machine yet: connect it to GitHub, or wait a moment after connecting it."
     )
   }
   const reason = failure.error ?? `HTTP ${failure.status}`
@@ -139,9 +108,18 @@ export async function actAsBot(
   if (runtime.lookAround.botOfLook(sessionId) && !lookAroundConnectorVerbAllowed(verb, args)) {
     throw new ConnectorActError('look_around_reads_only', LOOK_AROUND_REFUSAL)
   }
-  const proactiveCard = verb === 'post' && args.card !== undefined
-  if (proactiveCard && args.postAt !== undefined) {
-    throw new ConnectorActError('connector_invalid_request', 'Cards cannot be scheduled with --at.')
+  if (
+    args.card ||
+    args.choices ||
+    args.clearChoices ||
+    args.postAt !== undefined ||
+    ['pin', 'canvas', 'list', 'scheduled'].includes(verb) ||
+    (ref !== undefined && !gitHubTarget(ref))
+  ) {
+    throw new ConnectorActError(
+      'connector_invalid_request',
+      'Only GitHub connector actions are supported.'
+    )
   }
   const cloud = runtime.getConnectorCloud()
   const features = cloud?.cloudFeatures()
@@ -155,12 +133,12 @@ export async function actAsBot(
     if (cloudStatus === 'ok' && cloud?.isIdle()) {
       throw new ConnectorActError(
         'connector_not_connected',
-        'No bot on this host is connected to Slack, Linear, or GitHub yet. Run `orca bot connectors --offer <slack|linear|github>` to link one.'
+        'No bot on this host is connected to GitHub yet. Run `orca bot connectors --offer github` to link one.'
       )
     }
     throw new ConnectorActError(
       'connector_not_connected',
-      "Orca isn't connected to Orca Cloud: sign in to Orca Cloud and connect a bot to Slack, Linear or GitHub, then try again."
+      "Orca isn't connected to Orca Cloud: sign in to Orca Cloud and connect a bot to GitHub, then try again."
     )
   }
   if (!features.has('actions' satisfies ConnectorCloudFeature)) {
@@ -172,10 +150,9 @@ export async function actAsBot(
   if (verb === 'places' && !features.has('places' satisfies ConnectorCloudFeature)) {
     throw new ConnectorActError(
       'cloud_lacks_places',
-      "Orca Cloud can't list the bot's workspaces yet. Update Orca, and find Slack channels with `orca slack find <name|link>`."
+      "Orca Cloud can't list the bot's workspaces yet. Update Orca and try again."
     )
   }
-  // A titled post is an issue; a canvas or a list is titled too, and needs only Slack's verbs.
   if (verb === 'post' && args.title && !features.has('create' satisfies ConnectorCloudFeature)) {
     throw new ConnectorActError(
       'cloud_lacks_create',
@@ -191,22 +168,7 @@ export async function actAsBot(
   if (args.search && !features.has('find.search' satisfies ConnectorCloudFeature)) {
     throw new ConnectorActError(
       'cloud_lacks_search',
-      "Orca Cloud can't search yet. Find a channel by its name or link with `orca slack find`."
-    )
-  }
-  if (
-    (verb === 'pin' || verb === 'canvas' || verb === 'list' || verb === 'scheduled') &&
-    !features.has(CONNECTOR_CLOUD_SLACK_TOOLS_FEATURE)
-  ) {
-    throw new ConnectorActError(
-      'cloud_lacks_slack_tools',
-      "Orca Cloud can't do that in Slack yet; nothing was changed. Try again after Orca Cloud updates."
-    )
-  }
-  if (args.postAt && !features.has(CONNECTOR_CLOUD_POST_SCHEDULE_FEATURE)) {
-    throw new ConnectorActError(
-      'cloud_lacks_schedule',
-      "Orca Cloud can't post later yet; nothing was scheduled. Post it now, or try again after Orca Cloud updates."
+      "Orca Cloud can't search yet. Try a GitHub repository link."
     )
   }
   if ((args.stage || args.files) && !features.has('reply.files' satisfies ConnectorCloudFeature)) {
@@ -214,11 +176,6 @@ export async function actAsBot(
       'cloud_lacks_reply_files',
       "Orca Cloud can't post several files in one reply yet; each file goes as its own message."
     )
-  }
-  // An older cloud refuses the field outright; this says what to do instead.
-  requireChoicesCapability(args, features)
-  if (args.card) {
-    requireCardCapability(proactiveCard, features)
   }
   // A file's bytes go straight between the CLI and the source; an older cloud took them inline.
   if (
@@ -234,9 +191,15 @@ export async function actAsBot(
   const target = runtime.getExternalConversationSeam()?.replyTarget(chatPaneKey(sessionId))
   const conversation = target ? cloudConversation(target.key) : null
   const staging = args.upload !== undefined || args.stage === true
-  const scheduled = verb === 'post' && args.postAt !== undefined
-  const acknowledge = slackActionAcknowledgement(sessionId, target, verb, ref, args)
-  const place = verb === 'find' && args.search && !ref ? searchedWorkspace(target?.key) : ref
+  if (
+    (target && conversation?.source !== 'github') ||
+    (!ref && !conversation && verb !== 'places' && verb !== 'capabilities')
+  ) {
+    throw new ConnectorActError(
+      'connector_invalid_request',
+      'A GitHub conversation or reference is required.'
+    )
+  }
   const actsFor = await botTurnFor(
     runtime,
     sessionId,
@@ -249,36 +212,21 @@ export async function actAsBot(
     verb === 'post' || verb === 'reply' || verb === 'attach' || actsFor === 'owner'
       ? actsFor
       : undefined
-  // Asked again here, after the awaits above: a post for later must never go to a cloud that
-  // has stopped saying it schedules.
-  if (args.postAt && !cloud.cloudFeatures()?.has(CONNECTOR_CLOUD_POST_SCHEDULE_FEATURE)) {
-    throw new ConnectorActError(
-      'cloud_lacks_schedule',
-      "Orca Cloud can't post later yet; nothing was scheduled. Post it now, or try again after Orca Cloud updates."
-    )
-  }
-  if (args.card) {
-    requireCardCapability(proactiveCard, cloud.cloudFeatures())
-  }
-  const toSlack = proactiveCard || actionGoesToSlack({ verb, ref, title: args.title, conversation })
   // Only a post into the thread the chat answers is its own answer; one elsewhere is other work,
-  // and a staged file or scheduled post hasn't posted yet.
+  // and a staged file hasn't posted yet.
   const intoThread =
     !staging &&
-    !scheduled &&
     (verb === 'reply' || ((verb === 'post' || verb === 'attach') && !ref && conversation !== null))
   const refused = intoThread
     ? connectorPostAttempts.attempted(chatPaneKey(sessionId), args.postId, target?.key.externalId)
     : () => {}
-  const refusedAcknowledgement = signal.aborted ? undefined : await acknowledge?.()
-  const observed = refusedAcknowledgement ? observeSlackAction(cloud, signal) : undefined
   const answer = await postConnectorAction(
-    observed?.transport ?? cloud,
+    cloud,
     {
       botId: bot.id,
       verb,
-      ...(place ? { ref: place } : {}),
-      args: toSlack ? slackActionArgs(args) : args,
+      ...(ref ? { ref } : {}),
+      args,
       ...(conversation ? { conversation } : {}),
       ...(conversation && target?.turnId != null ? { turnId: target.turnId } : {}),
       ...(turnFor ? { turnFor } : {})
@@ -293,16 +241,13 @@ export async function actAsBot(
   if (certain) {
     refused()
   }
-  if (!observed?.uncertain() && (certain || (observed && !observed.delivered()))) {
-    await refusedAcknowledgement?.()
-  }
   if (!answer.ok) {
     throw actFailure(verb, ref, answer, {
       server: orcaSignInServer(runtime),
       botName: bot.name
     })
   }
-  if (verb === 'post' && !scheduled && answer.value.ok) {
+  if (verb === 'post' && answer.value.ok) {
     // Before the bot's next command, so a reply right after it knows the answer is already posted.
     await noteBotRequestPost(runtime, sessionId, ref).catch((error: unknown) =>
       console.warn('[bots] could not note a post for a bot request', error)
@@ -314,7 +259,7 @@ export async function actAsBot(
     : answer.value
 }
 
-// `orca slack ...`, `orca bot connectors` and `orca bot reply --react`: the calling chat names its bot; the cloud acts as it.
+// `orca bot connectors` and `orca bot reply --react`: the calling chat names its bot; the cloud acts as it.
 export const CONNECTOR_ACT_METHOD = defineMethod({
   name: 'connector.act',
   permission: 'workspace',

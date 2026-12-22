@@ -37,8 +37,6 @@ function host(problem: BotToolProblem): () => void {
     // The page stays warm between fixtures; each starts on the list.
     openBotConnectorPage(null)
     stub({
-      linearLinked: false,
-      composio: false,
       owned: [tool],
       problems: () =>
         holdProblems ? new Promise(() => {}) : Promise.resolve({ [tool.name]: problem })

@@ -127,9 +127,6 @@ it.each([
         list: async () => ({ accounts: [], activeAccountId: null })
       },
       codexConfigSync: { status: async () => ({ state: 'idle' }) },
-      opencodeGoCredentials: { getStatus: async () => ({ configured: false }) },
-      minimaxCredentials: { getStatus: async () => ({ configured: false }) },
-      zcodePlanCredentials: { getStatus: async () => ({ configured: false }) },
       deepseekCredentials: { getStatus: async () => ({ configured: false }) },
       runtime: { call, subscribe: async () => ({ unsubscribe: () => {} }) },
       runtimeEnvironments: {
@@ -257,9 +254,6 @@ it('refreshes remote pausedAccounts with a single settings.get on stream ready o
       list: async () => ({ accounts: [], activeAccountId: null })
     },
     codexConfigSync: { status: async () => ({ state: 'idle' }) },
-    opencodeGoCredentials: { getStatus: async () => ({ configured: false }) },
-    minimaxCredentials: { getStatus: async () => ({ configured: false }) },
-    zcodePlanCredentials: { getStatus: async () => ({ configured: false }) },
     deepseekCredentials: { getStatus: async () => ({ configured: false }) },
     runtime: { call, subscribe: async () => ({ unsubscribe: () => {} }) },
     runtimeEnvironments: {

@@ -60,16 +60,14 @@ describe('agentSessionSignInAccountEnv', () => {
       expect(signInEnv[variable], spec.agent).toBe(chatEnv[variable])
       pinned.set(spec.agent, signInEnv[variable])
     }
-    expect(pinned.get('kimi')).toBe('/alt/home')
+    expect(pinned.get('grok')).toBe('/alt/home')
     expect(pinned.get('gemini')).toBe('/alt/home')
-    expect(pinned.get('goose')).toBe('/alt/home')
+    expect(pinned.has('goose')).toBe(false)
   })
 
-  it("sets Pi's directory as the chat's launch does", () => {
+  it('does not pin a removed provider', () => {
     const home = { variable: 'PI_CODING_AGENT_DIR', path: '/alt/pi' }
-    expect(agentSessionSignInAccountEnv('pi', home, {})).toEqual({
-      PI_CODING_AGENT_DIR: '/alt/pi'
-    })
+    expect(agentSessionSignInAccountEnv('pi', home, {})).toEqual({})
   })
 
   it('leaves borrowed logins on their own home', () => {
@@ -77,7 +75,6 @@ describe('agentSessionSignInAccountEnv', () => {
       agentSessionSignInAccountEnv(provider, home, {})
     // agy's Orca home copies its login from agy's own home on every launch.
     expect(none('antigravity', antigravityAgyOrcaAccountHome('/state'))).toEqual({})
-    // Setting CodeBuddy's variable to its default moves its MCP file, as its launch avoids.
     expect(
       none('codebuddy', { variable: 'CODEBUDDY_CONFIG_DIR', path: join(homedir(), '.codebuddy') })
     ).toEqual({})
@@ -87,7 +84,7 @@ describe('agentSessionSignInAccountEnv', () => {
 describe('agentSession.signInEnv', () => {
   afterEach(clearStructuredHostStub)
 
-  const kimiHome = (path: string) => ({ variable: 'KIMI_CODE_HOME', path })
+  const grokHome = (path: string) => ({ variable: 'GROK_HOME', path })
   type SignInRecord = Pick<AgentSessionRecord, 'provider' | 'location' | 'accountHome'>
   async function signInEnv(
     record: SignInRecord | null,
@@ -107,33 +104,33 @@ describe('agentSession.signInEnv', () => {
   }
 
   it("pins the next launch's home, else the record's", async () => {
-    const record = { provider: 'kimi', location, accountHome: kimiHome('/saved') }
-    expect(await signInEnv(record, async () => kimiHome('/next'))).toMatchObject({
+    const record = { provider: 'grok', location, accountHome: grokHome('/saved') }
+    expect(await signInEnv(record, async () => grokHome('/next'))).toMatchObject({
       ok: true,
-      result: { env: { KIMI_CODE_HOME: '/next' } }
+      result: { env: { GROK_HOME: '/next' } }
     })
     expect(
       await signInEnv(record, async () => {
         throw new Error('unresolved')
       })
-    ).toMatchObject({ ok: true, result: { env: { KIMI_CODE_HOME: '/saved' } } })
+    ).toMatchObject({ ok: true, result: { env: { GROK_HOME: '/saved' } } })
     expect(await signInEnv(null)).toMatchObject({ ok: true, result: { env: {} } })
   })
 
   it('leaves managed or system sign-ins and WSL or remote chats on their own home', async () => {
-    const launchAccountHome = vi.fn(async () => kimiHome('/next'))
+    const launchAccountHome = vi.fn(async () => grokHome('/next'))
     const unpinned: SignInRecord[] = [
       { provider: 'claude', location, accountHome: { variable: 'CLAUDE_CONFIG_DIR', path: '/c' } },
       { provider: 'codex', location, accountHome: { variable: 'CODEX_HOME', path: '/c' } },
       {
-        provider: 'kimi',
+        provider: 'grok',
         location: { ...location, wslDistro: 'Ubuntu' },
-        accountHome: kimiHome('/k')
+        accountHome: grokHome('/k')
       },
       {
-        provider: 'kimi',
+        provider: 'grok',
         location: { ...location, executionHostId: 'ssh:box' },
-        accountHome: kimiHome('/k')
+        accountHome: grokHome('/k')
       }
     ]
     for (const record of unpinned) {

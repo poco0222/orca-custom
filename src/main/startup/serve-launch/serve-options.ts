@@ -97,6 +97,13 @@ function lastBooleanValue(
 /** Parse and validate the serve options shared by direct CLI and Electron startup paths. */
 export function getServeOptions(argv: readonly string[]): ServeOptions {
   const optionsArgv = optionsBeforeTerminator(argv)
+  if (
+    optionsArgv.some((arg) =>
+      ['--serve-mobile-pairing', '--mobile-pairing'].includes(optionName(arg))
+    )
+  ) {
+    throw new Error('Mobile pairing is unavailable.')
+  }
   const typoError = getServeFlagTypoError(optionsArgv)
   if (typoError) {
     throw new Error(typoError)
@@ -127,7 +134,7 @@ export function getServeOptions(argv: readonly string[]): ServeOptions {
       '--serve-pairing-address'
     ),
     noPairing: lastBooleanValue(optionsArgv, ['--serve-no-pairing', '--no-pairing']),
-    mobilePairing: lastBooleanValue(optionsArgv, ['--serve-mobile-pairing', '--mobile-pairing']),
+    mobilePairing: false,
     grantDesktopControl: lastBooleanValue(optionsArgv, [
       '--serve-grant-desktop-control',
       '--grant-desktop-control'

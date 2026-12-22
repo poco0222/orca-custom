@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import * as catalog from '../../../shared/agent-launch/custom-supported-agents'
 import { getDefaultSettings } from '../../../shared/orca-profiles/constants'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
 import type { Store } from '../../persistence/loading-store/store'
@@ -45,8 +46,29 @@ async function saveSettings(
 const saveHermesArguments = (before: GlobalSettings, value: string) =>
   saveSettings(before, { agentDefaultArgs: { ...before.agentDefaultArgs, hermes: value } })
 
+// Preserve the upstream installation contract in a synthetic catalog that includes Hermes.
+function includeHermes() {
+  const supported = catalog.isCustomSupportedAgent
+  vi.spyOn(catalog, 'isCustomSupportedAgent').mockImplementation(
+    (agent) => agent === 'hermes' || supported(agent)
+  )
+}
+
 describe('saving Hermes Arguments in the desktop settings', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+    applyHooks.mockClear()
+  })
+
+  it('leaves retired Hermes hooks alone when a profile or home changes in Custom', async () => {
+    const defaults = getDefaultSettings('/home/user')
+    const work = await saveHermesArguments(defaults, '-p work')
+    await saveSettings(work, { agentDefaultEnv: { hermes: { HERMES_HOME: '/srv/hermes' } } })
+    expect(applyHooks).not.toHaveBeenCalled()
+  })
+
   it("gives only Hermes' newly selected profile Orca's plugin", async () => {
+    includeHermes()
     const defaults = getDefaultSettings('/home/user')
     const work = await saveHermesArguments(defaults, '-p work')
     expect(applyHooks).toHaveBeenCalledTimes(1)
@@ -64,7 +86,7 @@ describe('saving Hermes Arguments in the desktop settings', () => {
   })
 
   it('gives the Hermes home a launch env newly pins the plugin', async () => {
-    applyHooks.mockClear()
+    includeHermes()
     const defaults = getDefaultSettings('/home/user')
     const saveHermesEnv = (before: GlobalSettings, env: Record<string, string>) =>
       saveSettings(before, { agentDefaultEnv: { ...before.agentDefaultEnv, hermes: env } })

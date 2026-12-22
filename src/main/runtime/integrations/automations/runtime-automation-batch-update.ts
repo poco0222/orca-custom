@@ -1,3 +1,4 @@
+import { checkAutomationProviderPatch, checkBotProviderPatch } from './runtime-automation-provider'
 import type { AutomationUpdateInput } from '../../../../shared/automations/automation-definition'
 import { botAutomationSetup } from '../../../../shared/bots/bot-agent-setup'
 import { assertHostBotsEnabled } from '../../../bots/bot-team-policy'
@@ -46,7 +47,10 @@ export async function updateRuntimeAutomations(
       botsDisabledError = error
     }
   }
-  const needsLookup = hasAgentId || (hasClearBotChat && !botsDisabledError)
+  const needsLookup =
+    hasAgentId ||
+    entries.some((entry) => entry.updates.enabled === true) ||
+    (hasClearBotChat && !botsDisabledError)
   const autosById = needsLookup
     ? new Map((store.listAutomations?.() ?? []).map((entry) => [entry.id, entry]))
     : null
@@ -91,32 +95,35 @@ export async function updateRuntimeAutomations(
         assertNoBotOwnedSettings(updates, agent)
         patch.bot = nextBot
         patch.agentId = agent
+        checkBotProviderPatch(current, patch, agent)
         patch.workspaceId = botAutomationTarget(bot).workspaceId
       } catch (error) {
         slots.push({ kind: 'error', result: { id, error } })
         continue
       }
-    } else if (updates.agentId !== undefined) {
+    } else if (updates.agentId !== undefined || updates.enabled === true) {
       const current = autosById?.get(id)
       if (!current) {
         slots.push({ kind: 'error', result: { id, error: new Error('Automation not found.') } })
         continue
       }
-      if (current.bot) {
-        const bot = botsById?.get(current.bot.botId)
-        const agent = !bot ? current.agentId : botAutomationSetup(current.bot, bot).agent
-        try {
+      try {
+        if (updates.agentId !== undefined) {
+          patch.agentId = updates.agentId
+          checkAutomationProviderPatch(current, patch)
+        }
+        if (current.bot) {
+          const bot = botsById?.get(current.bot.botId)
+          const agent = bot ? botAutomationSetup(current.bot, bot).agent : current.agentId
           assertNoBotOwnedSettings(updates, agent)
-        } catch (error) {
-          slots.push({ kind: 'error', result: { id, error } })
-          continue
+          checkBotProviderPatch(current, patch, agent)
+          if (bot && updates.agentId !== undefined) {
+            patch.workspaceId = botAutomationTarget(bot).workspaceId
+          }
         }
-        patch.agentId = agent
-        if (bot) {
-          patch.workspaceId = botAutomationTarget(bot).workspaceId
-        }
-      } else {
-        patch.agentId = updates.agentId
+      } catch (error) {
+        slots.push({ kind: 'error', result: { id, error } })
+        continue
       }
     }
     valid.push({ id, updates: patch })

@@ -20,10 +20,7 @@ export function formatServeServiceInstall(result: Record<string, unknown>): stri
       'Note: lingering is off for this user, so the service stops when you log out. Run `loginctl enable-linger` to keep it running.'
     )
   }
-  const cli = resolveInvokedCliCommand()
-  lines.push(
-    `The service prints no pairing link. While it runs, pair a client with \`${cli} pair\`, or a phone with \`${cli} pair --mobile\`.`
-  )
+  lines.push('The service prints no pairing link.')
   return lines.join('\n')
 }
 

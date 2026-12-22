@@ -5,7 +5,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import type { PRCheckDetail } from '../../../../../../shared/github/checks/check-types'
 import type { GitHubWorkItem } from '../../../../../../shared/github/work-items/work-item-types'
-import type { TaskPageJiraCreationMetadataModel } from '../../jira/creation/use-task-page-jira-creation-metadata'
+import type { TaskPageGitHubMutationStateModel } from '../mutations/use-task-page-github-mutation-state'
 import { patchTaskPageGitHubWorkItemPages } from '../mutations/task-page-github-work-item-mutation-pages'
 import { useAppStore } from '@/store/index'
 import { prChecksCacheSuffix, sourceScopedRepoCacheKey } from '@/store/github/cache/cache-identity'
@@ -63,7 +63,7 @@ function renderHydrationHook(fetchPRChecks: ReturnType<typeof vi.fn>) {
       taskSource: 'github',
       githubMode: 'items',
       patchTaskPageWorkItemRows
-    } as unknown as TaskPageJiraCreationMetadataModel
+    } as unknown as TaskPageGitHubMutationStateModel
     useTaskPagePRCheckHydration(model, pages[0] ?? [], true)
     return { row: pages[0]?.[0], setPages }
   })

@@ -1,4 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+
+// Exercise historical shell grammars independently of this build's production launch policy.
+vi.mock('../custom-supported-agents', async (original) => ({
+  ...(await original<Record<string, unknown>>()),
+  isCustomSupportedAgent: () => true
+}))
 import { buildAgentResumeStartupPlan } from './tui-agent-resume-startup'
 import { buildAiVaultLocalResumeStartup } from '../../ai-vault/resume/ai-vault-resume-startup'
 

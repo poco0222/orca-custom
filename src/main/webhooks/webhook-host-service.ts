@@ -23,7 +23,7 @@ import type { EventStartGate } from '../automations/automation-trigger-runs'
 import type { ConnectorCloud } from '../connector-cloud/connector-cloud'
 import { checkWebhookCalls, webhookCallText } from './webhook-call-inspection'
 import { WebhookRecoverySweep } from './webhook-recovery-sweep'
-import { WebhookCallRuns, type WebhookCallRunsDeps } from './webhook-call-runs'
+import { WebhookCallRuns } from './webhook-call-runs'
 import {
   webhookCloudCalls,
   webhookReadValue,
@@ -87,7 +87,6 @@ export class WebhookHostService {
   private readonly runs: WebhookCallRuns
   private readonly sweep: WebhookRecoverySweep
   private readonly confirmedListeners = new Set<() => void>()
-  private router: WebhookCallRunsDeps['route'] | null = null
 
   constructor(private readonly deps: WebhookHostServiceDeps) {
     this.ledger = new WebhookHostLedger(deps.userDataPath, deps.account, deps.newerAgentBotIds)
@@ -109,8 +108,7 @@ export class WebhookHostService {
       automations: deps.automations.list,
       runs: deps.automations.runs,
       botFolder: deps.botFolder,
-      runForEvent: deps.runForEvent,
-      route: (hookId, call) => this.router?.(hookId, call) ?? Promise.resolve(null)
+      runForEvent: deps.runForEvent
     })
     this.sweep = new WebhookRecoverySweep({
       ledger: this.ledger,
@@ -118,11 +116,6 @@ export class WebhookHostService {
       reconcileHooks: () => void this.hooks.reconcile(),
       botFolders: deps.botFolders
     })
-  }
-
-  /** A host-level hook's router (Composio's events hook); one at a time. */
-  setCallRouter(router: WebhookCallRunsDeps['route'] | null): void {
-    this.router = router
   }
 
   /** One recovery pass now, resolved once done; the sweep timer runs only while something is left to recover. */

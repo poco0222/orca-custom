@@ -13,7 +13,7 @@ import {
 export async function runSkillCloudOperation<T>(input: {
   userDataPath: string
   options: SkillCloudOptions
-  operation(token: string, apiUrl: string): Promise<T>
+  operation(token: string, apiUrl: string, assertCurrent: () => void): Promise<T>
 }): Promise<SkillCloudOperation<T>> {
   const apiUrl = resolveArtifactCloudApiUrl(input.options.apiUrl)
   const active = ensureActiveOrcaProfile(input.userDataPath)
@@ -39,7 +39,7 @@ export async function runSkillCloudOperation<T>(input: {
     if (!allowsArtifactCloudAuthOverride()) {
       throw new Error('Skill authentication overrides are available only in development builds.')
     }
-    const value = await input.operation(override, apiUrl)
+    const value = await input.operation(override, apiUrl, assertCurrent)
     assertCurrent()
     return { status: 'ok', value }
   }
@@ -52,7 +52,7 @@ export async function runSkillCloudOperation<T>(input: {
     active,
     input.userDataPath,
     async (session) => {
-      const value = await input.operation(session.accessToken, apiUrl)
+      const value = await input.operation(session.accessToken, apiUrl, assertCurrent)
       assertCurrent()
       return value
     }

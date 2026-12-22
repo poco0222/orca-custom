@@ -39,25 +39,12 @@ describe('connector.act reply card', () => {
     postConnectorAction.mockResolvedValue({ ok: true, value: { ok: true, result: {} } })
   })
 
-  it('refuses cards, posting nothing, to a cloud that lacks reply.card', async () => {
+  it('refuses the retired payload even if the cloud supports it', async () => {
     await expect(
-      CONNECTOR_ACT_METHOD.handler(cardReply, context(['actions']))
+      CONNECTOR_ACT_METHOD.handler(cardReply, context(['actions', 'reply.card']))
     ).rejects.toMatchObject({
-      code: 'cloud_lacks_reply_card',
-      message: "Orca Cloud can't post cards yet; nothing was posted. Put it in --text instead."
+      code: 'connector_invalid_request'
     })
     expect(postConnectorAction).not.toHaveBeenCalled()
-  })
-
-  it('sends cards to a cloud that lists reply.card', async () => {
-    await CONNECTOR_ACT_METHOD.handler(cardReply, context(['actions', 'reply.card']))
-    expect(postConnectorAction).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({
-        verb: 'reply',
-        args: expect.objectContaining({ card: cardReply.args.card })
-      }),
-      expect.anything()
-    )
   })
 })

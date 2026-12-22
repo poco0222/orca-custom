@@ -148,7 +148,6 @@ function createFakeStore(initial: Partial<PersistedUIState> = {}): Store {
     hideDetachedHeadWorkspaces: false,
     hideWorkspacesFromOtherDevices: false,
     hidePoppedOutWorkspaces: false,
-    petVisible: true,
     ...initial
   }
   const listeners = new Set<(next: PersistedUIState) => void>()

@@ -1,4 +1,4 @@
-// The one notice above a server bot's connectors: why Slack, Linear and GitHub aren't reaching it
+// The one notice above a server bot's connectors: why GitHub isn't reaching it
 // and how to fix that from here. A bot on this computer keeps its own sign-in notice.
 import React from 'react'
 import { Loader2 } from 'lucide-react'
@@ -259,15 +259,11 @@ function ServerNotice({
   }
   const name = bot?.name ?? ''
   const lead = !bot
-    ? t(
-        'bots.host.notice.notReachingHost',
-        'Slack, Linear and GitHub aren’t reaching bots on {{host}}.',
-        {
-          host
-        }
-      )
+    ? t('bots.host.notice.gitHubNotReachingHost', 'GitHub isn’t reaching bots on {{host}}.', {
+        host
+      })
     : botHasConnector(bot)
-      ? t('bots.host.notice.notReaching', 'Slack, Linear and GitHub aren’t reaching {{name}}.', {
+      ? t('bots.host.notice.gitHubNotReaching', 'GitHub isn’t reaching {{name}}.', {
           name
         })
       : null
@@ -369,8 +365,8 @@ function ServerNotice({
                 )
               : line(
                   t(
-                    'bots.host.notice.signedOutFirst',
-                    '{{host}} is signed out of Orca, so {{name}} can’t use Slack, Linear or GitHub yet.',
+                    'bots.host.notice.signedOutFirstGitHub',
+                    '{{host}} is signed out of Orca, so {{name}} can’t use GitHub yet.',
                     { host, name }
                   )
                 )}

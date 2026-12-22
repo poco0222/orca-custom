@@ -1,10 +1,11 @@
+import { isCustomSupportedAgent } from '../custom-supported-agents'
 // The host answers agentCliUpdate.check and agentCliUpdate.run.
 export const AGENT_CLI_UPDATE_RUNTIME_CAPABILITY = 'agent-cli-update.v1' as const
 // The host lets phones call agentCliUpdate.check and agentCliUpdate.run; older hosts refuse phones them.
 export const AGENT_CLI_UPDATE_MOBILE_RUNTIME_CAPABILITY = 'agent-cli-update.mobile.v1' as const
 
 /** Every agent whose own CLI a native chat runs. */
-export const AGENT_CLI_UPDATE_AGENTS = [
+const registeredUpdateAgents = [
   'claude',
   'codex',
   'grok',
@@ -25,7 +26,8 @@ export const AGENT_CLI_UPDATE_AGENTS = [
   'antigravity',
   'dsh'
 ] as const
-export type AgentCliUpdateAgent = (typeof AGENT_CLI_UPDATE_AGENTS)[number]
+export type AgentCliUpdateAgent = (typeof registeredUpdateAgents)[number]
+export const AGENT_CLI_UPDATE_AGENTS = registeredUpdateAgents.filter(isCustomSupportedAgent)
 
 /** What a check without `agents` answers, so clients that predate the list never see an agent they can't name. */
 export const LEGACY_AGENT_CLI_UPDATE_AGENTS: readonly AgentCliUpdateAgent[] = ['claude', 'codex']

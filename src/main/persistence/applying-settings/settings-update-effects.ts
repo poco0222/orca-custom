@@ -12,7 +12,7 @@ export function publishSettingsUpdate(
   previousSettings: GlobalSettings,
   options: { notifyListeners?: boolean; originWebContentsId?: number }
 ): void {
-  if ('opencodeSessionCookie' in updates && !updates.opencodeSessionCookie) {
+  if (sanitizedUpdates.opencodeSessionCookie === '') {
     operations.removeRetainedBlob(PROTECTED_SECRET_SLOT.opencodeSessionCookie)
   }
   if ('httpProxyUrl' in updates && !updates.httpProxyUrl) {

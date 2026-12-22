@@ -1,3 +1,4 @@
+import { rejectRetiredProvider } from '../../providers/accounts/retired-provider'
 import { publishSettingsUpdate } from './settings-update-effects'
 import { legacyChatPermissionWrite } from './legacy-chat-permission-write'
 import { stampDefaultOnMigrationGuards } from './default-on-migration-guards'
@@ -61,6 +62,16 @@ export function updateSettings(
   options: { notifyListeners?: boolean; originWebContentsId?: number } = {}
 ): GlobalSettings {
   const sanitizedUpdates = normalizeWorkspaceDirSetting(stripRetiredGlobalSettings(updates))
+  if ('opencodeSessionCookie' in sanitizedUpdates) {
+    const cookie = sanitizedUpdates.opencodeSessionCookie
+    const current = operations.state.settings.opencodeSessionCookie
+    // A sealed cookie also reads as empty. Only a targeted clear may drop that retained value.
+    if (cookie === undefined || (cookie === current && Object.keys(updates).length > 1)) {
+      delete sanitizedUpdates.opencodeSessionCookie
+    } else if (cookie !== '' && cookie !== current) {
+      rejectRetiredProvider()
+    }
+  }
   if (
     updates.nativeChatAutoName === false ||
     ('openAiChatNamingEnabledAt' in updates &&

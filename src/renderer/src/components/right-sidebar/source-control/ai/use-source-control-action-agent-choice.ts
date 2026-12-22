@@ -2,6 +2,7 @@ import { buildRouteInputForStatuses } from '@/lib/agent-session/launch/routing/a
 import { useAppStateValueWithHostStatuses } from '@/store/slices/runtime-status/views/use-runtime-status-view'
 import { workspaceKindForWorktreeId } from '../../../../../../shared/agent-launch/contracts/workspace-launch-kind'
 import { AGENT_LAUNCH_SURFACE_RUNTIME_CAPABILITY } from '../../../../../../shared/agent-launch/contracts/agent-launch-runtime-capability'
+import { isCustomSupportedAgent } from '../../../../../../shared/agent-launch/custom-supported-agents'
 import { useMemo } from 'react'
 import { isCustomAgentId } from '../../../../../../shared/source-control/ai/generation/commit-message-agent-spec'
 import { pickSourceControlLaunchAgent } from '../../../../../../shared/source-control/ai/source-control-launch-agent-selection'
@@ -96,7 +97,8 @@ export function useSourceControlActionAgentChoice(args: {
     !detecting &&
     Boolean(
       selectedAgent &&
-      !isSourceControlAgentDetectedAndEnabled(selectedAgent, detectedAgents, disabledAgents)
+      (!isCustomSupportedAgent(selectedAgent) ||
+        !isSourceControlAgentDetectedAndEnabled(selectedAgent, detectedAgents, disabledAgents))
     )
   const canSaveSurface = useAppStateValueWithHostStatuses(
     (state, statuses) =>

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo } from 'react'
+import { useLayoutEffect, useMemo, useState } from 'react'
 import {
   agentLaunchSetupShownChoices,
   useAgentLaunchSetupState,
@@ -19,10 +19,13 @@ import {
 } from './native-chat-harness-switcher-options'
 import type { NativeChatHarnessSwitchControl } from '../structured/use-native-chat-harness-switch'
 import { isTuiAgent } from '../../../../../../../shared/agent-launch/catalog/tui-agent-config'
+import { codexListedEfforts } from './native-chat-harness-switcher-effort'
 import { useHarnessSwitcherEntries } from './use-harness-switcher-entries'
-import type {
-  SessionOptionDescriptor,
-  SessionOptionValue
+import {
+  isReadOnlySessionOptionValue,
+  type SessionOptionDescriptor,
+  type SessionOptionSelectChoice,
+  type SessionOptionValue
 } from '../../../../../../../shared/native-chat/input/native-chat-session-options'
 
 export function switchChatTarget(
@@ -123,6 +126,63 @@ export function NativeChatGlassTarget(props: Props) {
   ) : (
     <ObservedTarget {...props} />
   )
+}
+
+type LiveEffortsProps = {
+  harnessSwitch: NativeChatHarnessSwitchControl
+  model: SessionOptionDescriptor
+  effort: SessionOptionDescriptor
+  publish: (levels: readonly SessionOptionSelectChoice[] | null) => void
+}
+function ListedLiveEfforts({
+  harnessSwitch,
+  model,
+  effort,
+  publish,
+  entries
+}: LiveEffortsProps & { entries: AgentPickerEntry[] }) {
+  const entry = entries.find((item) => item.agent === harnessSwitch.activeAgent)
+  const levels = useMemo(() => codexListedEfforts(entry, model, effort), [entry, model, effort])
+  useLayoutEffect(() => {
+    publish(levels)
+    return () => publish(null)
+  }, [levels, publish])
+  return null
+}
+function ObservedLiveEfforts(props: LiveEffortsProps) {
+  const entries = useHarnessSwitcherEntries(props.harnessSwitch, 'codex')
+  return <ListedLiveEfforts {...props} entries={entries} />
+}
+
+/** The live options, with a Codex effort reported as only its saved level opened to the listed ones. */
+export function useGlassLiveOptions(
+  live: readonly SessionOptionDescriptor[],
+  model: SessionOptionDescriptor,
+  harnessSwitch: NativeChatHarnessSwitchControl
+) {
+  const [levels, publish] = useState<readonly SessionOptionSelectChoice[] | null>(null)
+  const effort =
+    harnessSwitch.activeAgent === 'codex' ? live.find(isReadOnlySessionOptionValue) : undefined
+  const { entries } = harnessSwitch
+  const props = effort && { harnessSwitch, model, effort, publish }
+  return {
+    options:
+      effort && levels
+        ? live.map((row) =>
+            row === effort && row.kind.type === 'select'
+              ? { ...row, settable: true, kind: { ...row.kind, choices: [...levels] } }
+              : row
+          )
+        : live,
+    /** Mounted in the open panel only, so a closed one reads no catalog. */
+    reader:
+      props &&
+      (entries ? (
+        <ListedLiveEfforts {...props} entries={entries} />
+      ) : (
+        <ObservedLiveEfforts {...props} />
+      ))
+  }
 }
 
 export function hasGlassOptions(options: readonly SessionOptionDescriptor[]) {

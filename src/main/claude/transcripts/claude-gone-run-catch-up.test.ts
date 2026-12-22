@@ -1,3 +1,11 @@
+import {
+  liveRun,
+  invalidRun,
+  restartRelay,
+  settleRelay,
+  type RecoveryPath
+} from './claude-gone-run-rebind.test-fixture'
+import { mockClaudeSlots } from '../../claude-accounts/runtime-auth/claude-slots.test-fixture'
 import { EventEmitter } from 'node:events'
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -15,7 +23,11 @@ import {
   closeTestAgentSessionDatabase,
   openTestAgentSessionDatabase
 } from '../../runtime/agent-session/records/agent-session-record-store-test-harness'
-import { openStructuredAgentSessionConversationJournal } from '../../native-chat/agent-session-wire/host/structured-agent-session-conversation-open'
+import * as relays from '../../provider-relay/app-provider-relays'
+import {
+  openStructuredAgentSessionConversationJournal,
+  settleGoneStructuredAgentSessionGeneration
+} from '../../native-chat/agent-session-wire/host/structured-agent-session-conversation-open'
 import {
   recordingStructuredAgentSessionLogger,
   testEventSinkLogging
@@ -105,12 +117,22 @@ afterEach(async () => {
 
 async function relaunchAfter(
   transcript: Record<string, unknown>[],
-  options: { leafUuid?: string | null; savePartialReply?: boolean; transcriptHome?: string } = {}
+  options: {
+    leafUuid?: string | null
+    savePartialReply?: boolean
+    transcriptHome?: string
+    binding?: string
+    launchedAccount?: AgentSessionRecord['launchedAccount']
+    lease?: Partial<AgentSessionRecord['lease']>
+    lastRunPlacement?: AgentSessionRecord['lastRunPlacement']
+    recovery?: RecoveryPath
+    goneBeforeRebind?: boolean
+  } = {}
 ) {
   const { leafUuid = 'a0', savePartialReply = true, transcriptHome } = options
   const root = await mkdtemp(join(tmpdir(), 'orca-claude-gone-run-'))
   roots.push(root)
-  const configDir = join(root, 'claude')
+  const configDir = options.binding ?? join(root, 'claude')
   const writeHome = transcriptHome ?? configDir
   await mkdir(join(writeHome, 'projects', '-workspace'), { recursive: true })
   await writeFile(
@@ -121,6 +143,8 @@ async function relaunchAfter(
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the record fixture with this test's account home and its run's death.
   const record = {
     ...base,
+    launchedAccount: options.launchedAccount,
+    lastRunPlacement: options.lastRunPlacement,
     accountHome: { variable: 'CLAUDE_CONFIG_DIR', path: configDir },
     lease: {
       ...base.lease,
@@ -129,10 +153,12 @@ async function relaunchAfter(
         detail: 'SIGTERM',
         observedAt: NOW + 60_000,
         ownerFence: 1
-      }
+      },
+      ...options.lease
     }
   } as AgentSessionRecord
-  const view = agentSessionConversationView(record)
+  const recovered = options.recovery ? restartRelay(record, writeHome) : record
+  const view = agentSessionConversationView(recovered)
   const journalDatabase = await openTestAgentSessionDatabase(join(root, 'state'))
   const { logger, entries } = recordingStructuredAgentSessionLogger()
 
@@ -183,13 +209,16 @@ async function relaunchAfter(
           } as unknown as StructuredAgentRegistration)
         : null
   }
-  const journal = (
-    await openStructuredAgentSessionConversationJournal(
-      { journalDatabase, logger, agents, store },
-      view
-    )
-  ).session.journal
+  const deps = { journalDatabase, logger, agents, store }
+  const { session } = await openStructuredAgentSessionConversationJournal(deps, view)
+  const { journal } = session
   closers.push(() => journal.close())
+  if (options.recovery) {
+    await settleRelay(options.recovery, recovered, session, deps)
+  }
+  if (options.goneBeforeRebind) {
+    await settleGoneStructuredAgentSessionGeneration(deps, record.sessionId, session)
+  }
   const frame = await journal.history({ direction: 'tail' })
   const items: readonly AgentJournalRenderItem[] = frame.result.ok ? frame.result.page.items : []
   const text = (item: AgentJournalRenderItem) =>
@@ -723,3 +752,99 @@ it('rejects a posted SQL reader request immediately when its signal aborts behin
   await expect(first).resolves.toMatchObject({ type: 'point' })
   expect(slot.pendingCount).toBe(0)
 })
+
+it.each([true, false])('imports only the exited run’s slot (Work=%s)', async (useWork) => {
+  const root = await mkdtemp(join(tmpdir(), 'gone-slot-'))
+  roots.push(root)
+  const { ny, work } = mockClaudeSlots(root)
+  const [home, binding] = useWork ? [work, ny] : [ny, work]
+  const finished = [...before, asked, firstPart, lastPart, turnEnded('d1', 'a2', 7)]
+  const run = (transcriptHome: string, fence: number) =>
+    relaunchAfter(finished, {
+      binding,
+      transcriptHome,
+      launchedAccount: { fence, accountHome: { variable: 'CLAUDE_CONFIG_DIR', path: home } }
+    })
+  expect((await run(binding, 1)).state).not.toBe('completed')
+  await writeFile(
+    join(binding, 'projects', '-workspace', `${PROVIDER}.jsonl`),
+    [...before, asked, firstPart].map((entry) => JSON.stringify(entry)).join('\n')
+  )
+  expect((await run(home, 1)).state).toBe('completed')
+  expect((await run(home, 2)).state).not.toBe('completed')
+})
+
+const finishedTranscript = [...before, asked, firstPart, lastPart, turnEnded('d1', 'a2', 7)]
+async function recoverySlots() {
+  const root = await mkdtemp(join(tmpdir(), 'live-gone-slot-'))
+  roots.push(root)
+  return mockClaudeSlots(root)
+}
+
+it.each(['relay gone at open', 'direct crash', 'relay gone before rebind'])(
+  'recovers a live lease without death evidence: %s',
+  async (entry) => {
+    const { ny, work } = await recoverySlots()
+    const result = await relaunchAfter(
+      finishedTranscript,
+      liveRun(entry, ny, work, claudeRecord('a0', PROVIDER))
+    )
+    expect(result.state).toBe('completed')
+    expect(result.offer).toBeFalsy()
+  }
+)
+
+it.each([
+  'previous fence',
+  'unknown home',
+  'wrong variable',
+  'missing launch',
+  'released',
+  'missing owner fence',
+  'other slot only',
+  'bad placement',
+  'future placement',
+  'older death',
+  'missing death fence',
+  'stale live placement',
+  'future death'
+])('does not guess a Claude slot from the current selection or chat: %s', async (reason) => {
+  const { ny, work } = await recoverySlots()
+  const result = await relaunchAfter(finishedTranscript, invalidRun(reason, ny, work))
+  expect(result.state).not.toBe('completed')
+})
+
+it('uses the explicit death fence even after the lease fence has advanced', async () => {
+  const { ny, work } = await recoverySlots()
+  const result = await relaunchAfter(finishedTranscript, {
+    binding: ny,
+    transcriptHome: work,
+    launchedAccount: { fence: 1, accountHome: { variable: 'CLAUDE_CONFIG_DIR', path: work } },
+    lease: { runtimeFence: 3 }
+  })
+  expect(result.state).toBe('completed')
+})
+
+it.each(['failed rebind', 'released retry', 'reserved gate', 'replacement'] as const)(
+  'finds only the last committed run after %s',
+  async (recovery) => {
+    const { ny, work } = await recoverySlots()
+    vi.spyOn(relays, 'providerRelayRunLiveness').mockResolvedValue('unknown')
+    const other = join(work, 'projects', '-workspace')
+    await mkdir(other, { recursive: true })
+    await writeFile(
+      join(other, `${PROVIDER}.jsonl`),
+      [...before, asked, firstPart].map((row) => JSON.stringify(row)).join('\n')
+    )
+    const result = await relaunchAfter(finishedTranscript, {
+      binding: work,
+      transcriptHome: ny,
+      recovery
+    })
+    if (recovery === 'replacement') {
+      expect(result.state).not.toBe('completed')
+    } else {
+      expect(result.state).toBe('completed')
+    }
+  }
+)

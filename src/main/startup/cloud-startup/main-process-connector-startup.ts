@@ -3,11 +3,8 @@ import { app } from 'electron'
 import { SharedBotHostStore } from '../../bots/shared-with-me/shared-bot-host-store'
 import { keptSharedHostRegistry } from '../../bots/shared-with-me/shared-bot-host-key'
 import { setSharedHosts } from '../../../shared/remote-runtime/pairing/shared-host-keys'
-import { join } from 'node:path'
 import { installConnectorHost } from '../../connector-cloud/connector-host-install'
 import { registerSharedBotHostsHandlers } from '../../ipc/shared-bot-hosts'
-import { browserManager } from '../../browser/guest-lifecycle/manager/browser-manager'
-import { installGoogleSetupHostWatch } from '../../google/google-setup-host-watch'
 import { getProfileUserDataPath } from '../../orca-profiles/profile-storage-paths'
 import { onSystemResume } from '../../power/system-power-lifecycle'
 import { mainProcessState as state } from '../main-process-state'
@@ -28,18 +25,12 @@ export function installMainProcessConnectorCloud(serve: boolean): void {
   }
   const runtime = state.core.runtime
   const userDataPath = getProfileUserDataPath()
-  const host = installConnectorHost({
+  installConnectorHost({
     runtime,
     store: state.store,
     userDataPath,
     kind: serve ? 'serve' : 'desktop',
     isFenced: isMainProcessCloudFenced
-  })
-  // `orca serve` runs agents too, with its own offscreen browser or a paired desktop's.
-  installGoogleSetupHostWatch(runtime, {
-    setStandingDownloadClaim: (resolver) => browserManager.setStandingDownloadClaim(resolver),
-    getWorktreeIdForTab: (id) => browserManager.getWorktreeIdForTab(id),
-    keyStagingDir: join(userDataPath, 'google-setup-keys')
   })
   if (serve) {
     // Its profile's kept shares, read only, so their mail is never taken for a share that ended.
@@ -70,7 +61,6 @@ export function installMainProcessConnectorCloud(serve: boolean): void {
   })
   setMainProcessSharedBotHosts(sharedBotHosts)
   onSystemResume(() => {
-    host.refreshLinearLogins()
     refreshSharedBotHosts()
   })
   // A share made while this window was in the background shows on return, not at the next idle read.

@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { ProviderRateLimits } from '../../../../../shared/agent-usage/rate-limits/rate-limit-types'
-import { isAntigravityStatusBarItemAvailable } from './status-bar-agent-gating'
+import {
+  isAntigravityStatusBarItemAvailable,
+  isStatusBarItemAvailable
+} from './status-bar-agent-gating'
 import { needsUsageRefresh } from '../usage/usage-row-actions'
 import {
   getVisibleUsageProvider,
@@ -37,12 +40,12 @@ const UNAVAILABLE = (provider: ProviderRateLimits['provider']): ProviderRateLimi
   status: 'unavailable'
 })
 
-it('keeps the Cursor refresh action reachable after key rotation but hides a signed-out IDE', () => {
-  const settings = { cursorAuthConfigured: false }
+it('keeps the Grok refresh action reachable after a login read error but hides a signed-out CLI', () => {
+  const settings = { grokAuthConfigured: false }
   const row = getVisibleUsageProvider(
-    'cursor',
+    'grok',
     {
-      ...UNAVAILABLE('cursor'),
+      ...UNAVAILABLE('grok'),
       status: 'error',
       error: 'Login unreadable',
       usageMetadata: { failureKind: 'keychain-unavailable' }
@@ -50,7 +53,31 @@ it('keeps the Cursor refresh action reachable after key rotation but hides a sig
     settings
   )
   expect(row && needsUsageRefresh(row, 0)).toBe(true)
-  expect(getVisibleUsageProvider('cursor', UNAVAILABLE('cursor'), settings)).toBeNull()
+  expect(getVisibleUsageProvider('grok', UNAVAILABLE('grok'), settings)).toBeNull()
+})
+
+it('hides providers this build removed even with a live reading and a saved toggle', () => {
+  const session = { usedPercent: 12, windowMinutes: 300, resetsAt: null, resetDescription: null }
+  for (const id of [
+    'opencode-go',
+    'kimi',
+    'minimax',
+    'cursor',
+    'copilot',
+    'zcode',
+    'muse'
+  ] as const) {
+    expect(
+      getVisibleUsageProvider(id, { ...UNAVAILABLE(id), session, status: 'ok' }, {})
+    ).toBeNull()
+    expect(isStatusBarItemAvailable(id, null)).toBe(false)
+  }
+  for (const id of ['claude', 'codex', 'gemini', 'antigravity', 'grok', 'deepseek'] as const) {
+    expect(
+      getVisibleUsageProvider(id, { ...UNAVAILABLE(id), session, status: 'ok' }, {})
+    ).not.toBeNull()
+    expect(isStatusBarItemAvailable(id, null)).toBe(true)
+  }
 })
 
 describe('Antigravity status-bar visibility', () => {
@@ -223,15 +250,8 @@ describe('Antigravity status-bar visibility', () => {
           claude: UNAVAILABLE('claude'),
           codex: UNAVAILABLE('codex'),
           gemini: UNAVAILABLE('gemini'),
-          opencodeGo: UNAVAILABLE('opencode-go'),
-          kimi: UNAVAILABLE('kimi'),
-          minimax: UNAVAILABLE('minimax'),
           grok: UNAVAILABLE('grok'),
           antigravity: SIGNED_OUT_AGY,
-          cursor: UNAVAILABLE('cursor'),
-          copilot: UNAVAILABLE('copilot'),
-          zcode: UNAVAILABLE('zcode'),
-          muse: UNAVAILABLE('muse'),
           deepseek: UNAVAILABLE('deepseek')
         },
         settings

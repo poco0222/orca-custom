@@ -2,17 +2,8 @@ import { useState } from 'react'
 import { Collapsible } from '../../ui/collapsible'
 import { IntegrationRowOpen } from '../../integrations/presentation/integration-card-shell'
 import { useSettingsTargetReveal } from '../section-layout/settings-target-highlight'
-import {
-  AzureDevOpsIntegrationCard,
-  GiteaIntegrationCard
-} from '../../integrations/source-control/token-source-control-integration-cards'
-import { BitbucketIntegrationCard } from '../../integrations/source-control/bitbucket-integration-card'
-import {
-  GitHubIntegrationCard,
-  GitLabIntegrationCard
-} from '../../integrations/source-control/cli-source-control-integration-cards'
-import { JiraIntegrationCard } from '../../integrations/task-trackers/jira-integration-card'
-import { LinearIntegrationCard } from '../../integrations/task-trackers/linear-integration-card'
+import { GiteaIntegrationCard } from '../../integrations/source-control/token-source-control-integration-cards'
+import { GitHubIntegrationCard } from '../../integrations/source-control/cli-source-control-integration-cards'
 import { IntegrationCardPresentationProvider } from '../../integrations/presentation/integration-card-presentation'
 import { usePickedPreflightCardStatuses } from '../../integrations/source-control/source-control-preflight-card-status'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
@@ -92,9 +83,8 @@ export function IntegrationsPane({
 }): React.JSX.Element {
   const [expanded, setExpanded] = useState<string | null>(null)
   const directory = { expanded, setExpanded }
-  const t = useTranslate()
   const reviewHostScope = isWebClientLocation() ? undefined : hostScope
-  const usesStorePreflight = useIntegrationProviderStatusRefresh(hostScope, reviewHostScope)
+  const usesStorePreflight = useIntegrationProviderStatusRefresh(reviewHostScope)
   const pickedPreflight = usePickedPreflightCardStatuses(
     usesStorePreflight ? undefined : reviewHostScope
   )
@@ -103,42 +93,12 @@ export function IntegrationsPane({
   return (
     <IntegrationCardPresentationProvider value="setup-guide">
       <div className="space-y-10">
-        <SettingsGroup
-          title={t('auto.components.settings.IntegrationsPane.298c65ecac', 'Review providers')}
-          description={t(
-            'auto.components.settings.IntegrationsPane.1683acbac4',
-            'Connect the source hosts Orca can use for pull requests, merge requests, checks, and review status.'
-          )}
-        >
+        <SettingsGroup>
           <ProviderRow {...directory} id={INTEGRATION_SETTING_TARGET_IDS.github}>
             <GitHubIntegrationCard {...reviewCardProps} />
           </ProviderRow>
-          <ProviderRow {...directory} id={INTEGRATION_SETTING_TARGET_IDS.gitlab}>
-            <GitLabIntegrationCard {...reviewCardProps} />
-          </ProviderRow>
-          <ProviderRow {...directory} id={INTEGRATION_SETTING_TARGET_IDS.bitbucket}>
-            <BitbucketIntegrationCard {...reviewCardProps} />
-          </ProviderRow>
-          <ProviderRow {...directory} id={INTEGRATION_SETTING_TARGET_IDS.azuredevops}>
-            <AzureDevOpsIntegrationCard {...reviewCardProps} />
-          </ProviderRow>
           <ProviderRow {...directory} id={INTEGRATION_SETTING_TARGET_IDS.gitea}>
             <GiteaIntegrationCard {...reviewCardProps} />
-          </ProviderRow>
-        </SettingsGroup>
-
-        <SettingsGroup
-          title={t('auto.components.settings.IntegrationsPane.70e885705b', 'Task providers')}
-          description={t(
-            'auto.components.settings.IntegrationsPane.3ba07f933b',
-            'Connect issue trackers Orca can use to browse tasks and start workspaces with linked context.'
-          )}
-        >
-          <ProviderRow {...directory} id={INTEGRATION_SETTING_TARGET_IDS.linear}>
-            <LinearIntegrationCard hostScope={hostScope} />
-          </ProviderRow>
-          <ProviderRow {...directory} id={INTEGRATION_SETTING_TARGET_IDS.jira}>
-            <JiraIntegrationCard hostScope={hostScope} />
           </ProviderRow>
         </SettingsGroup>
       </div>

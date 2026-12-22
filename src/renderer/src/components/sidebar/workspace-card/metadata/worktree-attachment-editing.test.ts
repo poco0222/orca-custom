@@ -10,11 +10,10 @@ describe('parseWorkspaceAttachmentInput', () => {
   it('reads a review link copied from one of the review tabs', () => {
     expect(
       [
-        'https://bitbucket.org/ws/repo/pull-requests/12/diff',
-        'https://bitbucket.example.com/projects/PROJ/repos/repo/pull-requests/12/overview',
+        'https://github.com/o/r/pull/12/files',
         'https://codeberg.org/o/r/pulls/12/files',
-        'https://gitlab.com/pulls/12/-/merge_requests/3'
+        'https://gitlab.com/o/r/-/merge_requests/3'
       ].map(readReference)
-    ).toEqual(['bitbucket pr 12', 'bitbucket pr 12', 'gitea pr 12', 'gitlab mr 3'])
+    ).toEqual(['github pr 12', 'gitea pr 12', null])
   })
 })

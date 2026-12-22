@@ -1,21 +1,17 @@
+import { rejectRetiredProvider } from '../../../../providers/accounts/retired-provider'
 import { defineMethod } from '../../core'
 import {
   UsageCredentialApiKeyParams,
   UsageCredentialSessionCookieParams
 } from '../../../../../shared/rpc-contract/accounts/usage-credentials-params'
 import {
-  assertMiniMaxCredentialOpensHere,
   clearMiniMaxApiKeyCredential,
   clearMiniMaxSessionCookieCredential,
-  getMiniMaxCredentialsStatus,
-  saveMiniMaxApiKeyCredential,
-  saveMiniMaxSessionCookieCredential
+  getMiniMaxCredentialsStatus
 } from '../../../../minimax/minimax-credential-commands'
 import {
-  assertZcodePlanApiKeyOpensHere,
   clearZcodePlanApiKeyCredential,
-  getZcodePlanCredentialsStatus,
-  saveZcodePlanApiKeyCredential
+  getZcodePlanCredentialsStatus
 } from '../../../../zcode/zcode-plan-credential-commands'
 import {
   assertDeepSeekApiKeyOpensHere,
@@ -42,11 +38,7 @@ export const USAGE_CREDENTIAL_METHODS = [
     permission: 'accounts-admin',
     share: 'not-shared',
     params: UsageCredentialApiKeyParams,
-    handler: async ({ apiKey }, { runtime }) => {
-      const rateLimits = runtime.requireUsageRateLimits()
-      await assertMiniMaxCredentialOpensHere('apiKey')
-      return saveMiniMaxApiKeyCredential(rateLimits, apiKey)
-    }
+    handler: async (): ReturnType<typeof getMiniMaxCredentialsStatus> => rejectRetiredProvider()
   }),
   defineMethod({
     name: 'accounts.minimaxClearApiKey',
@@ -63,11 +55,7 @@ export const USAGE_CREDENTIAL_METHODS = [
     permission: 'accounts-admin',
     share: 'not-shared',
     params: UsageCredentialSessionCookieParams,
-    handler: async ({ cookie }, { runtime }) => {
-      const rateLimits = runtime.requireUsageRateLimits()
-      await assertMiniMaxCredentialOpensHere('cookie')
-      return saveMiniMaxSessionCookieCredential(rateLimits, cookie)
-    }
+    handler: async (): ReturnType<typeof getMiniMaxCredentialsStatus> => rejectRetiredProvider()
   }),
   defineMethod({
     name: 'accounts.minimaxClearSessionCookie',
@@ -94,11 +82,7 @@ export const USAGE_CREDENTIAL_METHODS = [
     permission: 'accounts-admin',
     share: 'not-shared',
     params: UsageCredentialApiKeyParams,
-    handler: async ({ apiKey }, { runtime }) => {
-      const rateLimits = runtime.requireUsageRateLimits()
-      await assertZcodePlanApiKeyOpensHere()
-      return saveZcodePlanApiKeyCredential(rateLimits, apiKey)
-    }
+    handler: async (): ReturnType<typeof getZcodePlanCredentialsStatus> => rejectRetiredProvider()
   }),
   defineMethod({
     name: 'accounts.zcodePlanClearApiKey',

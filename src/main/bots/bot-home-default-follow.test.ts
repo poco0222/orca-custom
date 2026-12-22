@@ -72,7 +72,6 @@ async function createBotHarness(initial: Bot) {
     deleteBotAutomations: async () => {},
     botAgentChanged: (next) => agentChangedCalls.push(next),
     botsRoot: () => botsRoot,
-    slackIconsRoot: () => join(botsRoot, 'icons'),
     filesystem: localBotHomeFilesystem
   })
   const rootBySession = new Map<string, string>()
@@ -673,7 +672,7 @@ describe('owner Home Chat follows saved bots.update({ agent }) in-place', () => 
     }
   })
 
-  it('follows saved default on a restarted/reopened owner Home Chat with zero old-provider turns', async () => {
+  it('follows saved default on a restarted/reopened owner Home Chat with zero old-provider turns, without old-provider startup options', async () => {
     const initial = makeTestBot({
       id: 'bot-1',
       agent: 'claude',
@@ -695,11 +694,15 @@ describe('owner Home Chat follows saved bots.update({ agent }) in-place', () => 
     })
     const dispatchedProviders = trackDispatchedProviders(rig)
     try {
-      const firstId = await rig.workingSend()
+      const firstId = await rig.workingSend({
+        carried: { model: 'claude-only-model' },
+        optionsAgent: 'claude'
+      })
       await rig.settleAccepted(firstId, 'before-restart')
       await rig.host.close('owner-home', 'evict')
 
       await env.bots.update('bot-1', { agent: 'codex' })
+      const acquire = vi.spyOn(rig.adapter, 'acquire')
       const mail = await sendMail(rig, 'owner-home', 'After restart wake', {
         kind: 'agent',
         handle: 'orca_session_id:worker-8',
@@ -712,6 +715,11 @@ describe('owner Home Chat follows saved bots.update({ agent }) in-place', () => 
         expect(rig.store.getRecord('owner-home')?.provider).toBe('codex')
         expect(env.bot().chatAgent).toBe('codex')
       })
+      const codexAcquire = acquire.mock.calls.find(
+        ([attempt]) => attempt.identity.agent === 'codex'
+      )
+      expect(codexAcquire).toBeDefined()
+      expect(codexAcquire?.[0].options).toBeUndefined()
     } finally {
       await rig.dispose()
     }

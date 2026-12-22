@@ -5,12 +5,14 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { setRendererUiLanguage } from '@/i18n/i18n'
 import { useAppStore } from '@/store/index'
 import { getDefaultSettings } from '../../../../../shared/orca-profiles/constants'
-import { getAccountsCopilotSearchEntries } from '../accounts/accounts-copilot-search'
 import {
   getAccountsDeepSeekBalanceRowSearchEntry,
   getAccountsDeepSeekSearchEntries
 } from '../accounts/accounts-deepseek-search'
-import { getAccountsPaneSearchEntries } from '../accounts/accounts-search'
+import {
+  getAccountsGrokSearchEntries,
+  getAccountsPaneSearchEntries
+} from '../accounts/accounts-search'
 import {
   getGeneralEditorSearchDescriptors,
   getGeneralEditorSearchEntries
@@ -19,7 +21,7 @@ import { RichMarkdownSpellcheckSetting } from '../editor/RichMarkdownSpellcheckS
 import { getGeneralWorkspaceSearchDescriptors } from '../general/general-search'
 import { GENERAL_SETTING_ANCHORS, GENERAL_SETTING_OWNERS } from '../general/general-setting-anchors'
 import { resolveGeneralSubPage } from '../general/general-sub-pages'
-import { getMobileSettingsPaneSearchEntries } from '../mobile/mobile-settings-search'
+import { getWebRuntimeEnvironmentsSearchEntry } from '../runtime-environments/catalog/runtime-environments-search'
 import {
   getSettingsSectionSearchEntries,
   type SettingsSearchEntry
@@ -139,10 +141,10 @@ describe('SearchableSetting localized row filtering', () => {
     expect(titles).toContain(colorOverridesTitle)
   })
 
-  it('isolates cross-section homonyms so Mobile pairing code does not match Editor code rows', async () => {
+  it('isolates cross-section homonyms so a server pairing code does not match Editor code rows', async () => {
     await setRendererUiLanguage('zh-Hant')
-    // Populate both catalogs so both "程式碼" (Editor) and "配對碼" (Mobile) exist for English "code".
-    expect(getMobileSettingsPaneSearchEntries().length).toBeGreaterThan(0)
+    // Populate both catalogs so both "程式碼" (Editor) and "配對碼" (servers) exist for English "code".
+    expect(getWebRuntimeEnvironmentsSearchEntry().keywords).toContain('配對碼')
     const editorEntries = getGeneralEditorSearchEntries()
 
     const editorTitles = renderInSection(
@@ -187,26 +189,26 @@ describe('SearchableSetting localized row filtering', () => {
   it('keeps single-entry provider rows visible while preserving child-row specificity for DeepSeek', async () => {
     await setRendererUiLanguage('zh-Hant')
     const accountsEntries = getAccountsPaneSearchEntries()
-    const copilotEntries = getAccountsCopilotSearchEntries()
+    const grokEntries = getAccountsGrokSearchEntries()
     const deepSeekEntries = getAccountsDeepSeekSearchEntries()
     const deepSeekBalanceEntry = getAccountsDeepSeekBalanceRowSearchEntry()
 
-    // Single-entry provider card (Copilot): localized "狀態列" matches provider entry even though row lacks it.
-    const copilotTitles = renderInSection(
+    // Single-entry provider card (Grok): localized "狀態列" matches provider entry even though row lacks it.
+    const grokTitles = renderInSection(
       '狀態列',
       'accounts',
       accountsEntries,
-      <SettingsSearchScope entries={copilotEntries}>
+      <SettingsSearchScope entries={grokEntries}>
         <SearchableSetting
-          title="AI credits"
-          description="Copilot credits"
-          keywords={['copilot', 'github', 'aic', 'ai credits', 'usage']}
+          title="Weekly credits"
+          description="Grok credits"
+          keywords={['grok', 'xai', 'credits', 'usage']}
         >
-          <div>copilot-row</div>
+          <div>grok-row</div>
         </SearchableSetting>
       </SettingsSearchScope>
     )
-    expect(copilotTitles).toContain('AI credits')
+    expect(grokTitles).toContain('Weekly credits')
 
     // Multi-row provider card (DeepSeek): narrow child-row query shows Balance row without leaking API key row.
     cleanup()

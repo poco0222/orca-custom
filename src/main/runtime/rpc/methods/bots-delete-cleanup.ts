@@ -5,14 +5,11 @@ import { forEachWithConcurrency } from '../../../../shared/concurrency/map-with-
 import type { BotDeleteParams } from '../../../../shared/rpc-contract/bots-params'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 import { teammateTabListKey } from '../../../bots/team-share/teammate-rules'
-import { composioSetupHomes } from '../../../composio/composio-setup-homes'
-import { googleSetupRuns } from '../../../google/google-setup-runs'
 import { getStructuredAgentSessionHost } from '../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import { workspaceConversationKeys } from '../../agent-session/records/agent-session-conversation-key-index'
 import type { OrcaRuntimeService } from '../../orca-runtime'
 import { readAgentSessionRecordStore } from '../../orchestration/addressing/session-lineage/structured-session-lineage'
 import { refuseUnsavedFolderDrafts } from '../../repositories/folder-workspace-deletion'
-import { composioBotsOf } from './bots-composio'
 import { releaseDeletedBotLinks } from './bots-home-release'
 import { forgetDeletedBotTools } from './bots-tools'
 import { dropUnreadBotRequests } from './orchestration/messaging/bot-request-outcome'
@@ -138,17 +135,13 @@ export async function deleteBotHandler(
   const sessionIds = bot ? collectBotSessionIds(bot) : []
   if (bot) {
     refuseUnsavedFolderDrafts(runtime.requireStore(), bot.folderWorkspaceId)
-    await composioBotsOf(runtime).willDelete(bot.id)
     await forgetDeletedBotTools(runtime, bot)
   }
   const deleted = await runtime.bots.delete(params)
   if (bot) {
     releaseDeletedBotLinks(runtime, bot)
-    await composioBotsOf(runtime).forget(bot.id)
   }
   await dropUnreadBotRequests(runtime, params.botId, 'deleted')
   await cleanupDeletedBotOrchestration(runtime, params.botId, sessionIds)
-  googleSetupRuns().forget(params.botId)
-  await composioSetupHomes().forget(params.botId)
   return deleted
 }

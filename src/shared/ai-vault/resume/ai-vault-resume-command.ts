@@ -1,3 +1,4 @@
+import { isCustomSupportedAgent } from '../../agent-launch/custom-supported-agents'
 // Build history resume lines for the execution platform and actual shell.
 import { quoteCmdDoubleQuoted } from '../../shell/launch/shell-argument-quoting'
 import {
@@ -33,6 +34,10 @@ export function buildAiVaultResumeCommand(args: {
 }): string {
   const { agent, sessionId, cwd, platform, commandOverride, codexHome, resumeFilePath, shell } =
     args
+  // The scanner still publishes history rows, without a runnable line for retired agents.
+  if (!isCustomSupportedAgent(agent)) {
+    return ''
+  }
   const baseCommand = withPowerShellCallOperator(
     commandOverride?.trim() || defaultAiVaultResumeCommandBase(agent),
     shell

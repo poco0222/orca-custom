@@ -45,7 +45,6 @@ import { fullAppWindows, onAppWindowsChanged } from '../../window/app-window-reg
 import {
   attachSharedRuntimeHostPorts,
   bindSharedRuntimeAgentHooks,
-  configureSharedBotShareClient,
   createSharedOrcaRuntime
 } from '../../backend/shared-runtime-construction'
 
@@ -215,11 +214,7 @@ export function initializeMainProcessRuntime(
 export function configureRuntimeServices(
   core: DesktopCore,
   runtime: OrcaRuntimeService,
-  {
-    store,
-    userDataPath,
-    isPackaged
-  }: Pick<DesktopRuntimeServiceDeps, 'store' | 'userDataPath' | 'isPackaged'>
+  { store, userDataPath }: Pick<DesktopRuntimeServiceDeps, 'store' | 'userDataPath' | 'isPackaged'>
 ): void {
   const claudeAccounts = core.claudeAccounts
   const codexAccounts = core.codexAccounts
@@ -228,7 +223,6 @@ export function configureRuntimeServices(
     throw new Error('Account services must be initialized before runtime wiring')
   }
   configureDesktopCloudServices(runtime, userDataPath)
-  configureSharedBotShareClient(runtime, { userDataPath, isPackaged })
   runtime.setAccountServices({ claudeAccounts, codexAccounts, rateLimits })
   installWslOrcadAccountShim(store)
   runtime.setCommitMessageAgentEnvironmentResolvers({

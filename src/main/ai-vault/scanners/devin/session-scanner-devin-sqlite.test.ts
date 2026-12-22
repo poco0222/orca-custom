@@ -97,7 +97,7 @@ it('lists visible WAL sessions and captures only genuine turns on their main cha
       createdAt: '2026-01-01T00:00:00.000Z',
       updatedAt: '2026-01-01T00:01:00.000Z'
     })
-    expect(visible.session?.resumeCommand).toContain('devin --resume')
+    expect(visible.session?.resumeCommand).toBe('')
     expect(visible.session?.previewMessages.map(({ text }) => text)).toEqual([
       'First prompt',
       'First answer',

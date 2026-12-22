@@ -1,26 +1,12 @@
+import { DROID_SESSION_HISTORY } from '../ai-vault/structured-sessions/retired-agent-history'
 import { join } from 'node:path'
 import type { AcpLaunchSpec } from '../acp/launch/acp-launch-contract'
 import { DROID_ACP_DIALECT } from '../acp/acp-dialects/droid-dialect'
 import { directoryAccountBinding } from '../acp/launch/acp-account-binding'
 import { deliverDroidInstructions } from '../acp/launch/acp-instructions'
 import { agentSessionSetupFor } from '../../shared/agent-session/lifecycle/launch/agent-session-setup-commands'
-import {
-  resumeInvocationFromOptions,
-  type StructuredAgentSessionHistory
-} from '../native-chat/conversation-adoption/structured-agent-cli-conversations'
 import { DROID_TRANSCRIPT_IMPORT } from './droid-transcript-import'
 import { compactDroidSession } from './droid-session-compaction'
-
-// Chats and terminals share Droid's session store; `droid resume <id>` is `--resume <id>`.
-const DROID_SESSION_HISTORY: StructuredAgentSessionHistory = {
-  rowAgents: ['droid'],
-  rowSessionId: (link) => link.handle.nativeId,
-  parseResumeArgs: (args) =>
-    resumeInvocationFromOptions(args[0] === 'resume' ? ['--resume', ...args.slice(1)] : args, {
-      targetless: ['--last'],
-      markers: ['-r', '--resume']
-    })
-}
 
 export const DROID_LAUNCH_SPEC: AcpLaunchSpec = {
   agent: 'droid',

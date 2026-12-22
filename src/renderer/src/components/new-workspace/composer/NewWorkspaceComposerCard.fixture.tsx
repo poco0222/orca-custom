@@ -153,9 +153,7 @@ function ComposerDialogHarness({
         selectedRepoExecutionHostId="local"
         selectedRepoProjectId={repo.id}
         onSmartGitHubItemSelect={() => {}}
-        onSmartGitLabItemSelect={() => {}}
         onSmartBranchSelect={() => {}}
-        onSmartLinearIssueSelect={() => {}}
         smartNameSelection={null}
         onClearSmartNameSelection={() => {}}
         canReuseSelectedBranch={false}

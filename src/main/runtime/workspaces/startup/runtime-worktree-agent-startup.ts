@@ -1,3 +1,4 @@
+import { isCustomSupportedAgent } from '../../../../shared/agent-launch/custom-supported-agents'
 import { prepareWorktreeModelStartupInputs } from './runtime-worktree-model-startup'
 import { isWslShellName } from '../../../../shared/shell/launch/local-windows-terminal-runtime'
 import type { SessionOptionValue } from '../../../../shared/native-chat/input/native-chat-session-options'
@@ -65,7 +66,7 @@ export async function resolveWorktreeStartupDraftAgent(
   const { repo, settings } = environment
   const preferredAgent = environment.requestedAgent ?? settings.defaultTuiAgent
   // Blank explicitly requests a shell; linked drafts must not auto-pick an agent.
-  if (preferredAgent === 'blank') {
+  if (preferredAgent === 'blank' || (preferredAgent && !isCustomSupportedAgent(preferredAgent))) {
     return null
   }
   if (isTuiAgent(preferredAgent) && isTuiAgentEnabled(preferredAgent, settings.disabledTuiAgents)) {

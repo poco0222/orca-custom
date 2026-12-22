@@ -18,10 +18,12 @@ import {
 import {
   confirmScriptContent,
   HOOK_TRUST_ABORTED,
+  hookRunsWithoutInspection,
   isDesktopHookRepoTrusted,
   raceHookTrustAbort,
   skipHookApproval,
   RUN_ANY,
+  RUN_TRUSTED_REPO,
   type HookTrustApproval,
   type HookTrustContext,
   type SkippedSetupReview
@@ -160,7 +162,7 @@ export function confirmCreatedWorktreeSetupContent(
     )
     // Repo-wide trust approves any content, but the host runs only content it can match.
     return approval.decision === 'run' && approval.approvedContentHash === undefined
-      ? { decision: 'run', approvedContentHash: await hashOrcaHookScript(scriptContent) }
+      ? { ...approval, approvedContentHash: await hashOrcaHookScript(scriptContent) }
       : approval
   })
 }
@@ -241,15 +243,17 @@ export async function ensureHooksApproved(
   signal?: AbortSignal,
   /** Setup for a create: read orca.yaml at the ref it checks out, not the project checkout. */
   createSource?: SetupHooksCreateSource,
-  context: HookTrustContext = 'workspace'
+  context: HookTrustContext = 'workspace',
+  /** Prompts for an automation's skipped setup even if the project already approved it. */
+  review?: 'automation'
 ): Promise<HookTrustApproval> {
   return enqueueTrustPrompt(async () => {
     if (isCancelled() || signal?.aborted) {
       return skipHookApproval('cancelled')
     }
     const state = typeof stateOrGetter === 'function' ? stateOrGetter() : stateOrGetter
-    if (isDesktopHookRepoTrusted(state, repoId, context, scriptKind, hostId)) {
-      return RUN_ANY
+    if (hookRunsWithoutInspection(state, repoId, context, scriptKind, hostId)) {
+      return RUN_TRUSTED_REPO
     }
 
     let scriptContent = ''
@@ -318,7 +322,7 @@ export async function ensureHooksApproved(
       hostId,
       isCancelled,
       signal,
-      undefined,
+      review,
       context
     )
   })

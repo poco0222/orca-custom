@@ -10,7 +10,11 @@ import {
 import { isFolderRepo } from '../../../../../../shared/repository/repo-kind'
 import type { SetupDecision } from '../../../../../../shared/worktree/create-types'
 import type { ApprovedSetupHashes } from '../../../../../../shared/worktree/creation/approved-setup-hashes'
-import { approvedOrcaHookContentHashes } from '../../../../../../shared/workspace-setup/hooks/orca-hook-trust-entries'
+import {
+  approvedOrcaHookContentHashes,
+  canUseRepoWideTrust,
+  isOrcaHookRepoIdOnSeveralHosts
+} from '../../../../../../shared/workspace-setup/hooks/orca-hook-trust-entries'
 import { ensureHooksApproved } from '../../../../runtime/repo-hooks/ensure-hooks-confirmed'
 import { settleComposerSubmit } from '../composer-submit-cancellation'
 import type { SetupHooksCreateSource } from '../../../../../../shared/worktree/setup-hooks-create-source'
@@ -25,9 +29,13 @@ export async function confirmWorkspaceSetupDecision<T extends SetupDecision | un
   createSource?: SetupHooksCreateSource,
   context: 'workspace' | 'vm' = 'workspace'
 ): Promise<
-  | ({ setupDecision: T | 'skip' | 'run'; trustDecision: 'run' | 'skip' } & ApprovedSetupHashes)
+  | ({ setupDecision: T | 'skip' | 'run'; trustDecision?: 'run' | 'skip' } & ApprovedSetupHashes)
   | 'cancelled'
 > {
+  // Nothing shared runs, so there is nothing to approve.
+  if (decision === 'skip') {
+    return isCancelled() || signal?.aborted ? 'cancelled' : { setupDecision: decision }
+  }
   const trust = await settleComposerSubmit(
     ensureHooksApproved(
       stateOrGetter,
@@ -42,11 +50,38 @@ export async function confirmWorkspaceSetupDecision<T extends SetupDecision | un
     ),
     isCancelled
   )
-  if (trust.status === 'cancelled') {
+  if (trust.status === 'cancelled' || trust.value.skipReason === 'cancelled') {
     return 'cancelled'
   }
-  const { decision: trustDecision, approvedContentHash } = trust.value
+  const { decision: trustDecision, approvedContentHash, approvedContentHashes } = trust.value
   const state = typeof stateOrGetter === 'function' ? stateOrGetter() : stateOrGetter
+  const inspectionFailed = trust.value.skipReason === 'inspection-failed'
+  if (inspectionFailed && canUseRepoWideTrust(state.trustedOrcaHooks, state.repos, repoId)) {
+    // Without a hash the host checks its own trust and skips setup it can't match.
+    return {
+      setupDecision: explicitFolderRunUnderRepoTrust(state, repoId, ownerHostId, decision),
+      trustDecision: 'run'
+    }
+  }
+  if (
+    inspectionFailed &&
+    context === 'workspace' &&
+    !isOrcaHookRepoIdOnSeveralHosts(state.repos, repoId)
+  ) {
+    // The host still checks the created branch, so earlier approvals can run it but nothing new can.
+    const [latest, ...earlier] = approvedOrcaHookContentHashes(
+      state.trustedOrcaHooks,
+      repoId,
+      'setup'
+    )
+    if (latest !== undefined) {
+      return {
+        setupDecision: decision,
+        approvedSetupHash: latest,
+        ...(earlier.length > 0 ? { approvedSetupHashes: earlier } : {})
+      }
+    }
+  }
   if (trustDecision !== 'run' || approvedContentHash === undefined) {
     return {
       setupDecision:
@@ -57,11 +92,9 @@ export async function confirmWorkspaceSetupDecision<T extends SetupDecision | un
     }
   }
   // The host runs shared setup only if the created branch's content hashes to one of these.
-  const approvedSetupHashes = approvedOrcaHookContentHashes(
-    state.trustedOrcaHooks,
-    repoId,
-    'setup'
-  ).filter((hash) => hash !== approvedContentHash)
+  const approvedSetupHashes = (approvedContentHashes ?? []).filter(
+    (hash) => hash !== approvedContentHash
+  )
   return {
     setupDecision: decision,
     trustDecision,

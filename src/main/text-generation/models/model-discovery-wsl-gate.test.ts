@@ -37,12 +37,7 @@ describe('model discovery for a WSL project', () => {
   })
 
   it('never runs anything in a stopped distro: a picker opening is not a start', async () => {
-    const result = await discoverCommitMessageModelsLocal(
-      'opencode2',
-      undefined,
-      undefined,
-      wslProject
-    )
+    const result = await discoverCommitMessageModelsLocal('grok', undefined, undefined, wslProject)
 
     expect(result).toMatchObject({ success: false })
     expect(resolveBinary).not.toHaveBeenCalled()
@@ -52,14 +47,14 @@ describe('model discovery for a WSL project', () => {
   it('lists models in a running distro as before', async () => {
     running.add('Ubuntu')
 
-    await discoverCommitMessageModelsLocal('opencode2', undefined, undefined, wslProject)
+    await discoverCommitMessageModelsLocal('grok', undefined, undefined, wslProject)
 
     expect(spawnAgent).toHaveBeenCalledTimes(1)
     expect(spawnAgent.mock.calls[0]?.[0].wslDistro).toBe('Ubuntu')
   })
 
   it('leaves native discovery ungated', async () => {
-    await discoverCommitMessageModelsLocal('opencode2', { PATH: '/empty' }, undefined, {
+    await discoverCommitMessageModelsLocal('grok', { PATH: '/empty' }, undefined, {
       cwd: '/repo'
     })
 

@@ -28,7 +28,6 @@ export default function WorkspaceRunTargetCombobox({
   recipes: readonly EphemeralVmRecipeOption[]
   recipeValue: string | null
   onRecipeChange?: (recipeId: string | null) => void
-  onAddRemoteServer?: () => void
   onAddSshHost?: () => void
   onAddWslDistro?: (distro: WslHostDistro) => void
   onManageHosts?: () => void

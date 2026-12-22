@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { AutomationRun } from '../../shared/automations/history/automation-run'
 import { normalizeLoadedAutomationRuns } from '../persistence/loading-store/profile-loading/normalize-loaded-state-collections'
 import type { PersistedState } from '../../shared/orca-profiles/persisted-state-types'
@@ -323,7 +323,18 @@ describe('deliverBotRunResult status table', () => {
     }
   )
 
-  it('reconciles a released run session as failed when delivery fails despite a successful turn', async () => {
+  it.each([
+    {
+      reason: 'delivery to Chat fails despite a successful turn',
+      resultsTo: 'chat' as const,
+      succeeded: false
+    },
+    {
+      reason: 'a retired destination stays disabled',
+      resultsTo: { channel: 'C123' },
+      succeeded: true
+    }
+  ])('reconciles a released run session when $reason', async ({ resultsTo, succeeded }) => {
     const released: ({ succeeded: boolean } | undefined)[] = []
     const send = { sessionId: 's-1', clientMessageId: 'm-1', fingerprint: 'f' }
     const sessions: BotAutomationSessions = {
@@ -336,7 +347,11 @@ describe('deliverBotRunResult status table', () => {
       sendToChat: async () => send,
       homeOf: () => 'owner'
     }
-    const h = harness({ cloudSignedOut: () => true })
+    const postAsBot = vi.fn<BotRunDeliveryDependencies['postAsBot']>()
+    const noteToChat = vi
+      .fn<BotRunDeliveryDependencies['noteToChat']>()
+      .mockRejectedValue(new Error('journal down'))
+    const h = harness({ postAsBot, noteToChat })
     const dispatch = createBotAutomationDispatcher(sessions, {
       watch: async () => ({
         next: async () => ({ outcome: 'success', message: 'Report ready.' }),
@@ -352,7 +367,7 @@ describe('deliverBotRunResult status table', () => {
       prompt: 'Check status.',
       enabled: true,
       dtstart: 1,
-      bot: { botId: BOT.id, runsIn: 'new', resultsTo: { channel: 'C123' } }
+      bot: { botId: BOT.id, runsIn: 'new', resultsTo }
     } as Automation
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: createBotAutomationDispatcher reads only these run fields.
     const run = {
@@ -368,7 +383,10 @@ describe('deliverBotRunResult status table', () => {
       gate: createAutomationLaunchGate(() => true)
     })
     const completion = await launched.completion
-    expect(completion?.status).toBe('dispatch_failed')
-    expect(released).toEqual([{ succeeded: false }])
+    expect(completion?.status).toBe(succeeded ? 'completed' : 'dispatch_failed')
+    expect(completion?.outputSnapshot?.content).toBe('Report ready.')
+    expect(noteToChat).toHaveBeenCalledTimes(succeeded ? 0 : 1)
+    expect(postAsBot).not.toHaveBeenCalled()
+    expect(released).toEqual([{ succeeded }])
   })
 })

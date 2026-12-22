@@ -181,9 +181,32 @@ export const ConnectorPollResponse = lazyZodSchema(() =>
     holdMs: z.number().int().nonnegative(),
     unsettled: z
       .array(z.unknown())
-      .transform((entries) => entries.flatMap((entry) => Unsettled.safeParse(entry).data ?? []))
+      .transform((entries) =>
+        entries
+          .flatMap((entry) => Unsettled.safeParse(entry).data ?? [])
+          .filter((entry) => entry.conversation.source === 'github')
+      )
       .optional(),
-    deliveries: z.array(z.unknown()),
+    deliveries: z.array(z.unknown()).transform((entries) =>
+      entries.map((entry) => {
+        // Preserve the id so the host can acknowledge an unsupported source without running it.
+        const delivery = ConnectorDelivery.safeParse(entry).data
+        if (!delivery) {
+          return entry
+        }
+        const source = delivery.conversation.source
+        if (source === 'github' && delivery.kind !== 'webhook_notice') {
+          return entry
+        }
+        if (
+          source === 'webhook' &&
+          (delivery.kind === 'trigger' || delivery.kind === 'webhook_notice')
+        ) {
+          return entry
+        }
+        return { deliveryId: delivery.deliveryId }
+      })
+    ),
     control: z.unknown().optional()
   })
 )

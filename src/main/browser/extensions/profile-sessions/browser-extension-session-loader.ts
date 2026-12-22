@@ -36,6 +36,7 @@ import { noteBrowserExtensionLoadEnded } from './browser-extension-session-prese
 type ProfileSessionState = {
   profile: BrowserSessionProfile
   session: Electron.Session
+  pendingHookIds: string[] | null
   /** The attach's sweep and loads; later loads wait for it. */
   loading: Promise<void>
   /** Until `loading` settles, when the attach had extensions to load. */
@@ -62,6 +63,12 @@ let sessionHooks: BrowserExtensionSessionHooks | null = null
 
 export function setBrowserExtensionSessionHooks(hooks: BrowserExtensionSessionHooks): void {
   sessionHooks = hooks
+  for (const state of stateByProfileId.values()) {
+    if (state.pendingHookIds) {
+      hooks.attached(state.session, state.profile.id, state.pendingHookIds)
+      state.pendingHookIds = null
+    }
+  }
 }
 
 const stateByProfileId = new Map<string, ProfileSessionState>()
@@ -73,30 +80,25 @@ const reattachRequestedProfileIds = new Set<string>()
 const PRELOAD_FILE_NAME = 'browser-extension-preload.js'
 const PRELOAD_ID = 'orca-browser-extension-frame'
 
-// Workers load Orca's API shim from their own script instead.
-function registerExtensionPreload(sess: Electron.Session): void {
+/** Session setup hook for a profile (local, or an SSH or This-device page's): wire the host, register the preload, load what's enabled. */
+export function attachBrowserExtensionsToProfileSession(
+  profile: BrowserSessionProfile,
+  enabledExtensionIds: string[]
+): Electron.Session | null {
+  if (!isBrowserExtensionSupportEnabled() || stateByProfileId.has(profile.id)) {
+    return null
+  }
+  // Loading into a session still being unloaded would be undone by it; reattach once it is done.
+  if (unloadingByProfileId.has(profile.id)) {
+    reattachRequestedProfileIds.add(profile.id)
+    return null
+  }
+  const sess = session.fromPartition(profile.partition)
   if (!registerBrowserSessionFramePreload(sess, PRELOAD_ID, PRELOAD_FILE_NAME)) {
     console.warn(
       '[browser-extensions] Extension preload is missing; extension APIs are unavailable'
     )
   }
-}
-
-/** Session setup hook for a profile (local, or an SSH or This-device page's): wire the host, register the preload, load what's enabled. */
-export function attachBrowserExtensionsToProfileSession(
-  profile: BrowserSessionProfile,
-  enabledExtensionIds: string[]
-): void {
-  if (!isBrowserExtensionSupportEnabled() || stateByProfileId.has(profile.id)) {
-    return
-  }
-  // Loading into a session still being unloaded would be undone by it; reattach once it is done.
-  if (unloadingByProfileId.has(profile.id)) {
-    reattachRequestedProfileIds.add(profile.id)
-    return
-  }
-  const sess = session.fromPartition(profile.partition)
-  registerExtensionPreload(sess)
   attachBrowserExtensionApiHostToSession(sess, profile.id)
   sessionHooks?.attached(sess, profile.id, enabledExtensionIds)
   const kindFor = idleKeptState.settleKeptStateOnAttach(profile.id, enabledExtensionIds)
@@ -145,6 +147,7 @@ export function attachBrowserExtensionsToProfileSession(
   const state: ProfileSessionState = {
     profile,
     session: sess,
+    pendingHookIds: sessionHooks ? null : enabledExtensionIds,
     loading,
     loadingExtensions: enabledExtensionIds.length > 0,
     loads
@@ -161,6 +164,7 @@ export function attachBrowserExtensionsToProfileSession(
     })
   stateByProfileId.set(profile.id, state)
   profileIdByPartition.set(profile.partition, profile.id)
+  return sess
 }
 
 /** Unloads a profile session's extensions and Orca's wiring; its saved extension data stays. */
@@ -243,9 +247,8 @@ export async function unloadBrowserExtensionsFromIdleProfile(
 }
 
 /** Resolves once an idle unload of this profile, and the reattach it may run, are done. */
-export function whenBrowserExtensionProfileUnloaded(profileId: string): Promise<void> {
-  return unloadingByProfileId.get(profileId) ?? Promise.resolve()
-}
+export const whenBrowserExtensionProfileUnloaded = (profileId: string): Promise<void> =>
+  unloadingByProfileId.get(profileId) ?? Promise.resolve()
 
 /** One profile session's attach-time loads, restore hooks included. */
 export function whenBrowserExtensionProfileLoaded(profileId: string): Promise<void> {
@@ -270,14 +273,14 @@ export function getBrowserExtensionSessionForProfile(profileId: string): Electro
   return stateByProfileId.get(profileId)?.session ?? null
 }
 
-/** Every session extensions run in this launch. */
-export function listBrowserExtensionSessions(): Electron.Session[] {
-  return [...stateByProfileId.values()].map((state) => state.session)
-}
+export const listAttachedBrowserExtensionProfileIds = (): string[] => [...stateByProfileId.keys()]
 
-export function getBrowserExtensionProfile(profileId: string): BrowserSessionProfile | null {
-  return stateByProfileId.get(profileId)?.profile ?? null
-}
+/** Every session extensions run in this launch. */
+export const listBrowserExtensionSessions = (): Electron.Session[] =>
+  [...stateByProfileId.values()].map((state) => state.session)
+
+export const getBrowserExtensionProfile = (profileId: string): BrowserSessionProfile | null =>
+  stateByProfileId.get(profileId)?.profile ?? null
 
 export function getBrowserExtensionProfileForPartition(
   partition: string

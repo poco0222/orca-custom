@@ -8,6 +8,7 @@ import { ClaudeIcon, OpenAIIcon } from '../../status-bar/accounts/provider-icons
 import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { cn } from '@/lib/class-names'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
+import { isCustomSupportedAgent } from '../../../../../shared/agent-launch/custom-supported-agents'
 
 type ClaudeActivity = { kind: 'tool'; tool: string; arg: string } | { kind: 'msg'; text: ReactNode }
 
@@ -48,47 +49,47 @@ function getClaudeActivities(t: Translate): readonly ClaudeActivity[] {
 export function StatusesPage(props: { active: boolean; reducedMotion: boolean }): JSX.Element {
   const t = useTranslate()
   const { active, reducedMotion } = props
-  const [revealed, setRevealed] = useState({ claude: false, opencode: false, codex: false })
+  const [revealed, setRevealed] = useState({ claude: false, gemini: false, codex: false })
   const [claudeIdx, setClaudeIdx] = useState(0)
   const [claudeFading, setClaudeFading] = useState(false)
 
   useEffect(() => {
     if (!active) {
-      setRevealed({ claude: false, opencode: false, codex: false })
+      setRevealed({ claude: false, gemini: false, codex: false })
       setClaudeIdx(0)
       setClaudeFading(false)
       return
     }
     if (reducedMotion) {
-      setRevealed({ claude: true, opencode: true, codex: true })
+      setRevealed({ claude: true, gemini: true, codex: true })
       return
     }
-    const timeouts: number[] = []
-    const schedule = (fn: () => void, delay: number): void => {
-      timeouts.push(window.setTimeout(fn, delay))
-    }
-    schedule(() => setRevealed((r) => ({ ...r, claude: true })), 700)
-    schedule(() => setRevealed((r) => ({ ...r, opencode: true })), 1200)
-    schedule(() => setRevealed((r) => ({ ...r, codex: true })), 1900)
+    const revealClaude = window.setTimeout(() => setRevealed((r) => ({ ...r, claude: true })), 700)
+    const revealGemini = window.setTimeout(() => setRevealed((r) => ({ ...r, gemini: true })), 1200)
+    const revealCodex = window.setTimeout(() => setRevealed((r) => ({ ...r, codex: true })), 1900)
 
+    let swap: number | undefined
     let idx = 0
     // Pause hidden-window work; keep idx so revealing resumes without skipping an activity.
     const stopCycle = installWindowVisibilityInterval({
       run: () => {
         setClaudeFading(true)
-        const swap = window.setTimeout(() => {
+        window.clearTimeout(swap)
+        swap = window.setTimeout(() => {
           idx = (idx + 1) % CLAUDE_ACTIVITY_COUNT
           setClaudeIdx(idx)
           setClaudeFading(false)
         }, 280)
-        timeouts.push(swap)
       },
       runOnVisible: () => {},
       intervalMs: 2400
     })
     return () => {
-      timeouts.forEach((id) => window.clearTimeout(id))
+      window.clearTimeout(revealClaude)
+      window.clearTimeout(revealGemini)
+      window.clearTimeout(revealCodex)
       stopCycle()
+      window.clearTimeout(swap)
     }
   }, [active, reducedMotion])
 
@@ -143,8 +144,8 @@ export function StatusesPage(props: { active: boolean; reducedMotion: boolean })
               <Skel widthPct={78} />
             )}
           </AgentRow>
-          <AgentRow icon={<AgentIcon agent="opencode" size={18} />} name="OpenCode" state="done">
-            {revealed.opencode ? (
+          <AgentRow icon={<AgentIcon agent="gemini" size={18} />} name="Gemini" state="done">
+            {revealed.gemini ? (
               <span>
                 {t(
                   'auto.components.feature.wall.agents.orchestration.StatusesPage.139e3d7458',
@@ -231,7 +232,7 @@ function Skel(props: { widthPct: number }): JSX.Element {
 // Duplicate the track so translating by half its width loops seamlessly.
 function SupportedAgentsMarquee(props: { reducedMotion: boolean }): JSX.Element {
   const trackRef = useRef<HTMLDivElement | null>(null)
-  const agentCatalog = getAgentCatalog()
+  const agentCatalog = getAgentCatalog().filter((agent) => isCustomSupportedAgent(agent.id))
   return (
     <div className="relative -mx-1 mb-1 border-b border-border pb-2 pt-1 overflow-hidden">
       <div

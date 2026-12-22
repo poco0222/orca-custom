@@ -23,7 +23,7 @@ describe('ConnectorTurnEndFile persistence', () => {
     const path = join(dir, 'turn-ends.json')
     const event: TurnEnded = {
       kind: 'turn-ended',
-      conversation: { source: 'slack', externalId: 'T1:C1:1712.1:UBOT' },
+      conversation: { source: 'github', externalId: 'T1:C1:1712.1:UBOT' },
       paneKey: 'chat:1',
       turnId: 7,
       at: 1_700_000_000_000,
@@ -48,7 +48,7 @@ describe('ConnectorTurnEndFile persistence', () => {
     const path = join(dir, 'turn-ends.json')
     const legacy = {
       kind: 'turn-ended',
-      conversation: { source: 'slack', externalId: 'T1:C1:1712.1:UBOT' },
+      conversation: { source: 'github', externalId: 'T1:C1:1712.1:UBOT' },
       paneKey: 'chat:1',
       turnId: 7,
       at: 1_700_000_000_000,
@@ -56,7 +56,17 @@ describe('ConnectorTurnEndFile persistence', () => {
       lastAssistantMessage: 'done',
       origin: 'delivery'
     }
-    writeFileSync(path, JSON.stringify({ account: 'acct-1', turnEnds: [legacy] }))
+    writeFileSync(
+      path,
+      JSON.stringify({
+        account: 'acct-1',
+        turnEnds: [
+          { ...legacy, conversation: { ...legacy.conversation, source: 'unknown' } },
+          legacy,
+          { ...legacy, conversation: { ...legacy.conversation, source: 'slack' } }
+        ]
+      })
+    )
 
     const reader = new ConnectorTurnEndFile(path, 'acct-1')
     const loaded = reader.read()

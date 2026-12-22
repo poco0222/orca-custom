@@ -1,28 +1,14 @@
 import { useCallback } from 'react'
 import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { translate } from '@/i18n/i18n'
-import { botDiscordServers, botLinearWorkspaces, type Bot } from '../../../../shared/bot-types'
+import type { Bot } from '../../../../shared/bot-types'
 
-/** What "Not you?" signs out of: a Linear workspace, GitHub, or Discord account. */
-export type ConnectorSignOut =
-  | { source: 'linear'; workspaceId: string; workspaceName: string }
-  | { source: 'github'; login: string }
-  | { source: 'discord'; username: string }
+/** What "Not you?" signs out of. */
+export type ConnectorSignOut = { login: string }
 
 /** This computer's bots that answer there now: on for it, and not paused. */
-export function botsAnsweringThere(
-  bots: readonly Bot[],
-  signOut: ConnectorSignOut
-): readonly Bot[] {
-  return bots.filter(
-    (bot) =>
-      !bot.paused &&
-      (signOut.source === 'github'
-        ? bot.github !== null
-        : signOut.source === 'discord'
-          ? botDiscordServers(bot).length > 0
-          : botLinearWorkspaces(bot).some((entry) => entry.workspaceId === signOut.workspaceId))
-  )
+export function botsAnsweringThere(bots: readonly Bot[]): readonly Bot[] {
+  return bots.filter((bot) => !bot.paused && bot.github !== null)
 }
 
 /** "Scout", "Scout and Triage", "Scout, Triage and 2 others". */
@@ -56,42 +42,6 @@ function signOutCopy(
 ): { title: string; description: string } {
   const one = answering.length === 1
   const bots = botNamesLabel(answering.map((bot) => bot.name))
-  if (signOut.source === 'linear') {
-    const workspace = signOut.workspaceName
-    return {
-      title: translate('bots.linear.signOut.title', 'Sign out of {{workspace}}?', { workspace }),
-      description: one
-        ? translate(
-            'bots.linear.signOut.one',
-            '{{bots}} answers there now. It stops until you sign in to this workspace again.',
-            { bots }
-          )
-        : translate(
-            'bots.linear.signOut.many',
-            '{{bots}} answer there now. They stop until you sign in to this workspace again.',
-            { bots }
-          )
-    }
-  }
-  if (signOut.source === 'discord') {
-    const username = signOut.username
-    return {
-      title: translate('bots.discord.signOut.title', 'Sign out of Discord as @{{username}}?', {
-        username
-      }),
-      description: one
-        ? translate(
-            'bots.discord.signOut.one',
-            '{{bots}} answers on Discord now. It stops until you sign in as @{{username}} again.',
-            { bots, username }
-          )
-        : translate(
-            'bots.discord.signOut.many',
-            '{{bots}} answer on Discord now. They stop until you sign in as @{{username}} again.',
-            { bots, username }
-          )
-    }
-  }
   const login = signOut.login
   return {
     title: translate('bots.github.signOut.title', 'Sign out of GitHub as @{{login}}?', { login }),
@@ -117,7 +67,7 @@ export function useConfirmConnectorSignOut(): (
   const confirm = useConfirmationDialog()
   return useCallback(
     async (bots, signOut) => {
-      const answering = botsAnsweringThere(bots, signOut)
+      const answering = botsAnsweringThere(bots)
       if (answering.length === 0) {
         return true
       }

@@ -27,7 +27,7 @@ const SESSION_ID = 'bot-thread-chat-1'
 const PANE_KEY = chatPaneKey(SESSION_ID)
 const FOLDER_ID = 'bot-home-1'
 const WORKTREE_ID = folderWorkspaceKey(FOLDER_ID)
-const THREAD = { source: 'slack' as const, externalId: 'T0TEAM:C0ORCA:1794827703.256489:U0BOT' }
+const THREAD = { source: 'github' as const, externalId: 'acme/app#42' }
 const CLOUD_FEATURES = new Set<string>([CONNECTOR_CLOUD_PROMPTS_AUDIENCE_FEATURE])
 const CURSOR = { epoch: 'e1', sequence: 20 }
 const FIXED_NOW = 1_800_000_000_000
@@ -44,7 +44,7 @@ const BASE_LINK: ExternalConversationLink = {
   agent: 'claude',
   paneKey: PANE_KEY,
   bot: { kind: 'bot', botId: 'bot-1' },
-  place: '#orca',
+  place: 'acme/app#42',
   createdAt: 100
 }
 
@@ -104,7 +104,7 @@ function mailOpener(itemId: string, toConversation: boolean): AgentJournalRender
   })
 }
 
-function slackOpener(itemId: string): AgentJournalRenderItem {
+function githubOpener(itemId: string): AgentJournalRenderItem {
   return messageItem(itemId, {
     kind: 'message',
     role: 'user',
@@ -412,9 +412,9 @@ describe('local and adopted turn ends in a thread-linked bot chat', () => {
   it('still sends turn-ended with cancellation when a thread-originated turn is stopped', async () => {
     const harness = (activeHarness = createHarness())
     const { seam, host, events, wireEvents } = harness.startSeam()
-    const opener = slackOpener('slack-1')
+    const opener = githubOpener('github-1')
 
-    // Real ExternalConversationSeam.send marks the chat's turn as a Slack delivery.
+    // Real ExternalConversationSeam.send marks the chat's turn as a GitHub delivery.
     const delivery = await seam.send(host, THREAD, 'delivery-1', { text: 'check deploy' })
     expect(delivery.outcome).toBe('accepted')
 
@@ -431,7 +431,7 @@ describe('local and adopted turn ends in a thread-linked bot chat', () => {
 
     harness.setRow(statusRow('done', turnStart + 1_000))
     await harness.emitCompletion({
-      turnId: 'turn-slack-1',
+      turnId: 'turn-github-1',
       opener,
       outcome: 'cancellation',
       at: turnStart + 1_000

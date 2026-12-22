@@ -1,3 +1,4 @@
+import { unavailableLaunchAgentLabel } from '@/components/settings/source-control/source-control-action-recipe-options'
 import type { AgentPickerEntry } from '../../../../../../shared/agent-launch/picker/agent-launch-picker'
 import React, { useCallback, useLayoutEffect, useMemo, useRef } from 'react'
 import {
@@ -197,6 +198,7 @@ export function SourceControlAgentActionDialogForm({
               worktreeId={surfaceRows.worktreeId}
               agent={selectedAgent}
               cli={surfaceRows.selection.cli}
+              triggerLabel={unavailableLaunchAgentLabel(selectedAgent, t)}
               disabled={!surfaceRows.selection.ready || isStarting}
               draftForEntry={draftForEntry}
               onPick={onPickerPick}

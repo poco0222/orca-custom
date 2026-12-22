@@ -19,6 +19,7 @@ import { useAppStateValueWithHostStatuses } from '@/store/slices/runtime-status/
 import { STRUCTURED_AGENT_SESSION_AVAILABILITY_RUNTIME_CAPABILITY as AVAILABILITY } from '../../../../../shared/agent-session/capabilities/structured-agent-session-surface-capabilities'
 import * as ExecutionHost from '../../../../../shared/execution-host/execution-host'
 import { isTuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent-config'
+import { isCustomSupportedAgent } from '../../../../../shared/agent-launch/custom-supported-agents'
 import { useAgentMenuDetection } from './use-agent-menu-detection'
 import { useAgentMenuSettingsSubscription } from './use-agent-menu-settings-subscription'
 import { workspaceKindForWorktreeId } from '../../../../../shared/agent-launch/contracts/workspace-launch-kind'
@@ -149,7 +150,10 @@ export function useAgentMenuObservation(
         .filter(isTuiAgent)
         .filter((agent) => nativeChatPreferenceFor(settings, agent))
     ])
-  ].filter(isTuiAgent)
+  ]
+    .filter(isTuiAgent)
+    // A host may still publish chats for agents this build removed.
+    .filter(isCustomSupportedAgent)
   const inventoryFailed =
     detection.detectedIds === null && (detection.detectionFailed || detection.needsServerUpdate)
   const localAcquiring = ['unlearned', 'pending'].includes(localCapabilities.state)

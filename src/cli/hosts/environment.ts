@@ -19,14 +19,10 @@ import { rejectRemoteSelectionFlags } from '../dispatch/remote-selection-flag-re
 import { redactRuntimeEnvironment } from '../../shared/remote-runtime/host-catalog/runtime-environments'
 import type { RuntimeStatus } from '../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import {
-  addEnvironmentFromPairingCode,
   removeEnvironment,
   resolveEnvironment,
-  type EnvironmentAddResult,
   type EnvironmentRemoveResult
 } from '../runtime/pairing/environments'
-import { exchangeCliPairingCode } from '../runtime/pairing/environment-pairing-exchange'
-import { refuseReservedEnvironmentName } from './local-environment-selector'
 import { quoteCliCommandArgument } from '../arguments/shell-command-quote'
 import { listEnvironments } from '../../shared/remote-runtime/host-store/runtime-environment-store'
 
@@ -50,23 +46,6 @@ export const ENVIRONMENT_HANDLERS: Record<string, CommandHandler> = {
     // A blank override restores the detected name; read it from the runtime after writing.
     const status = await client.call<RuntimeStatus>('status.get')
     printResult({ ...status, result: describeRuntimeHost(status.result) }, json, formatHostName)
-  },
-  'environment add': async ({ flags, json }) => {
-    const name = getRequiredStringFlag(flags, 'name')
-    refuseReservedEnvironmentName(name)
-    const pairingCode = await exchangeCliPairingCode(getRequiredStringFlag(flags, 'pairing-code'))
-    const environment = redactRuntimeEnvironment(
-      await addEnvironmentFromPairingCode(getDefaultUserDataPath(), {
-        name,
-        pairingCode
-      })
-    )
-    printResult(
-      localSuccess({ environment }),
-      json,
-      (result: EnvironmentAddResult) =>
-        `Saved environment ${result.environment.name} (${result.environment.id}).`
-    )
   },
   'host list': async ({ client, flags, json }) => {
     rejectLocalPairingStoreRetargeting(

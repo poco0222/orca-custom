@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react'
+import { useRef } from 'react'
 import type React from 'react'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
@@ -13,18 +13,12 @@ import {
   selectSourceControlAiModelChoiceForHost,
   withDiscoveredModels
 } from '../../../../../shared/source-control/ai/settings/source-control-ai-model-selection'
-import { SOURCE_CONTROL_TEXT_ACTION_IDS } from '../../../../../shared/source-control/ai/recipes/source-control-ai-actions'
 
-import {
-  CUSTOM_AGENT_ID,
-  isCustomAgentId,
-  type CommitMessageModelCapability
-} from '../../../../../shared/source-control/ai/generation/commit-message-agent-spec'
+import type { CommitMessageModelCapability } from '../../../../../shared/source-control/ai/generation/commit-message-agent-spec'
 import { getCommitMessageModelDiscoveryHostKeyForScope } from '../../../../../shared/source-control/ai/generation/commit-message-host-key'
 import { getRuntimeGitScope } from '../../../runtime/source-control/git/runtime-git-client-context'
 import { useAppStore } from '../../../store/index'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
-import { CustomAgentCommandField } from './CustomAgentCommandField'
 import { Label } from '../../ui/label'
 import { Switch } from '../../ui/switch'
 import { SearchableSetting } from '../section-layout/SearchableSetting'
@@ -33,8 +27,7 @@ import { SettingsGroup } from '../section-layout/SettingsGroup'
 const RESOLVED_WRITE_QUEUE = Promise.resolve()
 import { SOURCE_CONTROL_AI_SETTINGS_SECTION_ID } from './source-control-ai-settings-targets'
 import { SourceControlAiActionRecipeDefaults } from './SourceControlAiActionRecipeDefaults'
-import { matchesSettingsSearch, type SettingsSearchEntry } from '../search/settings-search'
-import { searchKeywordTranslator } from '../search/settings-search-keywords'
+import { matchesSettingsSearch } from '../search/settings-search'
 import { getSettingOwnershipSummary } from '../page/setting-ownership'
 import { useTranslate } from '@/i18n/use-translate'
 import { HostedReviewCreationDefaults } from './HostedReviewCreationDefaults'
@@ -136,10 +129,6 @@ export function CommitMessageAiPane({
     writeImmediateConfig({ enabled: !config.enabled })
   }
 
-  const onCustomCommandChange = (value: string): void => {
-    writeImmediateConfig({ customAgentCommand: value })
-  }
-
   const onPrDefaultChange = (
     key: keyof NonNullable<SourceControlAiSettings['prCreationDefaults']>,
     value: boolean
@@ -153,48 +142,7 @@ export function CommitMessageAiPane({
   }
 
   const sections: React.ReactNode[] = []
-  const customCommandInUse =
-    isCustomAgentId(config.agentId) ||
-    config.customAgentCommand.trim().length > 0 ||
-    SOURCE_CONTROL_TEXT_ACTION_IDS.some(
-      (actionId) => config.actions?.[actionId]?.agentId === CUSTOM_AGENT_ID
-    )
-
   const showSourceControlAiActionsSearchEntry = getShowSourceControlAiActionsSearchEntry()
-  const customCommandSearchEntry = useMemo((): SettingsSearchEntry => {
-    const translateSearchKeyword = searchKeywordTranslator(t)
-    return {
-      title: t('auto.components.settings.CommitMessageAiPane.47e45cbd5a', 'Custom command'),
-      description: t(
-        'auto.components.settings.CommitMessageAiPane.1ef29f8c29',
-        'Command line Orca runs when a text recipe uses Custom command.'
-      ),
-      keywords: [
-        ...translateSearchKeyword(
-          'auto.components.settings.CommitMessageAiPane.25350d670f',
-          'custom'
-        ),
-        ...translateSearchKeyword(
-          'auto.components.settings.CommitMessageAiPane.54038660e0',
-          'command'
-        ),
-        ...translateSearchKeyword('auto.components.settings.CommitMessageAiPane.407d28bde6', 'cli'),
-        ...translateSearchKeyword(
-          'auto.components.settings.CommitMessageAiPane.1df7d71313',
-          'binary'
-        ),
-        ...translateSearchKeyword(
-          'auto.components.settings.CommitMessageAiPane.a69e1fe91a',
-          'prompt'
-        ),
-        ...translateSearchKeyword(
-          'auto.components.settings.CommitMessageAiPane.fc1a525fa5',
-          'placeholder'
-        )
-      ]
-    }
-  }, [t])
-
   if (matchesSettingsSearch(searchQuery, showSourceControlAiActionsSearchEntry)) {
     sections.push(
       <SearchableSetting
@@ -246,30 +194,6 @@ export function CommitMessageAiPane({
       writeConfig={writeConfig}
     />
   )
-
-  if (
-    config.enabled &&
-    (customCommandInUse || matchesSettingsSearch(searchQuery, customCommandSearchEntry))
-  ) {
-    sections.push(
-      <SearchableSetting
-        key="custom-command"
-        title={t('auto.components.settings.CommitMessageAiPane.47e45cbd5a', 'Custom command')}
-        description={t(
-          'auto.components.settings.CommitMessageAiPane.1ef29f8c29',
-          'Command line Orca runs when a text recipe uses Custom command.'
-        )}
-        keywords={customCommandSearchEntry.keywords}
-        className="space-y-2 py-3"
-      >
-        <CustomAgentCommandField
-          id="source-control-ai-custom-command"
-          value={config.customAgentCommand}
-          onChange={onCustomCommandChange}
-        />
-      </SearchableSetting>
-    )
-  }
 
   if (
     config.enabled &&

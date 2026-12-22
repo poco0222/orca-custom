@@ -1,4 +1,4 @@
-// One "Connect Linear" / "Connect GitHub" / Sign in with Slack trip per host and source, as every setup surface sees it.
+// One "Connect GitHub" trip per host and source, as every setup surface sees it.
 // The host runs the trip as its own Orca account; this window opens its page in this computer's
 // regular browser (returning via an `orca://` deep link) or in the server's own Orca browser tab.
 import { refreshAfterConnectorConnect } from './connector-connect-refresh'
@@ -74,7 +74,7 @@ async function settle(
     }
     return
   }
-  await refreshAfterConnectorConnect(source, hostId)
+  await refreshAfterConnectorConnect(hostId)
   if (request === trip.latest) {
     setConnectorTrip(trip, { status: 'linked', link: result.value })
   }
@@ -186,8 +186,7 @@ export async function startConnectorConnect(
       destination,
       bot ?? null,
       started.value.authorizeUrl,
-      controller.signal,
-      { keepView: source === 'linear' || source === 'discord' }
+      controller.signal
     )
     const didOpen = await waitForPromiseWithSignal(opening, controller.signal)
       .catch(() => false)
@@ -262,7 +261,7 @@ export async function connectAnotherAccount(
   trip.owner = options.owner ?? null
   setConnectorTrip(trip, { status: 'waiting' })
   const unlinked = await unlink().catch(() => FAILED)
-  await refreshAfterConnectorConnect(source, hostId)
+  await refreshAfterConnectorConnect(hostId)
   if (request !== trip.latest) {
     return
   }

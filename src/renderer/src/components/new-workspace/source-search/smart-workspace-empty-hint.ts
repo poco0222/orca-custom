@@ -1,7 +1,7 @@
 import { translate } from '@/i18n/i18n'
-import type { SmartNameMode } from '../../../../../shared/new-workspace/smart-workspace-source-results'
+import type { WorkItemSourceMode } from '../name-field/smart-workspace-name-field-model'
 
-export function translateSmartWorkspaceEmptyHint(mode: SmartNameMode): string {
+export function translateSmartWorkspaceEmptyHint(mode: WorkItemSourceMode): string {
   switch (mode) {
     case 'smart':
       return translate(
@@ -13,25 +13,10 @@ export function translateSmartWorkspaceEmptyHint(mode: SmartNameMode): string {
         'auto.components.new.workspace.smart.workspace.empty.hint.b2bc38e7d7',
         'Start typing to search GitHub PRs and issues.'
       )
-    case 'gitlab':
-      return translate(
-        'auto.components.new.workspace.smart.workspace.empty.hint.b1418294ea',
-        'Start typing to search GitLab MRs and issues.'
-      )
     case 'branches':
       return translate(
         'auto.components.new.workspace.smart.workspace.empty.hint.80e7791c93',
         'No matching branches.'
-      )
-    case 'linear':
-      return translate(
-        'auto.components.new.workspace.smart.workspace.empty.hint.b4e65d98a6',
-        'Start typing to search Linear issues.'
-      )
-    case 'jira':
-      return translate(
-        'auto.components.new.workspace.smart.workspace.empty.hint.5ba5d3e516',
-        'Start typing to search Jira issues, or paste an issue URL.'
       )
     case 'text':
       return ''

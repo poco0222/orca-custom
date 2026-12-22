@@ -4,7 +4,6 @@ import { useAppStoreWithHostStatuses } from '@/store/slices/runtime-status/views
 import { useSupportedGroupHookSettings } from '../repository/hooks/use-supported-group-hook-settings'
 import { useMemo } from 'react'
 import { isMacUserAgent, isWindowsUserAgent } from '@/app-shell/platform/user-agent-platform'
-import { useLinearProviderConnected } from '@/lib/work-items/linear/useLinearProviderConnected'
 import { getClientCreationActionPolicy } from '@/lib/workspace/creation/surface-policy/client-creation-action-policy'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { useSettingsNavigationWindowsHost } from './use-settings-navigation-windows-host'
@@ -33,7 +32,6 @@ import {
 import { isOrcaAccountSelfDeleteAvailable } from '../../../../../shared/orca-profiles/account-deletion'
 import { getOrcaCloudTeamCapabilities } from '../../../../../shared/orca-profiles/orca-cloud-team-policy'
 import { isUpdateDelaySettingVisible } from '../updates/updates-search'
-import { isZcodeCliSetupVisible } from '../agents/launch/zcode-cli-setup-search'
 import { isFloatingWorkspaceInSettings } from '../../../../../shared/settings/floating-workspace-cohort'
 import { isWorkspaceBoardAvailable } from '../../../../../shared/settings/workspace-board-availability'
 import { selectFloatingWorkspaceShortcutsActive } from '../../../store/slices/keybindings/floating-workspace-shortcuts-selector'
@@ -80,7 +78,6 @@ export function useSettingsNavigationMetadata(
   const isMac = isMacUserAgent()
   const isWindows = isWindowsUserAgent()
   const isWebClient = isWebClientLocation()
-  const isLinearConnected = useLinearProviderConnected()
   const accountSelfDeleteAvailable = useAppStoreKey(
     'orcaProfileAuthStatus',
     (orcaProfileAuthStatus) =>
@@ -99,14 +96,6 @@ export function useSettingsNavigationMetadata(
   const runtimeTarget = defaultScopeHost(settings)
   const defaultHostRemote = runtimeTarget.kind !== 'local'
   const promptCacheTimerEnabled = settings?.promptCacheTimerEnabled === true
-  const showZcodeCliSetup = useAppStoreKey('runtimeEnvironments', (fieldValue) =>
-    isZcodeCliSetupVisible({
-      isWebClient,
-      pickedHost,
-      defaultHost: runtimeTarget,
-      runtimeEnvironments: fieldValue
-    })
-  )
   const showUpdateDelay = useAppStoreFields(['settings', 'orcaProfileAuthStatus'], (state) =>
     isUpdateDelaySettingVisible(
       state.settings,
@@ -152,12 +141,10 @@ export function useSettingsNavigationMetadata(
               workspaceBoardAvailable,
               isDev: import.meta.env.DEV,
               showAgentDashboardExperiment: optInOnlyExperiments.agentDashboard,
-              isLinearConnected,
               accountSelfDeleteAvailable,
               mcpServersAvailable,
               defaultWorktreeHostAvailable,
               promptCacheTimerEnabled,
-              showZcodeCliSetup,
               showUpdateDelay,
               showRemoteServerUpdates,
               defaultHostRemote,
@@ -191,12 +178,10 @@ export function useSettingsNavigationMetadata(
       floatingWorkspaceShortcutsActive,
       workspaceBoardAvailable,
       optInOnlyExperiments.agentDashboard,
-      isLinearConnected,
       accountSelfDeleteAvailable,
       mcpServersAvailable,
       defaultWorktreeHostAvailable,
       promptCacheTimerEnabled,
-      showZcodeCliSetup,
       showUpdateDelay,
       showRemoteServerUpdates,
       defaultHostRemote,

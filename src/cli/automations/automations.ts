@@ -234,10 +234,10 @@ export const AUTOMATION_HANDLERS: Record<string, CommandHandler> = {
     )
     // The host takes the whole target, so the saved bot and the unchanged field go with the edit.
     const liveBot =
-      current.bot && editNeedsBot(current, agentEdit)
+      current.bot && editNeedsBot(current, agentEdit, updates.enabled)
         ? await findBot(client, current.bot.botId)
         : undefined
-    const bot = editedBotTarget(current, botEdits, agentEdit, liveBot)
+    const bot = editedBotTarget(current, botEdits, agentEdit, liveBot, updates.enabled)
     // Owner fencing covers the source host; moves must fence the destination too.
     const destination = await resolveAutomationDestination(client, target)
     const result = await client.call<{ automation: Automation }>('automation.update', {

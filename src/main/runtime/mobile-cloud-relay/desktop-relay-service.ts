@@ -108,10 +108,7 @@ export class DesktopRelayService {
 
   fenceAndCloseNow(hostCloseReason?: RelayHostCloseReason): void {
     // Hard sign-out fences must stop ticks until the next auth mutation re-arms demand.
-    if (this.livenessTimer) {
-      clearInterval(this.livenessTimer)
-      this.livenessTimer = null
-    }
+    this.stopLivenessChecks()
     this.coordinator.fenceAndCloseNow(hostCloseReason)
   }
 
@@ -237,16 +234,16 @@ export class DesktopRelayService {
     this.refreshDemand()
   }
 
+  private stopLivenessChecks(): void {
+    clearInterval(this.livenessTimer ?? undefined)
+    this.livenessTimer = null
+  }
+
   stop(): void {
     this.stopped = true
-    if (this.demandExpiryTimer) {
-      clearTimeout(this.demandExpiryTimer)
-      this.demandExpiryTimer = null
-    }
-    if (this.livenessTimer) {
-      clearInterval(this.livenessTimer)
-      this.livenessTimer = null
-    }
+    clearTimeout(this.demandExpiryTimer ?? undefined)
+    this.demandExpiryTimer = null
+    this.stopLivenessChecks()
     this.coordinator.stop()
   }
 
@@ -312,13 +309,13 @@ export class DesktopRelayService {
     if (this.stopped) {
       return
     }
-    if (!this.livenessTimer) {
+    if (!this.demandLedger.needsLivenessChecks()) {
+      this.stopLivenessChecks()
+    } else if (!this.livenessTimer) {
       this.livenessTimer = setInterval(() => this.ensureLive(), RELAY_LIVENESS_INTERVAL_MS)
     }
-    if (this.demandExpiryTimer) {
-      clearTimeout(this.demandExpiryTimer)
-      this.demandExpiryTimer = null
-    }
+    clearTimeout(this.demandExpiryTimer ?? undefined)
+    this.demandExpiryTimer = null
     this.coordinator.reconcile()
     const expiresAt = this.demandLedger.nextPendingExpiry()
     if (expiresAt !== null) {

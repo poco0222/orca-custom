@@ -1,5 +1,6 @@
 import { hostedReviewBaseForGeneration } from '../../../../../../shared/source-control/hosted-review/hosted-review-refs'
-import { textGenerationErrorText } from '@/lib/text-generation/text-generation-error-copy'
+import type { CommitMessageAgentChoice } from '../../../../../../shared/source-control/ai/generation/commit-message-agent-spec'
+import { pullRequestGenerationBlock } from './pull-request-generation-block'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { useCallback, useEffect, type Dispatch, type RefObject, type SetStateAction } from 'react'
@@ -28,6 +29,8 @@ type CreatePullRequestFieldGenerationOptions = {
   open: boolean
   submitting: boolean
   resolvedPullRequestAi: ResolveSourceControlAiResult | null
+  /** The saved agent when this build can't run it. */
+  unavailableAgent: CommitMessageAgentChoice | null
   base: string
   title: string
   body: string
@@ -60,6 +63,8 @@ type CreatePullRequestFieldGenerationResult = {
   effectiveGenerating: boolean
   effectiveGenerateError: string | null
   generateDisabled: boolean
+  /** Only the saved agent stops generation, so another agent can still be picked for it. */
+  needsSupportedAgent: boolean
   generateDisabledReason: string | undefined
   handleGenerate: (
     overrides?: RuntimeGeneratePullRequestFieldsOverrides,
@@ -72,6 +77,7 @@ export function useCreatePullRequestFieldGeneration({
   open,
   submitting,
   resolvedPullRequestAi,
+  unavailableAgent,
   base,
   title,
   body,
@@ -100,25 +106,10 @@ export function useCreatePullRequestFieldGeneration({
   const effectiveGenerating = generation?.generating ?? generating
   const effectiveGenerateError = generation?.generateError ?? generateError
 
-  let generateDisabledReason: string | undefined
-  if (submitting) {
-    generateDisabledReason = t(
-      'auto.components.right.sidebar.CreatePullRequest.createInProgress',
-      'Create PR in progress...'
-    )
-  } else if (!resolvedPullRequestAi?.ok) {
-    generateDisabledReason = resolvedPullRequestAi
-      ? textGenerationErrorText(resolvedPullRequestAi)
-      : t(
-          'sourceControl.textGeneration.enableSourceControlAi',
-          'Enable Source Control AI in Settings -> Git.'
-        )
-  } else if (!base.trim()) {
-    generateDisabledReason = t(
-      'sourceControl.textGeneration.chooseBaseBranch',
-      'Choose a base branch before generating.'
-    )
-  }
+  const { reason: generateDisabledReason, needsSupportedAgent } = pullRequestGenerationBlock(
+    { submitting, base, resolved: resolvedPullRequestAi, unavailableAgent },
+    t
+  )
   const generateDisabled = !effectiveGenerating && Boolean(generateDisabledReason)
 
   const handleGenerate = useCallback(
@@ -126,7 +117,15 @@ export function useCreatePullRequestFieldGeneration({
       overrides?: RuntimeGeneratePullRequestFieldsOverrides,
       options?: PullRequestGenerationOptions
     ): Promise<PullRequestGenerationOutcome | void> => {
-      if (!worktreePath || !base.trim() || effectiveGenerating || generateDisabled) {
+      // Params picked for this run replace a saved agent that can't run.
+      const pickedForRun =
+        needsSupportedAgent && overrides?.sourceControlAiResolvedParams !== undefined
+      if (
+        !worktreePath ||
+        !base.trim() ||
+        effectiveGenerating ||
+        (generateDisabled && !pickedForRun)
+      ) {
         return
       }
       if (generation) {
@@ -231,6 +230,7 @@ export function useCreatePullRequestFieldGeneration({
       generateInFlightRef,
       generation,
       generateDisabled,
+      needsSupportedAgent,
       generationRequestIdRef,
       generationSeedRef,
       onBranchChangedByGeneration,
@@ -298,6 +298,7 @@ export function useCreatePullRequestFieldGeneration({
     effectiveGenerating,
     effectiveGenerateError,
     generateDisabled,
+    needsSupportedAgent,
     generateDisabledReason,
     handleGenerate,
     handleCancelGenerate

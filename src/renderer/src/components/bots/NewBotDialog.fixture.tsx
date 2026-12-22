@@ -3,7 +3,6 @@ import { defineFixture } from '../../component-fixtures/component-fixture'
 import { stubBots } from '../../component-fixtures/fixture-bots'
 import { BOT_TEMPLATES } from '../../../../shared/bots/bot-templates'
 import { templateProposal, type BotProposal } from '../../../../shared/bots/bot-proposal'
-import type { BotShareReview } from '../../../../shared/bots/bot-share-received'
 import { NewBotDialog } from './NewBotDialog'
 import { refreshAvatarCapability } from './avatar-generation-capability-store'
 import {
@@ -85,7 +84,7 @@ export const proposal = defineFixture({
 export const template = defineFixture({
   width: 1100,
   setup: () => stubBots([]),
-  render: proposed(820, templateProposal(BOT_TEMPLATES[0]), 'From Support triage')
+  render: proposed(820, templateProposal(BOT_TEMPLATES[0]), `From ${BOT_TEMPLATES[0].name}`)
 })
 
 // A long (189-character) purpose, for short-window checks of the pinned footer.
@@ -261,7 +260,7 @@ export const prReview340 = defineFixture(templateReview(340, 'pr-review'))
 export const prReview480 = defineFixture(templateReview(480, 'pr-review'))
 export const largest340 = defineFixture(templateReview(340, 'security-check'))
 export const largest480 = defineFixture(templateReview(480, 'security-check'))
-export const manyApps340 = defineFixture(templateReview(340, 'meeting-prep'))
+export const manyApps340 = defineFixture(templateReview(340, 'issue-triage'))
 export const longName340 = defineFixture(templateReview(340, 'pr-review', LONG_TEMPLATE_NAME))
 export const longName480 = defineFixture(templateReview(480, 'pr-review', LONG_TEMPLATE_NAME))
 export const skillsOpen340 = defineFixture({
@@ -273,56 +272,31 @@ export const skillOff340 = defineFixture({
   interact: skillOff
 })
 export const appsOpen340 = defineFixture({
-  ...templateReview(340, 'meeting-prep'),
-  interact: openChip(/apps|GitHub|Google/)
+  ...templateReview(340, 'issue-triage'),
+  interact: openChip(/GitHub/)
 })
 export const schedulesOpen480 = defineFixture({
-  ...templateReview(480, 'email-digest'),
+  ...templateReview(480, 'dependency-updates'),
   interact: openChip(/schedule/)
 })
 
-const LONGEST_LINK: BotShareReview = {
-  reviewId: 'review-1',
-  shareId: 'share-1',
-  versionId: 'version-1',
-  publisher: 'Example Studio',
-  publishedAt: '2026-11-08T00:00:00.000Z',
-  bot: {
-    schemaVersion: 1,
-    name: 'Customer Escalations Concierge for the Platform Team',
-    avatar: { mascot: 'B1' },
-    purpose: 'Owns customer escalations.',
-    agentHint: 'claude',
-    skills: [],
-    tools: [],
-    connectors: [],
-    schedules: [],
-    eventSuggestions: [],
-    memory: []
-  },
-  files: [],
-  flags: [],
-  leftOut: [],
-  avatarDataUrl: null
+// Kept from before its template was retired: every line readable, nothing to edit or create.
+const retiredProposal: BotProposal = {
+  name: 'Memo',
+  mascot: 'M1',
+  purpose: 'Gets you ready for each meeting.',
+  watches: 'Your calendar',
+  does: 'Collects the notes and open questions for the next meeting.',
+  reports: 'Here, an hour before each meeting',
+  templateId: 'meeting-prep'
 }
-
-const fromLink = (width: 340 | 480) => ({
+const retiredReview = (width: 340 | 480) => ({
   width: width + 32,
-  setup: seedNewBotFixture(LONG_FIXTURE_COMPUTER),
-  render: () => <NewBotFixtureStage width={width} link={LONGEST_LINK} />,
-  interact: (frame: HTMLElement) => {
-    const name = frame.querySelector<HTMLInputElement>('input[aria-label="Name"]')
-    if (!name || document.activeElement === name || frame.querySelector('textarea')) {
-      throw new Error(
-        'A reviewed link must open with a prefilled, unfocused name and no Identity input'
-      )
-    }
-  }
+  setup: seedNewBotFixture(),
+  render: () => <NewBotFixtureStage width={width} height={760} proposal={retiredProposal} />
 })
-
-// The link flow's New bot: the same dialog, prefilled from the link, beside longest340/480.
-export const link340 = defineFixture(fromLink(340))
-export const link480 = defineFixture(fromLink(480))
+export const retired340 = defineFixture(retiredReview(340))
+export const retired480 = defineFixture(retiredReview(480))
 
 const settle = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 const openAgentMenu = async (): Promise<void> => {

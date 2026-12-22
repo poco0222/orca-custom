@@ -1,3 +1,4 @@
+import { isCustomSupportedAgent } from '../custom-supported-agents'
 import type { TuiAgent } from '../catalog/tui-agent'
 import { isTuiAgent } from '../catalog/tui-agent-config'
 import { filterEnabledTuiAgents, TUI_AGENT_AUTO_PICK_ORDER } from '../catalog/tui-agent-selection'
@@ -72,7 +73,9 @@ export function listedAgentIds(args: {
   const enabledDetected = new Set(
     filterEnabledTuiAgents(order, disabled).filter((agent) => detectedSet.has(agent))
   )
-  return order.filter((agent) => enabledDetected.has(agent) || keptSet.has(agent))
+  return order.filter(
+    (agent) => enabledDetected.has(agent) || (isCustomSupportedAgent(agent) && keptSet.has(agent))
+  )
 }
 
 function agentListed(
@@ -105,10 +108,11 @@ export function listAgentMenuRows(
   query = '',
   kept?: TuiAgent
 ): NewTabAgentMenuRow[] {
-  if (query.trim() || !rows.some(agentMenuRowReady)) {
-    return [...rows]
+  const supported = rows.filter((row) => isCustomSupportedAgent(row.agent))
+  if (query.trim() || !supported.some(agentMenuRowReady)) {
+    return supported
   }
-  return rows.filter((row) => agentListed(rows, row.agent, row.agent === kept))
+  return supported.filter((row) => agentListed(supported, row.agent, row.agent === kept))
 }
 
 /**
@@ -121,7 +125,10 @@ export function listAgentPickerEntries(
   query: string,
   kept: readonly (TuiAgent | null | undefined)[] = []
 ): AgentPickerEntry[] {
-  const matched = filterAgentPickerEntries(entries, query)
+  const matched = filterAgentPickerEntries(
+    entries.filter((entry) => isCustomSupportedAgent(entry.agent)),
+    query
+  )
   if (query.trim() || !matched.some((entry) => entry.rows.some(agentMenuRowReady))) {
     return matched
   }
@@ -139,13 +146,14 @@ export function agentPickerOpeningAgent(
   agent: TuiAgent | null,
   kept?: TuiAgent
 ): TuiAgent | null {
-  const ready = entries.filter((entry) => entry.rows.some(agentMenuRowReady))
-  const pool = ready.length > 0 ? ready : entries
+  const supported = entries.filter((entry) => isCustomSupportedAgent(entry.agent))
+  const ready = supported.filter((entry) => entry.rows.some(agentMenuRowReady))
+  const pool = ready.length > 0 ? ready : supported
   return (
     pool.find((entry) => entry.agent === agent)?.agent ??
-    entries.find((entry) => entry.agent === kept)?.agent ??
+    supported.find((entry) => entry.agent === kept)?.agent ??
     pool.find((entry) => entry.surfaces.length > 0)?.agent ??
     pool[0]?.agent ??
-    agent
+    (agent && isCustomSupportedAgent(agent) ? agent : null)
   )
 }

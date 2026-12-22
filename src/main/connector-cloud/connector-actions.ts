@@ -12,7 +12,7 @@ import type {
 } from '../../shared/connectors/connector-cloud-contract'
 import type { ConnectorResult } from './connector-cloud-request'
 import type { ConnectorTransport } from './connector-machine'
-import { postWithRetries } from './connector-replies'
+import { gitHubTarget, postWithRetries, unsupportedConnector } from './connector-replies'
 
 export type ConnectorActionRequest = {
   botId: string
@@ -27,25 +27,50 @@ export type ConnectorActionRequest = {
   turnFor?: ConnectorTurnFor
 }
 
-// Verbs with no key to find an earlier try by: sent again after a lost answer, a set could undo a
-// newer change, and a canvas or a list would be made twice.
-const ONCE_ONLY: ReadonlySet<string> = new Set(['set', 'canvas', 'list'])
-
 /** One verb as a bot, retried on a busy or unreachable cloud (a set excepted); a post's postId makes its retry find the first. */
-export function postConnectorAction(
+export async function postConnectorAction(
   transport: ConnectorTransport,
   request: ConnectorActionRequest,
   signal: AbortSignal,
   random: () => number = Math.random,
   proceed?: () => boolean
 ): Promise<ConnectorResult<ConnectorActionResponse>> {
+  const { ref, conversation, verb, args } = request
+  if (
+    (conversation && conversation.source !== 'github') ||
+    (args.workspace !== undefined && !gitHubTarget(args.workspace)) ||
+    (args.parent !== undefined && !gitHubTarget(args.parent)) ||
+    ['pin', 'canvas', 'list', 'scheduled'].includes(verb) ||
+    (ref !== undefined
+      ? !gitHubTarget(ref)
+      : !conversation && verb !== 'capabilities' && verb !== 'places')
+  ) {
+    return unsupportedConnector
+  }
   const call = {
     path: CONNECTOR_ACTIONS_PATH,
     body: { v: 1, ...request },
     schema: ConnectorActionResponse
   }
   // A set whose answer was lost may have changed the issue; sending it again could undo a change made since.
-  return ONCE_ONLY.has(request.verb)
+  const answer = await (request.verb === 'set'
     ? transport.call(call.path, call.body, call.schema, { signal })
-    : postWithRetries(transport, call, signal, random, proceed)
+    : postWithRetries(transport, call, signal, random, proceed))
+  if (answer.ok && answer.value.ok && ['capabilities', 'places', 'find'].includes(verb)) {
+    const { result } = answer.value
+    for (const key of ['sources', 'workspaces', 'matches']) {
+      const entries = result[key]
+      if (Array.isArray(entries)) {
+        result[key] = entries.filter(
+          (entry) =>
+            entry &&
+            typeof entry === 'object' &&
+            (key === 'matches'
+              ? typeof entry.ref === 'string' && entry.ref.startsWith('github:')
+              : entry.source === 'github')
+        )
+      }
+    }
+  }
+  return answer
 }

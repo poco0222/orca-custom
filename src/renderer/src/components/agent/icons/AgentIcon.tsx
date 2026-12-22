@@ -1,6 +1,6 @@
 import type React from 'react'
 import { cn } from '@/lib/class-names'
-import { getAgentCatalog, getAgentLabel } from '../../../lib/agent-catalog/agent-catalog'
+import { getAgentLabel } from '../../../lib/agent-catalog/agent-catalog'
 import { ClaudeIcon, DroidIcon, OpenAIIcon } from '@/components/status-bar/accounts/provider-icons'
 import type { TerminalAgent } from '../../../../../shared/agent-status/identity/terminal-agent'
 import {
@@ -61,30 +61,12 @@ export function AgentIcon({
   if (agent === 'opencode' || agent === 'opencode2') {
     return <OpenCodeIcon size={size} className={className} />
   }
-  const catalogEntry = getAgentCatalog().find((a) => a.id === agent)
-  // Prefer bundled favicons for offline use and regions where Google’s service is unreachable (#8451).
-  const iconAgent = agent === 'dsb' ? 'dsh' : agent
-  const bundledFaviconUrl = AGENT_FAVICON_ASSETS[iconAgent]
-  // Resolve src once so empty iconUrl cannot pass a truthy fallback guard yet render src="".
-  const iconSrc = catalogEntry?.iconUrl ?? bundledFaviconUrl
+  // Bundled favicons also cover removed agents, whose saved sessions still list (#8451).
+  const iconSrc = AGENT_FAVICON_ASSETS[agent === 'dsb' ? 'dsh' : agent]
   if (iconSrc) {
     return (
       <img
         src={iconSrc}
-        width={size}
-        height={size}
-        className={mutedClass}
-        alt=""
-        aria-hidden
-        style={{ borderRadius: 2 }}
-      />
-    )
-  }
-  if (catalogEntry?.faviconDomain) {
-    // Use Google’s favicon service only when no SVG or bundled favicon exists, as in the README badges.
-    return (
-      <img
-        src={`https://www.google.com/s2/favicons?domain=${catalogEntry.faviconDomain}&sz=64`}
         width={size}
         height={size}
         className={mutedClass}

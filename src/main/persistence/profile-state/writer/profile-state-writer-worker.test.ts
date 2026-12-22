@@ -1,5 +1,5 @@
 import { build } from 'esbuild'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs'
+import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -10,6 +10,7 @@ import { readProfileStateSnapshot } from '../documents/profile-state-documents'
 import { ProfileStateWriteWorkerClient } from './profile-state-writer-worker-client'
 import { profileStateWriterFailureOutcome } from './profile-state-writer-errors'
 import { ProfileStateWorkerAuthority } from '../profile-state-worker-authority'
+import { Store } from '../../loading-store/store'
 
 let bundleRoot: string
 let workerPath: string
@@ -82,6 +83,122 @@ function script(root: string, source: string): string {
 }
 
 describe('persistent profile state write worker', () => {
+  it('falls back to in-process sqlite during Store flush when reopening the idle writer fails with missing bundle', async () => {
+    const f = fixture()
+    const ephemeralWorkerPath = join(f.root, 'ephemeral-writer.cjs')
+    copyFileSync(workerPath, ephemeralWorkerPath)
+    const originalClose = ProfileStateWriteWorkerClient.prototype.close
+    const closeFinished = Promise.withResolvers<void>()
+    const closeSpy = vi
+      .spyOn(ProfileStateWriteWorkerClient.prototype, 'close')
+      .mockImplementation(function (this: ProfileStateWriteWorkerClient, options) {
+        const closing = originalClose.call(this, options)
+        void closing.finally(() => closeFinished.resolve())
+        return closing
+      })
+    const originalAbort = ProfileStateWriteWorkerClient.prototype.abort
+    const exiting = Promise.withResolvers<void>()
+    const releaseExit = Promise.withResolvers<void>()
+    const abortSpy = vi
+      .spyOn(ProfileStateWriteWorkerClient.prototype, 'abort')
+      .mockImplementationOnce(async function (this: ProfileStateWriteWorkerClient) {
+        exiting.resolve()
+        await releaseExit.promise
+        await originalAbort.call(this)
+      })
+    const failures: Error[] = []
+    let store: Store | undefined
+    try {
+      const authority = new ProfileStateWorkerAuthority(f.initialization, {
+        workerPath: ephemeralWorkerPath,
+        writerIdleStopMs: 0,
+        onFailure: (error) => failures.push(error)
+      })
+      await authority.ready
+      store = new Store({
+        dataFile: join(f.root, 'orca-state.json'),
+        profileStateAuthority: authority,
+        initialAuthorityState: {
+          authority,
+          serializedState: '{"settings":{"theme":"dark"}}'
+        }
+      })
+      await closeFinished.promise
+      // Simulate app.asar replaced on disk while the idle writer was stopped.
+      rmSync(ephemeralWorkerPath)
+
+      store.updateSettings({ theme: 'light' })
+      const flush = store.flushPendingOrThrowAsync()
+      await exiting.promise
+      // A later edit must win even though the first save captured the old generation.
+      store.updateSettings({ terminalFontSize: 16, theme: 'dark' })
+      const checkpoint = store.flushPendingOrThrowAsync({ fullCheckpoint: true })
+      releaseExit.resolve()
+      await Promise.all([flush, checkpoint])
+      await expect(authority.writeSerializedState(Buffer.from('{}'))).rejects.toMatchObject({
+        code: 'profile-state-writer-closed'
+      })
+      expect(failures).toEqual([])
+      await store.flushFinalOrThrowAsync()
+      expect(readState(f.path, f.profileId)).toMatchObject({
+        settings: { theme: 'dark', terminalFontSize: 16 }
+      })
+    } finally {
+      releaseExit.resolve()
+      abortSpy.mockRestore()
+      await store?.freezeWritesAsync().catch(() => {})
+      closeSpy.mockRestore()
+    }
+  })
+
+  it('still enforces the revision conflict fence when falling back to in-process sqlite after bundle removal', async () => {
+    const f = fixture()
+    const ephemeralWorkerPath = join(f.root, 'ephemeral-writer-conflict.cjs')
+    copyFileSync(workerPath, ephemeralWorkerPath)
+    const originalClose = ProfileStateWriteWorkerClient.prototype.close
+    const closeFinished = Promise.withResolvers<void>()
+    const closeSpy = vi
+      .spyOn(ProfileStateWriteWorkerClient.prototype, 'close')
+      .mockImplementation(function (this: ProfileStateWriteWorkerClient, options) {
+        const closing = originalClose.call(this, options)
+        void closing.finally(() => closeFinished.resolve())
+        return closing
+      })
+    let store: Store | undefined
+    try {
+      const authority = new ProfileStateWorkerAuthority(f.initialization, {
+        workerPath: ephemeralWorkerPath,
+        writerIdleStopMs: 0
+      })
+      await authority.ready
+      store = new Store({
+        dataFile: join(f.root, 'orca-state.json'),
+        profileStateAuthority: authority,
+        initialAuthorityState: {
+          authority,
+          serializedState: '{"settings":{"theme":"dark"}}'
+        }
+      })
+      await closeFinished.promise
+      // Another process advances the database revision while the idle writer is stopped.
+      const external = new ProfileStateSqliteAuthority(f.path, f.profileId)
+      external.readInitialState().takeParsedState?.()
+      external.writeSerializedDomains([{ domain: 'settings', payload: '{"external":true}' }])
+      external.close()
+      rmSync(ephemeralWorkerPath)
+
+      store.updateSettings({ theme: 'light' })
+      await expect(store.flushPendingOrThrowAsync()).rejects.toMatchObject({
+        code: 'profile-state-revision-conflict'
+      })
+      await store.freezeWritesAsync()
+      expect(readState(f.path, f.profileId)).toEqual({ settings: { external: true } })
+    } finally {
+      await store?.freezeWritesAsync().catch(() => {})
+      closeSpy.mockRestore()
+    }
+  })
+
   it('commits full, selective, automation and byte payloads and releases the database', async () => {
     const f = fixture()
     const client = clientFor(f.initialization)

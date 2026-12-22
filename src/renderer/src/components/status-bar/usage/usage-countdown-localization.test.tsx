@@ -10,7 +10,6 @@ import type {
   ProviderRateLimits,
   RateLimitWindow
 } from '../../../../../shared/agent-usage/rate-limits/rate-limit-types'
-import { ZcodeUsageWindowView } from '../../settings/accounts/usage/zcode-plan-usage-windows'
 import { StatusBarUsageFormatSetting } from '../../settings/appearance/StatusBarUsageFormatSetting'
 import { formatResetCreditExpiry, ProviderPanel } from './provider-usage-panel'
 import {
@@ -132,7 +131,7 @@ function readings(container: HTMLElement): (string | null)[] {
   ).slice(0, 2)
 }
 
-it('uses the active duration notation in verbose chips, pools, expiry and Z.ai rows', async () => {
+it('uses the active duration notation in verbose chips, pools, and expiry', async () => {
   const reset = usageWindow(300, NOW + 47 * MINUTE, 90)
   const pool = { ...reset, group: 'Gemini', name: 'Gemini 5h' }
   const codex: ProviderRateLimits = {
@@ -146,13 +145,11 @@ it('uses the active duration notation in verbose chips, pools, expiry and Z.ai r
       <ProviderSegment p={{ ...limits(null), session: reset }} display="used" />
       <GroupedPoolUsage visibleBuckets={[pool]} allBuckets={[pool]} display="used" now={NOW} />
       <ProviderPanel p={codex} />
-      <ZcodeUsageWindowView row={{ kind: 'session', window: reset }} now={NOW} />
     </TranslationScopeProvider>
   )
 
   expect(readings(view.container)).toEqual(['90% 47m', '90% 47m'])
   expect(view.getByText('Next expires in 47m')).toBeTruthy()
-  expect(view.getByText('5 hours — resets in 47m')).toBeTruthy()
 
   await selectLanguage('fr')
   expect(readings(view.container)).toEqual([
@@ -160,7 +157,6 @@ it('uses the active duration notation in verbose chips, pools, expiry and Z.ai r
     expect.stringMatching(/^90\s*% 47min$/)
   ])
   expect(view.getByText('La prochaine expire dans 47min')).toBeTruthy()
-  expect(view.getByText(/se réinitialise dans 47min$/)).toBeTruthy()
 })
 
 it('localizes the default caller and headline return values without changing duration boundaries', async () => {

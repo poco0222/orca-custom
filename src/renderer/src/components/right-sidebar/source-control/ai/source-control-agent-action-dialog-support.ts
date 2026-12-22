@@ -1,6 +1,6 @@
 import { useAppStore } from '@/store/index'
 import { ensureDetectedAgentsForWorktree } from '@/lib/agent-session/launch/inventory/agent-detection-target-inventory'
-import { getAgentCatalog } from '@/lib/agent-catalog/agent-catalog'
+import { getAgentCatalog, getAgentLabel } from '@/lib/agent-catalog/agent-catalog'
 import { isTuiAgentEnabled } from '../../../../../../shared/agent-launch/catalog/tui-agent-selection'
 import type { TuiAgent } from '../../../../../../shared/agent-launch/catalog/tui-agent'
 import type { SourceControlAiWriteTarget } from '../../../../../../shared/source-control/ai/settings/source-control-ai-recipe-save'
@@ -131,7 +131,7 @@ export function buildSourceControlAgentStatusCopy(
       'auto.components.right.sidebar.SourceControlAgentActionDialog.agentNotEnabledOrDetected',
       '{{agent}} is not enabled or was not detected on this workspace host.',
       {
-        agent: getAgentCatalog().find((entry) => entry.id === selectedAgent)?.label ?? selectedAgent
+        agent: selectedAgent && getAgentLabel(selectedAgent)
       }
     )
   }
@@ -159,9 +159,7 @@ export function buildSourceControlAgentScopeNote(launchAgentScope: {
   if (!launchAgentScope.overridesGlobalAgent) {
     return null
   }
-  const catalog = getAgentCatalog()
-  const labelFor = (agentId: TuiAgent | null): string =>
-    catalog.find((entry) => entry.id === agentId)?.label ?? agentId ?? ''
+  const labelFor = (agentId: TuiAgent | null): string => (agentId ? getAgentLabel(agentId) : '')
   return {
     effectiveAgentLabel: labelFor(launchAgentScope.effectiveAgentId),
     globalAgentLabel: labelFor(launchAgentScope.globalAgentId)

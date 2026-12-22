@@ -1,16 +1,13 @@
 import React from 'react'
-import { Button } from '@/components/ui/button'
 import { Command } from '@/components/ui/command'
 import { Popover, PopoverAnchor } from '@/components/ui/popover'
 import { SmartWorkspaceSourceTabs } from '../source-search/SmartWorkspaceSourceTabs'
-import { cn } from '@/lib/class-names'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import { WorkspaceEmojiSuggestionPopover } from '@/components/workspace-emoji/WorkspaceEmojiSuggestionPopover'
 import { renderSmartWorkspaceCrossRepoDialog } from './smart-workspace-cross-repo-dialog'
 import { renderSmartWorkspaceNameInput } from './smart-workspace-name-input-surface'
 import { renderSmartWorkspaceSourceResults } from './smart-workspace-source-results-surface'
-import { getJiraSourceStatusMessage } from '../source-search/jira-source-status-message'
 import type { SmartWorkspaceNameFieldController } from './use-smart-workspace-name-field-controller'
 
 export function renderSmartWorkspaceNameField(
@@ -27,11 +24,6 @@ export function renderSmartWorkspaceNameField(
     resolvedCommandValue,
     isQueryStale,
     setCommandValue,
-    jiraSource,
-    jiraStatusId,
-    linearStatusId,
-    unresolvedLinearUrlIntent,
-    onOpenJiraSettings,
     emojiMenuOpen,
     resolvedEmojiCommandValue,
     emojiSuggestions,
@@ -69,42 +61,9 @@ export function renderSmartWorkspaceNameField(
           <PopoverAnchor asChild>
             <div className="relative min-w-0">{renderSmartWorkspaceNameInput(controller, t)}</div>
           </PopoverAnchor>
-          {renderSmartWorkspaceSourceResults(controller, t)}
+          {renderSmartWorkspaceSourceResults(controller)}
         </Command>
       </Popover>
-      {jiraSource.intent ? (
-        <div
-          id={jiraStatusId}
-          role="status"
-          aria-live="polite"
-          className={cn(
-            'flex items-center justify-between gap-2 px-1 text-xs text-muted-foreground',
-            !jiraSource.loading &&
-              !jiraSource.errorKind &&
-              jiraSource.accountChoices.length === 0 &&
-              'sr-only'
-          )}
-        >
-          <span>{getJiraSourceStatusMessage(jiraSource, t, controller.jiraRelayedWslMachine)}</span>
-          {jiraSource.errorKind === 'disconnected' && onOpenJiraSettings ? (
-            <Button type="button" variant="link" size="xs" onClick={onOpenJiraSettings}>
-              {t('auto.components.new.workspace.SmartWorkspaceNameField.openSettings', 'Settings')}
-            </Button>
-          ) : jiraSource.errorKind === 'read-failed' ? (
-            <Button type="button" variant="link" size="xs" onClick={jiraSource.retry}>
-              {t('auto.components.new.workspace.SmartWorkspaceNameField.retryJira', 'Retry')}
-            </Button>
-          ) : null}
-        </div>
-      ) : null}
-      {unresolvedLinearUrlIntent ? (
-        <div id={linearStatusId} role="status" aria-live="polite" className="sr-only">
-          {t(
-            'auto.components.new.workspace.SmartWorkspaceNameField.loadingLinearIssue',
-            'Loading Linear issue…'
-          )}
-        </div>
-      ) : null}
       <WorkspaceEmojiSuggestionPopover
         anchorRef={localInputRef}
         open={emojiMenuOpen}

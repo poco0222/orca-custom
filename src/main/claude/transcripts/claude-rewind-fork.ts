@@ -6,6 +6,7 @@ import {
   type AgentSessionProviderHandle
 } from '../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle'
 import type { AgentSessionRewindFork } from '../../../shared/agent-session/lifecycle/rewind/agent-session-rewind'
+import { checkedClaudeSlot, workSlot } from '../../claude-accounts/runtime-auth/primary-claude'
 import { getClaudeProfileRouter } from '../../claude-accounts/profiles/routing/claude-profile-installed-router'
 import type { StructuredAgentSessionAdapter } from '../../native-chat/agent-session-wire/providers/structured-agent-session-adapter'
 import { resolveSessionFilePath } from '../../native-chat/session-file-resolver'
@@ -130,7 +131,6 @@ export async function resolveClaudeRewindFork(input: {
   return null
 }
 
-/** Search all known account homes because the chat's account may have changed. */
 export const claudeForkForRewind: NonNullable<
   StructuredAgentSessionAdapter['forkForRewind']
 > = async ({ record, beforeMessage, rewindOperationId }) => {
@@ -138,21 +138,37 @@ export const claudeForkForRewind: NonNullable<
   if (!head) {
     return { ok: false, reason: 'invalid-target' }
   }
-  const router = getClaudeProfileRouter()
-  const recordHome = requireLegacyAgentSessionAccountHome(record.accountHome).path
-  // The fork goes where the chat continues, which the launch check also searches.
-  const chatHome = claudeLastLaunchedHome(record) ?? recordHome
+  const isolated = workSlot()
+  let chatHome: string
+  let homes: string[]
+  if (isolated) {
+    try {
+      const home = requireLegacyAgentSessionAccountHome(record.accountHome)
+      if (home.variable !== 'CLAUDE_CONFIG_DIR') {
+        return { ok: false, reason: 'invalid-target' }
+      }
+      chatHome = checkedClaudeSlot(home.path).dir
+    } catch {
+      return { ok: false, reason: 'invalid-target' }
+    }
+    homes = [chatHome]
+  } else {
+    const router = getClaudeProfileRouter()
+    const recordHome = requireLegacyAgentSessionAccountHome(record.accountHome).path
+    chatHome = claudeLastLaunchedHome(record) ?? recordHome
+    homes = [
+      chatHome,
+      recordHome,
+      ...(router ? [...router.accountHomes(), router.systemDefaultHome()] : [])
+    ]
+  }
   const fork = await resolveClaudeRewindFork({
     orcaSessionId: record.sessionId,
     rewindOperationId,
     head,
     prompt: beforeMessage,
     destinationConfigDir: chatHome,
-    claudeConfigDirs: [
-      chatHome,
-      recordHome,
-      ...(router ? [...router.accountHomes(), router.systemDefaultHome()] : [])
-    ]
+    claudeConfigDirs: homes
   })
   return fork ? { ok: true, fork } : { ok: false, reason: 'invalid-target' }
 }

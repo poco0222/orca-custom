@@ -27,6 +27,7 @@ import {
 } from '../../../../../../shared/agent-session/view/structured-agent-cli-conversation-adoption'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { FirstPromptCard } from './ai-vault-first-prompt-card'
+import { aiVaultSessionAgentCanResume } from '../session-actions/ai-vault-session-resume'
 import { ResumeInNewCliTooltipText } from '../session-actions/ai-vault-session-cli-fork-copy'
 import {
   sessionDetailConversationTurns,
@@ -92,16 +93,16 @@ export function SessionInlineDetails({
   // Zero-turn sessions cannot resume meaningful content; show not-saved status instead.
   const referenceSession = isAntigravityReferenceSession(session)
   const hasResumableContent = isAiVaultSessionResumableContent(session)
-  const showResumeInWorktree = hasResumableContent && Boolean(resumeActions.worktree.worktreeId)
+  const canResume = hasResumableContent && aiVaultSessionAgentCanResume(session)
+  const showResumeInWorktree = canResume && Boolean(resumeActions.worktree.worktreeId)
   // Native resume ignores the target and opens the chat in its owning workspace.
   const showResumeInNewTab =
-    hasResumableContent &&
+    canResume &&
     (!resumeActions.worktree.worktreeId ||
       (!session.structuredSession && Boolean(resumeActions.newTab.worktreeId)))
   // Native activation ignores terminal target eligibility, so either resumable target is enough.
   const resumeInWorktreeDisabled =
     resumeActions.worktree.disabled && (!session.structuredSession || resumeActions.newTab.disabled)
-  const promptPreview = sessionPromptPreview(session)
   const detailTurns = sessionDetailConversationTurns(session, 3)
   const accountLabel = useAiVaultSessionAccount(session)
   // Chat first where chat is the default for a chat that can take the row over; buttons keep their surface.
@@ -246,7 +247,7 @@ export function SessionInlineDetails({
             <FirstPromptCard
               key={session.id}
               session={session}
-              preview={promptPreview}
+              preview={sessionPromptPreview(session)}
               copyHidden={actionsHidden}
             />
             <SessionReceiptSection

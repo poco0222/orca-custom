@@ -26,7 +26,7 @@ const LONG_ID = `legacy:opencode2:${'1'.repeat(36)}:request%3Ag%3Arelay%253A${'2
 const LONG_OPTION = `allow:${'3'.repeat(140)}`
 
 const link: ExternalConversationLink = {
-  source: 'slack',
+  source: 'github',
   externalId: 'T1:C1:1',
   sessionId: 'sess-1',
   agent: 'opencode2',
@@ -34,7 +34,7 @@ const link: ExternalConversationLink = {
   createdAt: 1
 }
 type PromptEvent = Extract<ConversationEvent, { kind: 'prompt' }>
-const conversation = { source: 'slack', externalId: 'T1:C1:1' } as const
+const conversation = { source: 'github', externalId: 'T1:C1:1' } as const
 const promptEvent = (prompt: ConnectorPrompt): PromptEvent => ({
   kind: 'prompt',
   conversation,
@@ -49,7 +49,7 @@ const takenId = (id: string | undefined): boolean =>
 describe('prompt ids longer than the cloud takes', () => {
   it('go in the snapshot as ids the cloud takes, every conversation kept', () => {
     const entry = (n: number, prompt: ConnectorPrompt) => ({
-      conversation: { source: 'slack', externalId: `T1:C1:${n}` } as const,
+      conversation: { source: 'github', externalId: `T1:C1:${n}` } as const,
       worktreeId: 'wt',
       paneKey: `tab:${n}`,
       agent: 'opencode2' as const,

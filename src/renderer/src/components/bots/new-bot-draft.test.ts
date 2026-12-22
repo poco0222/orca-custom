@@ -23,7 +23,7 @@ it('caps a prefilled purpose at 1,000 characters, trimmed and whole', () => {
 it('counts non-text setup — a picture or agent choice, a skill switched off — as unsaved', () => {
   const proposal = { name: 'Reviewer', purpose: 'Reviews PRs', templateId: 'pr-review' }
   const skills = new Set(botTemplate('pr-review')?.skills ?? [])
-  const opened = { proposal, fromShare: false, initialName: undefined, initialPurpose: undefined }
+  const opened = { proposal, initialName: undefined, initialPurpose: undefined }
   const untouched = { typedName: 'Reviewer', draft: draftOf(proposal), setupDirty: false, skills }
   expect(hasUnsavedNewBotDraft(untouched, opened)).toBe(false)
   expect(hasUnsavedNewBotDraft({ ...untouched, setupDirty: true }, opened)).toBe(true)

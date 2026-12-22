@@ -61,16 +61,6 @@ export async function attachOrcadRuntimeServices(args: {
     await import('../../github/pull-requests/refresh/host-pr-cache-backfill')
   installHostPRCache(store, runtime)
   const relay = await installOrcadRelayAndAccount(runtime, registerCleanup)
-  const { configureSharedBotShareClient } =
-    await import('../../backend/shared-runtime-construction')
-  const appEnv = getAppEnvironment()
-  configureSharedBotShareClient(runtime, {
-    userDataPath: appEnv.getPath('userData'),
-    isPackaged: appEnv.isPackaged()
-  })
-  // Agents here set Google up through a paired desktop's browser; their key and secret stay here.
-  const { installGoogleSetupHostWatch } = await import('../../google/google-setup-host-watch')
-  registerCleanup(installGoogleSetupHostWatch(runtime))
   return relay
 }
 

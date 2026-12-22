@@ -24,8 +24,8 @@ import { botTargetChatTitle } from './automation-bot-runs-in-chat'
 
 type AutomationBotTargetFieldsProps = {
   target: AutomationBotTarget
-  bot: Pick<Bot, 'name' | 'slack' | 'linear'> | null
-  /** Only Slack, GitHub or Linear events start it, so each run has a thread to answer in. */
+  bot: Pick<Bot, 'name'> | null
+  /** Only connector events start it, so each run has a thread to answer in. */
   hasEventThread: boolean
   /** This computer's Orca Cloud binds an event's run to its thread. */
   threadReplies: boolean
@@ -117,24 +117,17 @@ export function AutomationBotTargetFields({
                       "The event's thread (Orca Cloud doesn't support this yet)"
                     )}
             </SelectItem>
-            {/* A channel post goes through the bot's Slack app, so it needs one. */}
-            <SelectItem value="channel" disabled={!bot?.slack && choice !== 'channel'}>
-              {bot?.slack
-                ? t('automations.botTarget.resultsToChannel', 'A channel')
-                : t(
-                    'automations.botTarget.resultsToChannelNeedsSlack',
-                    'A channel (connect Slack first)'
-                  )}
-            </SelectItem>
-            {/* A comment goes through Orca's Linear app, so the bot must be on Linear. */}
-            <SelectItem value="linear" disabled={!bot?.linear && choice !== 'linear'}>
-              {bot?.linear
-                ? t('automations.botTarget.resultsToLinear', 'A Linear issue')
-                : t(
-                    'automations.botTarget.resultsToLinearNeedsLinear',
-                    'A Linear issue (connect Linear first)'
-                  )}
-            </SelectItem>
+            {/* No longer offered: listed only for an automation saved with one, which stays readable. */}
+            {choice === 'channel' ? (
+              <SelectItem value="channel">
+                {t('automations.botTarget.resultsToChannel', 'A channel')}
+              </SelectItem>
+            ) : null}
+            {choice === 'linear' ? (
+              <SelectItem value="linear">
+                {t('automations.botTarget.resultsToLinear', 'A Linear issue')}
+              </SelectItem>
+            ) : null}
             <SelectItem value="none">
               {t('automations.botTarget.resultsToNone', 'Nowhere')}
             </SelectItem>

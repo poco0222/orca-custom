@@ -2,6 +2,7 @@ import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
 import { sameAgentLaunchPickerModel } from '../../agent/launch-menu/new-tab-agent-menu-model'
 import { memo, useCallback, useLayoutEffect, useRef, type ComponentProps } from 'react'
 import { pickSourceControlLaunchAgent } from '../../../../../shared/source-control/ai/source-control-launch-agent-selection'
+import { unavailableLaunchAgentLabel } from './source-control-action-recipe-options'
 import { AgentLaunchPicker } from '@/components/agent/AgentLaunchPicker'
 import {
   sourceControlPickerDraft,
@@ -168,6 +169,7 @@ const SelectedSourceControlActionAgentPicker = memo(
         agent={props.agent}
         cli={props.cli}
         disabled={props.disabled}
+        triggerLabel={unavailableLaunchAgentLabel(props.agent, t)}
         emptyLabel={t('settings.agents.defaultAgentTitle', 'Default agent')}
         draftForEntry={(entry) =>
           sourceControlPickerDraft(

@@ -20,7 +20,6 @@ export function TaskPageRepositoryScope({ model }: Props): React.JSX.Element {
     taskPickerRepos,
     getTaskPickerRepoHostLabel,
     selectedGitHubRepoExternalLink,
-    taskSource,
     taskSourceContextSummary
   } = model
   return (
@@ -56,42 +55,40 @@ export function TaskPageRepositoryScope({ model }: Props): React.JSX.Element {
           triggerClassName="h-7"
         />
       </div>
-      {taskSource === 'github' ? (
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-toolbar"
-              onClick={(event) => {
-                if (!selectedGitHubRepoExternalLink?.url) {
-                  return
-                }
-                openAppHttpLink(selectedGitHubRepoExternalLink.url, { event })
-              }}
-              aria-label={
-                selectedGitHubRepoExternalLink
-                  ? t('auto.components.TaskPage.8d1e17a3ef', 'Open {{value0}} in GitHub', {
-                      value0: selectedGitHubRepoExternalLink.label
-                    })
-                  : t(
-                      'auto.components.TaskPage.d1132848f8',
-                      'Select one GitHub project to open in GitHub'
-                    )
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-toolbar"
+            onClick={(event) => {
+              if (!selectedGitHubRepoExternalLink?.url) {
+                return
               }
-            >
-              <ExternalLink className="size-3.5" />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent side="bottom" sideOffset={6}>
-            {selectedGitHubRepoExternalLink
-              ? t('auto.components.TaskPage.8d1e17a3ef', 'Open {{value0}} in GitHub', {
-                  value0: selectedGitHubRepoExternalLink.label
-                })
-              : t('auto.components.TaskPage.bc46d8204e', 'Select one project to open in GitHub')}
-          </TooltipContent>
-        </Tooltip>
-      ) : null}
+              openAppHttpLink(selectedGitHubRepoExternalLink.url, { event })
+            }}
+            aria-label={
+              selectedGitHubRepoExternalLink
+                ? t('auto.components.TaskPage.8d1e17a3ef', 'Open {{value0}} in GitHub', {
+                    value0: selectedGitHubRepoExternalLink.label
+                  })
+                : t(
+                    'auto.components.TaskPage.d1132848f8',
+                    'Select one GitHub project to open in GitHub'
+                  )
+            }
+          >
+            <ExternalLink className="size-3.5" />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent side="bottom" sideOffset={6}>
+          {selectedGitHubRepoExternalLink
+            ? t('auto.components.TaskPage.8d1e17a3ef', 'Open {{value0}} in GitHub', {
+                value0: selectedGitHubRepoExternalLink.label
+              })
+            : t('auto.components.TaskPage.bc46d8204e', 'Select one project to open in GitHub')}
+        </TooltipContent>
+      </Tooltip>
     </>
   )
 }

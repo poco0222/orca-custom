@@ -8,7 +8,6 @@ import { Paperclip } from 'lucide-react'
 import { cn } from '@/lib/class-names'
 import { isScreenSubmitShortcut } from '@/lib/keyboard/screen-submit-shortcut'
 import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
-import { createRichMarkdownExtensions } from '@/components/editor/rich-markdown/schema/rich-markdown-extensions'
 import { RichMarkdownToolbar } from '@/components/editor/rich-markdown/commands/RichMarkdownToolbar'
 import {
   getLinkBubblePosition,
@@ -23,7 +22,6 @@ import {
 } from '@/components/editor/rich-markdown/links/rich-markdown-selected-link-actions'
 import { isLinkEditorShortcut } from '@/components/editor/rich-markdown/links/rich-markdown-link-editor-shortcut'
 import { useLinkBubble } from '@/components/editor/rich-markdown/links/useLinkBubble'
-import { normalizeSoftBreaks } from '@/components/editor/rich-markdown/schema/rich-markdown-normalize'
 import { GitHubMarkdownComposerPreviewPane } from '@/components/github/github-markdown-composer-preview-pane'
 import { GitHubMarkdownComposerEditorPane } from '@/components/github/GitHubMarkdownComposerEditorPane'
 import {
@@ -41,6 +39,10 @@ import {
 } from '@/components/editor/rich-markdown/instance/rich-markdown-spellcheck'
 import { createGitHubComposerLinkEventHandlers } from './github-markdown-composer-link-events'
 import { useGitHubImagePaste } from './use-github-image-paste'
+import {
+  createGitHubMarkdownExtensions,
+  useGitHubMarkdownSourceReport
+} from './use-github-markdown-source-report'
 import { getMarkdownRichModeUnsupportedReason } from '@/components/editor/markdown/render-mode/markdown-rich-mode'
 import {
   GITHUB_MARKDOWN_COMPOSER_FRAME_CLASS_NAME,
@@ -82,9 +84,9 @@ function GitHubRichMarkdownComposer({
   const t = useTranslate()
   const rootRef = useRef<HTMLDivElement | null>(null)
   const editorRef = useRef<Editor | null>(null)
-  const applyingExternalValueRef = useRef(false)
-  const lastSyncedMarkdownRef = useRef(value)
   const onChangeRef = useRef(onChange)
+  const { lastSyncedMarkdownRef, reportEdit, flushReport, flushReportSync, load } =
+    useGitHubMarkdownSourceReport(editorRef, onChangeRef, value)
   const onSubmitShortcutRef = useRef(onSubmitShortcut)
   const disabledRef = useRef(disabled)
   const isEditingLinkRef = useRef(false)
@@ -127,7 +129,7 @@ function GitHubRichMarkdownComposer({
 
   const extensions = useMemo(
     () => [
-      ...createRichMarkdownExtensions({ codec, allowBase64Images: false, imageErrorLink: true }),
+      ...createGitHubMarkdownExtensions(codec),
       images.extension,
       Placeholder.configure({
         includeChildren: true,
@@ -193,7 +195,8 @@ function GitHubRichMarkdownComposer({
             event.preventDefault()
             event.stopPropagation()
             if (!images.pending.current) {
-              submit()
+              flushReportSync()
+              onSubmitShortcutRef.current?.()
             }
             return true
           }
@@ -214,6 +217,7 @@ function GitHubRichMarkdownComposer({
       }
     }),
     [
+      flushReportSync,
       images.handlePaste,
       images.pending,
       images.transformPastedHTML,
@@ -235,14 +239,16 @@ function GitHubRichMarkdownComposer({
     editorProps,
     onCreate: ({ editor: nextEditor }) => {
       editorRef.current = nextEditor
-      normalizeSoftBreaks(nextEditor)
-      lastSyncedMarkdownRef.current = value
+      load(nextEditor, value)
       if (autoFocus) {
         requestAnimationFrame(() => nextEditor.commands.focus('end'))
       }
     },
     onFocus: () => mirrorMarkdownEditorFocus(true),
-    onBlur: () => mirrorMarkdownEditorFocus(false),
+    onBlur: () => {
+      mirrorMarkdownEditorFocus(false)
+      flushReport()
+    },
     onDestroy: () => {
       editorRef.current = null
       // A composer unmounted while focused must not leave main skipping Mod+B/K app-wide.
@@ -250,14 +256,7 @@ function GitHubRichMarkdownComposer({
         mirrorMarkdownEditorFocus(false)
       }
     },
-    onUpdate: ({ editor: nextEditor }) => {
-      if (applyingExternalValueRef.current) {
-        return
-      }
-      const markdown = nextEditor.getMarkdown()
-      lastSyncedMarkdownRef.current = markdown
-      onChangeRef.current(markdown)
-    },
+    onUpdate: ({ editor: nextEditor }) => reportEdit(nextEditor),
     onSelectionUpdate: () => {
       if (isEditingLinkRef.current) {
         setIsEditingLink(false)
@@ -287,41 +286,26 @@ function GitHubRichMarkdownComposer({
   }, [disabled, editor])
 
   useEffect(() => {
-    if (!editor) {
+    if (!editor || value === lastSyncedMarkdownRef.current) {
       return
     }
     // Reset on the parent’s post-submit empty value so a successfully posted draft cannot linger.
     if (!value.trim()) {
-      if (editor.getMarkdown().trim()) {
-        applyingExternalValueRef.current = true
-        try {
-          editor.commands.clearContent(true)
-          normalizeSoftBreaks(editor)
-          lastSyncedMarkdownRef.current = ''
-        } finally {
-          applyingExternalValueRef.current = false
-        }
-      } else {
-        lastSyncedMarkdownRef.current = ''
-      }
+      const hasText = editor.getMarkdown().trim() !== ''
+      load(editor, value, hasText ? () => editor.commands.clearContent(true) : undefined)
       return
     }
-    if (value === lastSyncedMarkdownRef.current || value === editor.getMarkdown()) {
-      lastSyncedMarkdownRef.current = value
+    if (value === editor.getMarkdown()) {
+      load(editor, value)
       return
     }
-    applyingExternalValueRef.current = true
-    try {
+    load(editor, value, () =>
       editor.commands.setContent(encodeRawMarkdownHtmlForRichEditor(value, codec), {
         contentType: 'markdown',
         emitUpdate: false
       })
-      normalizeSoftBreaks(editor)
-      lastSyncedMarkdownRef.current = value
-    } finally {
-      applyingExternalValueRef.current = false
-    }
-  }, [codec, editor, value])
+    )
+  }, [codec, editor, lastSyncedMarkdownRef, load, value])
 
   const toolbar = (
     <RichMarkdownToolbar

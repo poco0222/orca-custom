@@ -336,8 +336,8 @@ function SessionOptionPopover(
           isWorking={props.isWorking}
           target={targetSelection ? harnessSwitch : undefined}
           options={options}
-          // Why: sorted options exclude the model row, so its source travels separately.
-          modelSource={model.valueSource}
+          model={model}
+          harnessSwitch={harnessSwitch}
           pendingIds={pendingIds}
           blocked={Boolean(harnessSwitch?.switching) || pendingIds.has(model.id)}
           focusComposer={props.focusComposer}

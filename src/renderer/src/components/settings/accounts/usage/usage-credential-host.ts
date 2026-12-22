@@ -142,29 +142,6 @@ export function usageCredentialStoredLabel(
       })
 }
 
-export function zcodePlanKeyDescription(
-  host: UsageCredentialHost,
-  t: Translate = translate,
-  hostNamed = true
-): string {
-  if (host.label === null) {
-    return t(
-      'auto.components.settings.ZcodePlanAccountsSection.keyDescription',
-      'Paste the API key from the selected console’s API Keys page. Stored locally, encrypted when the OS supports it, and sent only to that site for usage refreshes.'
-    )
-  }
-  return !hostNamed
-    ? t(
-        'auto.components.settings.ZcodePlanAccountsSection.keyOnHostDescriptionNoName',
-        'Paste the API key from the selected console’s API Keys page. Stored on the remote server and sent from there only to that site for usage refreshes.'
-      )
-    : t(
-        'auto.components.settings.ZcodePlanAccountsSection.keyOnHostDescription',
-        'Paste the API key from the selected console’s API Keys page. Stored on {{host}} and sent from there only to that site for usage refreshes.',
-        { host: host.label }
-      )
-}
-
 export function deepseekKeyDescription(
   host: UsageCredentialHost,
   t: Translate = translate,

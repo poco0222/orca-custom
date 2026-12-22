@@ -123,7 +123,6 @@ function Catalog({
           onView={pick}
           categories={categories}
           categoryName={(category) => mcpCategoryName(category, t)}
-          composio={false}
         />
       }
       listRef={listRef}

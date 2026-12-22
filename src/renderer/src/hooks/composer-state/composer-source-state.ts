@@ -7,7 +7,6 @@ import { useTargetChangeActions } from './workspace-target/target-change-actions
 import { useProjectTargetActions } from './workspace-target/project-target-actions'
 import { useBranchStartPointActions } from './workspace-start-point/branch-start-point-actions'
 import { useGitHubProviderSelection } from './linked-work-items/github-provider-selection'
-import { useGitLabProviderSelection } from './linked-work-items/gitlab-provider-selection'
 import { useWorkItemSourceActions } from './workspace-start-point/work-item-source-actions'
 import { useIssueSourceActions } from './linked-work-items/issue-source-actions'
 import { useComposerNavigationActions } from './card-projection/composer-navigation-actions'
@@ -38,8 +37,6 @@ export function useComposerSourceState(
     setLinkDirectItem: target.asyncComposerState.setLinkDirectItem,
     setLinkPopoverOpen: target.asyncComposerState.setLinkPopoverOpen,
     setLinkQuery: target.asyncComposerState.setLinkQuery,
-    setLinkedGitLabIssue: target.workspaceIdentityState.setLinkedGitLabIssue,
-    setLinkedGitLabMR: target.workspaceIdentityState.setLinkedGitLabMR,
     setLinkedIssue: target.workspaceIdentityState.setLinkedIssue,
     setLinkedPR: target.workspaceIdentityState.setLinkedPR,
     setLinkedTaskSourceContext: target.sourceContextState.setLinkedTaskSourceContext,
@@ -134,7 +131,6 @@ export function useComposerSourceState(
   const branchStartPointActions = useBranchStartPointActions({
     baseBranch: target.workspaceIdentityState.baseBranch,
     baseBranchNamesWorkspace: target.workspaceIdentityState.baseBranchNamesWorkspace,
-    applyLinkedGitLabWorkItem: sourceIdentityActions.applyLinkedGitLabWorkItem,
     applyLinkedWorkItem: external.githubSourceApplication.applyLinkedWorkItem,
     branchAutoNameRef: target.asyncComposerState.branchAutoNameRef,
     handleRepoChange: targetChangeActions.handleRepoChange,
@@ -189,33 +185,6 @@ export function useComposerSourceState(
     setStartFromResetHint: target.workspaceIdentityState.setStartFromResetHint,
     settings: target.composerTargetStore.settings,
     smartSourceSelectionRef: target.asyncComposerState.smartSourceSelectionRef
-  })
-  const gitlabProviderSelection = useGitLabProviderSelection({
-    smartSourceSelectionRef: target.asyncComposerState.smartSourceSelectionRef,
-    applyLinkedGitLabWorkItem: sourceIdentityActions.applyLinkedGitLabWorkItem,
-    branchAutoNameRef: target.asyncComposerState.branchAutoNameRef,
-    eligibleRepos: target.composerTargetStore.eligibleRepos,
-    handleBaseBranchMrSelect: branchStartPointActions.handleBaseBranchMrSelect,
-    isProjectGroupTarget: target.runtimeTargetSelection.isProjectGroupTarget,
-    lastAutoNameRef: target.asyncComposerState.lastAutoNameRef,
-    linkedWorkItem: target.sourceContextState.linkedWorkItem,
-    name: target.sourceContextState.name,
-    selectedRepo: target.runtimeTargetSelection.selectedRepo,
-    setBaseBranch: target.workspaceIdentityState.setBaseBranch,
-    setBranchNameOverride: target.workspaceIdentityState.setBranchNameOverride,
-    setBranchNameOverridePreservesNameEdits:
-      target.workspaceIdentityState.setBranchNameOverridePreservesNameEdits,
-    setCompareBaseRef: target.workspaceIdentityState.setCompareBaseRef,
-    setForkPushWarning: target.workspaceIdentityState.setForkPushWarning,
-    setLinkedGitLabIssue: target.workspaceIdentityState.setLinkedGitLabIssue,
-    setLinkedGitLabMR: target.workspaceIdentityState.setLinkedGitLabMR,
-    setLinkedIssue: target.workspaceIdentityState.setLinkedIssue,
-    setLinkedPR: target.workspaceIdentityState.setLinkedPR,
-    setLinkedTaskSourceContext: target.sourceContextState.setLinkedTaskSourceContext,
-    setLinkedWorkItem: target.sourceContextState.setLinkedWorkItem,
-    setName: target.sourceContextState.setName,
-    setPushTarget: target.workspaceIdentityState.setPushTarget,
-    setStartFromResetHint: target.workspaceIdentityState.setStartFromResetHint
   })
   const workItemSourceActions = useWorkItemSourceActions({
     setBranchIntent: target.workspaceIdentityState.setBranchIntent,
@@ -276,11 +245,7 @@ export function useComposerSourceState(
     folderTargetRequiresConnection: target.runtimeTargetSelection.folderTargetRequiresConnection,
     openSettingsPage: target.composerTargetStore.openSettingsPage,
     openSettingsTarget: target.composerTargetStore.openSettingsTarget,
-    selectedProjectGroup: target.initialTargetState.selectedProjectGroup,
-    setActiveRuntimeEnvironmentPreference:
-      target.composerTargetStore.setActiveRuntimeEnvironmentPreference,
-    smartNameJiraSourceContext: target.sourceContextState.smartNameJiraSourceContext,
-    sourceIntentBlocksCreate: target.workspaceIdentityState.sourceIntentBlocksCreate
+    selectedProjectGroup: target.initialTargetState.selectedProjectGroup
   })
   return {
     sourceIdentityActions,
@@ -289,7 +254,6 @@ export function useComposerSourceState(
     projectTargetActions,
     branchStartPointActions,
     githubProviderSelection,
-    gitlabProviderSelection,
     workItemSourceActions,
     issueSourceActions,
     composerNavigationActions

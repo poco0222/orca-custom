@@ -1,6 +1,5 @@
 import type { Project, ProjectUpdateArgs } from '../../../../../shared/project/project-types'
 import type { Repo } from '../../../../../shared/repository/repo-types'
-import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import { isFolderRepo } from '../../../../../shared/repository/repo-kind'
 import { useTranslate } from '@/i18n/use-translate'
@@ -12,7 +11,6 @@ import type { RepositoryPaneRepoUpdate } from './repository-pane-repo-update'
 import { getRepositoryIconSectionId } from './repository-settings-targets'
 import { RepositoryIconPicker } from './identity/RepositoryIconPicker'
 import { RepoSettingsDraftInput } from './RepositorySettingsDraftInput'
-import { RepositoryJiraProjectSection } from './RepositoryJiraProjectSection'
 import { RepositoryAgentTrustSection } from './RepositoryAgentTrustSection'
 import { RepositoryBrowserProfileSection } from './RepositoryBrowserProfileSection'
 import { RepositoryWindowsRuntimeSection } from './runtime/RepositoryWindowsRuntimeSection'
@@ -24,7 +22,6 @@ import type { ProjectRuntimeSessionSummary } from './runtime/repository-runtime-
 type RepositoryIdentitySearchRowsProps = {
   repo: Repo
   project: Project | null
-  selectedHostId: ExecutionHostId
   searchQuery: string
   forceVisible: boolean
   settings: GlobalSettings | null
@@ -46,7 +43,7 @@ type RepositoryIdentitySearchRowsProps = {
 export function RepositoryIdentitySearchRows(
   props: RepositoryIdentitySearchRowsProps
 ): React.JSX.Element {
-  const { repo, selectedHostId, forceVisible, updateSelectedRepo } = props
+  const { repo, forceVisible, updateSelectedRepo } = props
   const t = useTranslate()
   const isFolder = isFolderRepo(repo)
   return (
@@ -119,12 +116,6 @@ export function RepositoryIdentitySearchRows(
         <RepositoryIconPicker repo={repo} updateRepo={updateSelectedRepo} />
       </SearchableSetting>
 
-      <RepositoryJiraProjectSection
-        key={`${selectedHostId}:${repo.id}`}
-        repo={repo}
-        updateRepo={updateSelectedRepo}
-        forceVisible={forceVisible}
-      />
       <RepositoryAgentTrustSection
         repo={repo}
         updateRepo={updateSelectedRepo}

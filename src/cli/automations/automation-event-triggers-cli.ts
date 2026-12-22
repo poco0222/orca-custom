@@ -40,7 +40,13 @@ export const AUTOMATION_EVENT_TRIGGER_HANDLERS: Record<string, CommandHandler> =
     const guide = formatAutomationTriggerOptions(source, bot)
     const result = {
       events,
-      ...(bot ? { connected: botEventSources(bot) } : {}),
+      ...(bot
+        ? {
+            connected: botEventSources(bot).filter(
+              (entry) => entry === 'github' || entry === 'webhook'
+            )
+          }
+        : {}),
       guide
     }
     printResult({ id: 'local', ok: true, result, _meta: { runtimeId: 'local' } }, json, () => guide)
@@ -54,7 +60,10 @@ export function getEventTriggersFlag(flags: Flags): AutomationEventTrigger[] | u
   }
   const specs = getRepeatedStringFlag(flags, 'on')
   if (specs.length === 0) {
-    throw new RuntimeClientError('invalid_argument', '--on needs an event, such as slack.mentioned')
+    throw new RuntimeClientError(
+      'invalid_argument',
+      '--on needs an event, such as github.mentioned'
+    )
   }
   if (specs.includes('none')) {
     if (specs.length > 1) {

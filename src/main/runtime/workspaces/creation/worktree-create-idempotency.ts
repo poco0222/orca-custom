@@ -75,6 +75,8 @@ function worktreeCreateFingerprintPayload(
   params: Record<string, unknown>
 ): Record<string, unknown> {
   const {
+    approvedSetupHash: _approvedSetupHash,
+    approvedSetupHashes: _approvedSetupHashes,
     clientMutationId: _mutationId,
     clientMutationReplayOnly: _replayOnly,
     creationId: _creationId,

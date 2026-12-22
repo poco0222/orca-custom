@@ -25,7 +25,7 @@ import { botMcpAppLine } from '../../../../../shared/bots/bot-app-lines'
 import { botToolAppSignsIn } from '../../../../../shared/bots/bot-connector-entries'
 import { botToolProblemOwnWords, botToolProblemText } from '../../../../../shared/bot-tools'
 
-/** A tool's or app's tile: its brand or Composio logo when one is known, else the generic tool icon. */
+/** A tool's or app's tile: its brand logo when one is known, else the generic tool icon. */
 export function BotToolLogo({
   name,
   detail,
@@ -38,12 +38,9 @@ export function BotToolLogo({
   /** lg: a server page's header. */
   size?: 'sm' | 'md' | 'lg'
 }): React.JSX.Element {
-  const source = botAppLogoSource(name, detail)
-  if (source?.kind === 'brand') {
-    return <BotAppBrandLogo app={{ id: source.id }} size={size} />
-  }
-  if (source?.kind === 'composio') {
-    return <BotAppLogo slug={source.slug} size={size} />
+  const brand = botAppLogoSource(name, detail)
+  if (brand) {
+    return <BotAppBrandLogo app={{ id: brand }} size={size} />
   }
   return (
     <BotAppLogo

@@ -1,11 +1,9 @@
 import { useAppStore } from '@/store'
-import { SharedLinksSettingsPane } from '../bots/SharedLinksSettingsPane'
 import { SessionHistorySettingsPane } from '../session-history/SessionHistorySettingsPane'
 import { AutomationsSettingsPane } from '../automations/AutomationsSettingsPane'
 import { getGeneralSubPageTitle } from '../general/general-sub-pages'
 import { GeneralPane } from '../general/GeneralPane'
 import { IntegrationsHostBadge, IntegrationsPane } from '../integrations/IntegrationsPane'
-import { MobileSettingsPane } from '../mobile/MobileSettingsPane'
 import { OrcaAccountSettingsPane } from '../accounts/orca/OrcaAccountSettingsPane'
 import { ServerOrcaAccountPane } from '../accounts/orca/ServerOrcaAccountPane'
 import { SettingsHostScopeUnavailableNotice } from '../host-scope/SettingsHostScopePicker'
@@ -29,13 +27,10 @@ export function renderOrcaAccountSettingsSection(
       title={t('auto.components.settings.orcaAccount.title', 'Orca Account')}
       description={
         serverName === null
-          ? t(
-              'auto.components.settings.orcaAccount.description',
-              'Share work instantly and reach your desktop from Orca Mobile wherever you are.'
-            )
+          ? undefined
           : t(
-              'components.settings.orcaAccount.server.sectionDescription',
-              'The Orca account {{host}} runs as, for its bots’ Slack, GitHub, Linear and webhooks.',
+              'components.settings.orcaAccount.server.sectionDescriptionGitHub',
+              'The Orca account {{host}} runs as, for its bots’ GitHub and webhooks.',
               { host: serverName }
             )
       }
@@ -118,8 +113,8 @@ export function renderIntegrationsSettingsSection(
       title={t('auto.components.settings.Settings.c9ca101a3b', 'Integrations')}
       badgeAccessory={<IntegrationsHostBadge hostScope={model.settingsHostScope} />}
       description={t(
-        'auto.components.settings.Settings.b07041697f',
-        'Connect GitHub, GitLab, Linear, and source-hosting services.'
+        'auto.components.settings.IntegrationsPane.1683acbac4',
+        'Connect the source hosts Orca can use for pull requests, merge requests, checks, and review status.'
       )}
       searchEntries={navigation.getSectionSearchEntries('integrations')}
     >
@@ -128,38 +123,6 @@ export function renderIntegrationsSettingsSection(
       ) : null}
     </SettingsSection>
   )
-}
-
-export function renderMobileSettingsSection(
-  context: SettingsRenderContext,
-  t: Translate = translate
-): React.JSX.Element | null {
-  const { model, navigation, view } = context
-  const serverName = getSettingsHostServerName(model, t)
-  return model.showDesktopOnlySettings ? (
-    <SettingsSection
-      id="mobile"
-      title={t('auto.components.settings.Settings.c40dadaac8', 'Mobile')}
-      badge="Beta"
-      description={
-        serverName === null
-          ? t(
-              'auto.components.settings.Settings.c6c01ac209',
-              'Control terminals and agents from your phone.'
-            )
-          : t(
-              'components.settings.mobile.remoteHostDescription',
-              'Control terminals and agents on {{host}} from your phone.',
-              { host: serverName }
-            )
-      }
-      searchEntries={navigation.getSectionSearchEntries('mobile')}
-    >
-      {view.isSectionMounted('mobile') ? (
-        <MobileSettingsPane hostScope={model.settingsHostScope} />
-      ) : null}
-    </SettingsSection>
-  ) : null
 }
 
 export function renderAutomationsSettingsSection(
@@ -180,26 +143,6 @@ export function renderAutomationsSettingsSection(
       {view.isSectionMounted('automations') ? (
         <AutomationsSettingsPane settings={model.settings} updateSettings={model.updateSettings} />
       ) : null}
-    </SettingsSection>
-  )
-}
-
-export function renderSharedLinksSettingsSection(
-  context: SettingsRenderContext,
-  t: Translate = translate
-): React.JSX.Element | null {
-  const { navigation, view } = context
-  if (!navigation.navSections.some((section) => section.id === 'shared-links')) {
-    return null
-  }
-  return (
-    <SettingsSection
-      id="shared-links"
-      title={t('settings.sharedLinks.title', 'Shared links')}
-      description={t('settings.sharedLinks.description', "Links you've published.")}
-      searchEntries={navigation.getSectionSearchEntries('shared-links')}
-    >
-      {view.isSectionMounted('shared-links') ? <SharedLinksSettingsPane /> : null}
     </SettingsSection>
   )
 }

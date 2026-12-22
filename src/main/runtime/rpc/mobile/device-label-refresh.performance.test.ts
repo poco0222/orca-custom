@@ -1,6 +1,3 @@
-// Guards STA-25484 (introduced by #62161): a keyed phone reconnecting to refresh a generic
-// display label must not perform synchronous registry disk I/O inline during registerDeviceKey,
-// nor republish client-hosted browser rows or rebuild relay phone rosters on a label-only change.
 import '../dispatch/testing/unused-default-rpc-methods.test-fixture'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -9,7 +6,6 @@ import nacl from 'tweetnacl'
 import WebSocket from 'ws'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { removeTreeSync } from '../../../../shared/file-write/windows-transient-lock-removal'
-import { REGISTER_DEVICE_KEY_METHOD } from '../../../../shared/remote-runtime/pairing/device-key-capability'
 import {
   encodeDeviceProofMessage,
   type DeviceProofPurpose
@@ -108,29 +104,8 @@ async function openKeyedPhoneSocket(args: {
     )
   )
   const authReply = JSON.parse(peer.openText(await nextMessage())!)
-  expect(authReply).toMatchObject({ type: 'e2ee_authenticated' })
-
-  const call = async (method: string, params: unknown) => {
-    ws.send(
-      peer.sealText(
-        JSON.stringify({
-          id: `req-${method}`,
-          method,
-          params
-        })
-      )
-    )
-    const opened = peer.openText(await nextMessage())
-    if (!opened) {
-      throw new Error('Failed to decrypt RPC reply')
-    }
-    const parsed: unknown = JSON.parse(opened)
-    return parsed
-  }
-
   return {
-    transcriptHashB64,
-    call,
+    authReply,
     close: () =>
       new Promise<void>((resolve) => {
         if (ws.readyState === WebSocket.CLOSED) {
@@ -144,7 +119,7 @@ async function openKeyedPhoneSocket(args: {
 }
 
 describe('phone reconnect label refresh performance contract', () => {
-  it('defers registry disk I/O and skips browser-row and relay-roster fan-out on label-only refresh', async () => {
+  it('refuses a legacy phone before registry writes or browser and relay fan-out', async () => {
     const userDataPath = mkdtempSync(join(tmpdir(), 'orca-label-refresh-perf-'))
     tempDirs.push(userDataPath)
 
@@ -196,10 +171,11 @@ describe('phone reconnect label refresh performance contract', () => {
       // Wait for startup's initial relay check so its async servers.list() read cannot land later.
       await vi.waitFor(() => expect(relayResolve).toHaveBeenCalledTimes(1))
       await flushAsyncWork()
-      // Fake setTimeout/clearTimeout before the phone authenticates so the deferred sighting
-      // flush timer and label-refresh coalescing are deterministic with no real waits.
-      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
-
+      const writeSpy = vi.spyOn(DeviceRegistryWriter.prototype, 'write')
+      const writeAsyncSpy = vi.spyOn(DeviceRegistryWriter.prototype, 'writeAsync')
+      republishBrowserRows.mockClear()
+      relayResolve.mockClear()
+      uiPairedDevicesChanged.mockClear()
       const phone = await openKeyedPhoneSocket({
         endpoint: server.getWebSocketEndpoint()!,
         hostPublicKeyB64: server.getE2EEPublicKey()!,
@@ -207,85 +183,24 @@ describe('phone reconnect label refresh performance contract', () => {
         key
       })
       try {
-        const writeSpy = vi.spyOn(DeviceRegistryWriter.prototype, 'write')
-        const writeAsyncSpy = vi.spyOn(DeviceRegistryWriter.prototype, 'writeAsync')
-        const adoptSpy = vi.spyOn(DeviceRegistryWriter.prototype, 'adoptExternalEdits')
-        republishBrowserRows.mockClear()
-        relayResolve.mockClear()
-        uiPairedDevicesChanged.mockClear()
-
-        const response = await phone.call(REGISTER_DEVICE_KEY_METHOD, {
-          devicePublicKeyB64: publicKeyB64,
-          deviceProofB64: signProof(key, 'register', phone.transcriptHashB64),
-          deviceLabel: 'iPhone'
+        expect(phone.authReply).toMatchObject({
+          type: 'e2ee_error',
+          error: { code: 'unauthorized' }
         })
-        expect(response).toMatchObject({ ok: true })
         await flushAsyncWork()
-
-        // Inline during reconnect label refresh: zero sync registry writes, zero forced stats,
-        // zero unrelated browser-row republications, zero relay roster checks, one UI refresh.
-        const forcedAdoptCalls = adoptSpy.mock.calls.filter(([, opts]) => opts?.fresh === true)
-        expect({
-          writes: writeSpy.mock.calls.length,
-          forcedAdopts: forcedAdoptCalls.length,
-          browserRepublishes: republishBrowserRows.mock.calls.length,
-          relayResolves: relayResolve.mock.calls.length,
-          uiNotifications: uiPairedDevicesChanged.mock.calls.length
-        }).toEqual({
-          writes: 0,
-          forcedAdopts: 0,
-          browserRepublishes: 0,
-          relayResolves: 0,
-          uiNotifications: 1
-        })
-        expect(server.pairedDeviceName(fork.deviceId)).toBe('iPhone')
-
-        // Coalesced deferred flush persists both the sighting and upgraded label in one async write without fan-out.
-        vi.advanceTimersByTime(250)
-        await vi.waitFor(() => {
-          expect(writeAsyncSpy).toHaveBeenCalledTimes(1)
-          expect(new DeviceRegistry(userDataPath).getDevice(fork.deviceId)?.name).toBe('iPhone')
-        })
-        expect(writeSpy).toHaveBeenCalledTimes(0)
-        expect(republishBrowserRows).toHaveBeenCalledTimes(0)
-        expect(relayResolve).toHaveBeenCalledTimes(0)
-        expect(uiPairedDevicesChanged).toHaveBeenCalledTimes(1)
-
-        // Structural changes (e.g. adding a runtime device) still republish browser rows and notify relay.
-        const otherOffer = server.createPairingOffer({
-          address: '127.0.0.1',
-          scope: 'runtime',
-          name: 'Other Mac'
-        })
-        expect(otherOffer.available).toBe(true)
-        await flushAsyncWork()
-        expect(republishBrowserRows).toHaveBeenCalledTimes(1)
-        expect(relayResolve).toHaveBeenCalledTimes(1)
-        expect(uiPairedDevicesChanged).toHaveBeenCalledTimes(2)
-        writeSpy.mockClear()
-
-        // A second monotonic upgrade after the sighting timer fired defers cleanly and flushes on server.stop().
-        const secondResponse = await phone.call(REGISTER_DEVICE_KEY_METHOD, {
-          devicePublicKeyB64: publicKeyB64,
-          deviceProofB64: signProof(key, 'register', phone.transcriptHashB64),
-          deviceLabel: "Alice's iPhone"
-        })
-        expect(secondResponse).toMatchObject({ ok: true })
-        await flushAsyncWork()
-        expect(writeSpy).toHaveBeenCalledTimes(0)
-        expect(republishBrowserRows).toHaveBeenCalledTimes(1)
-        expect(relayResolve).toHaveBeenCalledTimes(1)
-        expect(uiPairedDevicesChanged).toHaveBeenCalledTimes(3)
-        expect(server.pairedDeviceName(fork.deviceId)).toBe("Alice's iPhone")
-        expect(new DeviceRegistry(userDataPath).getDevice(fork.deviceId)?.name).toBe('iPhone')
+        expect(writeSpy).not.toHaveBeenCalled()
+        expect(writeAsyncSpy).not.toHaveBeenCalled()
+        expect(republishBrowserRows).not.toHaveBeenCalled()
+        expect(relayResolve).not.toHaveBeenCalled()
+        expect(uiPairedDevicesChanged).not.toHaveBeenCalled()
       } finally {
-        vi.useRealTimers()
         await phone.close()
       }
     } finally {
-      vi.useRealTimers()
       await server.stop()
     }
-    expect(new DeviceRegistry(userDataPath).getDevice(fork.deviceId)?.name).toBe("Alice's iPhone")
+    expect(new DeviceRegistry(userDataPath).getDevice(fork.deviceId)?.name).toBe(
+      'Mobile 10/28/2026'
+    )
   })
 })

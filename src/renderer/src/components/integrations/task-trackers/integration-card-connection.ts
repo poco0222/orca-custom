@@ -1,6 +1,3 @@
-import type { LinearConnectResult } from '@/runtime/linear/runtime-linear-client'
-import type { LinearConnectionStatus } from '../../../../../shared/linear/workspace-types'
-import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import type { ProviderHostScope } from '../../provider-accounts/provider-account-scope'
 import type { SettingsHostScope } from '../../settings/host-scope/settings-host-scope'
 import type { HostSettingsReply } from '../../settings/host-scope/use-host-setting'
@@ -53,32 +50,4 @@ export type IntegrationCardConnection<
   disconnect: (id: DisconnectId) => Promise<void>
   /** Set when credentials go to an explicitly picked host rather than the default one. */
   dialogHost?: DialogHost
-}
-
-export function isSameHost(a: RuntimeClientTarget, b: RuntimeClientTarget): boolean {
-  return a.kind === 'environment'
-    ? b.kind === 'environment' && a.environmentId === b.environmentId
-    : b.kind === 'local'
-}
-
-/** The status after a host confirmed access for `added`: its workspace joins the list and becomes active. */
-export function linearStatusWithAccess(
-  previous: LinearConnectionStatus,
-  added: Extract<LinearConnectResult, { ok: true }>
-): LinearConnectionStatus {
-  const { viewer, workspace } = added
-  if (!workspace) {
-    return { ...previous, connected: true, viewer }
-  }
-  return {
-    ...previous,
-    connected: true,
-    viewer,
-    workspaces: [
-      ...(previous.workspaces ?? []).filter((item) => item.id !== workspace.id),
-      workspace
-    ],
-    selectedWorkspaceId: workspace.id,
-    activeWorkspaceId: workspace.id
-  }
 }

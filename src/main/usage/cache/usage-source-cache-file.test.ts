@@ -23,6 +23,23 @@ describe('usage source cache file', () => {
     rmSync(directory, { recursive: true, force: true })
   })
 
+  it('reads old inline history without creating a sidecar or overwriting the report', async () => {
+    const cacheFile = join(directory, 'orca-muse-usage.json')
+    const text = JSON.stringify({
+      processedFiles: [{ path: 'old' }],
+      sessions: [{ sessionId: 'kept' }]
+    })
+    writeFileSync(cacheFile, text)
+    const result = await splitUsageCacheFile({
+      cacheFile,
+      sourceKey: 'processedFiles',
+      historyOnly: true
+    })
+    expect(JSON.parse(result.reportText ?? '')).toEqual({ sessions: [{ sessionId: 'kept' }] })
+    expect(readdirSync(directory)).toEqual(['orca-muse-usage.json'])
+    expect(readFileSync(cacheFile, 'utf8')).toBe(text)
+  })
+
   it('moves inline records of a legacy cache into the sidecar and returns only the report', async () => {
     const cacheFile = join(directory, 'orca-claude-usage.json')
     const legacy = {

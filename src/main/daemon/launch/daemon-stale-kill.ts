@@ -77,7 +77,8 @@ export async function killStaleDaemon(
           tokenPath,
           parsedPid.startedAtMs,
           parsedPid.launchSocketPath,
-          parsedPid.launchTokenPath
+          parsedPid.launchTokenPath,
+          parsedPid.launchNonce
         )
       : 'mismatch'
     if (
@@ -110,7 +111,8 @@ export async function killStaleDaemon(
           tokenPath,
           startedAtMs,
           parsedPid.launchSocketPath,
-          parsedPid.launchTokenPath
+          parsedPid.launchTokenPath,
+          parsedPid.launchNonce
         )
         if (recheck === 'mismatch') {
           console.warn('[daemon] Skipping SIGKILL for stale daemon: reason=pid_recycled')

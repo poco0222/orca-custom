@@ -3,10 +3,27 @@ import { resolveHookCommandSourcePolicy } from '../../shared/workspace-setup/hoo
 import { getSetupTrustContent } from '../../shared/workspace-setup/hooks/orca-hook-setup-config'
 import type { OrcaHooks } from '../../shared/workspace-setup/orca-yaml-hook-types'
 import type { WorkspaceHookOwner } from '../../shared/workspace-setup/hooks/workspace-hook-owner'
-import type { SetupDecision, SetupTrustMismatch } from '../../shared/worktree/create-types'
+import type {
+  CreateWorktreeResult,
+  SetupDecision,
+  SetupTrustMismatch
+} from '../../shared/worktree/create-types'
 import type { ApprovedSetupHashes } from '../../shared/worktree/creation/approved-setup-hashes'
 import type { WorktreeDefaultTabsLaunch } from '../../shared/worktree/creation/launch-types'
-import { shouldRunSetupForCreate } from './effective-hook-config'
+import type { RuntimeStore } from '../runtime/construction/runtime-store-contract'
+import {
+  readUnattendedSetupTrustContext,
+  savedSetupApproval,
+  shouldRunSetupForCreate,
+  type UnattendedSetupTrustContext
+} from './effective-hook-config'
+
+export function storeSetupTrustContext(store: Pick<RuntimeStore, 'getRepos' | 'getUI'>) {
+  return readUnattendedSetupTrustContext({
+    getUIState: store.getUI?.bind(store),
+    listRepos: () => store.getRepos()
+  })
+}
 
 /** Same digest as the renderer's hashOrcaHookScript, so host and prompt hashes compare. */
 export function hashOrcaHookTrustContent(content: string): string {
@@ -15,7 +32,7 @@ export function hashOrcaHookTrustContent(content: string): string {
 
 /**
  * Compare the created worktree's shared setup commands with what the client approved.
- * Undefined means run as decided: no approval was sent (older client), nothing shared would run, or it matches.
+ * Call sharedSetupLacksApproval separately when no approval was sent.
  */
 export function checkCreatedWorktreeSetupTrust(
   repo: WorkspaceHookOwner,
@@ -40,25 +57,48 @@ export function checkCreatedWorktreeSetupTrust(
 }
 
 /**
- * Older clients send no approval hash. A folder's shared setup never ran before folder setup
- * existed, so it needs an approval or an explicit run rather than starting unseen.
+ * When a caller omits approval hashes (CLI, unarchive, older clients, or unpinned run),
+ * shared orca.yaml commands may run only when the host has committed trust for this repo or content.
  */
-export function folderSharedSetupLacksApproval(
+export function sharedSetupLacksApproval(
   repo: WorkspaceHookOwner,
   createdYamlHooks: OrcaHooks | null,
   decision: SetupDecision | undefined,
-  approved: ApprovedSetupHashes
+  approved: ApprovedSetupHashes,
+  trust?: UnattendedSetupTrustContext
 ): boolean {
   if (approved.approvedSetupHash !== undefined || approved.approvedSetupHashes !== undefined) {
     return false
   }
-  if (decision === 'run') {
+  if (!wouldRunSetup(repo, decision)) {
     return false
   }
   const policy = resolveHookCommandSourcePolicy(repo.hookSettings?.commandSourcePolicy, {
     hasLocalScript: Boolean(repo.hookSettings?.scripts.setup?.trim())
   })
-  return policy !== 'local-only' && Boolean(getSetupTrustContent(createdYamlHooks))
+  const scriptContent = getSetupTrustContent(createdYamlHooks)
+  if (policy === 'local-only' || !scriptContent) {
+    return false
+  }
+  const approval = savedSetupApproval(repo, trust)
+  if (!approval) {
+    return true
+  }
+  return (
+    approval.approvedSetupHashes !== undefined &&
+    !approval.approvedSetupHashes.includes(hashOrcaHookTrustContent(scriptContent))
+  )
+}
+
+/** True when the host skipped setup or command tabs on a created worktree due to trust checks. */
+export function wasCreatedWorktreeSetupSkipped(
+  result: Pick<CreateWorktreeResult, 'setupTrustMismatch' | 'setupReceipt'>
+): boolean {
+  return Boolean(
+    result.setupTrustMismatch ||
+    result.setupReceipt?.state === 'skipped' ||
+    result.setupReceipt?.unapprovedSharedSetupSkipped
+  )
 }
 
 function wouldRunSetup(repo: WorkspaceHookOwner, decision: SetupDecision | undefined): boolean {

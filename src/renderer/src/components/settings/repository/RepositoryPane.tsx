@@ -222,7 +222,6 @@ export function RepositoryPane({
         <RepositoryIdentitySearchRows
           repo={repo}
           project={project}
-          selectedHostId={selectedHostId}
           searchQuery={searchQuery}
           forceVisible={forceFullPaneForRepoMatch}
           settings={settings}
@@ -341,7 +340,6 @@ export function RepositoryPane({
           repo={repo}
           project={project}
           yamlHooks={yamlHooks}
-          selectedHostId={selectedHostId}
           settings={settings}
           repoOwnerSettings={repoOwnerSettings}
           isLocalWindowsProject={isLocalWindowsProject}

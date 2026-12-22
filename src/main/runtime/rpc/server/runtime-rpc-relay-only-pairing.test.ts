@@ -53,7 +53,7 @@ describe('Relay pairing without a direct address', () => {
     })
   })
 
-  it('keeps the listener on loopback through pairing, authentication and relaunch', async () => {
+  it('keeps the listener on loopback through refused phone authentication and relaunch', async () => {
     const userDataPath = mkdtempSync(join(tmpdir(), 'orca-runtime-rpc-'))
     onTestFinished(() => rmSync(userDataPath, { recursive: true, force: true }))
     const server = createRelayServer(userDataPath)
@@ -80,9 +80,9 @@ describe('Relay pairing without a direct address', () => {
           { probe: true },
           5_000
         )
-      ).resolves.toMatchObject({ ok: true })
+      ).rejects.toMatchObject({ code: 'unauthorized' })
       expect(server.getDeviceRegistry()?.getDevice(offer.deviceId)).toMatchObject({
-        lastSeenAt: Date.now(),
+        lastSeenAt: 0,
         pairingReach: 'relay'
       })
     } finally {

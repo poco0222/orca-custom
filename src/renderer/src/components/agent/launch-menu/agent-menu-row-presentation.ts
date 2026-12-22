@@ -1,6 +1,6 @@
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
-import { getAgentCatalog } from '@/lib/agent-catalog/agent-catalog'
+import { getAgentLabel } from '@/lib/agent-catalog/agent-catalog'
 import type {
   ChatUnavailableReason,
   NewTabAgentMenuRow
@@ -76,7 +76,7 @@ export function rowTitle(row: NewTabAgentMenuRow, label: string, t: Translate = 
 }
 
 export function rowLabel(row: NewTabAgentMenuRow, t: Translate = translate): string {
-  const label = getAgentCatalog().find((entry) => entry.id === row.agent)?.label ?? row.agent
+  const label = getAgentLabel(row.agent)
   return row.kind === 'cli'
     ? `${label} ${t('auto.components.tab.bar.QuickLaunchButton.cliTag', '(CLI)')}`
     : label

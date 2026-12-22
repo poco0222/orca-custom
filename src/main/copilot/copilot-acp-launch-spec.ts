@@ -1,3 +1,4 @@
+import { COPILOT_SESSION_HISTORY } from '../ai-vault/structured-sessions/retired-agent-history'
 import { join } from 'node:path'
 import type { AcpLaunchSpec } from '../acp/launch/acp-launch-contract'
 import { COPILOT_ACP_DIALECT } from '../acp/acp-dialects/copilot-dialect'
@@ -5,26 +6,9 @@ import { directoryAccountBinding } from '../acp/launch/acp-account-binding'
 import { deliverCopilotInstructions } from '../acp/launch/acp-instructions'
 import { loadCopilotSkillRoots } from '../acp/launch/acp-skill-roots'
 import { agentSessionSetupFor } from '../../shared/agent-session/lifecycle/launch/agent-session-setup-commands'
-import {
-  resumeInvocationFromOptions,
-  sessionFileResumeTargetMatches,
-  type StructuredAgentSessionHistory
-} from '../native-chat/conversation-adoption/structured-agent-cli-conversations'
 import { discardCopilotListingSession } from './copilot-listing-session-discard'
 import { copilotUserHome, resolveCopilotUserLaunchArgs } from './copilot-acp-user-launch-args'
 import { COPILOT_TRANSCRIPT_IMPORT } from './copilot-transcript-import'
-
-// Chats and terminals share Copilot's session store; `--resume` also takes ID prefixes.
-const COPILOT_SESSION_HISTORY: StructuredAgentSessionHistory = {
-  rowAgents: ['copilot'],
-  rowSessionId: (link) => link.handle.nativeId,
-  parseResumeArgs: (args) =>
-    resumeInvocationFromOptions(args, {
-      targetless: ['--continue'],
-      markers: ['-r', '--resume', '--session-id']
-    }),
-  resumeTargetMatches: sessionFileResumeTargetMatches
-}
 
 // Copilot uses its own sign-in (or gh's), so GH_HOST and enterprise policy carry over unchanged.
 export const COPILOT_LAUNCH_SPEC: AcpLaunchSpec = {

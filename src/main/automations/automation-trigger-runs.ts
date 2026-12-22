@@ -1,6 +1,14 @@
 import type { Automation } from '../../shared/automations/automation-definition'
-import type { AutomationRun } from '../../shared/automations/history/automation-run'
-import { runHasEvent, type AutomationRunEvent } from '../../shared/automation-event-triggers'
+import type {
+  AutomationRun,
+  ReadonlyAutomationRun
+} from '../../shared/automations/history/automation-run'
+import {
+  hasOnlyRetiredStarts,
+  matchesAutomationEvent,
+  runHasEvent,
+  type AutomationRunEvent
+} from '../../shared/automation-event-triggers'
 import type { Store } from '../persistence/loading-store/store'
 import type { AutomationRunWriter } from './run-history/run-writer'
 import type { AutomationRunTargetResult } from './ownership/run-target-resolution'
@@ -182,6 +190,17 @@ export async function runForEvent(
   return await ctx.dispatch(admitted.launch.automation, admitted.run, admitted.launch.target)
 }
 
+// A retired rule's failed start cannot consume a mixed wait's remaining GitHub or webhook attempts.
+export function activeWaitRuns(automation: Automation, runs: readonly ReadonlyAutomationRun[]) {
+  return runs.filter(
+    (run) =>
+      run.trigger !== 'event' ||
+      run.status !== 'dispatch_failed' ||
+      !run.retryableStartFailure ||
+      (run.event && matchesAutomationEvent(automation, run.event))
+  )
+}
+
 async function admitEvent(
   ctx: AutomationTriggerRunContext,
   automationId: string,
@@ -190,7 +209,9 @@ async function admitEvent(
 ): Promise<EventAdmission | null> {
   const automation = takingAutomation(ctx.store, automationId, event)
   // A wait whose run started (or is retrying a failed start) takes nothing more.
-  const existingRuns = automation?.once ? ctx.store.listAutomationRuns(automationId) : null
+  const existingRuns = automation?.once
+    ? activeWaitRuns(automation, ctx.store.listAutomationRuns(automationId))
+    : null
   if (
     !automation ||
     (existingRuns && (onceClaimed(existingRuns) || onceHasRetryableStartFailure(existingRuns)))
@@ -216,7 +237,7 @@ async function admitEvent(
     return { run: repeated }
   }
   const reserved = refusal || !gate ? null : await gate.reserve(automation)
-  if (reserved && !('event' in reserved)) {
+  if (reserved && (!('event' in reserved) || !matchesAutomationEvent(automation, reserved.event))) {
     return null
   }
   const run = await ctx.runs.createRun(
@@ -241,7 +262,7 @@ export function takingAutomation(
   const automation = store.listAutomations().find((entry) => entry.id === automationId)
   return automation?.enabled &&
     event.occurredAt >= automation.createdAt &&
-    automation.on?.some((trigger) => trigger.id === event.triggerId)
+    matchesAutomationEvent(automation, event)
     ? automation
     : null
 }
@@ -290,6 +311,9 @@ export function latestAutomationEvent(
   store: Pick<Store, 'listAutomationRuns'>,
   automation: Automation
 ): AutomationRunEvent | undefined {
+  if (hasOnlyRetiredStarts(automation)) {
+    throw new Error('Replace the unsupported event trigger before running this automation.')
+  }
   if (!automation.on) {
     return undefined
   }
@@ -299,7 +323,11 @@ export function latestAutomationEvent(
     .map((run) => run.event)
     .reduce<AutomationRunEvent | undefined>(
       (latest, event) =>
-        event && (!latest || event.occurredAt > latest.occurredAt) ? event : latest,
+        event &&
+        matchesAutomationEvent(automation, event) &&
+        (!latest || event.occurredAt > latest.occurredAt)
+          ? event
+          : latest,
       undefined
     )
 }

@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, expect, it, vi } from 'vitest'
@@ -74,4 +74,30 @@ it('answers no spend when tracking is turned off while the spend read scans', as
 
   expect(await service.invoke('claudeUsage:getApiSpend', undefined, false)).toBeNull()
   await service.stop()
+})
+
+it('keeps opted-in OpenCode and Muse history read-only even after a forced refresh', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'orca-history-'))
+  dirs.push(dir)
+  const cache = JSON.stringify({ scanState: { enabled: true } })
+  const service = createUsageService(createTestUsageStoreHost({ userDataPath: dir }))
+  try {
+    for (const prefix of ['openCodeUsage', 'museUsage']) {
+      const file = join(
+        dir,
+        prefix === 'openCodeUsage' ? 'orca-opencode-usage.json' : 'orca-muse-usage.json'
+      )
+      writeFileSync(file, cache)
+      expect(await service.invoke(`${prefix}:setEnabled`, { enabled: true }, false)).toMatchObject({
+        enabled: false
+      })
+      expect(await service.invoke(`${prefix}:refresh`, { force: true }, false)).toMatchObject({
+        enabled: false,
+        lastScanStartedAt: null
+      })
+      expect(readFileSync(file, 'utf8')).toBe(cache)
+    }
+  } finally {
+    await service.stop()
+  }
 })

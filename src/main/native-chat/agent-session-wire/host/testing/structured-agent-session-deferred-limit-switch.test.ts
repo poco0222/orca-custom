@@ -4,7 +4,7 @@ import type {
   AutomaticSwitchAdapter,
   AutomaticSwitchProvider
 } from '../../../../providers/accounts/automatic-switch-adapter'
-import { ACP_LAUNCH_SPECS } from '../../../../acp/launch/acp-launch-registry'
+import { acpLaunchSpecFor } from '../../../../acp/launch/acp-launch-registry.test-fixture'
 import { acpStructuredAgentDefinition } from '../../../../acp/session/acp-structured-agent-definitions'
 import { structuredAgentsDeclaringNothing } from '../../providers/testing/structured-agent-session-adapter-router.test-fixture'
 import { readTestJournalSnapshot } from '../../../agent-session-journal/journal-observation.test-support'
@@ -17,7 +17,7 @@ import { eventually } from './structured-agent-session-queued-message-rig-provid
 import { appendUsageLimitedTurn } from './structured-agent-session-usage-limited-turn.test-fixture'
 
 it('asks again on the next sweep after a busy wait, with no backoff or note, then switches', async () => {
-  const openCodeSpec = ACP_LAUNCH_SPECS.find((spec) => spec.agent === 'opencode')!
+  const openCodeSpec = acpLaunchSpecFor('opencode')!
   const profileId = '11111111-1111-4111-8111-111111111111'
   const home = {
     kind: 'opencode' as const,

@@ -18,30 +18,28 @@ import { advanceBotToolsEpoch } from '../../../bots/bot-tools-revision'
 import { botToolRelay } from '../../../bots/tool-relay/bot-tool-relay'
 import { syncBotLaunchOptions } from '../../../bots/bot-launch-sync'
 import { normalizeBotProjectUpdate } from '../../../../shared/bots/bot-project-context'
+import { assertSupportedBotAgent } from '../../../bots/bot-new-record'
 import { sameBotAgentSetup } from '../../../../shared/bots/bot-agent-setup'
-import type { Bot } from '../../../../shared/bot-types'
-import { BOT_TELEGRAM_OFF } from '../../../../shared/connector-bot-telegram-contract'
-import { telegramConnectorOn } from '../../../telegram/telegram-switch'
+import { BOT_MAX_MEMBERS, type Bot } from '../../../../shared/bot-types'
 
 export async function updateBot(params: BotUpdateParams, context: RpcContext) {
   const u = params.updates
   const isTeammate = Boolean(botShareScopeOf(context))
-  if (u.slackMirror !== undefined) {
-    const refusal = 'Only the owner can change what posts to Slack'
-    ownerOnly(context, refusal)
-    if (isTeammate) {
-      throw new InvalidArgumentError(refusal)
-    }
-  }
-  if (u.telegramMirror !== undefined) {
-    const refusal = 'Only the owner can change what posts to Telegram'
-    ownerOnly(context, refusal)
-    if (isTeammate) {
-      throw new InvalidArgumentError(refusal)
-    }
-  }
-  if ((u.telegramBots !== undefined || u.telegramMirror !== undefined) && !telegramConnectorOn()) {
-    throw new Error(BOT_TELEGRAM_OFF)
+  if (
+    u.slackMirror !== undefined ||
+    u.telegramMirror !== undefined ||
+    u.slack !== undefined ||
+    u.slackApps !== undefined ||
+    u.linear !== undefined ||
+    u.linearWorkspaces !== undefined ||
+    u.discordServers !== undefined ||
+    u.telegramBots !== undefined ||
+    u.larkApps !== undefined ||
+    u.addMembers?.some((member) => member.source !== 'github') ||
+    u.removeMembers?.some((member) => member.source !== 'github') ||
+    (u.removeMember && u.removeMember.source !== 'github')
+  ) {
+    throw new InvalidArgumentError('Only GitHub connector bindings and members can be changed.')
   }
   if (
     u.members !== undefined ||
@@ -59,28 +57,33 @@ export async function updateBot(params: BotUpdateParams, context: RpcContext) {
       throw new InvalidArgumentError(refusal)
     }
   }
-  if (
-    isTeammate &&
-    (u.slack !== undefined ||
-      u.slackApps !== undefined ||
-      u.linear !== undefined ||
-      u.linearWorkspaces !== undefined ||
-      u.github !== undefined ||
-      u.discordServers !== undefined ||
-      u.telegramBots !== undefined ||
-      u.larkApps !== undefined)
-  ) {
+  if (isTeammate && u.github !== undefined) {
     throw new InvalidArgumentError(
       'Only the owner can change connector bindings through bots.update.'
     )
   }
   let projectChanged = false
+  assertSupportedBotAgent(u.agent)
   const prior: { setup: Pick<Bot, 'agent' | 'launch'> | null } = { setup: null }
   const bot = await context.runtime.bots.update(params.botId, (current) => {
+    if (u.agent === undefined && (u.launch != null || u.paused === false)) {
+      assertSupportedBotAgent(current.agent)
+    }
     prior.setup = { agent: current.agent, ...(current.launch ? { launch: current.launch } : {}) }
     const normalized = normalizeBotProjectUpdate(current.projectId, params.updates)
     projectChanged =
       params.updates.projectId !== undefined && current.projectId !== normalized.projectId
+    if (u.members) {
+      // A full list from a client may omit historical accounts or still echo their old values.
+      const members = [
+        ...current.members.filter((member) => member.source !== 'github'),
+        ...u.members.filter((member) => member.source === 'github')
+      ]
+      if (members.length > BOT_MAX_MEMBERS) {
+        throw new InvalidArgumentError('Too many members, including saved connector accounts.')
+      }
+      return { ...normalized, members }
+    }
     return normalized
   })
   const launchChanged =
@@ -136,7 +139,7 @@ export async function updateBot(params: BotUpdateParams, context: RpcContext) {
   for (const { change, key } of changes) {
     console.info(`[bots] person ${change} ${change === 'added' ? 'to' : 'from'} Who can ask`, {
       botId: params.botId,
-      source: key.source ?? 'slack',
+      source: key.source,
       memberId: key.id,
       deviceId: context.pairedDeviceId ?? null
     })

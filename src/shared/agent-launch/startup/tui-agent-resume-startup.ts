@@ -1,3 +1,4 @@
+import { isCustomSupportedAgent } from '../custom-supported-agents'
 import { isPrimaryClaudeTui } from '../../agent-accounts/claude/claude-profile-routing'
 import { getAgentForkArgv, getAgentResumeArgv } from './agent-resume-argv'
 import type {
@@ -60,6 +61,10 @@ export function buildAgentResumeStartupPlan(args: {
   /** The shell typing the launch line, by name (`zsh`, `fish`); unset when unknown. */
   typedLineShell?: string
 }): AgentStartupPlan | null {
+  // A recorded command bypasses fresh command resolution. Keep legacy argv parsing for saved records.
+  if (!isCustomSupportedAgent(args.agent)) {
+    return null
+  }
   const sessionArgv = (session: AgentProviderSessionMetadata): string[] | null =>
     args.fork
       ? getAgentForkArgv(args.agent, session)

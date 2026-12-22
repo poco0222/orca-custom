@@ -2,6 +2,7 @@ import type {
   TextModelChange,
   TextActionPickerProps
 } from './source-control-text-action-picker-props'
+import { isCustomSupportedAgent } from '../../../../../../shared/agent-launch/custom-supported-agents'
 import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { shallow, useShallow } from '@/store/shallow'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
@@ -48,7 +49,10 @@ import {
 } from '../../../../../../shared/agent-launch/picker/agent-launch-picker'
 import { AgentLaunchPicker } from '@/components/agent/AgentLaunchPicker'
 import { useCommitMessagePickerDetection } from '@/components/source-control-agent-picker/ai-commit-pr-picker'
-import { getAgentCatalogForAction } from '../source-control-action-recipe-options'
+import {
+  agentUnavailableLabel,
+  getAgentCatalogForAction
+} from '../source-control-action-recipe-options'
 
 export function SourceControlTextActionAgentPicker(props: TextActionPickerProps) {
   const current = useRef(props)
@@ -287,7 +291,8 @@ const TextActionPicker = memo(
       }
     }
     const resolvedAgent = resolveCommitMessageAgentChoice(props.agent, defaultAgent, disabledAgents)
-    const activeAgent = resolvedAgent && !isCustomAgentId(resolvedAgent) ? resolvedAgent : null
+    const runnable = resolvedAgent !== null && isCustomSupportedAgent(resolvedAgent)
+    const activeAgent = runnable && !isCustomAgentId(resolvedAgent) ? resolvedAgent : null
     const active = entries.find((entry) => entry.agent === activeAgent)
     const effective = active
       ? agentPickerEffectiveChoices(active, draftForEntry(active))
@@ -298,27 +303,24 @@ const TextActionPicker = memo(
         : undefined
     const setByArguments =
       active?.textGeneration?.modelInArguments || active?.textGeneration?.effortInArguments
-    const customLabel = t(
-      'auto.components.settings.SourceControlAiActionRecipeDefaults.0740d30915',
-      'Custom command'
-    )
-    const triggerLabel =
-      props.agent === 'custom'
-        ? customLabel
-        : props.agent === null && props.defaultAgentLabel
-          ? props.defaultAgentLabel
-          : [
-              setByArguments
-                ? t('agentPicker.setByArguments', 'Set by your Arguments')
-                : model?.label,
-              active?.label,
-              !setByArguments
-                ? model?.efforts.find((effort) => effort.value === effective?.options?.effort)
-                    ?.label
-                : undefined
-            ]
-              .filter(Boolean)
-              .join(' · ')
+    // A saved custom command or removed agent stays readable, but this build can't run it.
+    const unavailableAgent =
+      props.agent && !isCustomSupportedAgent(props.agent) ? props.agent : null
+    const triggerLabel = unavailableAgent
+      ? agentUnavailableLabel(unavailableAgent, t)
+      : props.agent === null && props.defaultAgentLabel
+        ? props.defaultAgentLabel
+        : [
+            setByArguments
+              ? t('agentPicker.setByArguments', 'Set by your Arguments')
+              : model?.label,
+            active?.label,
+            !setByArguments
+              ? model?.efforts.find((effort) => effort.value === effective?.options?.effort)?.label
+              : undefined
+          ]
+            .filter(Boolean)
+            .join(' · ')
     return (
       <AgentLaunchPicker
         {...{
@@ -366,8 +368,7 @@ const TextActionPicker = memo(
                   'Use default agent'
                 ),
               onSelect: () => props.onAgentChange('__default_agent__')
-            },
-            { id: 'custom', label: customLabel, onSelect: () => props.onAgentChange('custom') }
+            }
           ]
         }}
       />

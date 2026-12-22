@@ -1,3 +1,4 @@
+import { getOptionalProviderFlag, getProviderFlag } from './automation-handler-flags'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { RuntimeClient } from '../runtime/client'
 import { AUTOMATION_HANDLERS } from './automations'
@@ -156,4 +157,22 @@ describe('automations runs', () => {
     ).rejects.toMatchObject({ code: 'invalid_argument', message })
     expect(call).not.toHaveBeenCalled()
   })
+})
+
+it('limits explicit create and edit providers while allowing edits with no provider', () => {
+  for (const read of [getProviderFlag, getOptionalProviderFlag]) {
+    expect(() => read(new Map([['provider', 'pi']]))).toThrow('Unknown provider: pi')
+    for (const provider of [
+      'claude',
+      'claude-agent-teams',
+      'codex',
+      'antigravity',
+      'gemini',
+      'grok',
+      'dsh'
+    ]) {
+      expect(read(new Map([['provider', provider]]))).toBe(provider)
+    }
+  }
+  expect(getOptionalProviderFlag(new Map())).toBeUndefined()
 })

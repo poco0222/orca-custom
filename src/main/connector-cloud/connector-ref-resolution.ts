@@ -61,6 +61,9 @@ export function connectorRefResolver(
   takesWorkspaces: boolean
 ): ConnectorRefResolver {
   return async (botId, source, role, input) => {
+    if (source !== 'github') {
+      throw notFound(source, input)
+    }
     if (!takesWorkspaces && isConnectorWorkspaceRef(input)) {
       throw new Error(
         `This computer's Orca Cloud can't listen in a whole workspace yet; name a channel, repo or team instead of "${input}".`

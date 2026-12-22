@@ -1,11 +1,9 @@
-import React, { useEffect, useState } from 'react'
-import { useAppStoreKey } from '@/store/use-app-store-keys'
+import React, { useState } from 'react'
 import { LazyAddConnectorDialog } from './lazy-bot-dialogs'
-import { useConnectorSetup } from './ConnectorSetupDialogs'
-import { takeConnectorSetup, useConnectorSetupWaiting } from './connector-setup-handoff'
+import { startConnectorSetup } from './start-connector-setup'
 import type { Bot } from '../../../../shared/bot-types'
 
-/** Add a connector: `trigger` opens the connector list, and a pick continues in its setup dialog. */
+/** Add a connector: `trigger` opens the connector list, and a pick continues in its setup. */
 export function AddConnectorButton({
   bot,
   trigger
@@ -14,18 +12,6 @@ export function AddConnectorButton({
   trigger: (open: () => void) => React.ReactNode
 }): React.JSX.Element {
   const [open, setOpen] = useState(false)
-  const setup = useConnectorSetup(bot)
-  // A setup started in Settings for this bot continues here, on its page.
-  const handedOff = useConnectorSetupWaiting(bot)
-  // Settings' own button for the bot stays mounted a moment after the page opens; it never takes it.
-  const inSettings = useAppStoreKey('activeView', (activeView) => activeView === 'settings')
-  const { start } = setup
-  useEffect(() => {
-    const connector = handedOff && !inSettings ? takeConnectorSetup(bot) : null
-    if (connector) {
-      start(connector)
-    }
-  }, [handedOff, inSettings, bot, start])
   return (
     <>
       {trigger(() => setOpen(true))}
@@ -36,11 +22,10 @@ export function AddConnectorButton({
           onOpenChange={setOpen}
           onAdd={(connector) => {
             setOpen(false)
-            setup.start(connector)
+            startConnectorSetup(bot, connector)
           }}
         />
       ) : null}
-      {setup.dialogs}
     </>
   )
 }

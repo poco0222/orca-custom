@@ -509,3 +509,42 @@ it('asks again in the sidebar when the answer is refused, and for a newer questi
   expect(rowState(hostStatus('working', ask))).toBe('working')
   expect(rowState(hostStatus('attention', ask))).toBe('blocked')
 })
+
+const byLabel = (label: string): HTMLButtonElement =>
+  document.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!
+
+it('keeps an answer through collapsing, a send the host gives back, and sending it again', async () => {
+  const ask = askRow([{ title: SCOPE }])
+  const { send, settle, sentText } = sender()
+  const view = render(chat(transcript([ask]), send))
+  typeAnswer('the lockfile')
+  act(() => byLabel('Collapse').click())
+  // Hidden and inert: neither a click nor a key can answer a card the reader folded.
+  expect(card()!.closest('[hidden][inert]')).not.toBeNull()
+  // Released with its tab, then shown again: still folded, still holding the words.
+  view.unmount()
+  const again = render(chat(transcript([ask]), send))
+  expect(card()!.closest('[hidden]')).not.toBeNull()
+  act(() => byLabel('Expand').click())
+  expect(card()!.closest('[hidden]')).toBeNull()
+  expect(card()!.contains(document.activeElement)).toBe(true)
+
+  submit()
+  expect(sentText()).toBe(`> ${SCOPE}\n\nthe lockfile`)
+  // Mid-send neither the toggle nor Escape folds it, and a second press sends nothing.
+  expect(byLabel('Collapse').disabled).toBe(true)
+  act(() => {
+    card()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+  })
+  expect(card()!.closest('[hidden]')).toBeNull()
+  submit()
+  expect(send).toHaveBeenCalledTimes(1)
+
+  await settle('returned')
+  act(() => byLabel('Collapse').click())
+  again.rerender(chat(transcript([ask]), send))
+  act(() => byLabel('Expand').click())
+  submit()
+  expect(send).toHaveBeenCalledTimes(2)
+  expect(sentText()).toBe(`> ${SCOPE}\n\nthe lockfile`)
+})

@@ -22,7 +22,7 @@ import { serveOrchestration } from '../bot-orchestration-eval/bot-orchestration-
 import { serveConnector } from './bot-automation-eval-connector'
 import { installDeliveryUploads, serveDeliveries } from './bot-automation-eval-artifacts'
 import { wakingThreadRef } from './bot-automation-eval-waking-thread'
-import { serveOwnerLinear } from './bot-automation-eval-owner-linear'
+
 import { serveBotConnectors } from './bot-automation-eval-bot-connectors'
 import { serveBots } from '../bot-orchestration-eval/bot-orchestration-eval-bots'
 import {
@@ -33,11 +33,9 @@ import {
 } from '../bot-orchestration-eval/bot-orchestration-eval-work'
 import {
   CONNECTOR_OFFER_SOURCES,
-  googleOfferReply,
   connectorOfferReply,
-  type ConnectorOfferSource
+  type LinkedOfferSource
 } from '../../shared/bots/bot-connector-offer'
-import { googleBotConnectState } from '../../shared/google/google-bot-connect-state'
 
 const statePath = process.env.ORCA_EVAL_STATE ?? ''
 const logPath = process.env.ORCA_EVAL_LOG ?? ''
@@ -107,7 +105,7 @@ function withHookIds(on: unknown): unknown {
 }
 
 // The real CLI checked the source before calling.
-function parseConnectorOfferSource(source: unknown): ConnectorOfferSource {
+function parseConnectorOfferSource(source: unknown): LinkedOfferSource {
   const found = CONNECTOR_OFFER_SOURCES.find((entry) => entry === source)
   if (!found) {
     throw new RuntimeClientError(
@@ -143,10 +141,6 @@ function serve(method: string, params: Record<string, unknown>): unknown {
   const botConnectors = serveBotConnectors(state, method, params, io)
   if (botConnectors !== undefined) {
     return botConnectors
-  }
-  const linear = serveOwnerLinear(state, method, params, io)
-  if (linear !== undefined) {
-    return linear
   }
   const delivered = serveDeliveries(state, method, params, io)
   if (delivered !== undefined) {
@@ -204,18 +198,11 @@ function serve(method: string, params: Record<string, unknown>): unknown {
     case 'bots.connector.offer': {
       const bot = state.bots[0]!
       const source = parseConnectorOfferSource(params.source)
-      // The stand-in bot has no Google and its computer no Google app.
-      const answer: ReturnType<typeof connectorOfferReply> =
-        source === 'google'
-          ? googleOfferReply(
-              googleBotConnectState({ allowed: false, client: null, accounts: [] }),
-              { headless: false, botName: bot.name }
-            )
-          : connectorOfferReply(
-              bot,
-              source,
-              typeof params.workspace === 'string' ? params.workspace : undefined
-            )
+      const answer = connectorOfferReply(
+        bot,
+        source,
+        typeof params.workspace === 'string' ? params.workspace : undefined
+      )
       // As the host answers: the card's kind is not part of the reply.
       const { addAccess: _addAccess, ...reply } = answer
       // Only a card shown is an effect worth grading.

@@ -2,8 +2,16 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type * as Registry from '../../../acp/launch/acp-launch-registry'
 import { getPluginInitSource } from '../../../hermes/hermes-managed-plugin-source'
 import { structuredAgentCreateSupportAt } from './structured-agent-create-support-at'
+
+// Supply the legacy protocol only to this test's runtime metadata factory.
+vi.mock('../../../acp/launch/acp-launch-registry', async (original) => {
+  const registry = await original<typeof Registry>()
+  const { HERMES_LAUNCH_SPEC } = await import('../../../hermes/hermes-acp-launch-spec')
+  return { ...registry, ACP_LAUNCH_SPECS: [...registry.ACP_LAUNCH_SPECS, HERMES_LAUNCH_SPEC] }
+})
 
 const installed = vi.hoisted((): { version: string | undefined } => ({ version: '0.23.1' }))
 

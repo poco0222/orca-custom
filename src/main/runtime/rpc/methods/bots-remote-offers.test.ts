@@ -7,6 +7,7 @@ import { z } from 'zod'
 import { installFakeAppEnvironment } from '../../../../../config/scripts/test-runtime/environment/vitest-host-ports-setup'
 import { makeTestBot } from '../../../../shared/bots/bot.test-fixture'
 import { BotRemoteOfferReservation } from '../../../../shared/rpc-contract/bot-remote-offer-params'
+import { botOfferCreateDigest } from '../../../bots/bot-remote-offer-journal'
 import { BotController } from '../../../bots/bot-controller'
 import { deleteAutomationsOfBot } from '../../../bots/bot-automations-removal'
 import { type botHomeFolder, localBotHomeFilesystem } from '../../../bots/bot-home'
@@ -21,6 +22,8 @@ import { OrcaRuntimeService } from '../../orca-runtime'
 import { RpcDispatcher } from '../dispatcher'
 import { DESKTOP_RPC_CALLER, LOCAL_CLI_RPC_CALLER } from '../callers/rpc-caller-identity'
 import type { RpcDispatchStreamingOptions } from '../dispatch/dispatcher-stream-options'
+import { botTemplateCreation } from '../../../bots/bot-template-create'
+import { botTemplateCreateDeps } from './bots-template-create-deps'
 import { BOT_CREATE_METHOD } from './bots-create'
 import { BOT_REMOTE_OFFER_METHODS } from './bots-remote-offers'
 
@@ -91,7 +94,6 @@ function host(role: 'source' | 'destination', filesystem = localBotHomeFilesyste
     deleteBotAutomations: (botId) =>
       deleteAutomationsOfBot(store.listAutomations(), botId, (id) => runtime.deleteAutomation(id)),
     botsRoot: () => home,
-    slackIconsRoot: () => join(dir, 'bot-slack-icons'),
     filesystem
   })
   Object.assign(runtime, { bots })
@@ -137,6 +139,49 @@ async function pairedHosts(filesystem?: typeof localBotHomeFilesystem) {
 }
 
 describe('paired bot offer acceptance', () => {
+  it('keeps a retired bot readable and deletable after reopening its store', async () => {
+    const { store } = host('source')
+    const old = makeTestBot({ agent: 'pi' })
+    store.saveBot(old)
+    await store.flushPendingOrThrowAsync()
+    await store.freezeWritesAsync()
+    const { bots } = host('source')
+    expect(bots.list()).toMatchObject([{ id: old.id, agent: 'pi' }])
+    expect(await bots.delete({ botId: old.id, deleteFolder: false })).toEqual({ deleted: true })
+    expect(bots.list()).toEqual([])
+  })
+
+  it('rejects retired agents before creating homes, installing templates or reserving offers', async () => {
+    const { source, destination, reserve } = await pairedHosts()
+    const retired = { ...template, agent: 'pi' } as const
+    for (const input of [
+      { ...create, agent: 'opencode' },
+      retired,
+      { ...retired, fromOffer: offer }
+    ]) {
+      await expect(source.call('bots.create', input)).rejects.toThrow('supported agent')
+    }
+    await expect(source.bots.create({ ...create, agent: 'cursor' })).rejects.toThrow(
+      'supported agent'
+    )
+    expect(() => botTemplateCreation(botTemplateCreateDeps(source.runtime), retired)).toThrow(
+      'supported agent'
+    )
+    await expect(reserve(retired)).rejects.toThrow('supported agent')
+    expect(await source.call('bots.offer.reservation', offer)).toBeNull()
+    const reservation = { ...(await reserve()), digest: botOfferCreateDigest(retired) }
+    await expect(
+      destination.call('bots.offer.create', { reservation, create: retired })
+    ).rejects.toThrow('supported agent')
+    for (const side of [source, destination]) {
+      expect(side.createFolderWorkspace).not.toHaveBeenCalled()
+      expect(side.store.listAutomations()).toEqual([])
+    }
+    expect(source.bots.list().map((bot) => bot.id)).toEqual([sourceBot.id])
+    expect(destination.store.getBotsIncludingPending()).toEqual([])
+    expect(sendToChat).not.toHaveBeenCalled()
+  })
+
   it('keeps the prior Home available after a remote-offer first-run checkpoint fails', async () => {
     const { bots, store } = host('destination')
     const bot = makeTestBot({

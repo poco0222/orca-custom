@@ -1,10 +1,8 @@
-// Security boundary: only a top-level runtime pairing (a desktop, or a browser paired with its own
-// link) may mint mobile pairing offers or list/revoke phones it added; phones, relayed phones,
-// session-only and relayed browsers and teammates are refused.
+// New mobile offers are disabled. Previously paired devices remain revocable by their creator.
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { RemoteRuntimeSharedControlConnection } from '../../../../../shared/remote-runtime/control/remote-runtime-shared-control-connection'
 import {
   PAIRED_DESKTOP_CREATE_MOBILE_OFFER_METHOD,
@@ -12,10 +10,7 @@ import {
   PAIRED_DESKTOP_MOBILE_OFFER_RUNTIME_CAPABILITY,
   PAIRED_DESKTOP_REVOKE_MOBILE_METHOD
 } from '../../../../../shared/remote-runtime/pairing/paired-desktop-mobile-offer-contract'
-import {
-  decodePairingOffer,
-  parsePairingCode
-} from '../../../../../shared/remote-runtime/pairing/pairing'
+import { parsePairingCode } from '../../../../../shared/remote-runtime/pairing/pairing'
 import { pairedRuntimeConnectionFromOffer } from '../../../../../shared/remote-runtime/pairing/paired-runtime-connection'
 import { OrcaRuntimeService } from '../../../orca-runtime'
 import type { RpcRequest } from '../../core'
@@ -33,55 +28,8 @@ class TestRpcServer extends OrcaRuntimeRpcServer {
   }
 }
 
-const RELAY_HOST_ID = 'relayHostId00001'
-const NOW = 1_800_000_000_000
-const INVITE_EXPIRES_AT = NOW + 60_000
-
-function mockRelayProvider(mode: 'ok' | 'signed-out') {
-  return {
-    createPairingRelay: async (relayDeviceId: string) => {
-      if (mode === 'signed-out') {
-        throw Object.assign(new Error('Sign in to Orca to use Relay.'), {
-          code: 'relay_signed_out'
-        })
-      }
-      return {
-        relay: {
-          v: 1 as const,
-          directorUrl: 'https://director.example.com',
-          cellUrl: 'https://cell.example.com',
-          assignmentEpoch: 1,
-          relayHostId: RELAY_HOST_ID,
-          inviteToken: 'A'.repeat(43),
-          e2eeFraming: 2 as const,
-          inviteExpiresAt: INVITE_EXPIRES_AT
-        },
-        binding: {
-          relayHostId: RELAY_HOST_ID,
-          relayDeviceId,
-          ownerIdentityKey: 'owner',
-          inviteExpiresAt: INVITE_EXPIRES_AT
-        }
-      }
-    },
-    onDeviceRevokeQueued: () => {},
-    getEndpoints: async () => {
-      throw new Error('unused')
-    },
-    provisionRelay: async () => {
-      throw new Error('unused')
-    }
-  }
-}
-
 describe('paired desktop mobile offers security boundary', () => {
-  afterEach(() => {
-    vi.useRealTimers()
-  })
-
-  it('allows only top-level runtime pairings and isolates own-added mobile devices', async () => {
-    vi.useFakeTimers({ toFake: ['Date'] })
-    vi.setSystemTime(NOW)
+  it('refuses new mobile offers and isolates existing mobile grants by desktop', async () => {
     const userDataPath = mkdtempSync(join(tmpdir(), 'orca-paired-desktop-mobile-offer-'))
     const server = new TestRpcServer({
       runtime: new OrcaRuntimeService(),
@@ -90,7 +38,6 @@ describe('paired desktop mobile offers security boundary', () => {
       wsPort: 0
     })
     await server.start()
-    server.setMobileRelayPairingProvider(mockRelayProvider('ok'))
 
     const connections: RemoteRuntimeSharedControlConnection[] = []
     const connect = (offerUrl: string) => {
@@ -128,7 +75,6 @@ describe('paired desktop mobile offers security boundary', () => {
       }
 
       const desktopAConn = connect(desktopAOffer.pairingUrl)
-      const desktopBConn = connect(desktopBOffer.pairingUrl)
       const phoneConn = connect(phoneOffer.pairingUrl)
 
       const status = await desktopAConn.request<{ capabilities?: string[] }>(
@@ -141,51 +87,31 @@ describe('paired desktop mobile offers security boundary', () => {
         expect(status.result.capabilities).toContain(PAIRED_DESKTOP_MOBILE_OFFER_RUNTIME_CAPABILITY)
       }
 
-      // Loopback host: local-only refused without widening; automatic succeeds via Relay (direct: false).
-      const localOnly = await desktopAConn.request(
-        PAIRED_DESKTOP_CREATE_MOBILE_OFFER_METHOD,
-        { connectionMode: 'local-only' },
-        5000
-      )
-      expect(localOnly).toMatchObject({
-        ok: true,
-        result: { available: false, reason: 'no_route' }
-      })
+      const before = registry.listDevices().map((device) => device.deviceId)
+      for (const connectionMode of ['local-only', 'automatic']) {
+        const result = await desktopAConn.request(
+          PAIRED_DESKTOP_CREATE_MOBILE_OFFER_METHOD,
+          { connectionMode },
+          5000
+        )
+        expect(result).toMatchObject({
+          ok: true,
+          result: { available: false, reason: 'mobile_pairing_disabled' }
+        })
+      }
+      expect(registry.listDevices().map((device) => device.deviceId)).toEqual(before)
       expect(new URL(server.getWebSocketEndpoint()!).hostname).toBe('127.0.0.1')
 
-      const autoOffer = await desktopAConn.request<{
-        available: true
-        pairingUrl: string
-        deviceId: string
-      }>(PAIRED_DESKTOP_CREATE_MOBILE_OFFER_METHOD, { connectionMode: 'automatic' }, 5000)
-      expect(autoOffer).toMatchObject({
-        ok: true,
-        result: {
-          available: true,
-          connectionMode: 'automatic',
-          direct: false,
-          offerExpiresAt: NOW + 10 * 60 * 1000
-        }
-      })
-      expect(new URL(server.getWebSocketEndpoint()!).hostname).toBe('127.0.0.1')
-
-      const offerResult = autoOffer.ok ? autoOffer.result : null
-      const decoded = decodePairingOffer(offerResult!.pairingUrl)
-      expect(decoded?.scope).toBe('mobile')
-      expect(decoded?.relay?.relayHostId).toBe(RELAY_HOST_ID)
-
-      // Mark the phone paired and fork a device-key row (modern phone flow) to verify list/revoke.
-      registry.updateLastSeen(offerResult!.deviceId)
-      const forked = registry.forkDeviceKey(offerResult!.deviceId, 'B'.repeat(43), 'iPhone 16')
-      // Also create a phone owned by Desktop B.
-      const otherOffer = await desktopBConn.request<{ available: true; deviceId: string }>(
-        PAIRED_DESKTOP_CREATE_MOBILE_OFFER_METHOD,
-        { connectionMode: 'automatic' },
-        5000
-      )
-      expect(otherOffer).toMatchObject({ ok: true, result: { available: true } })
-      const otherDeviceId = otherOffer.ok ? otherOffer.result.deviceId : ''
-      registry.updateLastSeen(otherDeviceId)
+      const seedPhone = (createdByDeviceId: string) => {
+        const phone = registry.addDevice('Existing phone', 'mobile', 'network', [], {
+          createdByDeviceId
+        })
+        registry.updateLastSeen(phone.deviceId)
+        return phone.deviceId
+      }
+      const anchorId = seedPhone(desktopAOffer.deviceId)
+      const forked = registry.forkDeviceKey(anchorId, 'B'.repeat(43), 'iPhone 16')
+      const otherDeviceId = seedPhone(desktopBOffer.deviceId)
 
       const listA = await desktopAConn.request(PAIRED_DESKTOP_LIST_MOBILE_METHOD, null, 5000)
       expect(listA).toMatchObject({
@@ -218,35 +144,12 @@ describe('paired desktop mobile offers security boundary', () => {
         )
       ).toMatchObject({ ok: true, result: { status: 'revoked' } })
       expect(registry.getDevice(forked.deviceId)).toBeNull()
-      expect(registry.getDevice(offerResult!.deviceId)).toBeNull()
+      expect(registry.getDevice(anchorId)).toBeNull()
 
-      // Signed-out Relay returns relay_signed_out (never silently falls back).
-      server.setMobileRelayPairingProvider(mockRelayProvider('signed-out'))
-      const signedOut = await desktopAConn.request(
-        PAIRED_DESKTOP_CREATE_MOBILE_OFFER_METHOD,
-        { connectionMode: 'automatic', rotate: true },
-        5000
-      )
-      expect(signedOut).toMatchObject({
-        ok: true,
-        result: {
-          available: false,
-          reason: 'relay_mint_failed',
-          relayFailure: { code: 'relay_signed_out' }
-        }
-      })
-
-      // Phone caller is refused on all three methods.
-      for (const [method, params] of [
-        [PAIRED_DESKTOP_CREATE_MOBILE_OFFER_METHOD, { connectionMode: 'automatic' }],
-        [PAIRED_DESKTOP_LIST_MOBILE_METHOD, null],
-        [PAIRED_DESKTOP_REVOKE_MOBILE_METHOD, { deviceId: otherDeviceId }]
-      ] as const) {
-        expect(await phoneConn.request(method, params, 5000)).toMatchObject({
-          ok: false,
-          error: { code: 'forbidden' }
-        })
-      }
+      await expect(
+        phoneConn.request(PAIRED_DESKTOP_LIST_MOBILE_METHOD, null, 5000)
+      ).rejects.toMatchObject({ code: 'unauthorized' })
+      expect(registry.getDevice(phoneOffer.deviceId)).not.toBeNull()
 
       // Delegated phone, browser child, ephemeral browser, and bot-share teammate are refused.
       const desktopAEntry = registry.getDevice(desktopAOffer.deviceId)!

@@ -2,7 +2,6 @@ import { delayUnlessAborted } from '../../shared/concurrency/abort-aware-delay'
 import type { z } from 'zod'
 import {
   CONNECTOR_PATHS,
-  ConnectorBotPostResponse,
   ConnectorReplyResponse,
   type ConnectorBotPostAnswer,
   type ConnectorConversation,
@@ -17,7 +16,17 @@ import { connectorReviewText } from '../../shared/connector-review-text'
 import type { ConnectorResult } from './connector-cloud-request'
 import type { ConnectorTransport } from './connector-machine'
 import { connectorRetryDelayMs } from './connector-outbox'
-import { slackBotPostBody, slackReplyBody } from './connector-slack-text'
+
+export const unsupportedConnector = {
+  ok: false,
+  status: 403,
+  error: 'unsupported',
+  retryAfterMs: null
+} as const
+
+export function gitHubTarget(ref: string): boolean {
+  return /^(?:github:.+|https?:\/\/(?:www\.)?github\.com\/.+|[\w.-]+\/[\w.-]+(?:#\d+)?)$/i.test(ref)
+}
 
 const REPLY_ATTEMPTS = 3
 // A longer Retry-After fails the reply rather than holding the agent's command.
@@ -35,11 +44,10 @@ export type ConnectorReplyBody = {
   answerDeliveryId?: string
 }
 
-/** For a cloud that takes no review; Slack's notes are scrubbed before they join the text. */
+/** For a cloud that takes no review. */
 export function foldConnectorReview(written: ConnectorReplyBody): ConnectorReplyBody {
-  const body = slackReplyBody(written)
-  const { review, ...rest } = body
-  return review ? { ...rest, text: connectorReviewText(body.text, review) } : body
+  const { review, ...rest } = written
+  return review ? { ...rest, text: connectorReviewText(written.text, review) } : written
 }
 
 /** Retries an unreachable or busy cloud with the same idempotency key, which never posts twice, and
@@ -79,11 +87,14 @@ export function postConnectorReply(
   random: () => number,
   proceed?: () => boolean
 ): Promise<ConnectorResult<ConnectorReplyResponse>> {
+  if (body.conversation.source !== 'github') {
+    return Promise.resolve(unsupportedConnector)
+  }
   return postWithRetries(
     transport,
     {
       path: CONNECTOR_PATHS.replies,
-      body: { v: 1, ...slackReplyBody(body) },
+      body: { v: 1, ...body },
       schema: ConnectorReplyResponse
     },
     signal,
@@ -98,11 +109,13 @@ export function postConnectorOutboxReply(
   transport: ConnectorTransport,
   body: ConnectorReplyBody
 ): Promise<ConnectorResult<ConnectorReplyResponse>> {
+  if (body.conversation.source !== 'github') {
+    return Promise.resolve(unsupportedConnector)
+  }
   return transport.call(CONNECTOR_PATHS.replies, { v: 1, ...body }, ConnectorReplyResponse)
 }
 
-/** A message a bot posts on its own, in a Slack channel or as a Linear issue comment; one postId posts once. */
-// turnFor: whom the run behind it acts for (bot-turn-for.ts); a Slack post's only.
+/** Older callers may still name a channel or an issue. Only GitHub targets can be posted. */
 export type ConnectorBotPostBody =
   | { postId: string; channelId: string; text: string; turnFor?: ConnectorTurnFor }
   | { postId: string; issue: string; text: string }
@@ -116,44 +129,34 @@ export async function postConnectorBotMessage(
   signal: AbortSignal,
   random: () => number = Math.random
 ): Promise<ConnectorResult<ConnectorBotPostAnswer>> {
-  const body = slackBotPostBody(written)
-  if ('ref' in body) {
-    // The actions route's post, queued once per postId as the bot's other posts are.
-    const { postId, ref, text, turnFor } = body
-    const answer = await postWithRetries(
-      transport,
-      {
-        path: CONNECTOR_ACTIONS_PATH,
-        body: {
-          v: 1,
-          botId,
-          verb: 'post',
-          ref,
-          args: { text, postId },
-          ...(turnFor ? { turnFor } : {})
-        },
-        schema: ConnectorActionResponse
-      },
-      signal,
-      random
-    )
-    if (!answer.ok || answer.value.ok) {
-      const listed: unknown = answer.ok && answer.value.ok ? answer.value.result.notices : undefined
-      const notices = Array.isArray(listed)
-        ? listed.filter((notice): notice is string => typeof notice === 'string')
-        : []
-      return answer.ok ? { ok: true, value: notices.length > 0 ? { notices } : undefined } : answer
-    }
-    return { ok: false, status: 409, error: answer.value.refusal, retryAfterMs: null }
+  if (!('ref' in written) || !gitHubTarget(written.ref)) {
+    return unsupportedConnector
   }
-  return await postWithRetries(
+  // The actions route's post, queued once per postId as the bot's other posts are.
+  const { postId, ref, text, turnFor } = written
+  const answer = await postWithRetries(
     transport,
     {
-      path: `${CONNECTOR_PATHS.bots}/${encodeURIComponent(botId)}/${'issue' in body ? 'linear/comments' : 'posts'}`,
-      body: { v: 1, ...body },
-      schema: ConnectorBotPostResponse
+      path: CONNECTOR_ACTIONS_PATH,
+      body: {
+        v: 1,
+        botId,
+        verb: 'post',
+        ref,
+        args: { text, postId },
+        ...(turnFor ? { turnFor } : {})
+      },
+      schema: ConnectorActionResponse
     },
     signal,
     random
   )
+  if (!answer.ok || answer.value.ok) {
+    const listed: unknown = answer.ok && answer.value.ok ? answer.value.result.notices : undefined
+    const notices = Array.isArray(listed)
+      ? listed.filter((notice): notice is string => typeof notice === 'string')
+      : []
+    return answer.ok ? { ok: true, value: notices.length > 0 ? { notices } : undefined } : answer
+  }
+  return { ok: false, status: 409, error: answer.value.refusal, retryAfterMs: null }
 }

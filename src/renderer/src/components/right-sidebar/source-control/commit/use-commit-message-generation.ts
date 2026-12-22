@@ -10,7 +10,6 @@ import {
   getRuntimeGitRepoDiscoveryHostKey,
   type RuntimeGenerateCommitMessageOverrides
 } from '@/runtime/source-control/git/runtime-git-client-context'
-import { textGenerationCopyText } from '@/lib/text-generation/text-generation-error-copy'
 import { useCallback, useEffect } from 'react'
 import { useStore } from 'zustand'
 import {
@@ -28,7 +27,8 @@ import {
   resolveCommitMessageGenerationSuccess,
   type CommitMessageGenerationRecord
 } from '@/store/slices/hosted-review/generation/commit-message-generation'
-import { isCustomAgentId } from '../../../../../../shared/source-control/ai/generation/commit-message-agent-spec'
+import { isCustomSupportedAgent } from '../../../../../../shared/agent-launch/custom-supported-agents'
+import { agentUnavailableLabel } from '@/components/settings/source-control/source-control-action-recipe-options'
 import { hasConfiguredCommitMessageGenerationDefaults } from '../ai/text-generation-defaults'
 import type { SourceControlAi } from '../ai/use-ai'
 import type { SourceControlStoreActions } from '../listing/use-store-actions'
@@ -113,17 +113,12 @@ export function useSourceControlCommitMessageGeneration({
         return
       }
 
-      if (
-        !overrides?.sourceControlAiResolvedParams &&
-        resolvedCommitMessageAi?.ok === true &&
-        isCustomAgentId(resolvedCommitMessageAi.value.params.agentId)
-      ) {
-        const command = resolvedCommitMessageAi.value.params.customAgentCommand?.trim() ?? ''
-        if (!command) {
-          const message = textGenerationCopyText('sourceControlCustomCommandEmpty')
-          operationStore.setState({ generateError: message })
-          return
-        }
+      const agentId =
+        overrides?.sourceControlAiResolvedParams?.agentId ??
+        (resolvedCommitMessageAi?.ok ? resolvedCommitMessageAi.value.params.agentId : null)
+      if (agentId && !isCustomSupportedAgent(agentId)) {
+        operationStore.setState({ generateError: agentUnavailableLabel(agentId) })
+        return
       }
 
       operationStore.setState({ generateInFlight: true, generateError: null })
@@ -238,7 +233,8 @@ export function useSourceControlCommitMessageGeneration({
     }
     if (
       hasConfiguredCommitMessageGenerationDefaults({ settings, repo: activeRepo ?? null }) &&
-      resolvedCommitMessageAi?.ok
+      resolvedCommitMessageAi?.ok &&
+      isCustomSupportedAgent(resolvedCommitMessageAi.value.params.agentId)
     ) {
       void handleGenerate({ sourceControlAiResolvedParams: resolvedCommitMessageAi.value.params })
       return

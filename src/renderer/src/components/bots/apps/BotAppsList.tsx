@@ -1,8 +1,6 @@
 // Add apps' list for the view the chips (or "N added") picked, or for a search.
 import React from 'react'
 import { useTranslate } from '@/i18n/use-translate'
-import type { Bot } from '../../../../../shared/bot-types'
-import type { ComposioBotView } from '../composio/composio-client'
 import {
   BOT_APP_CATEGORIES,
   botAppCategoryName,
@@ -11,18 +9,11 @@ import {
   type BotAppCategory
 } from './bot-app-catalog'
 import { BotAppCaption, BotAppGrid } from './BotAppRow'
-import {
-  ComposioCatalogList,
-  ComposioSearchGroup,
-  ComposioSection,
-  type ComposioActions
-} from './BotAppComposio'
 import { BotAppsAddedList, type BotAddedSources } from './BotAppsAdded'
 import type { BotAppsView } from './BotAppsChips'
 import { CustomAppRow, type CustomApp, type DirectRow } from './BotAppsRows'
 
 export function BotAppsList({
-  bot,
   view,
   query,
   direct,
@@ -31,12 +22,8 @@ export function BotAppsList({
   onCustom,
   added,
   onManage,
-  composio,
-  composioActions,
-  onBrowseAll,
   noMatch
 }: {
-  bot: Bot
   view: BotAppsView
   query: string
   /** Every app with a direct route the bot can be given, in DIRECT_APPS order. */
@@ -46,9 +33,6 @@ export function BotAppsList({
   onCustom: (id: CustomApp['id']) => void
   added: BotAddedSources
   onManage: () => void
-  composio: ComposioBotView
-  composioActions: ComposioActions
-  onBrowseAll: () => void
   noMatch: (where: 'all' | 'mine' | BotAppCategory) => React.JSX.Element
 }): React.JSX.Element {
   const t = useTranslate()
@@ -58,17 +42,6 @@ export function BotAppsList({
   const customTitle = t('bots.apps.custom.name', 'Custom')
   const appsTitle = t('bots.apps.appsCaption', 'Apps')
 
-  if (view === 'catalog') {
-    return (
-      <ComposioCatalogList
-        bot={bot}
-        query={query}
-        view={composio}
-        actions={composioActions}
-        empty={noMatch('all')}
-      />
-    )
-  }
   if (view === 'mine') {
     return (
       <BotAppsAddedList
@@ -82,7 +55,7 @@ export function BotAppsList({
   }
   if (query.trim() !== '') {
     const hits =
-      view === 'composio' || view === 'custom'
+      view === 'custom'
         ? []
         : direct.filter(
             (row) =>
@@ -93,54 +66,27 @@ export function BotAppsList({
       view === 'all' || view === 'custom'
         ? custom.filter((app) => matchesAppQuery(query, app.name, app.line))
         : []
-    const where = view === 'all' || view === 'composio' || view === 'custom' ? 'all' : view
+    const where = view === 'all' || view === 'custom' ? 'all' : view
     const found = hits.length + customHits.length
-    const composioGroup =
-      view !== 'custom' ? (
-        <ComposioSearchGroup
-          bot={bot}
-          query={query}
-          view={composio}
-          actions={composioActions}
-          divided={found > 0}
-          empty={noMatch(where)}
-        />
-      ) : null
-    if (found === 0 && !composioGroup) {
+    if (found === 0) {
       return noMatch(where)
     }
     return (
-      <>
-        {found > 0 ? (
-          <section aria-label={appsTitle}>
-            <BotAppCaption title={appsTitle} count={found} />
-            <BotAppGrid>
-              {hits.map(renderDirect)}
-              {customHits.map(customRow)}
-            </BotAppGrid>
-          </section>
-        ) : null}
-        {composioGroup}
-      </>
+      <section aria-label={appsTitle}>
+        <BotAppCaption title={appsTitle} count={found} />
+        <BotAppGrid>
+          {hits.map(renderDirect)}
+          {customHits.map(customRow)}
+        </BotAppGrid>
+      </section>
     )
   }
-  const composioSection = (
-    <ComposioSection
-      view={composio}
-      actions={composioActions}
-      onBrowseAll={onBrowseAll}
-      preview={view === 'all'}
-    />
-  )
   const customSection = (
     <section aria-label={customTitle}>
       <BotAppCaption title={customTitle} />
       <BotAppGrid>{custom.map(customRow)}</BotAppGrid>
     </section>
   )
-  if (view === 'composio') {
-    return composioSection
-  }
   if (view === 'custom') {
     return customSection
   }
@@ -166,7 +112,6 @@ export function BotAppsList({
           <BotAppGrid>{ordered.map(renderDirect)}</BotAppGrid>
         </section>
       ) : null}
-      {composioSection}
       {customSection}
     </>
   )

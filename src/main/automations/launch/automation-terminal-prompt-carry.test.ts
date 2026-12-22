@@ -1,4 +1,4 @@
-// A run's prompt the launch line cannot carry (MiniMax Code's multiline prompt in Windows cmd) is pasted
+// A run's prompt the launch line cannot carry (Grok's multiline prompt in Windows cmd) is pasted
 // after start; the run must record that paste's real result, not claim the line carried it.
 import { describe, expect, it, vi } from 'vitest'
 import type { Automation } from '../../../shared/automations/automation-definition'
@@ -113,7 +113,7 @@ function harness(mode: Mode, delivered: boolean) {
       automation: {
         id: 'auto-1',
         name: 'Nightly',
-        agentId: 'minimax-code',
+        agentId: 'grok',
         prompt,
         workspaceMode: mode,
         workspaceId: mode === 'existing' ? 'r1::wt1' : null,
@@ -128,7 +128,7 @@ function harness(mode: Mode, delivered: boolean) {
 }
 
 describe.each<Mode>(['existing', 'new_per_run'])(
-  'MiniMax Code automation in Windows cmd (%s workspace)',
+  'Grok automation in Windows cmd (%s workspace)',
   (mode) => {
     it.each([
       ['LF', 'Fix the bug\nthen run the tests'],
@@ -143,13 +143,13 @@ describe.each<Mode>(['existing', 'new_per_run'])(
         const { delivery } = await launch(prompt)
 
         await expect(delivery).resolves.toEqual({
-          error: "MiniMax Code started, but Orca could not send this run's prompt."
+          error: "Grok started, but Orca could not send this run's prompt."
         })
         // Exactly one paste: the caller's checked one, not also the host's unobserved one.
         expect(deliverStartupFollowup).toHaveBeenCalledTimes(1)
         expect(deliverStartupFollowup).toHaveBeenCalledWith(
           'term-1',
-          { agent: 'minimax-code', prompt },
+          { agent: 'grok', prompt },
           expect.objectContaining({ terminalCreation: expect.anything() })
         )
         expect(launchCommands).toHaveLength(1)

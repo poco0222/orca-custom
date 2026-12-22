@@ -77,18 +77,31 @@ function isRustTerminalHostExecutable(commandLine: string): boolean {
   return basename === 'orca-terminal-host' || basename === 'orca-terminal-host.exe'
 }
 
+// Older daemons may generate a nonce after launch, leaving no argv value to compare.
+function hasConflictingLaunchNonce(commandLine: string, expected: string): boolean {
+  const args = commandLine.includes('\0')
+    ? commandLine.split('\0')
+    : (commandLine.match(/"[^"]*"|'[^']*'|\S+/g) ?? []).map((arg) =>
+        arg.replace(/^(["'])(.*)\1$/, '$2')
+      )
+  const index = args.lastIndexOf('--launch-nonce')
+  const actual = index !== -1 ? args[index + 1] : undefined
+  return !!actual && !actual.startsWith('--') && actual !== expected
+}
+
 export function commandLineMatchesDaemon(
   commandLine: string,
   socketPath: string,
   tokenPath: string,
   launchSocketPath?: string | null,
-  launchTokenPath?: string | null
+  launchTokenPath?: string | null,
+  launchNonce?: string | null
 ): boolean {
   const isDaemonBinary =
     commandLine.includes('daemon-entry') ||
     commandLine.includes('daemon-relay-entry') ||
     isRustTerminalHostExecutable(commandLine)
-  if (!isDaemonBinary) {
+  if (!isDaemonBinary || (launchNonce && hasConflictingLaunchNonce(commandLine, launchNonce))) {
     return false
   }
   const matchesCanonical = commandLine.includes(socketPath) && commandLine.includes(tokenPath)
@@ -134,7 +147,8 @@ export async function inspectDaemonProcessIdentity(
   tokenPath: string,
   startedAtMs: number | null,
   launchSocketPath?: string | null,
-  launchTokenPath?: string | null
+  launchTokenPath?: string | null,
+  launchNonce?: string | null
 ): Promise<DaemonProcessIdentity> {
   try {
     process.kill(pid, 0)
@@ -143,6 +157,15 @@ export async function inspectDaemonProcessIdentity(
     return isNoSuchProcessError(error) ? 'mismatch' : 'unknown'
   }
 
+  const matchesCommand = (command: string) =>
+    commandLineMatchesDaemon(
+      command,
+      socketPath,
+      tokenPath,
+      launchSocketPath,
+      launchTokenPath,
+      launchNonce
+    )
   const verdict = (matches: boolean): DaemonProcessIdentity => (matches ? 'match' : 'mismatch')
 
   if (process.platform === 'win32') {
@@ -152,36 +175,22 @@ export async function inspectDaemonProcessIdentity(
     }
     // Image names alone cannot distinguish a recycled PID from this protocol endpoint.
     return verdict(
-      commandLineMatchesDaemon(
-        identity.commandLine,
-        socketPath,
-        tokenPath,
-        launchSocketPath,
-        launchTokenPath
-      ) &&
+      matchesCommand(identity.commandLine) &&
         startTimesWithinTolerance(identity.startedAtMs, startedAtMs, WIN32_START_TIME_TOLERANCE_MS)
     )
   }
 
   try {
     const cmdline = readFileSync(`/proc/${pid}/cmdline`, 'utf8')
-    return verdict(
-      commandLineMatchesDaemon(cmdline, socketPath, tokenPath, launchSocketPath, launchTokenPath) &&
-        startTimeMatches(pid, startedAtMs)
-    )
+    return verdict(matchesCommand(cmdline) && startTimeMatches(pid, startedAtMs))
   } catch {
     const identity = await getPsProcessIdentityAsync(pid)
     if (!identity) {
       return 'unknown'
     }
     return verdict(
-      commandLineMatchesDaemon(
-        identity.commandLine,
-        socketPath,
-        tokenPath,
-        launchSocketPath,
-        launchTokenPath
-      ) && startTimesWithinTolerance(identity.startedAtMs, startedAtMs, START_TIME_TOLERANCE_MS)
+      matchesCommand(identity.commandLine) &&
+        startTimesWithinTolerance(identity.startedAtMs, startedAtMs, START_TIME_TOLERANCE_MS)
     )
   }
 }
@@ -247,7 +256,8 @@ export async function readVerifiedDaemonPid(
       tokenPath,
       parsedPid.startedAtMs,
       parsedPid.launchSocketPath,
-      parsedPid.launchTokenPath
+      parsedPid.launchTokenPath,
+      parsedPid.launchNonce
     )) !== 'match'
   ) {
     return null

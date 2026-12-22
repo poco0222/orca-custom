@@ -1,3 +1,4 @@
+import { isCustomSupportedAgent } from '../../../agent-launch/custom-supported-agents'
 import type { GenerationArgument } from './generation-argument'
 import {
   OMP_MODEL_LIST_ARGS,
@@ -194,7 +195,12 @@ export function resolveCommitMessageAgentChoice(
   disabledTuiAgents?: Iterable<unknown> | null
 ): CommitMessageAgentChoice | null {
   if (configuredAgentId) {
-    return configuredAgentId
+    return isCustomAgentId(configuredAgentId) || isCustomSupportedAgent(configuredAgentId)
+      ? configuredAgentId
+      : null
+  }
+  if (defaultTuiAgent && defaultTuiAgent !== 'blank' && !isCustomSupportedAgent(defaultTuiAgent)) {
+    return null
   }
   if (
     defaultTuiAgent &&
@@ -248,12 +254,12 @@ export function getCommitMessageAgentCapability(
   agentId: TuiAgent
 ): CommitMessageAgentCapability | undefined {
   const spec = getCommitMessageAgentSpec(agentId)
-  return spec ? toCommitMessageAgentCapability(spec) : undefined
+  return spec && isCustomSupportedAgent(agentId) ? toCommitMessageAgentCapability(spec) : undefined
 }
 
 /** Ordered list of agents that have a non-interactive mode wired up. */
 export function listCommitMessageAgentIds(): TuiAgent[] {
-  return Object.keys(COMMIT_MESSAGE_AGENT_SPECS) as TuiAgent[]
+  return (Object.keys(COMMIT_MESSAGE_AGENT_SPECS) as TuiAgent[]).filter(isCustomSupportedAgent)
 }
 
 export function listCommitMessageAgentCapabilities(

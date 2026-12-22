@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { isGhAuthenticated, isGlabAuthenticated } from './hosted-cli-auth-probe'
+import { isGhAuthenticated } from './hosted-cli-auth-probe'
 
 const { execLocal } = vi.hoisted(() => ({ execLocal: vi.fn() }))
 vi.mock('../ipc/preflight/preflight-command-exec', () => ({
@@ -68,62 +68,5 @@ describe('isGhAuthenticated', () => {
       'auth token': async () => ({ stdout: 'gho_revoked\n', stderr: '' })
     })
     await expect(isGhAuthenticated({ binary: 'gh' })).resolves.toBe(false)
-  })
-})
-
-describe('isGlabAuthenticated', () => {
-  const out = (stdout: string) => async () => ({ stdout, stderr: '' })
-  const comToken = 'config get token --host gitlab.com'
-  const selfHostedToken = 'config get token --host GitLab.Example.com'
-
-  it('answers from the gitlab.com token without a second read', async () => {
-    answer({
-      'auth status': () => Promise.reject(timedOut()),
-      'config get host': out('gitlab.com\n'),
-      [comToken]: out('glpat-x\n')
-    })
-    await expect(isGlabAuthenticated({ binary: 'glab' })).resolves.toBe(true)
-    expect(execLocal).toHaveBeenCalledTimes(3)
-  })
-
-  it('answers from the default host token for a self-hosted-only login', async () => {
-    answer({
-      'auth status': () => Promise.reject(timedOut()),
-      'config get host': out('GitLab.Example.com\n'),
-      [comToken]: out(''),
-      [selfHostedToken]: out('glpat-x\n')
-    })
-    await expect(isGlabAuthenticated({ binary: 'glab' })).resolves.toBe(true)
-  })
-
-  it('lowercases a GITLAB_HOST URL and drops its scheme and subfolder', async () => {
-    answer({
-      'auth status': () => Promise.reject(timedOut()),
-      'config get host': out('https://GitLab.Example.com/gitlab/\n'),
-      [comToken]: out(''),
-      'config get token --host gitlab.example.com': out('glpat-x\n')
-    })
-    await expect(isGlabAuthenticated({ binary: 'glab' })).resolves.toBe(true)
-  })
-
-  it('skips the default host read when the keyring hangs on gitlab.com', async () => {
-    answer({
-      'auth status': () => Promise.reject(timedOut()),
-      'config get host': out('GitLab.Example.com\n'),
-      [comToken]: () => Promise.reject(timedOut()),
-      [selfHostedToken]: out('glpat-x\n')
-    })
-    await expect(isGlabAuthenticated({ binary: 'glab' })).resolves.toBe(false)
-    expect(execLocal).toHaveBeenCalledTimes(3)
-  })
-
-  it('reports signed out when auth status times out and no host has a token', async () => {
-    answer({
-      'auth status': () => Promise.reject(timedOut()),
-      'config get host': out('GitLab.Example.com\n'),
-      [comToken]: out(''),
-      [selfHostedToken]: out('')
-    })
-    await expect(isGlabAuthenticated({ binary: 'glab' })).resolves.toBe(false)
   })
 })

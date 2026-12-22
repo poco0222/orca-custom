@@ -17,7 +17,6 @@ import { WslMoveDialogHost } from '../components/wsl-move/WslMoveDialog'
 import { AgentCliUpdateFailedDialogHost } from '../components/agent-cli-update/AgentCliUpdateFailedDialogHost'
 import { OrcaYamlTrustDialogHost } from '../components/sidebar/workspace-creation/hook-trust/OrcaYamlTrustDialogHost'
 import { MacosUpdateRequirementHost } from '../components/macos-update-requirement/MacosUpdateRequirementHost'
-import { shouldRenderPetOverlay } from '../components/pet/pet-overlay-visibility'
 import { isSingleWorkspaceWindow } from '@/lib/workspace/ownership/window-ownership-client'
 import { useAppStore } from '../store/index'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
@@ -47,7 +46,6 @@ import {
   NativeChatAccountUsageDialog,
   NodeDistMirrorDialog,
   NonGitFolderDialog,
-  PetOverlay,
   PreservedBranchBatchReviewModal,
   ProjectAddedDialog,
   QuickOpen,
@@ -80,11 +78,8 @@ export const AppRootSurfaces = memo(function AppRootSurfaces({
   const shouldMountDictation = useAppStore(
     (s) => surfaceSettings.selectAppRootSurfaceVoiceEnabled(s) || s.dictationState !== 'idle'
   )
-  const petEnabled = useAppStore(surfaceSettings.selectAppRootSurfacePetEnabled)
   const telemetryOptedIn = useAppStore(surfaceSettings.selectAppRootSurfaceTelemetryOptedIn)
   const statusBarVisible = useAppStoreKey('statusBarVisible')
-  const persistedUIReady = useAppStoreKey('persistedUIReady')
-  const petVisible = useAppStoreKey('petVisible')
   const shouldMountUpdateCard = useAppStoreKey('updateStatus', (updateStatus) =>
     shouldMountUpdateCardForStatus(updateStatus)
   )
@@ -220,14 +215,6 @@ export const AppRootSurfaces = memo(function AppRootSurfaces({
           >
             <WorktreeJumpPalette />
           </ModalBoundary>
-        </Suspense>
-      ) : null}
-      {/* Wait for UI hydration so default visibility cannot flash a saved-hidden pet. */}
-      {shouldRenderPetOverlay({ persistedUIReady, petEnabled, petVisible }) ? (
-        <Suspense fallback={null}>
-          <OverlayBoundary boundaryId="overlay.pet" resetKey={petVisible}>
-            <PetOverlay />
-          </OverlayBoundary>
         </Suspense>
       ) : null}
       <MacosUpdateRequirementHost />

@@ -5,6 +5,7 @@ import {
   BOTS_CREATE_OFFER_LAUNCH_RUNTIME_CAPABILITY
 } from '../../shared/bot-runtime-capabilities'
 import type { RuntimeRequestSelection } from '../../shared/remote-runtime/rpc/runtime-rpc-envelope'
+import { applyBotAgentSetupEdit } from './bot-agent-setup-edit'
 import { BOT_CREATE_HANDLERS } from './bot-create'
 
 /** `orca bot create --offer --agent …` against a host advertising `capabilities`; what it sent, if anything. */
@@ -135,16 +136,22 @@ describe('orca bot create --offer --model and --effort', () => {
     ])
   })
 
-  it('uses the Pi provider/id validation from the shared launch helper', async () => {
+  it('keeps Pi model validation in the shared setup helper for legacy callers', () => {
+    expect(() =>
+      applyBotAgentSetupEdit({ agent: 'pi' }, { kind: 'set', model: 'gpt-5.4' })
+    ).toThrow('needs a provider/id model')
+  })
+
+  it('refuses retired agents even with a valid model before asking the host', async () => {
     const { sent, failure } = await offerOn(
       [BOTS_CREATE_OFFER_AGENT_RUNTIME_CAPABILITY, BOTS_CREATE_OFFER_LAUNCH_RUNTIME_CAPABILITY],
       'pi',
-      [['model', 'gpt-5.4']]
+      [['model', 'vendor/gpt-5.4']]
     )
     expect(sent).toEqual([])
     expect(failure).toMatchObject({
       code: 'invalid_argument',
-      message: expect.stringContaining('needs a provider/id model')
+      message: expect.stringContaining('--agent is one of: claude, codex')
     })
   })
 })

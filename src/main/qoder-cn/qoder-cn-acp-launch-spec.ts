@@ -1,3 +1,4 @@
+import { QODER_CN_SESSION_HISTORY } from '../ai-vault/structured-sessions/retired-agent-history'
 import { join, posix, win32 } from 'node:path'
 import type { AcpLaunchSpec } from '../acp/launch/acp-launch-contract'
 import { QODER_CN_ACP_DIALECT } from '../acp/acp-dialects/qoder-cn-dialect'
@@ -6,23 +7,6 @@ import { deliverAppendSystemPromptFileInstructions } from '../acp/launch/acp-ins
 import type { AgentSessionModelOption } from '../../shared/agent-session/options/model-catalog/agent-session-model-option'
 import { agentSessionSetupFor } from '../../shared/agent-session/lifecycle/launch/agent-session-setup-commands'
 import { stripAnsiEscapeSequences } from '../../shared/terminal/protocol/escape/ansi-escape-sequences'
-import {
-  resumeInvocationFromOptions,
-  type StructuredAgentSessionHistory
-} from '../native-chat/conversation-adoption/structured-agent-cli-conversations'
-
-// Qoder CLI CN keeps sessions under `$QODERCN_CONFIG_DIR` (default `~/.qoder-cn`); Session History
-// does not scan `qoder-cn` rows yet, while `resumeAgents` still guards terminal resumes.
-const QODER_CN_SESSION_HISTORY: StructuredAgentSessionHistory = {
-  rowAgents: [],
-  resumeAgents: ['qoder-cn'],
-  rowSessionId: (link) => link.handle.nativeId,
-  parseResumeArgs: (args) =>
-    resumeInvocationFromOptions(args, {
-      targetless: ['-c', '--continue'],
-      markers: ['-r', '--resume']
-    })
-}
 
 const PARENTHESIZED_MODEL_LINE = /^(.*\S)\s+\(([^()\s]+)\)$/
 const HEADER_RULE = /^-+$/

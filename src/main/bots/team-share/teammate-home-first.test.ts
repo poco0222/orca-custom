@@ -121,10 +121,10 @@ it('gives a teammate shared again after removal their Home in their list once mo
     ?.getBots?.()
     .find((entry) => entry.id === TEAMMATE.botId)
     ?.shares?.find((entry) => entry.kind === 'account' && entry.accountId === TEAMMATE.accountId)
-  await r.call('owner-desk', 'bots.teamShares.remove', {
-    botId: TEAMMATE.botId,
-    shareId: share!.shareId
-  })
+  await r.runtime.bots.update(TEAMMATE.botId, (bot) => ({
+    shares: bot.shares?.filter((entry) => entry.shareId !== share!.shareId)
+  }))
+  await r.runtime.endUnsharedTeammateWorkspaces()
   await chatTabCommandsSettled()
   expect(r.runtime['mobileSessionTabsByWorktree'].get(r.listOf())).toBeUndefined()
 

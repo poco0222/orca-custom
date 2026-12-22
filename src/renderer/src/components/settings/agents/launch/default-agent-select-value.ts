@@ -5,6 +5,7 @@ import {
   isTuiAgentEnabled,
   normalizeDefaultTuiAgent
 } from '../../../../../../shared/agent-launch/catalog/tui-agent-selection'
+import { isCustomSupportedAgent } from '../../../../../../shared/agent-launch/custom-supported-agents'
 import type { GlobalSettings } from '../../../../../../shared/settings/global-settings-types'
 
 export const DEFAULT_AGENT_AUTO_VALUE = 'auto'
@@ -17,7 +18,8 @@ export type DefaultAgentSelectValue =
 
 export function defaultTuiAgentToSelectValue(value: unknown): DefaultAgentSelectValue {
   const normalized = normalizeDefaultTuiAgent(value)
-  if (normalized === null) {
+  // A saved agent this build removed is picked automatically at launch, so show it that way.
+  if (normalized === null || (normalized !== 'blank' && !isCustomSupportedAgent(normalized))) {
     return DEFAULT_AGENT_AUTO_VALUE
   }
   return normalized

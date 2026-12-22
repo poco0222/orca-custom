@@ -42,7 +42,6 @@ import { subscribeRuntimeAccountChanges } from './runtime-account-change-subscri
 import type { AccountUsageUpdate } from '../../../../shared/agent-usage/rate-limits/rate-limit-usage-updates'
 import {
   readRuntimeAccountsSnapshot,
-  readStreamDataAccountsSnapshot,
   type RuntimeAccountsStreamSnapshot
 } from './runtime-account-snapshot'
 import type { ManagedAccountNameProvider } from '../../../../shared/agent-accounts/managed-account-display-names'
@@ -130,14 +129,12 @@ export class RuntimeAccountController {
   }
 
   async getSnapshot(): Promise<AccountsSnapshot> {
-    const { snapshot } = await readRuntimeAccountsSnapshot(this.requireServices(), () =>
-      this.dataAccountsSnapshot()
-    )
+    const { snapshot } = await this.getStreamSnapshot()
     return snapshot
   }
 
   async getStreamSnapshot(): Promise<RuntimeAccountsStreamSnapshot> {
-    return readRuntimeAccountsSnapshot(this.requireServices(), readStreamDataAccountsSnapshot)
+    return readRuntimeAccountsSnapshot(this.requireServices())
   }
 
   dataAccountsSnapshot(): Pick<AccountsSnapshot, 'opencode' | 'devin'> {
@@ -248,9 +245,7 @@ export class RuntimeAccountController {
   ): Promise<CodexRateLimitResetRpcResult> {
     const { claudeAccounts, codexAccounts } = this.requireServices()
     const result = await codexAccounts.consumeRateLimitResetCredit(idempotencyKey, expectedScope)
-    // A phone replaces its whole snapshot with this one, so it keeps the OpenCode and Devin profiles.
     const snapshot = {
-      ...readStreamDataAccountsSnapshot(),
       claude: await claudeAccounts.listAccountsAsync(),
       codex: result.codex,
       rateLimits: result.rateLimits
@@ -326,8 +321,7 @@ export class RuntimeAccountController {
     return subscribeRuntimeAccountChanges(
       this.requireServices(),
       {
-        stream: () => this.getStreamSnapshot(),
-        dataAccounts: readStreamDataAccountsSnapshot
+        stream: () => this.getStreamSnapshot()
       },
       listener,
       onUsage

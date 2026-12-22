@@ -3,15 +3,9 @@ import { useAppStore } from '@/store'
 import type { AppState } from '@/store/types'
 import { defineFixture } from '../../../../component-fixtures/component-fixture'
 import type { Worktree } from '../../../../../../shared/worktree/types'
-import type { LinearIssue } from '../../../../../../shared/linear/issue-types'
 import { FIXTURE_REPO, makeWorktree, seedWorkspaces } from '../../worktree-card-slot-fixture-seeds'
 import WorktreeCard from './WorktreeCard'
-import {
-  getWorkspaceReferenceLinearWorkspaceId,
-  getWorkspaceReferenceRequest
-} from '../review/workspace-reference-details'
-import { getWorkspaceAttachmentSourceContext } from '../review/workspace-attachment-source-result'
-import { getTaskSourceCacheScope } from '../../../../../../shared/work-items/task-source-context'
+import { getWorkspaceReferenceRequest } from '../review/workspace-reference-details'
 
 // Minimal cards: hovering the PR or Linear icon opens that item's details.
 const now = Date.now()
@@ -24,17 +18,10 @@ const REPO = {
   }
 }
 const PR_URL = 'https://github.com/example/sample/pull/412'
-const LINEAR: LinearIssue = {
-  id: 'issue-1',
+const LINEAR = {
   identifier: 'ENG-128',
   title: 'Show linked item details on hover',
-  url: 'https://linear.app/example/issue/ENG-128',
-  state: { name: 'In Progress', type: 'started', color: '#f2c94c' },
-  team: { id: 'team-1', name: 'Engineering', key: 'ENG' },
-  labels: [],
-  labelIds: [],
-  priority: 2,
-  updatedAt: new Date(now).toISOString()
+  url: 'https://linear.app/example/issue/ENG-128'
 }
 const SEED = { id: 'rh-card', name: 'linked-item-hover', agents: [], lastActivityMinutesAgo: 9 }
 const worktree: Worktree = {
@@ -47,6 +34,7 @@ const worktree: Worktree = {
       type: 'issue',
       number: 0,
       identifier: LINEAR.identifier,
+      title: LINEAR.title,
       url: LINEAR.url
     }
   ]
@@ -55,9 +43,6 @@ const worktree: Worktree = {
 function setup(): void {
   seedWorkspaces([SEED], now)
   const reviewKey = getWorkspaceReferenceRequest(worktree.linkedItems![0], worktree, REPO).key
-  const source = getWorkspaceAttachmentSourceContext('linear', REPO, worktree)
-  const linearScope = `${getWorkspaceReferenceLinearWorkspaceId(null, source)}::${LINEAR.identifier}`
-  const linearKey = source ? `${getTaskSourceCacheScope(source)}::${linearScope}` : linearScope
   // Hovering reads fresh details; the fixture has no runtime, so the seeded caches answer.
   const stub: Pick<AppState, 'fetchHostedReviewForBranch'> = {
     fetchHostedReviewForBranch: async () => null
@@ -75,10 +60,6 @@ function setup(): void {
     repos: [REPO],
     worktreeCardProperties: ['status', 'pr', 'linear-issue', 'comment'],
     worktreesByRepo: { [REPO.id]: [worktree] },
-    linearIssueCache: {
-      [LINEAR.identifier]: { data: LINEAR, fetchedAt: now },
-      [linearKey]: { data: LINEAR, fetchedAt: now }
-    },
     hostedReviewCache: {
       [reviewKey]: {
         fetchedAt: now,

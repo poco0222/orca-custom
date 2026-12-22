@@ -13,13 +13,13 @@ export const DICTATION_CLEANUP_ERROR_COPY = {
   dictationCleanupAgentUnsupported: (values: CopyValues) =>
     translate(
       'sourceControl.textGeneration.errors.dictationCleanupAgentUnsupported',
-      'Choose a supported agent for AI cleanup in Settings -> Voice -> Cleanup. Supported agents: {{agents}}, or Custom command.',
+      'Choose a supported agent for AI cleanup in Settings -> Voice -> Cleanup. Supported agents: {{agents}}.',
       values
     ),
   agentCannotGenerateDictationCleanup: (values: CopyValues) =>
     translate(
       'sourceControl.textGeneration.errors.agentCannotGenerateDictationCleanup',
-      'Agent "{{agent}}" does not support dictation cleanup. Supported agents: {{agents}}, or Custom command.',
+      'Agent "{{agent}}" does not support dictation cleanup. Supported agents: {{agents}}.',
       values
     ),
   claudeCliCannotRunToolFree: (values: CopyValues) =>

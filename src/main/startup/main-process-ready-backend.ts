@@ -19,7 +19,6 @@ import { createBackendRuntimeForwarder } from '../ipc/runtime-client/backend-run
 import { createBackendTerminalForwarder } from '../ipc/runtime-client/backend-terminal-forwarding'
 import { sendToAllFullWindows } from '../window/app-window-routing'
 import { configureMacMenuDeadKeyGuard } from '../menu/macos-menu-dead-key'
-import { createBackendJiraImageReader } from '../jira/attachments/backend-image-reader'
 import { handleElectronProxyLogin } from '../network/electron-proxy-credentials'
 import { installElectronProxyRequestGuard } from '../network/electron-proxy-request-guard'
 import { applyElectronProxySettings } from '../network/proxy-settings'
@@ -114,12 +113,8 @@ export async function initializeBackendOwnedMainProcessReady(
         : Promise.reject(new Error('Runtime control handler is not registered.'))
   })
   state.backend = backend
-  const jiraImages = createBackendJiraImageReader({
-    callRuntimeControl: backend.callRuntimeControl,
-    getIncarnation: () => backend.getConnectionState().incarnation
-  })
-  installPreviewProtocolHandlers(jiraImages.read)
-  const forwarder = createBackendRuntimeForwarder(backend, jiraImages.recordGrants)
+  installPreviewProtocolHandlers()
+  const forwarder = createBackendRuntimeForwarder(backend)
   const coreIpcForwarder = createBackendCoreIpcForwarder(backend, {
     trackSender: (sender) => forwarder.trackSender(sender),
     getBackendIncarnation: () => backend.getConnectionState().incarnation,
@@ -153,7 +148,6 @@ export async function initializeBackendOwnedMainProcessReady(
   })
   app.on('browser-window-focus', onAiVaultWindowFocus)
   app.once('will-quit', () => {
-    jiraImages.clear()
     unsubscribeBackendState()
     app.off('browser-window-focus', onAiVaultWindowFocus)
     terminalForwarder.dispose()

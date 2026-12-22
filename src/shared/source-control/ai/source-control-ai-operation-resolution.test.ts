@@ -68,3 +68,27 @@ describe('resolveSourceControlAiForOperation with an account model listing', () 
     ).toBe('gpt-6.2-new')
   })
 })
+
+describe('a saved custom command that is empty', () => {
+  it.each([
+    ['commitMessage', 'sourceControlCustomCommandEmpty', 'Settings -> Git -> Source Control AI'],
+    ['branchName', 'sourceControlCustomCommandEmpty', 'Settings -> Git -> Source Control AI'],
+    ['conversationName', 'chatNameCustomCommandEmpty', 'Settings -> Chat -> Chat names'],
+    ['dictationCleanup', 'dictationCleanupAgentUnsupported', 'Settings -> Voice -> Cleanup']
+  ] as const)('sends %s to the page where its agent is chosen', (operation, errorCode, page) => {
+    const resolved = resolveSourceControlAiForOperation({
+      settings: {
+        sourceControlAi: {
+          ...getDefaultSourceControlAiSettings(),
+          agentId: 'custom',
+          customAgentCommand: ''
+        }
+      },
+      operation
+    })
+    expect(resolved).toMatchObject({ ok: false, errorCode, error: expect.stringContaining(page) })
+    expect(resolved).not.toMatchObject({
+      error: expect.stringMatching(/add one|or custom command/i)
+    })
+  })
+})

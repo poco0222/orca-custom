@@ -33,7 +33,7 @@ import {
 } from './journal/claude-structured-prompt-ownership'
 import { claudePromptCancelRoute } from './journal/claude-structured-prompt-replies'
 import { claudeForkForRewind } from '../transcripts/claude-rewind-fork'
-import { copyClaudeConversation } from '../transcripts/claude-conversation-copy'
+import { createClaudeConversationCopier } from '../transcripts/claude-conversation-copy'
 import { catchUpClaudeGoneRun } from '../transcripts/claude-gone-run-catch-up'
 import { createClaudeAtRestHistoryReconciler } from '../transcripts/claude-at-rest-history'
 import { ClaudeConversationNaming } from '../conversation-naming/claude-conversation-naming'
@@ -167,7 +167,7 @@ export class ClaudeStructuredSessionAdapter implements StructuredAgentSessionAda
   }
 
   forkForRewind = claudeForkForRewind
-  copyConversation = copyClaudeConversation
+  copyConversation = createClaudeConversationCopier(() => this.deps.resolveLaunchEnv?.() ?? {})
   catchUpGoneRun = catchUpClaudeGoneRun
   reconcileAtRestHistory = this.atRestHistory.reconcile
   forgetAtRestHistory = this.atRestHistory.forget

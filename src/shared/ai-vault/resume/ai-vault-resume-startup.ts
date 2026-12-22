@@ -1,3 +1,4 @@
+import { isCustomSupportedAgent } from '../../agent-launch/custom-supported-agents'
 // Share desktop/mobile saved-conversation startups using host platform, actual shell and launch settings.
 
 import { isAntigravityReferenceSession } from '../../agent-session/lifecycle/provider-handles/antigravity-session-origin'
@@ -116,6 +117,9 @@ export function buildAiVaultLocalResumeStartup(
   }
 ): AiVaultResumeStartup {
   const { session, settings, embedCwd, clearEnvNames } = args
+  if (!isCustomSupportedAgent(session.agent)) {
+    throw new Error('This agent is unavailable in this build.')
+  }
   const { platform, codexHome, liveShell } = args.host
   const resumeFilePath = normalizeAiVaultResumeFilePath(session.filePath, platform)
   const kiroHome = session.agent === 'kiro' ? kiroHomeFromSessionFilePath(resumeFilePath) : null

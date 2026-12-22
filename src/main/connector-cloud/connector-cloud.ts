@@ -13,7 +13,7 @@ import { ConnectorAccountTransport, type ConnectorCallOptions } from './connecto
 import { ConnectorTurnEvents } from './connector-turn-events'
 import { ConnectorReach } from './connector-reach'
 import { connectorRefResolver, type ConnectorRefResolver } from './connector-ref-resolution'
-import { postConnectorOutboxReply } from './connector-replies'
+import { postConnectorOutboxReply, unsupportedConnector } from './connector-replies'
 import type {
   ConnectorCloudFeature,
   ConnectorConversation
@@ -45,18 +45,10 @@ export class ConnectorCloud {
 
   // The account the last sign-in hook saw, so a refresh of the same one is not a switch.
   private lastAccount: string | null
-  /** The share list's wake: this desktop's own socket while no connector runs, else the connector's. */
-  readonly invites: InviteWake
+  readonly invites = new InviteWake()
 
   constructor(private readonly options: ConnectorCloudOptions) {
     this.lastAccount = options.account()
-    this.invites = new InviteWake({
-      ...options,
-      connectorRead: (path, schema, read) =>
-        this.call(path, undefined, schema, { ...read, method: 'GET' }),
-      account: () => this.activeAccount(),
-      connectorHolds: () => this.holdsWake()
-    })
   }
 
   /** The signed-in Orca account the connector acts as, or null. */
@@ -71,7 +63,6 @@ export class ConnectorCloud {
     const account = this.signingOut ? null : this.options.account()
     if (account !== this.lastAccount) {
       this.lastAccount = account
-      this.invites.stop()
       this.options.onAccountSwitched?.()
       if (account) {
         this.reach.accountSwitched()
@@ -196,21 +187,18 @@ export class ConnectorCloud {
     schema: TSchema,
     options?: ConnectorCallOptions
   ): Promise<ConnectorResult<z.infer<TSchema>>> {
+    if (
+      /^\/v1\/(?:shares|connector\/(?:slack|linear|discord|access-requests|item-asks|bots\/[^/]+\/(?:shares|slack|linear|posts)))(?:[/?]|$)/.test(
+        path
+      )
+    ) {
+      return unsupportedConnector
+    }
     const account = this.activeAccount()
     return account ? await this.transportFor(account).call(path, body, schema, options) : SIGNED_OUT
   }
 
-  /** Reads a shares route as the signed-in account: see `InviteWake.readShares`. */
-  readonly readShares: InviteWake['readShares'] = (...args) => this.invites.readShares(...args)
-
-  // The one rule for who holds this install's wake object: a connector that runs or is wanted (even
-  // before `connect`), else the invite socket. Both name `${account}:${machineId}`.
-  private holdsWake(): boolean {
-    const { required, provisional } = this.holds
-    return (
-      this.client !== null || required + provisional > 0 || this.options.machine.wantsConnection()
-    )
-  }
+  readonly readShares = this.invites.readShares
 
   // Agents' item links in what goes out, decided against this cloud's hello and the item numbers.
   private outbound(path: string, body: unknown): Promise<unknown> {
@@ -280,7 +268,6 @@ export class ConnectorCloud {
         events,
         seam,
         machine: this.options.machine,
-        onSharesChanged: () => this.invites.sharesChanged(),
         wakeSocketFactory: this.options.wakeSocketFactory,
         onHalt: (reason) => {
           if (this.client === client) {
@@ -294,10 +281,6 @@ export class ConnectorCloud {
       this.client = client
       this.setupOnly = !ongoing && !hasOwedEvents
       client.start()
-    }
-    // Quitting, signed out, or a connector holds the wake object: the invite socket closes.
-    if (!account || this.holdsWake()) {
-      this.invites.stop()
     }
     if (this.connectionWanted || !this.client) {
       this.settling = null

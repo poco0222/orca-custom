@@ -1,3 +1,4 @@
+import { claudeSkillHome, inClaudeHome } from '../../claude-accounts/runtime-auth/primary-claude'
 import {
   projectWslSkillDiscovery,
   type WslSkillDiscoveryObservation
@@ -135,7 +136,8 @@ function repoDigest(repos: readonly Repo[]): string {
 function scanKey(
   target: ResolvedSkillDiscoveryTarget,
   repos: readonly Repo[],
-  providerRootOverrides: SkillProviderRootOverrides | undefined
+  providerRootOverrides: SkillProviderRootOverrides | undefined,
+  claudeHome: string | undefined
 ): string {
   const providerRoots = Object.entries(providerRootOverrides ?? {}).sort(([left], [right]) =>
     left.localeCompare(right)
@@ -153,6 +155,7 @@ function scanKey(
       ])
     : JSON.stringify([
         'native',
+        claudeHome,
         target.cwd ?? null,
         target.linkedSkillsFolder ?? null,
         target.cwd ? null : repoDigest(repos),
@@ -172,6 +175,7 @@ export async function discoverSkillsOnTarget(
     readStoppedWslRootsFor?: StoppedWslRootsReadScope
   } = {}
 ): Promise<SkillDiscoveryResult> {
+  const claudeHome = target.kind === 'native-host' ? claudeSkillHome() : undefined
   const refresh = options.refresh === true
   const readFor = options.readStoppedWslRootsFor
   const gate = readFor ? { readStoppedWslRootsFor: readFor } : {}
@@ -180,7 +184,7 @@ export async function discoverSkillsOnTarget(
   try {
     const outcome = await targetScans.run(
       // A gated and an ungated scan of one target must not answer for each other.
-      `${scanKey(target, repos, options.providerRootOverrides)}${userActKey}`,
+      `${scanKey(target, repos, options.providerRootOverrides, claudeHome)}${userActKey}`,
       { ttlMs: target.kind === 'wsl' ? WSL_RESULT_TTL_MS : 0, refresh },
       async (): Promise<TargetScanObservation> => {
         if (target.kind === 'wsl') {
@@ -195,28 +199,32 @@ export async function discoverSkillsOnTarget(
             })
           }
         }
-        const result = await (target.cwd
-          ? discoverSkills({
-              repos: [],
-              cwd: target.cwd,
-              ...(target.linkedSkillsFolder
-                ? { linkedSkillsFolder: target.linkedSkillsFolder }
-                : {}),
-              refresh,
-              ...(target.names ? { names: target.names } : {}),
-              ...(target.sourceKinds ? { sourceKinds: target.sourceKinds } : {}),
-              providerRootOverrides: options.providerRootOverrides,
-              ...gate
-            })
-          : discoverSkills({
-              repos: [...repos],
-              refresh,
-              ...(target.names ? { names: target.names } : {}),
-              ...(target.sourceKinds ? { sourceKinds: target.sourceKinds } : {}),
-              providerRootOverrides: options.providerRootOverrides,
-              ...gate
-            }))
-        return { kind: 'native', result }
+        const scan = () =>
+          target.cwd
+            ? discoverSkills({
+                repos: [],
+                cwd: target.cwd,
+                ...(target.linkedSkillsFolder
+                  ? { linkedSkillsFolder: target.linkedSkillsFolder }
+                  : {}),
+                refresh,
+                ...(target.names ? { names: target.names } : {}),
+                ...(target.sourceKinds ? { sourceKinds: target.sourceKinds } : {}),
+                providerRootOverrides: options.providerRootOverrides,
+                ...gate
+              })
+            : discoverSkills({
+                repos: [...repos],
+                refresh,
+                ...(target.names ? { names: target.names } : {}),
+                ...(target.sourceKinds ? { sourceKinds: target.sourceKinds } : {}),
+                providerRootOverrides: options.providerRootOverrides,
+                ...gate
+              })
+        return {
+          kind: 'native',
+          result: await (claudeHome ? inClaudeHome(claudeHome, scan) : scan())
+        }
       }
     )
     return outcome.value.kind === 'wsl'

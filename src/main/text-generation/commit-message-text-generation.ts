@@ -1,3 +1,4 @@
+import { isCustomSupportedAgent } from '../../shared/agent-launch/custom-supported-agents'
 import type { TextGenerationFailureFields } from '../../shared/text-generation/text-generation-failure-copy'
 import type { BranchNameWorkContext } from '../../shared/source-control/ai/naming/branch-name-from-work'
 import type { ConversationNameContext } from '../../shared/source-control/ai/generation/conversation-name-generation'
@@ -24,7 +25,7 @@ import { assertWslDistroRunningForExec } from '../wsl/discovery/wsl-background-e
 import { spawnSourceControlAgent } from './execution/source-control-agent-launch'
 import { generateConversationName } from './requests/conversation-name-generation-request'
 import { cancelLocalGeneration } from './execution/source-control-generation-lanes'
-import { commandBackslashMode } from './agent-generation-request'
+import { commandBackslashMode, UNSUPPORTED_GENERATION_AGENT } from './agent-generation-request'
 import {
   generateBranchName,
   generateCommitMessage,
@@ -58,6 +59,9 @@ export function resolveCommitMessageSettings(
     operation,
     discoveryHostKey
   })
+  if (resolved.ok && !isCustomSupportedAgent(resolved.value.params.agentId)) {
+    return { ok: false, error: UNSUPPORTED_GENERATION_AGENT }
+  }
   return resolved.ok ? { ok: true, params: resolved.value.params } : resolved
 }
 
@@ -67,6 +71,9 @@ export function discoverCommitMessageModelsLocal(
   agentCommandOverride?: string,
   options: CommitMessageModelDiscoveryLocalOptions = {}
 ): Promise<DiscoverCommitMessageModelsResult> {
+  if (!isCustomSupportedAgent(agentId)) {
+    return Promise.resolve({ success: false, error: UNSUPPORTED_GENERATION_AGENT })
+  }
   return discoverModelsWithHostCache({ agentId, agentCommandOverride, env, options }, async () => {
     // Pickers list models on open, which is not a start: a stopped distro keeps its seed list (E9).
     const refused = options.wslDistro ? await wslDiscoveryRefusal(options.wslDistro) : null

@@ -1,3 +1,4 @@
+import { isCustomSupportedAgent } from '../../../../shared/agent-launch/custom-supported-agents'
 // Which slept panes a workspace wake resumes, and whether main or the window resumes each one.
 import type { SleepingAgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-resume'
 import type { WorkspaceSessionPartitionId } from '../../../../shared/workspace-session/teammate-homes-session-partition'
@@ -41,6 +42,7 @@ export function workspaceWakePanes(
   return Object.values(records ?? {}).flatMap((record) => {
     const pane = parsePaneKey(record.paneKey)
     const woken =
+      isCustomSupportedAgent(record.agent) &&
       worktreeIdsEqual(record.worktreeId, worktreeId) &&
       (isUnclaimedRunningSleepRecord(record) ||
         (!isWorkspaceSleepRecord(record) &&

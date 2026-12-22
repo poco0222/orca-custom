@@ -3,12 +3,7 @@ import { Link2, Plus, Webhook } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
-import {
-  BOT_MAX_CONNECTOR_WORKSPACES,
-  botTelegramBots,
-  type Bot
-} from '../../../../../shared/bot-types'
-import type { LocalConnectorHostFailureReason } from '../../../../../shared/connectors/local-connector-host-contract'
+import type { Bot } from '../../../../../shared/bot-types'
 import type { BotConnector } from '../bot-connectors'
 import { RemovedGitHubOrgs } from '../github/RemovedGitHubOrgs'
 import { BotAppBrandLogo } from './BotAppBrandLogo'
@@ -25,7 +20,6 @@ export type DirectRow = { name: string; added: boolean } & (
   | {
       app: Extract<BotDirectApp, { route: 'connector' }>
       connector: BotConnector
-      startupError?: LocalConnectorHostFailureReason
     }
   | {
       app: Extract<BotDirectApp, { route: 'mcp' }>
@@ -106,7 +100,7 @@ export function ManageButton({
   )
 }
 
-/** A direct app: Add opens its setup; once on the bot, Manage (and, for a connector, another workspace). */
+/** A direct app: Add opens its setup; once on the bot, Manage (and, for GitHub, another org). */
 export function DirectAppRow({
   bot,
   row,
@@ -117,50 +111,27 @@ export function DirectAppRow({
   bot: Bot
   row: DirectRow
   onAdd: (row: DirectRow) => void
-  /** Another workspace or org for a connector the bot has. */
+  /** Another org for a connector the bot has. */
   onAnother: (connector: BotConnector['id']) => void
   onManage: (row: DirectRow) => void
 }): React.JSX.Element {
   const t = useTranslate()
   const connector = 'connector' in row ? row.connector : null
-  const startupError = 'startupError' in row ? row.startupError : undefined
-  // A bot on Slack, Linear or GitHub can join another workspace or org; Google is once per bot.
-  // Telegram stops at the bots a record keeps, as the host refuses another.
-  const full =
-    connector?.id === 'telegram' && botTelegramBots(bot).length >= BOT_MAX_CONNECTOR_WORKSPACES
-  const another =
-    row.added &&
-    connector &&
-    connector.id !== 'google' &&
-    connector.id !== 'imessage' &&
-    !full &&
-    !startupError
-      ? connector.id === 'github'
-        ? {
-            label: t('bots.connectors.addOrg', 'Add org'),
-            aria: t('bots.connectors.addAnotherOrg', 'Add another org')
-          }
-        : {
-            label: t('bots.connectors.addWorkspace', 'Add workspace'),
-            aria: t('bots.connectors.addAnotherWorkspace', 'Add another workspace')
-          }
-      : null
-  const startupTag = startupError ? t('bots.apps.startupFailedTag', 'Failed') : undefined
   return (
     <>
       <BotAppRow
         logo={<BotAppBrandLogo app={'connector' in row ? row.connector : row.app} size="catalog" />}
         added={row.added}
         name={row.name}
-        tag={'tag' in row ? row.tag : startupTag}
+        tag={'tag' in row ? row.tag : undefined}
         line={directAppLine(row.app)}
         action={
           row.added ? (
             <span className="flex min-w-0 max-w-1/2 shrink items-center gap-1">
-              {another && connector ? (
+              {connector ? (
                 <AddAnotherButton
-                  label={another.label}
-                  ariaLabel={another.aria}
+                  label={t('bots.connectors.addOrg', 'Add org')}
+                  ariaLabel={t('bots.connectors.addAnotherOrg', 'Add another org')}
                   onClick={() => onAnother(connector.id)}
                 />
               ) : null}

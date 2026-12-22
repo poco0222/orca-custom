@@ -22,7 +22,7 @@ import {
   type BotAccessConfirmRow,
   type BotAccessConnector
 } from '../../../../shared/bots/bot-access-reach'
-import { useBotAccessSignals } from './BotAccessReach'
+import { useBotAccessPermission } from './BotAccessReach'
 import { useBotAccessPlace } from './use-bot-access-place'
 
 /** The grant, and the bot and connector whose reach the confirm lists. */
@@ -48,13 +48,12 @@ function useAccessConfirm(grant: BotAccessConfirm): ReturnType<typeof botAccessC
   const asked = grant.details.bot
   // The bot as listed now, so a setting changed while this is open shows; the people stay as asked.
   const listed = useHostBots(asked.hostId).find((bot) => bot.id === asked.id)
-  const { permission, google, googleUnknown } = useBotAccessSignals(listed ?? asked)
+  const permission = useBotAccessPermission(listed ?? asked)
   return botAccessConfirm({
-    // No longer listed: its settings can't be read, so it may never ask and Google may reach anything.
+    // No longer listed: its settings can't be read, so it may never ask.
     permission: listed ? permission : { mode: null, fellBackFrom: null },
     connector: grant.details.connector,
-    // Unknown counts: until the status loads, Google may reach anything.
-    google: !listed || google.length > 0 || googleUnknown
+    google: false
   })
 }
 
@@ -227,7 +226,7 @@ function AccessFacts({ grant }: { grant: BotAccessConfirm }): React.JSX.Element 
 }
 
 /** Adding people lets them drive the bot, and through it this computer, so it is always confirmed first. */
-// Each confirm mounts its own tile and facts, so each reads Google afresh, even one queued right
+// Each confirm mounts its own tile and facts, so each reads the bot afresh, even one queued right
 // behind another while the dialog stays open.
 let confirmsOpened = 0
 function nextConfirmKey(): number {

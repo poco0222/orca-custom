@@ -5,7 +5,7 @@ import { z } from 'zod'
 import type { AgentJournalPlainStatusItem } from '../../../../shared/agent-session/journal/agent-session-journal-types'
 import { AGENT_SESSION_TURN_NOTICE_PRESENTATION } from '../../../../shared/agent-session/journal/agent-session-turn-notice'
 import { tuiAgentDisplayName } from '../../../../shared/agent-launch/catalog/tui-agent-display-names'
-import { piModelOptionIdRefusal } from '../../../../shared/agent-session/options/catalog-providers/agent-session-option-catalog-pi'
+import { assertSupportedBotAgent } from '../../../bots/bot-new-record'
 import { parseBotAvatar, randomMascotAvatar } from '../../../../shared/bot-avatar'
 import { BOTS_CREATE_RUNTIME_CAPABILITY } from '../../../../shared/bot-runtime-capabilities'
 import type { BotAgent } from '../../../../shared/bot-types'
@@ -218,6 +218,8 @@ export const BOT_CREATE_OFFER_METHOD = defineMethod({
     if (runtime.lookAround.botOfLook(callerSessionId)) {
       throw new InvalidArgumentError(LOOK_AROUND_REFUSAL)
     }
+    const agent = proposal.agent ?? bot.agent
+    assertSupportedBotAgent(agent)
     const wanted = proposal.name.toLowerCase()
     if (
       on === undefined &&
@@ -234,12 +236,6 @@ export const BOT_CREATE_OFFER_METHOD = defineMethod({
     const chat = await host?.captureAgentStartDestination(callerSessionId)
     if (!host || !chat) {
       throw new InvalidArgumentError('Run this from your chat in Orca.')
-    }
-    const agent = proposal.agent ?? bot.agent
-    const model = proposal.launch?.model
-    const refusal = agent === 'pi' && model ? piModelOptionIdRefusal(model) : undefined
-    if (refusal) {
-      throw new InvalidArgumentError(refusal)
     }
     const remote =
       on === undefined ? null : await checkBotOfferDestination(runtime, on, proposal.name, agent)

@@ -106,3 +106,12 @@ it('lists a chat that holds a rewound-away conversation once, as its head', () =
   // Show more still sees a full scan.
   expect(result.hiddenRowCount).toBe(1)
 })
+
+it('rejects old resume commands even when no active chat owns the session', async () => {
+  await expect(
+    assertLegacyAiVaultResumeCommandAllowed('devin --resume old', async () => undefined)
+  ).rejects.toThrow('unavailable')
+  await expect(
+    assertLegacyAiVaultResumeCommandAllowed("codex -- 'devin --resume old'", async () => undefined)
+  ).resolves.toBeUndefined()
+})

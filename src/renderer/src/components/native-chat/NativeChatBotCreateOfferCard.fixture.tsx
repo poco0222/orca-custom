@@ -315,6 +315,35 @@ export const createdTakingOver = defineFixture({
   render: () => <Cards offers={[cutter]} />
 })
 
+// Proposed before its template was retired: still readable, with nothing to create or edit.
+const digest: BotCreateOffer = {
+  botId: atlas.id,
+  offerId: 'offer-digest',
+  offeredAt: 1000,
+  proposal: {
+    name: 'Digest',
+    purpose: 'Sums up the mail that needs an answer.',
+    watches: 'Unread mail',
+    does: 'Lists what needs a reply, most urgent first.',
+    reports: 'Here, weekday mornings',
+    templateId: 'email-digest',
+    mascot: 'M1'
+  }
+}
+
+export const retired = defineFixture({
+  width: 640,
+  setup: stub([atlas]),
+  render: () => <Cards offers={[digest]} />
+})
+
+export const retiredOpenPhone = defineFixture({
+  width: 380,
+  setup: stub([atlas]),
+  render: () => <Cards offers={[digest]} />,
+  interact: expand
+})
+
 export const nameTaken = defineFixture({
   width: 640,
   setup: stub([atlas, makeBot('scout', 'Scout', 10, 'mascot:H1')]),

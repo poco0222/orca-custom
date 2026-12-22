@@ -157,9 +157,7 @@ export function SignInOffer({ bot, offer, messageId }: SignInOfferProps): React.
 }
 
 export function notReaching(name: string, t: Translate): string {
-  return t('bots.host.notice.notReaching', 'Slack, Linear and GitHub aren’t reaching {{name}}.', {
-    name
-  })
+  return t('bots.host.notice.gitHubNotReaching', 'GitHub isn’t reaching {{name}}.', { name })
 }
 
 // Why the bot asks, for a server: its own sign-in, which the owner starts from here.

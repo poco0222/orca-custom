@@ -14,7 +14,6 @@ import {
   History,
   GitBranch,
   Globe,
-  Link,
   ListChecks,
   PanelsTopLeft,
   Play,
@@ -23,7 +22,7 @@ import {
 import type { SettingsNavigationBuildOptions } from './settings-navigation-build-options'
 
 export function buildWorkflowSettingsSections(
-  { isWebClient, botsEnabled, floatingWorkspaceInSettings }: SettingsNavigationBuildOptions,
+  { isWebClient, floatingWorkspaceInSettings }: SettingsNavigationBuildOptions,
   terminalPaneSearchEntries: SettingsNavSection['searchEntries'],
   t: Translate = translate
 ): SettingsNavSection[] {
@@ -40,27 +39,6 @@ export function buildWorkflowSettingsSections(
       searchEntries: getAutomationsSettingsSearchEntries(),
       group: 'workflows'
     },
-    // Bots run on this computer, so their links are managed here.
-    ...(botsEnabled && !isWebClient
-      ? [
-          {
-            id: 'shared-links',
-            title: t('settings.sharedLinks.title', 'Shared links'),
-            description: t('settings.sharedLinks.description', "Links you've published."),
-            icon: Link,
-            searchEntries: [
-              {
-                title: t('settings.sharedLinks.title', 'Shared links'),
-                keywords: [
-                  t('settings.sharedLinks.keywordBots', 'bots'),
-                  t('settings.sharedLinks.keywordShare', 'share')
-                ]
-              }
-            ],
-            group: 'workflows' as const
-          }
-        ]
-      : []),
     {
       id: 'session-history',
       title: t('sessionHistory.settings.title', 'Agent Session Search'),
@@ -100,8 +78,8 @@ export function buildWorkflowSettingsSections(
       id: 'tasks',
       title: t('auto.hooks.useSettingsNavigationMetadata.85f4fd7710', 'Task Sources'),
       description: t(
-        'auto.hooks.useSettingsNavigationMetadata.tasksDescription',
-        'Connect providers, install the Linear skill, and choose what appears in Tasks.'
+        'auto.components.settings.TasksPane.githubDescription',
+        'Browse GitHub issues and start workspaces from them.'
       ),
       icon: ListChecks,
       searchEntries: getTasksPaneSearchEntries(),

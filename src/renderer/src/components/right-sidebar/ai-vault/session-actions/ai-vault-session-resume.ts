@@ -1,4 +1,5 @@
 import { getAiVaultResumeWorkspaceWslDistro } from '@/lib/agent-session/resume/history/ai-vault-resume-shell'
+import { isCustomSupportedAgent } from '../../../../../../shared/agent-launch/custom-supported-agents'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import type { Worktree } from '../../../../../../shared/worktree/types'
 import { canResumeAiVaultSessionOnTarget } from '../../../../../../shared/ai-vault/resume/ai-vault-resume-target'
@@ -240,12 +241,20 @@ function resolveAiVaultResumeTargetState(args: {
   }
 }
 
+/** A removed agent's terminal session is read-only history; its Orca chat still opens for reading. */
+export function aiVaultSessionAgentCanResume(
+  session: Pick<AiVaultSession, 'agent' | 'structuredSession'>
+): boolean {
+  return isCustomSupportedAgent(session.agent) || Boolean(session.structuredSession)
+}
+
 // Require real turns; blocked CLI sessions may still copy commands, but native-owned sessions must reopen natively.
 export function aiVaultSessionRowResumeGating(
-  session: Pick<AiVaultSession, 'messageCount' | 'previewMessages' | 'structuredSession'>,
+  session: Pick<AiVaultSession, 'agent' | 'messageCount' | 'previewMessages' | 'structuredSession'>,
   state: Pick<AiVaultSessionResumeState, 'blocked'> | null
 ): { resumeDisabled: boolean; canCopyResumeCommand: boolean } {
-  const hasResumableContent = isAiVaultSessionResumableContent(session)
+  const hasResumableContent =
+    isAiVaultSessionResumableContent(session) && aiVaultSessionAgentCanResume(session)
   return {
     resumeDisabled: (state?.blocked ?? true) || !hasResumableContent,
     canCopyResumeCommand: hasResumableContent && !session.structuredSession

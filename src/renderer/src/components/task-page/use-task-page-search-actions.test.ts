@@ -43,8 +43,8 @@ function renderSearch(query: string) {
     }
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the hooks only use these fields when the test exercises searches without loading more pages.
     const model = searchModel as unknown as TaskPageGitHubQuietRefreshModel
-    useTaskPageGitHubSearchPagination(model)
-    return useTaskPageSearchActions(model)
+    const paginated = useTaskPageGitHubSearchPagination(model)
+    return useTaskPageSearchActions({ ...model, ...paginated })
   })
   return { ...hook, resume }
 }

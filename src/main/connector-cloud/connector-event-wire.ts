@@ -14,7 +14,6 @@ import {
   CONNECTOR_REPLIES_STOP_COVERED_FEATURE
 } from '../../shared/connector-cloud-features'
 import { CONNECTOR_LONG_ANSWER_BYTES } from '../../shared/connectors/connector-turn-activity-contract'
-import { SLACK_MIRROR_FEATURE } from '../../shared/connectors/connector-slack-mirror-contract'
 import type { ConversationEvent } from '../external-conversations/external-conversation-events'
 import { capAnswer, jsonBytes, unsupported, wirePrompt } from './connector-snapshot'
 import { redactLocalPaths } from '../../shared/connectors/slack-local-paths'
@@ -33,12 +32,10 @@ export function toConnectorEvent(
   cloudFeatures: ReadonlySet<string>
 ): ConnectorEvent | null {
   const conversation = cloudConversation(event.conversation)
-  if (!conversation) {
+  if (conversation?.source !== 'github') {
     return null
   }
   const { paneKey } = event
-  const slack = isSlackConversation(conversation)
-  const shown = (text: string): string => (slack ? redactLocalPaths(text) : text)
   switch (event.kind) {
     case 'linked':
       return {
@@ -91,7 +88,7 @@ export function toConnectorEvent(
               ? {
                   // Kept whole to the long cap: what goes is cut to the cloud it goes to.
                   lastAssistantMessage: capAnswer(
-                    shown(event.lastAssistantMessage),
+                    event.lastAssistantMessage,
                     CONNECTOR_LONG_ANSWER_BYTES
                   )
                 }
@@ -99,8 +96,6 @@ export function toConnectorEvent(
             ...(event.origin ? { origin: event.origin } : {}),
             ...(event.failure ? { failure: event.failure } : {}),
             ...(event.links?.length ? { links: event.links } : {}),
-            // A cloud without the mirror would read the reply as withheld anyway; it never gets the flag.
-            ...(event.mirror && cloudFeatures.has(SLACK_MIRROR_FEATURE) ? { mirror: true } : {}),
             // Any deployed cloud honours it, whatever its hello lists (design item 125 §3).
             ...(event.stateOnly ? { stateOnly: true } : {}),
             // A cloud without the paused line would read it as nothing; only one that lists it.
@@ -132,10 +127,8 @@ export function toConnectorEvent(
             conversation,
             paneKey,
             turnId: event.turnId,
-            ...(event.text === undefined ? {} : { text: shown(event.text) }),
-            ...(event.steps?.length
-              ? { steps: event.steps.map((step) => ({ ...step, title: shown(step.title) })) }
-              : {})
+            ...(event.text === undefined ? {} : { text: event.text }),
+            ...(event.steps?.length ? { steps: event.steps } : {})
           }
         : null
   }

@@ -1,8 +1,6 @@
 import { useTranslate } from '@/i18n/use-translate'
 import { useGitHubTaskItems } from '@/lib/work-items/github/useGitHubTaskItems'
 import { useEffect, useEffectEvent, useMemo, useState } from 'react'
-import { useAppStoreFields } from '@/store/use-app-store-keys'
-import { useShallow } from '@/store/shallow'
 import { forEachWithConcurrency } from '../../../../../shared/concurrency/map-with-concurrency'
 import { createCmdJTaskSearchRequests } from '../../cmd-j/task-search-requests'
 import {
@@ -21,9 +19,9 @@ import {
 import { translateHostDisplayLabel } from '../../../runtime/hosts/display/execution-host-label'
 const TASK_SEARCH_DEBOUNCE_MS = 600
 
-type Input = Pick<WorktreeJumpPaletteStoreState, 'visible' | 'repos' | 'settings'> &
+type Input = Pick<WorktreeJumpPaletteStoreState, 'visible' | 'repos'> &
   Pick<WorktreeJumpPaletteLocalState, 'query' | 'filter'> &
-  Pick<WorktreeJumpPaletteFilter, 'hostOptions' | 'filterModel' | 'defaultHostId'>
+  Pick<WorktreeJumpPaletteFilter, 'hostOptions' | 'filterModel'>
 type SearchSnapshot = {
   key: string
   session: object
@@ -41,21 +39,11 @@ export function useWorktreeJumpPaletteTaskSearch({
   visible,
   query,
   repos,
-  settings,
   filter,
   hostOptions,
-  filterModel,
-  defaultHostId
+  filterModel
 }: Input) {
   const t = useTranslate()
-  const connectionScope = useAppStoreFields(
-    ['jiraConnectionRevisions', 'linearStatus', 'linearStatusContextKey'],
-    useShallow((state) => ({
-      jira: state.jiraConnectionRevisions,
-      linear: state.linearStatus,
-      linearContext: state.linearStatusContextKey
-    }))
-  )
   const [snapshot, setSnapshot] = useState<SearchSnapshot | null>(null)
   const [retryNonce, setRetryNonce] = useState(0)
   const hostLabels = useMemo(
@@ -75,8 +63,6 @@ export function useWorktreeJumpPaletteTaskSearch({
   const requestKey = JSON.stringify([
     query.trim(),
     effectiveFilter,
-    defaultHostId,
-    settings?.visibleTaskProviders,
     repos.map((repo) => [
       repo.id,
       repo.path,
@@ -86,15 +72,12 @@ export function useWorktreeJumpPaletteTaskSearch({
       repo.issueSourcePreference,
       repo.kind
     ]),
-    connectionScope,
     retryNonce
   ])
   const buildRequests = useEffectEvent((signal: AbortSignal) =>
     createCmdJTaskSearchRequests({
       query: query.trim(),
       repos,
-      settings,
-      accountBackedTaskSourceHostId: defaultHostId,
       filter: effectiveFilter,
       hostLabels,
       signal
@@ -141,12 +124,6 @@ export function useWorktreeJumpPaletteTaskSearch({
       publish()
     }, TASK_SEARCH_DEBOUNCE_MS + 200)
     const debounce = setTimeout(() => {
-      // Account sources go first so many repositories cannot hold their results behind a long queue.
-      requests.sort(
-        (a, b) =>
-          Number(a.provider === 'github' || a.provider === 'gitlab') -
-          Number(b.provider === 'github' || b.provider === 'gitlab')
-      )
       void forEachWithConcurrency(requests, 4, async (request) => {
         if (controller.signal.aborted) {
           return
@@ -180,28 +157,19 @@ export function useWorktreeJumpPaletteTaskSearch({
   const sessionSnapshot = snapshot?.session === session ? snapshot : null
   const current = searchEnabled && sessionSnapshot?.key === requestKey ? sessionSnapshot : null
   const githubItems = useMemo(
-    () =>
-      (current?.results ?? EMPTY_RESULTS).flatMap((r) =>
-        r.task.provider === 'github' ? [r.task.issue] : []
-      ),
+    () => (current?.results ?? EMPTY_RESULTS).map((result) => result.issue),
     [current?.results]
   )
   const projected = useGitHubTaskItems(githubItems)
   const taskItems = useMemo(() => {
-    let index = 0
-    return (current?.results ?? EMPTY_RESULTS).flatMap((raw) => {
-      const issue = raw.task.provider === 'github' ? projected[index++] : undefined
-      if (issue && issue.state !== 'open') {
+    return (current?.results ?? EMPTY_RESULTS).flatMap((raw, index) => {
+      const issue = projected[index] ?? raw.issue
+      if (issue.state !== 'open') {
         return []
       }
       const result =
-        raw.task.provider === 'github' && issue && issue !== raw.task.issue
-          ? makeCmdJTaskSearchResult(
-              { provider: 'github', issue },
-              raw.sourceContext,
-              raw.initialRepoId,
-              raw.hostLabel
-            )
+        issue !== raw.issue
+          ? makeCmdJTaskSearchResult(issue, raw.sourceContext, raw.initialRepoId, raw.hostLabel)
           : raw
       return [
         {

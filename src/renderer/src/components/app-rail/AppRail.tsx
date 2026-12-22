@@ -1,13 +1,5 @@
 import React, { useCallback, useLayoutEffect, useRef, useState } from 'react'
-import {
-  Blocks,
-  BookOpen,
-  CalendarClock,
-  Layers,
-  List,
-  PanelLeftDashed,
-  Smartphone
-} from 'lucide-react'
+import { Blocks, BookOpen, CalendarClock, Layers, List, PanelLeftDashed } from 'lucide-react'
 import { useAppStore } from '@/store/index'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useTranslate } from '@/i18n/use-translate'
@@ -51,7 +43,7 @@ import {
   type AppRailDestinationId
 } from './app-rail-destinations'
 import { getTitlebarSidebarToggle } from '@/app-shell/chrome/titlebar-sidebar-toggle-ref'
-import { isCustomLocalDesktop, isWebClientLocation } from '@/app-shell/platform/web-client-location'
+import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 
 /** Icon-only app navigation below the left titlebar; one tab stop, arrow keys move within it. */
 export function AppRail({
@@ -231,8 +223,6 @@ export function AppRail({
         return t('auto.components.sidebar.SidebarNav.skills', 'Skills')
       case 'plugins':
         return t('auto.components.settings.PluginsSettingsSection.title', 'Plugins')
-      case 'mobile':
-        return t('auto.components.sidebar.SidebarNav.1b5c41caee', 'Orca Mobile')
     }
   }
   const destinationIcon = (
@@ -251,15 +241,12 @@ export function AppRail({
         return <BookOpen {...props} />
       case 'plugins':
         return <Blocks {...props} />
-      case 'mobile':
-        return <Smartphone {...props} />
     }
   }
   const shownDestinationSet = new Set<AppRailDestinationId>(shownDestinations)
   // Every page but Workspaces, in rail order, shown or not.
   const customizeRows: AppRailCustomizeRow[] = APP_RAIL_DESTINATION_IDS.filter(
-    (id) =>
-      (id !== 'plugins' || !isWebClientLocation()) && (id !== 'mobile' || !isCustomLocalDesktop())
+    (id) => id !== 'plugins' || !isWebClientLocation()
   ).map((id) => ({
     id,
     label: destinationLabel(id),

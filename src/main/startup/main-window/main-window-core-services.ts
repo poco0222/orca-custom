@@ -114,10 +114,7 @@ async function installMainWindowCoreServices(
       onBeforeRelaunch: async () => {
         const { preserveAgentAuthBeforeRestart } =
           await import('../../providers/accounts/agent-auth-restart-preservation')
-        await Promise.all([
-          preserveAgentAuthBeforeRestart({ codexRuntimeHome, store }),
-          state.core.runtime?.bots.slackIcons.shownRecords.finalSave()
-        ])
+        await preserveAgentAuthBeforeRestart({ codexRuntimeHome, store })
       },
       onQuit: quitFromUserCommand,
       orcaAccount,

@@ -29,6 +29,7 @@ export abstract class UsageProviderStoreLifecycle<
   protected state: State
   private loadPromise: Promise<void> | null = null
   private readonly schemaVersion: number
+  private historyOnly = false
   private scanPromise: Promise<void> | null = null
   private stopping = false
   private tokenReporter: AgentTokenUsageReporter | null = null
@@ -58,9 +59,15 @@ export abstract class UsageProviderStoreLifecycle<
     return this.ensureLoaded()
   }
 
+  useCachedHistoryOnly(): void {
+    this.historyOnly = true
+  }
+
   getScanState(): PublicUsageProviderScanState<DataPresenceKey> {
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the computed boolean property uses the configured DataPresenceKey, which TypeScript widens to string.
     return {
       ...this.state.scanState,
+      enabled: !this.historyOnly && this.state.scanState.enabled,
       isScanning: this.scanPromise !== null,
       [this.config.dataPresenceKey]:
         this.state.sessions.length > 0 || this.state.dailyAggregates.length > 0
@@ -90,6 +97,9 @@ export abstract class UsageProviderStoreLifecycle<
     if (this.stopping) {
       throw new Error(`${this.config.logTag} Usage store is stopping`)
     }
+    if (this.historyOnly) {
+      return this.getScanState()
+    }
     this.state.scanState.enabled = enabled
     await this.writeToDisk()
     return this.getScanState()
@@ -97,7 +107,7 @@ export abstract class UsageProviderStoreLifecycle<
 
   async refresh(force = false): Promise<PublicUsageProviderScanState<DataPresenceKey>> {
     await this.ensureLoaded()
-    if (this.stopping || !this.state.scanState.enabled) {
+    if (this.historyOnly || this.stopping || !this.state.scanState.enabled) {
       return this.getScanState()
     }
     const catalog = await this.host.readCatalog()
@@ -109,7 +119,7 @@ export abstract class UsageProviderStoreLifecycle<
         return this.getScanState()
       }
     }
-    if (this.stopping || !this.state.scanState.enabled) {
+    if (this.historyOnly || this.stopping || !this.state.scanState.enabled) {
       return this.getScanState()
     }
     await this.runScan(catalog)
@@ -184,6 +194,7 @@ export abstract class UsageProviderStoreLifecycle<
           this.config.splitCacheFile({
             cacheFile,
             sourceKey: this.config.sourceKey,
+            ...(this.historyOnly ? { historyOnly: true } : {}),
             ...(this.config.providerId ? { providerId: this.config.providerId } : {})
           })
         )

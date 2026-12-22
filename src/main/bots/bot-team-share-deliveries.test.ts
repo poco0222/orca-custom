@@ -184,7 +184,7 @@ describe('a share its teammate declined', () => {
     const hello = connectorBots({
       getBots: () => [makeTestBot({ id: 'bot-1', shares: declined })]
     })
-    expect(hello[0]?.sharedWith).toEqual([{ shareId: 'share-bob', email: 'bob@example.com' }])
+    expect(hello[0]).not.toHaveProperty('sharedWith')
   })
 })
 

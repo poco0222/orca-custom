@@ -3,7 +3,6 @@ import { defineFixture } from '../../../component-fixtures/component-fixture'
 import { ConfirmationDialogProvider } from '@/components/dismiss/confirmation/confirmation-dialog'
 import { publishBots, stampBotHost } from '@/lib/bot-catalog-snapshot'
 import { createCompatibleRuntimeStatusResponse } from '@/runtime/rpc/testing/runtime-compatibility-test-fixture'
-import { resetComposioClientForTest } from '@/components/bots/composio/composio-client'
 import { resetBotToolSignInsForTest } from '@/components/bots/bot-tools-client'
 import { retryBotToolCheck } from '@/components/bots/bot-tools-revision'
 import { base, settle } from '@/components/bots/bot-connectors-host-fixture'
@@ -51,7 +50,6 @@ const pairedStore = {
 function stubTools(bot: Bot): void {
   publishBots([bot])
   retryBotToolCheck()
-  resetComposioClientForTest()
   resetBotToolSignInsForTest()
   Reflect.deleteProperty(window, '__ORCA_WEB_CLIENT__')
   const handleCall = async ({ method }: { method: string }) => {
@@ -64,10 +62,6 @@ function stubTools(bot: Bot): void {
         return { ok: true, result: { agent: 'claude', own: [acmeTool], inherited: [] } }
       case 'bots.tools.problems':
         return { ok: true, result: { problems: {} } }
-      case 'bots.composio.status':
-        return { ok: true, result: { key: 'ok', limit: null, added: false } }
-      case 'bots.composio.connections':
-        return { ok: true, result: { connections: [], pending: [] } }
       case 'bots.tools.signIn.start':
         return {
           ok: true,

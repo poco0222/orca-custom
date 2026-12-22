@@ -1,6 +1,5 @@
 import { isMainWindow } from '@/lib/workspace/ownership/window-ownership-client'
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
-import type { TopLevelView } from '../../../../shared/ui-chrome/ui-chrome-types'
 import type { UISlice } from '@/store/slices/ui/ui-slice-contract'
 
 /** Matches the right sidebar's side activity bar. */
@@ -29,13 +28,7 @@ export function selectAppRailWidth(state: AppRailSettingsState): number {
 }
 
 /** Pages that live on the rail below Workspaces, in this order. With the rail on, each fills the page and hides the list. */
-export const APP_RAIL_DESTINATION_IDS = [
-  'tasks',
-  'automations',
-  'skills',
-  'plugins',
-  'mobile'
-] as const
+export const APP_RAIL_DESTINATION_IDS = ['tasks', 'automations', 'skills', 'plugins'] as const
 export type AppRailDestinationId = (typeof APP_RAIL_DESTINATION_IDS)[number]
 
 type AppRailPageState = AppRailSettingsState & Pick<UISlice, 'activeView'>
@@ -47,7 +40,7 @@ export function selectRailPageHidesWorkspaceList(state: AppRailPageState): boole
   )
 }
 
-export const showsWorkspaceSidebarForView = (v: TopLevelView): boolean =>
+export const showsWorkspaceSidebarForView = (v: UISlice['activeView']): boolean =>
   v !== 'settings' && v !== 'activity' && v !== 'space'
 
 /**
@@ -69,7 +62,7 @@ export function selectLeftColumnWidth(
 }
 
 export const isWorkspaceSidebarVisible = (
-  activeView: TopLevelView,
+  activeView: UISlice['activeView'],
   sidebarOpen: boolean,
   settings: AppRailSettingsState['settings']
 ): boolean =>

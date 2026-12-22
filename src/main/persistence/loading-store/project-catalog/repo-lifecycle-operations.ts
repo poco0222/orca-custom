@@ -1,3 +1,7 @@
+import {
+  invalidateWorktreeIdentityAliasesIndex,
+  invalidateWorktreeMetaStructureIndex
+} from '../worktree-metadata/worktree-meta-structure-index'
 import { notifyOwnershipItemGone } from '../../window-ownership-item-gone'
 import type { WorkspaceSessionState } from '../../../../shared/workspace-session/workspace-session-state-types'
 import type { Repo } from '../../../../shared/repository/repo-types'
@@ -243,12 +247,12 @@ export function pruneWorktreeStateForRepo(
   id: string,
   hostId: ExecutionHostId | null
 ): void {
-  pruneWorktreeStateForRepoOperation(
-    owner[repoLifecycleOperationsContext].runtime.state,
-    id,
-    hostId,
-    (matchesWorktreeId) => pruneMobileClientTabSelections(owner, matchesWorktreeId)
+  const { state } = owner[repoLifecycleOperationsContext].runtime
+  pruneWorktreeStateForRepoOperation(state, id, hostId, (matchesWorktreeId) =>
+    pruneMobileClientTabSelections(owner, matchesWorktreeId)
   )
+  invalidateWorktreeMetaStructureIndex(state.worktreeMeta)
+  invalidateWorktreeIdentityAliasesIndex(state.worktreeIdentityAliases)
   retireLocalWorktreeMetadataPruneStateForRepo(id, hostId)
 }
 

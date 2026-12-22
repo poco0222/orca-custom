@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { waitForPromiseWithSignal } from '../../../shared/concurrency/abort-signal-reason'
 import { PrioritySemaphore } from '../../../shared/concurrency/priority-semaphore'
 import { isLegacyAgentSessionAccountHome } from '../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
+import { agentSessionRunPlacement } from '../../../shared/agent-session/lifecycle/agent-session-run-placement'
 import { activeProviderContext } from '../../../shared/agent-session/conversation-context/agent-session-provider-context'
 import {
   CLAUDE_STRUCTURED_HANDLE_NAMESPACE,
@@ -16,6 +17,7 @@ import {
   agentJournalTurnBody,
   readAgentJournalTurn
 } from '../../../shared/agent-session/lifecycle/records/agent-session-turn-record'
+import { checkedClaudeSlot, workSlot } from '../../claude-accounts/runtime-auth/primary-claude'
 import { getClaudeProfileRouter } from '../../claude-accounts/profiles/routing/claude-profile-installed-router'
 import type { StructuredAgentSessionGoneRun } from '../../native-chat/agent-session-wire/host/structured-agent-session-conversation-open'
 import { createAtRestHistorySink } from '../../native-chat/agent-session-wire/acquisition/structured-agent-session-at-rest-history-sink'
@@ -103,6 +105,34 @@ export async function catchUpClaudeGoneRun(input: StructuredAgentSessionGoneRun)
   }
 }
 
+// A failed rebind advances the lease and records the reservation's exit without starting a run.
+function transcriptRunFence(record: StructuredAgentSessionGoneRun['record']): number | undefined {
+  const { deathEvidence, claimStatus } = record.ownerObservation
+  if (
+    deathEvidence &&
+    (deathEvidence.ownerFence === undefined || deathEvidence.ownerFence > record.currentFence)
+  ) {
+    return undefined
+  }
+  if (record.lastRunPlacement === undefined) {
+    return deathEvidence === null && claimStatus === 'live'
+      ? record.currentFence
+      : deathEvidence?.ownerFence
+  }
+  const run = agentSessionRunPlacement(record)
+  if (
+    !run ||
+    run.fence < 1 ||
+    run.fence > record.currentFence ||
+    claimStatus === 'conflicted' ||
+    (claimStatus === 'live' && run.fence !== record.currentFence) ||
+    (deathEvidence?.ownerFence !== undefined && deathEvidence.ownerFence < run.fence)
+  ) {
+    return undefined
+  }
+  return run.fence
+}
+
 /** The run's transcript, found once: under the home it last launched in, the chat's, or another. */
 async function findTranscript(
   record: StructuredAgentSessionGoneRun['record'],
@@ -110,12 +140,34 @@ async function findTranscript(
   cwd: string | undefined
 ): Promise<{ home: string; filePath: string } | null> {
   const launched = record.launchedAccount?.accountHome
-  const router = getClaudeProfileRouter()
-  const known = new Set([
-    ...(launched && isLegacyAgentSessionAccountHome(launched) ? [launched.path] : []),
-    ...(isLegacyAgentSessionAccountHome(record.accountHome) ? [record.accountHome.path] : []),
-    ...(router ? [router.systemDefaultHome()] : [])
-  ])
+  const isolated = workSlot()
+  const router = isolated ? undefined : getClaudeProfileRouter()
+  const known = new Set<string>()
+  if (isolated) {
+    const fence = transcriptRunFence(record)
+    if (
+      !launched ||
+      !isLegacyAgentSessionAccountHome(launched) ||
+      launched.variable !== 'CLAUDE_CONFIG_DIR' ||
+      fence === undefined ||
+      record.launchedAccount?.fence !== fence
+    ) {
+      return null
+    }
+    try {
+      known.add(checkedClaudeSlot(launched.path).dir)
+    } catch {
+      return null
+    }
+  } else {
+    for (const home of [
+      ...(launched && isLegacyAgentSessionAccountHome(launched) ? [launched.path] : []),
+      ...(isLegacyAgentSessionAccountHome(record.accountHome) ? [record.accountHome.path] : []),
+      ...(router ? [router.systemDefaultHome()] : [])
+    ]) {
+      known.add(home)
+    }
+  }
   return withTimeoutSignal(FIND_MS, async (signal) => {
     const probe = (home: string) =>
       waitForPromiseWithSignal(

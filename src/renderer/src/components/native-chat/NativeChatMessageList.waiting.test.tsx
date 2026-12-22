@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 
-import { cleanup, render, screen } from '@testing-library/react'
-import { afterEach, expect, it, vi } from 'vitest'
+import { act, cleanup, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { NativeChatMessageList } from './NativeChatMessageList'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { NativeChatUserMessageRow } from './messages/rows/NativeChatUserMessageRow'
@@ -22,7 +22,19 @@ vi.mock('@/lib/window-activity/use-window-active', () => ({
   useWindowActive: (enabled: boolean) => enabled
 }))
 
-afterEach(cleanup)
+// The transcript is windowed: without a height no row mounts, so no turn bar would either.
+beforeEach(() => {
+  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(400)
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(400)
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
+    new DOMRect(0, 0, 600, 400)
+  )
+})
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
 
 let clock = 0
 function row(id: string, role: NativeChatMessage['role'], text: string): NativeChatMessage {
@@ -40,12 +52,14 @@ function list(
   options?: {
     stopping?: boolean
     journalItems?: readonly AgentJournalRenderItem[]
+    sessionId?: string
+    awaitingInput?: 'shown'
   }
 ): React.JSX.Element {
   const session: NativeChatLiveSession = {
     messages,
     agent,
-    sessionId: 's1',
+    sessionId: options?.sessionId ?? 's1',
     status: 'ready',
     readPhase: 'ready',
     hasMore: false,
@@ -63,6 +77,7 @@ function list(
         journalSubmissions={journalSubmissions}
         journalItems={options?.journalItems}
         stopping={options?.stopping}
+        awaitingInput={options?.awaitingInput}
         turnActivity={activityText ? { kind: 'description', text: activityText } : null}
       />
     </TooltipProvider>
@@ -360,4 +375,70 @@ it('hides duplicate bare Working when a running turn bar exists, while keeping p
   // A running turn with no top status bar keeps the bare Working fallback.
   view.rerender(list('claude', [], true))
   expect(activity()).toBe('Working…')
+})
+
+it('says Working at the end only while the turn bar is out of view, and lets go of old bars', () => {
+  let barTop = 40
+  const watching = new Map<object, () => void>()
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+    this: HTMLElement
+  ) {
+    return this.matches('[data-native-chat-turn-status]')
+      ? new DOMRect(0, barTop, 600, 24)
+      : new DOMRect(0, 0, 600, 400)
+  })
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      constructor(
+        private readonly report: (entries: { isIntersecting: boolean }[]) => void,
+        private readonly options?: IntersectionObserverInit
+      ) {}
+      observe(): void {
+        // Rows also pause their animations offscreen; only the bar's observer is rooted at the scroller.
+        if (this.options?.root) {
+          watching.set(this, () => this.report([{ isIntersecting: barTop >= 0 }]))
+        }
+      }
+      unobserve(): void {}
+      disconnect(): void {
+        watching.delete(this)
+      }
+    }
+  )
+  const scrollBarTo = (top: number): void => {
+    barTop = top
+    act(() => watching.forEach((report) => report()))
+  }
+  const rows = [sent, row('reply', 'assistant', 'Looking.')]
+  const view = render(list('claude', rows, true))
+  expect(activity()).toBeNull()
+  expect(watching.size).toBe(1)
+
+  scrollBarTo(-600)
+  expect(activity()).toBe('Working…')
+  // More of the reply arriving does not bring the hidden bar back.
+  const longer = [...rows, row('more', 'assistant', 'Still looking.')]
+  view.rerender(list('claude', longer, true))
+  expect(activity()).toBe('Working…')
+  scrollBarTo(40)
+  expect(activity()).toBeNull()
+
+  // Waiting on the person is not work, wherever the bar is.
+  scrollBarTo(-600)
+  const waiting = { awaitingInput: 'shown' as const }
+  view.rerender(list('claude', longer, true, undefined, undefined, undefined, waiting))
+  expect(activity()).toBeNull()
+
+  // Another chat's bar is judged on its own place, not the last chat's.
+  barTop = 40
+  const other = [row('other', 'user', 'Update the docs.'), row('on-it', 'assistant', 'On it.')]
+  const switched = { sessionId: 's2' }
+  view.rerender(list('claude', other, true, undefined, undefined, undefined, switched))
+  expect(activity()).toBeNull()
+  expect(watching.size).toBe(1)
+
+  view.rerender(list('claude', other, false, undefined, undefined, undefined, switched))
+  expect(activity()).toBeNull()
+  expect(watching.size).toBe(0)
 })

@@ -1,4 +1,5 @@
 import { DeveloperPermissionsPane } from '../developer-permissions/DeveloperPermissionsPane'
+import { ExistingAccessSection } from '../existing-access/ExistingAccessSection'
 import { PrivacyPane } from '../privacy/PrivacyPane'
 import { RuntimeEnvironmentsPane } from '../runtime-environments/catalog/RuntimeEnvironmentsPane'
 import { RuntimeServersPageProvider } from '../runtime-environments/runtime-servers-page-context'
@@ -35,9 +36,7 @@ export function renderServersSettingsSection(
           <RuntimeEnvironmentsPane
             settings={model.settings}
             setActiveRuntimeEnvironmentPreference={model.setActiveRuntimeEnvironmentPreference}
-            canGeneratePairingUrl={!model.isWebClient}
             allowLocalRuntime={!model.isWebClient}
-            addServerIntentSignal={model.remoteServerAddIntentSignal}
           />
         ) : null}
       </SettingsSection>
@@ -104,7 +103,12 @@ export function renderPrivacySettingsSection(
       )}
       searchEntries={navigation.getSectionSearchEntries('privacy')}
     >
-      {view.isSectionMounted('privacy') ? <PrivacyPane settings={model.settings} /> : null}
+      {view.isSectionMounted('privacy') ? (
+        <>
+          <PrivacyPane settings={model.settings} />
+          {model.showDesktopOnlySettings ? <ExistingAccessSection /> : null}
+        </>
+      ) : null}
     </SettingsSection>
   )
 }

@@ -76,8 +76,7 @@ vi.mock('../main-process-state', () => ({
         getRuntimeId: () => null,
         closeNotificationDismissals: async () => {},
         bots: {
-          memory: { historySettled: async () => {} },
-          slackIcons: { shownRecords: { finalSave: async () => {} } }
+          memory: { historySettled: async () => {} }
         }
       }
     },
@@ -107,7 +106,7 @@ vi.mock('../../connector-cloud/connector-host-install', async () => {
           return wire.fetch(input, init)
         }
       })
-      return { refreshLinearLogins: () => {} }
+      return {}
     }
   }
 })
@@ -143,7 +142,6 @@ vi.mock('../../browser/guest-lifecycle/manager/browser-manager', () => ({
     setServerPagePopupPresenter: () => {}
   }
 }))
-vi.mock('../../google/google-setup-host-watch', () => ({ installGoogleSetupHostWatch: vi.fn() }))
 vi.mock('../../orca-profiles/profile-storage-paths', async (importOriginal) => ({
   ...(await importOriginal<typeof ProfilePaths>()),
   getProfileUserDataPath: () => fixture.userDataPath

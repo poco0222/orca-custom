@@ -55,22 +55,12 @@ export async function loadPullRequestLinkedIssue(args: {
     return null
   }
   const provider = inferIssueProvider(args.meta, args.provider)
-  const number =
-    provider === 'github'
-      ? args.meta.linkedIssue
-      : provider === 'gitlab'
-        ? args.meta.linkedGitLabIssue
-        : null
-  if (!provider || !isLinkedIssueNumber(number)) {
+  const number = args.meta.linkedIssue
+  if (provider !== 'github' || !isLinkedIssueNumber(number)) {
     return null
   }
 
-  const issue =
-    provider === 'github'
-      ? await getGitHubIssue(args.repoPath, number, args.connectionId, args.localGitOptions)
-      : await (
-          await import('../gitlab/issues/gitlab-issue-queries')
-        ).getIssue(args.repoPath, number, args.connectionId, args.localGitOptions)
+  const issue = await getGitHubIssue(args.repoPath, number, args.connectionId, args.localGitOptions)
 
   return {
     provider,

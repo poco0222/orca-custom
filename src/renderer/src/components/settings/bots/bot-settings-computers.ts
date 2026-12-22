@@ -1,6 +1,6 @@
 // Settings › Bots lists computers and Orca accounts rather than one picked host: this app's own
 // computer, then each paired server that lists bots, and each Orca account those computers run as,
-// once, since Slack, Linear and GitHub belong to an account rather than a computer.
+// once, since GitHub belongs to an account rather than a computer.
 import { useSyncExternalStore } from 'react'
 import { selectExecutionHostDisplayLabel } from '@/runtime/hosts/display/execution-host-display-label'
 import { translateLocalExecutionHostLabel } from '@/runtime/hosts/display/execution-host-label'
@@ -47,13 +47,13 @@ export type BotSettingsComputer = {
 export type BotSettingsAccount = {
   /** Null only for this computer when it isn't signed in to Orca. */
   email: string | null
-  /** The computer whose runtime answers for the account's Slack, Linear and GitHub here. */
+  /** The computer whose runtime answers for the account's GitHub here. */
   hostId: ExecutionHostId
   /** That computer's name when it is a server; null for this one. */
   hostName: string | null
   /** Every computer here on this account, this one first. */
   computers: string[]
-  /** Those computers' ids, whose bots all share the account's Slack, Linear and GitHub. */
+  /** Those computers' ids, whose bots all share the account's GitHub. */
   hostIds: ExecutionHostId[]
   /** This computer's own account. */
   own: boolean

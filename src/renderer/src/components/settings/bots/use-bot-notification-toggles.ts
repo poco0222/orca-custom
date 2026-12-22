@@ -36,8 +36,8 @@ export function useBotNotificationToggles(bot: Bot): BotNotificationToggle[] {
       // A server sends these as push only, so this computer never shows them.
       description: host
         ? t(
-            'settings.bots.notifyCouldNotFinishOnHostDescription',
-            'An automation run or worker fails. Only phones paired to {{host}} hear of it.',
+            'settings.bots.notifyCouldNotFinishNotShownDescription',
+            'An automation run or worker fails. {{host}} doesn’t send these to this computer.',
             { host }
           )
         : t('settings.bots.notifyCouldNotFinishDescription', 'An automation run or worker fails.')

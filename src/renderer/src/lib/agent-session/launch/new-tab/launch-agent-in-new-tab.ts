@@ -1,4 +1,8 @@
-import { refuseAgentTabLaunch, refuseUnavailableAgentTabLaunch } from './launch-agent-tab-refusal'
+import {
+  refuseAgentTabLaunch,
+  refuseRemovedAgentTabLaunch,
+  refuseUnavailableAgentTabLaunch
+} from './launch-agent-tab-refusal'
 import {
   launchNewTabPromptThroughHost,
   newTabPromptLaunchesThroughHost
@@ -49,6 +53,10 @@ export function launchAgentInNewTabWithOutcome(
   notifyFailure = true
 ): AgentTabLaunchOutcome {
   const notify = () => notifyAgentLaunchFailure(args.agent)
+  const removed = refuseRemovedAgentTabLaunch(args, notifyFailure)
+  if (removed) {
+    return removed
+  }
   try {
     return openAgentInNewTab(args, notifyFailure, notify)
   } catch {

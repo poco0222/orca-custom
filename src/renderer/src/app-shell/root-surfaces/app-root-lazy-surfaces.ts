@@ -57,5 +57,3 @@ export const FloatingTerminalPanel = lazy(() =>
     default: module.FloatingTerminalPanel
   }))
 )
-// Load the pet asset/overlay only when enabled.
-export const PetOverlay = lazy(() => import('../../components/pet/PetOverlay'))

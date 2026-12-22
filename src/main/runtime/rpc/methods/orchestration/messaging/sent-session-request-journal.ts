@@ -79,8 +79,12 @@ export function sentSessionRequestRouting(
   })
   return {
     capture,
-    planFollowUp: (id: string) =>
-      !capture && preliminary?.id === id ? preliminary.result : plan(id)
+    planFollowUp: (id: string) => {
+      // Only the first check is synchronous. An item lookup may race worker_done before the next.
+      const cached = preliminary
+      preliminary = undefined
+      return !capture && cached?.id === id ? cached.result : plan(id)
+    }
   }
 }
 

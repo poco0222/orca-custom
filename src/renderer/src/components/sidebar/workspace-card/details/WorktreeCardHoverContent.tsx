@@ -71,7 +71,6 @@ export function WorktreeCardHoverContent({
   onEditComment,
   onOpenGitHubIssueInOrca,
   onOpenIssueInBrowser,
-  onOpenLinearIssueInOrca,
   onOpenReviewInOrca,
   onUnlinkReview,
   onOpenAutomation,
@@ -98,8 +97,7 @@ export function WorktreeCardHoverContent({
   const taskActions = getWorktreeCardTaskActions(closeHover, {
     onEditIssue,
     onOpenGitHubIssueInOrca,
-    onOpenIssueInBrowser,
-    onOpenLinearIssueInOrca
+    onOpenIssueInBrowser
   })
 
   return (

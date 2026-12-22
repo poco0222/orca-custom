@@ -48,6 +48,9 @@ export class ConnectorAvatarCache {
 
   /** `url` must already be an allowed avatar URL. A failed refresh serves the stale copy. */
   read(url: string): Promise<ConnectorAvatarImage | null> {
+    if (!isConnectorAvatarUrl(url) || new URL(url).hostname !== 'avatars.githubusercontent.com') {
+      return Promise.resolve(null)
+    }
     let pending = this.inFlight.get(url)
     if (!pending) {
       pending = this.load(url).finally(() => this.inFlight.delete(url))
@@ -85,8 +88,11 @@ export class ConnectorAvatarCache {
 
   private async fetchImage(url: string): Promise<ConnectorAvatarImage | null> {
     // A redirect is followed only to another host an avatar may come from.
-    const fetched = await fetchRemoteRepoIcon(url, this.deps.fetch, FETCH_TIMEOUT_MS, (hop) =>
-      isConnectorAvatarUrl(hop.href)
+    const fetched = await fetchRemoteRepoIcon(
+      url,
+      this.deps.fetch,
+      FETCH_TIMEOUT_MS,
+      (hop) => hop.hostname === 'avatars.githubusercontent.com' && isConnectorAvatarUrl(hop.href)
     )
     const data = fetched ? Buffer.from(fetched.bytes) : null
     const mimeType = data ? imageMimeType(data) : null

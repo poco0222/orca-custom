@@ -35,6 +35,7 @@ import {
 } from '@/store/slices/runtime-status/views/runtime-status-owner'
 import type { Worktree } from '../../../../../../shared/worktree/types'
 import type { TuiAgent } from '../../../../../../shared/agent-launch/catalog/tui-agent'
+import { isCustomSupportedAgent } from '../../../../../../shared/agent-launch/custom-supported-agents'
 import type { AgentLaunchRoutingInput } from '@/lib/agent-session/launch/routing/agent-launch-routing'
 import type { NativeChatLaunchPromptDelivery } from '@/lib/agent-session/launch/prompt/native-chat-launch-prompt-delivery'
 
@@ -246,7 +247,9 @@ function hostStructuredAgentsInput(
   executionHostId: string
 ): Pick<AgentLaunchRoutingInput, 'hostStructuredAgents'> {
   const agents = readHostStructuredAgents(executionHostId, routeHostStatuses(store))
-  return agents ? { hostStructuredAgents: agents.map((row) => row.agent) } : {}
+  return agents
+    ? { hostStructuredAgents: agents.map((row) => row.agent).filter(isCustomSupportedAgent) }
+    : {}
 }
 
 export function resolveAgentLaunchOwner(

@@ -1,4 +1,4 @@
-// Settings › Orca Account › Linked accounts: the Slack, GitHub and Linear people linked to the account,
+// Settings › Orca Account › Linked accounts: the GitHub people linked to the account,
 // several per service. Presentational; LinkedAccountsSettings feeds it the host's state.
 import { useState, type ComponentType } from 'react'
 import { Loader2, Plus } from 'lucide-react'
@@ -88,8 +88,8 @@ function UnlinkButton({
                     'Bots shared with you won’t know it’s you in that workspace.'
                   )
                 : t(
-                    'settings.linkedAccounts.unlinkNote',
-                    'Bots shared with you won’t know it’s you on {{service}}.',
+                    'settings.linkedAccounts.unlinkNoteBots',
+                    'Your bots won’t know it’s you on {{service}}.',
                     { service: label }
                   )}
             </p>

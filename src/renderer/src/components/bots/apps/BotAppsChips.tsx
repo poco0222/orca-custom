@@ -1,6 +1,6 @@
-// Add apps' filter chips: All, each category with an app, then Composio and Custom. Categories that
-// don't fit fold, from the end, into More; Composio and Custom always show. Add an MCP server uses
-// them too, with its own categories and no Composio.
+// Add apps' filter chips: All, each category with an app, then Custom. Categories that don't fit
+// fold, from the end, into More; Custom always shows. Add an MCP server uses them too, with its own
+// categories.
 import React, { useLayoutEffect, useRef, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import {
@@ -13,9 +13,9 @@ import {
 import { useTranslate } from '@/i18n/use-translate'
 import type { BotAppCategory } from './bot-app-catalog'
 
-/** What the list shows: everything, the bot's own, one category, Composio's apps, or the custom ones. */
+/** What the list shows: everything, the bot's own, one category, or the custom ones. */
 export type BotAppsView = AppsView<BotAppCategory>
-export type AppsView<C extends string> = 'all' | 'mine' | C | 'composio' | 'catalog' | 'custom'
+export type AppsView<C extends string> = 'all' | 'mine' | C | 'custom'
 
 type Chip<C extends string> = { value: AppsView<C>; label: string }
 
@@ -68,15 +68,13 @@ export function BotAppsChips<C extends string = BotAppCategory>({
   view,
   onView,
   categories,
-  categoryName,
-  composio = true
+  categoryName
 }: {
   view: AppsView<C>
   onView: (view: AppsView<C>) => void
   /** Categories with an app, in order. */
   categories: readonly C[]
   categoryName: (category: C) => string
-  composio?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
   const rowRef = useRef<HTMLDivElement>(null)
@@ -93,14 +91,9 @@ export function BotAppsChips<C extends string = BotAppCategory>({
     value: category,
     label: categoryName(category)
   }))
-  const pinned: Chip<C>[] = [
-    ...(composio
-      ? [{ value: 'composio' as const, label: t('bots.apps.chip.composio', 'Composio') }]
-      : []),
-    { value: 'custom', label: t('bots.apps.custom.name', 'Custom') }
-  ]
+  const pinned: Chip<C>[] = [{ value: 'custom', label: t('bots.apps.custom.name', 'Custom') }]
   const moreLabel = t('bots.apps.chip.more', 'More')
-  const selected: AppsView<C> = view === 'catalog' ? 'composio' : view
+  const selected = view
   const [shown, setShown] = useState(categoryChips.length)
   const [focusedChip, setFocusedChip] = useState<string | null>(null)
 

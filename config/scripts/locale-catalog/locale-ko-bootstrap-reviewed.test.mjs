@@ -148,7 +148,7 @@ test('Korean bootstrap guards reviewed keys without contaminating the English ca
     expect(result.status, result.stderr).toBe(0)
     expect(JSON.parse(readFileSync(path.join(locales, 'ja.json'))).ordinary).toBe('普通の翻訳')
     expect(readFileSync(table, 'utf8')).toBe('invalid JSON')
-    expect(rows).toHaveLength(27)
+    expect(rows).toHaveLength(13)
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

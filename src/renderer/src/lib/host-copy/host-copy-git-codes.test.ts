@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { setRendererUiLanguage } from '@/i18n/i18n'
 import { HOST_COPY, type GitHostCopyCode } from '../../../../shared/host-copy/host-copy'
+import { supportsHostedReviewCreation } from '../../../../shared/source-control/hosted-review/hosted-review-creation-providers'
 import { hostedReviewCreateFailureMessage } from '../../components/right-sidebar/hosted-review/provider-actions/hosted-review-create-failure-copy'
 import { hostCopyCodedText } from './host-copy-text'
 
@@ -40,16 +41,32 @@ describe('git and hosted-review failure codes', () => {
     )
   })
 
-  it('words the base-and-title reason as the GitHub and GitLab hosts do', async () => {
-    expect(hostedReviewCreateFailureMessage('base_and_title_required', 'github')).toBe(
-      'Create PR failed: base branch and title are required.'
-    )
-    expect(hostedReviewCreateFailureMessage('base_and_title_required', 'gitlab')).toBe(
-      'Create MR failed: base branch and title are required.'
-    )
+  it.each(['github', 'gitea'] as const)(
+    'words the base-and-title reason as the %s host does',
+    async (provider) => {
+      expect(supportsHostedReviewCreation(provider)).toBe(true)
+      expect(hostedReviewCreateFailureMessage('base_and_title_required', provider)).toBe(
+        'Create PR failed: base branch and title are required.'
+      )
+      await setRendererUiLanguage('zh-Hant')
+      expect(hostedReviewCreateFailureMessage('base_and_title_required', provider)).toBe(
+        '建立 PR 失敗：必須提供基底分支和標題。'
+      )
+    }
+  )
+
+  it.each([
+    ['github', 'GitHub'],
+    ['gitea', 'Gitea']
+  ] as const)('names the %s host in a rejection, in either language', async (provider, name) => {
+    expect(hostedReviewCreateFailureMessage('rejected', provider)).toContain(`${name} rejected the`)
     await setRendererUiLanguage('zh-Hant')
-    expect(hostedReviewCreateFailureMessage('base_and_title_required', 'github')).toBe(
-      '建立 PR 失敗：必須提供基底分支和標題。'
-    )
+    const zhHant = hostedReviewCreateFailureMessage('rejected', provider)
+    expect(zhHant).toContain(name)
+    expect(zhHant).not.toContain('rejected')
+  })
+
+  it.each(['gitlab', 'bitbucket', 'azure-devops'])('creates no review on %s', (provider) => {
+    expect(supportsHostedReviewCreation(provider)).toBe(false)
   })
 })

@@ -2,7 +2,6 @@
 // the profile read behind `signedInAccount()`, however many bots a pass sends.
 import { expect, it, vi } from 'vitest'
 import type * as z from 'zod'
-import { BotSlackIconShownRecords } from '../bots/bot-slack-icon-shown'
 import { BotAvatarSync } from './bot-avatar-sync'
 import { ConnectorCloud } from './connector-cloud'
 import type { ConnectorResult } from './connector-cloud-request'
@@ -31,8 +30,7 @@ async function accountReadsForSends(bots: number): Promise<number> {
     avatar: 'mascot:A1',
     avatarColor: null,
     avatarOutfit: null,
-    slack: { appId: `A${index}`, teamId: 'T1' },
-    github: null
+    github: {}
   }))
   let sends = 0
   // The real connector's account readers, the profile-reading one included, with only the call stubbed.
@@ -52,15 +50,7 @@ async function accountReadsForSends(bots: number): Promise<number> {
     bots: {
       enabled: () => true,
       list: () => roster,
-      readAvatarImage: async () => null,
-      slackIcons: {
-        shownRecords: new BotSlackIconShownRecords({
-          read: async () => null,
-          write: async () => {},
-          exists: () => true
-        }),
-        read: async () => null
-      }
+      readAvatarImage: async () => null
     },
     cloud: () => cloud
   })
@@ -75,8 +65,8 @@ it('reads no profile for the account however many bots are sent', async () => {
   expect(await accountReadsForSends(100)).toBe(0)
 })
 
-// Icon reads queued bots start once quit fences the connector, after the four sends out answer.
-async function iconReadsAfterFence(bots: number): Promise<number> {
+// Avatar reads queued bots start once quit fences the connector, after the four sends out answer.
+async function avatarReadsAfterFence(bots: number): Promise<number> {
   let fenced = false
   const connector = new ConnectorCloud({
     userDataPath: '/nonexistent',
@@ -92,11 +82,10 @@ async function iconReadsAfterFence(bots: number): Promise<number> {
   const roster = Array.from({ length: bots }, (_, index) => ({
     id: `bot-${index}`,
     folderWorkspaceId: `home-${index}`,
-    avatar: 'mascot:A1',
+    avatar: 'upload:1',
     avatarColor: '#1f2126',
     avatarOutfit: null,
-    slack: { appId: `A${index}`, teamId: 'T1' },
-    github: null
+    github: {}
   }))
   let reads = 0
   let sends = 0
@@ -106,17 +95,9 @@ async function iconReadsAfterFence(bots: number): Promise<number> {
     bots: {
       enabled: () => true,
       list: () => roster,
-      readAvatarImage: async () => null,
-      slackIcons: {
-        shownRecords: new BotSlackIconShownRecords({
-          read: async () => null,
-          write: async () => {},
-          exists: () => true
-        }),
-        read: async () => {
-          reads += 1
-          return null
-        }
+      readAvatarImage: async () => {
+        reads += 1
+        return Buffer.from('image')
       }
     },
     cloud: () => ({
@@ -142,7 +123,7 @@ async function iconReadsAfterFence(bots: number): Promise<number> {
   return reads - before
 }
 
-it('starts no queued icon read once quit fences the connector', async () => {
-  expect(await iconReadsAfterFence(100)).toBe(0)
-  expect(await iconReadsAfterFence(1000)).toBe(0)
+it('starts no queued avatar read once quit fences the connector', async () => {
+  expect(await avatarReadsAfterFence(100)).toBe(0)
+  expect(await avatarReadsAfterFence(1000)).toBe(0)
 })

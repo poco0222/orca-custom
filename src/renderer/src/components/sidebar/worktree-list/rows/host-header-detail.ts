@@ -45,10 +45,9 @@ export function getHostHeaderDetail(
       isWarning: false
     }
   }
-  // Revoked pairing requires a new link rather than a host update.
   if (row.health === 'blocked' && row.blockedReason === 'access-revoked') {
     return {
-      text: t('auto.components.sidebar.WorktreeList.hostRepairRequired', 'Re-pair required'),
+      text: t('auto.components.status.bar.RuntimeHostStatusRow.access_revoked', 'Access revoked'),
       isWarning: true
     }
   }

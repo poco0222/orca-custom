@@ -763,29 +763,17 @@ it('treats the owner’s view as the owner for dispatch starters, items actor/se
     credentialHash: randomBytes(32).toString('base64url')
   }
   const view = openView(r)
-  expect(await view.call(BOT_SHARE_PROVISION_PHONE_METHOD, phoneParams)).toMatchObject({
-    ok: false,
-    error: { message: 'share_phone_refused' }
-  })
-  expect(await view.call(BOT_SHARE_REVOKE_PHONE_METHOD, { deviceId: 'phone-1' })).toMatchObject({
-    ok: false,
-    error: { message: 'share_phone_refused' }
-  })
+  // Neither the owner's view nor a teammate's paired desktop can use the retired phone RPCs.
+  for (const [method, params] of [
+    [BOT_SHARE_PROVISION_PHONE_METHOD, phoneParams],
+    [BOT_SHARE_REVOKE_PHONE_METHOD, { deviceId: 'phone-1' }]
+  ] as const) {
+    const denied = { ok: false, error: { code: 'forbidden' } }
+    expect(await view.call(method, params)).toMatchObject(denied)
+    expect(await r.send('mate-desk', method, params)).toMatchObject(denied)
+  }
   expect(provisioned).toEqual([])
   expect(revoked).toEqual([])
-
-  // The teammate's own computer still provisions and revokes its phone.
-  await expect(r.call('mate-desk', BOT_SHARE_PROVISION_PHONE_METHOD, phoneParams)).resolves.toEqual(
-    {
-      deviceId: 'phone-1',
-      sealedOffer: 'sealed'
-    }
-  )
-  await expect(
-    r.call('mate-desk', BOT_SHARE_REVOKE_PHONE_METHOD, { deviceId: 'phone-1' })
-  ).resolves.toEqual({ revoked: true })
-  expect(provisioned).toEqual(['mate-desk'])
-  expect(revoked).toEqual(['mate-desk:phone-1'])
 })
 
 it('reads a diff in their workspace over the view, as their devices read the Home’s', async () => {

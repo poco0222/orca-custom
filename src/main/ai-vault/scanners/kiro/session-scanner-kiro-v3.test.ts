@@ -258,7 +258,7 @@ describe('Kiro CLI V2 untitled sessions', () => {
 })
 
 describe('parseKiroV3SessionFile', () => {
-  it('parses manifest, user/Say turns, Windows resume command, and skips Reasoning/Summary', async () => {
+  it('parses manifest, user/Say turns, no runnable resume command, and skips Reasoning/Summary', async () => {
     const root = await makeTempDir('orca-kiro-v3-')
     const manifestPath = await writeV3Session(root)
     const session = await parseKiroV3SessionFile(fileAt(manifestPath), 'win32')
@@ -285,9 +285,7 @@ describe('parseKiroV3SessionFile', () => {
         }
       ]
     })
-    expect(session?.resumeCommand).toBe(
-      `cmd /d /s /c "cd /d ""C:\\Users\\Ada\\My Project"" && kiro-cli chat --tui --resume-id ""${V3_SESSION_ID}"""`
-    )
+    expect(session?.resumeCommand).toBe('')
   })
 
   it('ignores malicious manifest id and falls back to first non-empty user turn for title', async () => {
@@ -314,7 +312,7 @@ describe('parseKiroV3SessionFile', () => {
 
     expect(session?.sessionId).toBe(V3_SESSION_ID)
     expect(session?.title).toBe('Second turn title')
-    expect(session?.resumeCommand).toContain(`--resume-id '${V3_SESSION_ID}'`)
+    expect(session?.resumeCommand).toBe('')
     expect(session?.previewMessages.at(-1)?.text).toBe('Array block reply')
   })
 
@@ -546,7 +544,7 @@ describe('Kiro V3 end-to-end discovery, search indexing, dedup, and native chat 
     ).toThrow('agent_session_conflict')
   })
 
-  it('pins KIRO_HOME to the manifest home on terminal resume across POSIX, PowerShell, cmd, and WSL', async () => {
+  it('reads KIRO_HOME from historical paths but refuses new terminal resumes', async () => {
     const winManifest = `C:\\Users\\Ada\\.kiro\\sessions\\5fab923ac92fb45c\\${V3_SESSION_ID}\\session.json`
     const posixManifest = `/home/ada/.kiro/sessions/5fab923ac92fb45c/${V3_SESSION_ID}/session.json`
     const v2Manifest = `D:\\custom-kiro\\sessions\\cli\\${V2_SESSION_ID}.json`
@@ -560,35 +558,35 @@ describe('Kiro V3 end-to-end discovery, search indexing, dedup, and native chat 
       kiroHomeFromSessionFilePath(`C:\\sessions\\h\\${V3_SESSION_ID}\\session.json`)
     ).toBeNull()
 
-    const psStartup = buildAiVaultLocalResumeStartup({
-      session: {
-        agent: 'kiro',
-        sessionId: V3_SESSION_ID,
-        cwd: 'C:\\Users\\Ada\\My Project',
-        codexHome: null,
-        filePath: winManifest
-      },
-      host: { platform: 'win32', codexHome: null, liveShell: 'powershell' },
-      settings: undefined,
-      embedCwd: true
-    })
-    expect(psStartup.env).toMatchObject({ KIRO_HOME: 'C:\\Users\\Ada\\.kiro' })
-    expect(psStartup.command).toContain("$env:KIRO_HOME='C:\\Users\\Ada\\.kiro'")
+    expect(() =>
+      buildAiVaultLocalResumeStartup({
+        session: {
+          agent: 'kiro',
+          sessionId: V3_SESSION_ID,
+          cwd: 'C:\\Users\\Ada\\My Project',
+          codexHome: null,
+          filePath: winManifest
+        },
+        host: { platform: 'win32', codexHome: null, liveShell: 'powershell' },
+        settings: undefined,
+        embedCwd: true
+      })
+    ).toThrow('unavailable')
 
-    const posixStartup = buildAiVaultLocalResumeStartup({
-      session: {
-        agent: 'kiro',
-        sessionId: V3_SESSION_ID,
-        cwd: '/home/ada/repo',
-        codexHome: null,
-        filePath: wslManifest
-      },
-      host: { platform: 'linux', codexHome: null, liveShell: undefined },
-      settings: undefined,
-      embedCwd: true
-    })
-    expect(posixStartup.env).toMatchObject({ KIRO_HOME: '/home/ada/.kiro' })
-    expect(posixStartup.command).toContain("KIRO_HOME='/home/ada/.kiro' kiro-cli")
+    expect(() =>
+      buildAiVaultLocalResumeStartup({
+        session: {
+          agent: 'kiro',
+          sessionId: V3_SESSION_ID,
+          cwd: '/home/ada/repo',
+          codexHome: null,
+          filePath: wslManifest
+        },
+        host: { platform: 'linux', codexHome: null, liveShell: undefined },
+        settings: undefined,
+        embedCwd: true
+      })
+    ).toThrow('unavailable')
 
     // Owned native chat resume guard still catches KIRO_HOME-prefixed commands.
     installOwnership({
@@ -596,7 +594,10 @@ describe('Kiro V3 end-to-end discovery, search indexing, dedup, and native chat 
       providerSessionId: V3_SESSION_ID
     })
     await expect(
-      assertLegacyAiVaultResumeCommandAllowed(posixStartup.command, async () => undefined)
+      assertLegacyAiVaultResumeCommandAllowed(
+        `KIRO_HOME='/home/ada/.kiro' kiro-cli chat --tui --resume-id '${V3_SESSION_ID}'`,
+        async () => undefined
+      )
     ).rejects.toThrow('agent_session_conflict')
   })
 

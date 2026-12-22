@@ -52,6 +52,7 @@ export function NativeChatGlassModels({
   entries,
   value,
   disabled,
+  busy,
   advanced,
   onPick,
   onQuery,
@@ -60,6 +61,8 @@ export function NativeChatGlassModels({
   entries: AgentPickerEntry[]
   value?: AgentPickerDraft
   disabled: boolean
+  /** A live write holds picks; the rows stay enabled so a quick write does not flash. */
+  busy: boolean
   advanced: () => void
   onPick: (entry: AgentPickerEntry, draft: AgentPickerDraft) => void
   onQuery: (query: string) => void
@@ -136,7 +139,7 @@ export function NativeChatGlassModels({
         }
       />
       {header}
-      <CommandList className="min-h-0 max-h-none">
+      <CommandList className="min-h-0 max-h-none" aria-busy={busy}>
         <CommandEmpty>
           {t('components.native-chat.composer.noModelsMatch', 'No models match your search.')}
         </CommandEmpty>
@@ -164,7 +167,12 @@ export function NativeChatGlassModels({
                     disabled={disabled || entry.structuredDefaultsPending || !entry.surfaces.length}
                     title={model.description ?? model.id}
                     onSelect={() => {
-                      if (disabled || entry.structuredDefaultsPending || !entry.surfaces.length) {
+                      if (
+                        busy ||
+                        disabled ||
+                        entry.structuredDefaultsPending ||
+                        !entry.surfaces.length
+                      ) {
                         return
                       }
                       const draft =

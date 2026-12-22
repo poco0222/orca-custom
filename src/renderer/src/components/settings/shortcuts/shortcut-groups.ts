@@ -7,6 +7,8 @@ import type {
   KeybindingDefinition
 } from '../../../../../shared/keybindings/types'
 import { normalizeDisabledTuiAgents } from '../../../../../shared/agent-launch/catalog/tui-agent-selection'
+import { ALL_TUI_AGENTS } from '../../../../../shared/agent-launch/catalog/tui-agent-display-names'
+import { isCustomSupportedAgent } from '../../../../../shared/agent-launch/custom-supported-agents'
 import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
 import { localizeKeybindingDefinition } from './keybinding-title-copy'
 
@@ -20,7 +22,10 @@ export const EMPTY_DISABLED_TUI_AGENTS: readonly TuiAgent[] = []
 export function disabledAgentTabActionIds(
   disabledTuiAgents: readonly TuiAgent[]
 ): KeybindingActionId[] {
-  return normalizeDisabledTuiAgents(disabledTuiAgents).map((agent) => agentTabActionId(agent))
+  const removed = ALL_TUI_AGENTS.filter((agent) => !isCustomSupportedAgent(agent))
+  return [...new Set([...normalizeDisabledTuiAgents(disabledTuiAgents), ...removed])].map((agent) =>
+    agentTabActionId(agent)
+  )
 }
 
 export function groupDefinitions(

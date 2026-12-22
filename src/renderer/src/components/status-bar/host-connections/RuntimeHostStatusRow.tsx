@@ -171,12 +171,10 @@ export function RuntimeHostStatusRow({
   const [submenuOpen, setSubmenuOpen] = useState(false)
   const actionPointerActiveRef = useRef(false)
   const mountedRef = useMountedRef()
-  // Why: reconnecting a refused pairing is futile; only its recovery (a new pairing) gets back in.
+  // Why: reconnecting a replaced server is futile; it must be forgotten in Settings first.
   const repairs = Boolean(blocked?.recovery && onRecover)
   const actionLabel = repairs
-    ? blocked?.recovery === 'open-settings'
-      ? t('auto.components.status.bar.RuntimeHostStatusRow.open_settings', 'Open settings…')
-      : t('auto.components.status.bar.RuntimeHostStatusRow.repair', 'Re-pair…')
+    ? t('auto.components.status.bar.RuntimeHostStatusRow.open_settings', 'Open settings…')
     : blocked?.recovery
       ? null
       : runtimeActionLabel(state, t)

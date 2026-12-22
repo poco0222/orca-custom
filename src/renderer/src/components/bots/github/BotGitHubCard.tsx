@@ -16,7 +16,7 @@ import {
   gitHubLoginFor
 } from '../../../../../shared/connector-bot-github-contract'
 import { connectorAddAccessLabel } from '../bot-connectors'
-import { useConnectorSetup } from '../ConnectorSetupDialogs'
+import { startConnectorSetup } from '../start-connector-setup'
 import { addGitHubAccount, openGitHubInstall } from '@/lib/bot-github-install-record'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
 import { useGitHubWhoCanAsk } from './use-github-who-can-ask'
@@ -114,8 +114,6 @@ export function BotGitHubCard({
   }
 
   const installUrl = view.status === 'ready' ? view.github.installUrl : null
-  // GitHub's install page, through the same setup as Add connector.
-  const addAccess = useConnectorSetup(bot)
   const notReady = view.status === 'ready' && !face.ready
   // A cloud that links several logins lists them; a paired web client can't start a sign-in.
   const signsIn =
@@ -145,7 +143,11 @@ export function BotGitHubCard({
       defaultOpen={defaultOpen}
       add={
         face.ready && installUrl
-          ? { label: connectorAddAccessLabel('github'), onClick: () => addAccess.start('github') }
+          ? {
+              // GitHub's install page, through the same setup as Add connector.
+              label: connectorAddAccessLabel(),
+              onClick: () => startConnectorSetup(bot, 'github')
+            }
           : null
       }
       addAccount={

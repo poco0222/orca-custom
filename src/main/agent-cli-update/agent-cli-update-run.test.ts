@@ -21,6 +21,10 @@ const {
   runProcess: vi.fn()
 }))
 
+// Two slots leave two runnable CLIs to exercise priority and promotion.
+vi.mock('../../shared/agent-launch/installation/agent-cli-update-runs', () => ({
+  AGENT_CLI_UPDATES_AT_ONCE: 2
+}))
 vi.mock('@orca/process-host', () => ({
   runProcess,
   spawnProcess: () => ({ pid: 123, once: vi.fn() })
@@ -137,17 +141,16 @@ describe('runAgentCliUpdate', () => {
   })
 
   it('reports success when the update fails but the CLI is already the latest', async () => {
-    onDisk = new Map([['/b/bin/opencode', '1.0.0']])
-    found = '/b/bin/opencode'
-    expect(await checkAgentCliUpdates({}, ['opencode'])).toMatchObject({
-      updates: [{ agent: 'opencode' }],
+    onDisk = new Map([['/b/bin/grok', '1.0.0']])
+    found = '/b/bin/grok'
+    expect(await checkAgentCliUpdates({}, ['grok'])).toMatchObject({
+      updates: [{ agent: 'grok' }],
       current: []
     })
-    // The desktop app updated the CLI its wrapper runs; `opencode upgrade` can't detect that install.
-    onDisk.set('/b/bin/opencode', '2.0.0')
+    onDisk.set('/b/bin/grok', '2.0.0')
     runProcess.mockResolvedValue({ code: 1, stdout: '', stderr: 'unsupported', timedOut: false })
 
-    expect(await runAgentCliUpdate('opencode', {})).toEqual({ ok: true })
+    expect(await runAgentCliUpdate('grok', {})).toEqual({ ok: true })
   })
 
   it('names the CLI Orca reads when the update landed in a copy shadowed by it', async () => {
@@ -172,27 +175,10 @@ describe('runAgentCliUpdate', () => {
     })
   })
 
-  it('keeps unified Cursor CLI current and accepts legacy-to-unified migration updates', async () => {
-    latestAgentCliRelease.mockImplementation(async (source: AgentCliReleaseSource) =>
-      source.kind === 'grok-unified' ? '2.0.15' : '2026.12.04'
-    )
-
-    // Unified 2.0.15 must compare against the unified feed (2.0.15), not ACP registry (2026.12.04).
-    found = '/Users/a/.grok/downloads/agent-host-2.0.15-macos-aarch64'
-    onDisk = new Map([[found, '2.0.15']])
-    expect(await checkAgentCliUpdates({}, ['cursor'])).toEqual({
-      updates: [],
-      current: ['cursor']
-    })
-
-    // Legacy dated Cursor CLI migrating to unified 2.0.15 during `cursor-agent update` succeeds.
-    found = '/Users/a/.local/share/cursor-agent/versions/2026.10.20/cursor-agent'
-    onDisk = new Map([[found, '2026.10.20']])
-    update = () => {
-      found = '/Users/a/.grok/downloads/agent-host-2.0.15-macos-aarch64'
-      onDisk.set(found, '2.0.15')
-    }
-    expect(await runAgentCliUpdate('cursor', {})).toEqual({ ok: true })
+  it('refuses an unsupported CLI before resolving its installation', async () => {
+    expect(await checkAgentCliUpdates({}, ['cursor'])).toEqual({ updates: [], current: [] })
+    expect(await runAgentCliUpdate('cursor', {})).toMatchObject({ ok: false })
+    expect(findOwnAgentCli).not.toHaveBeenCalled()
   })
 
   it('invalidates release cache only when refreshModelList observes a changed manifest', async () => {
@@ -322,17 +308,15 @@ it.each([false, true])(
       order.push(program)
       if (order.length === 1) {
         await slots.promise
-      } else if (order.length <= 3) {
+      } else if (order.length <= 2) {
         await first.promise
-      } else if (order.length === 4) {
+      } else if (order.length === 3) {
         first.resolve()
       }
       return { code: 0, stdout: '', stderr: '', timedOut: false }
     })
-    const active = (['opencode', 'omp', 'kilo'] as const).map((agent) =>
-      runAgentCliUpdate(agent, {})
-    )
-    await vi.waitFor(() => expect(order).toHaveLength(3))
+    const active = (['grok', 'codex'] as const).map((agent) => runAgentCliUpdate(agent, {}))
+    await vi.waitFor(() => expect(order).toHaveLength(2))
     const auto = runAgentCliUpdate('claude', {}, { ...unattended(), cli: cliAt('/bin/claude') })
     await vi.waitFor(() =>
       expect(readAgentCliVersion).toHaveBeenCalledWith(
@@ -346,7 +330,7 @@ it.each([false, true])(
     }
     slots.resolve()
     await Promise.all([...active, auto, manual, first.promise])
-    expect(order[3]).toBe(promote ? '/bin/claude' : '/bin/antigravity')
+    expect(order[2]).toBe(promote ? '/bin/claude' : '/bin/antigravity')
   }
 )
 

@@ -12,6 +12,7 @@ import {
   resolveSourceControlAiForOperation,
   type ResolvedSourceControlAiGenerationParams
 } from '../../../../../../shared/source-control/ai/source-control-ai-operation-resolution'
+import { savedUnavailableTextRecipe } from '@/lib/source-control/ai/saved-unavailable-text-agent'
 import type { SourceControlTextActionId } from '../../../../../../shared/source-control/ai/recipes/source-control-ai-actions'
 import type { SourceControlRenderSettings } from '../listing/use-worktree-context'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
@@ -123,6 +124,8 @@ export function SourceControlTextGenerationDialog({
     [actionId, discoveryHostKey, repo, settings, languageRevision, t]
   )
   const baseParams = resolved.ok ? resolved.value.params : null
+  // The form names it and asks for another agent.
+  const unavailable = settings ? savedUnavailableTextRecipe(settings, repo, actionId) : null
   const saveTargets: SourceControlTextGenerationSaveTarget[] = repo?.id
     ? [
         {
@@ -155,9 +158,9 @@ export function SourceControlTextGenerationDialog({
   const formKey = open
     ? JSON.stringify([
         actionId,
-        baseParams?.agentId ?? '',
-        baseParams?.commandInputTemplate ?? '',
-        baseParams?.agentArgs ?? '',
+        baseParams?.agentId ?? unavailable?.agentId ?? '',
+        baseParams?.commandInputTemplate ?? unavailable?.commandInputTemplate ?? '',
+        baseParams?.agentArgs ?? unavailable?.agentArgs ?? '',
         baseParams?.customAgentCommand ?? ''
       ])
     : 'closed'
@@ -170,7 +173,7 @@ export function SourceControlTextGenerationDialog({
           <DialogDescription className="text-xs">{description}</DialogDescription>
         </DialogHeader>
 
-        {!resolved.ok ? (
+        {!resolved.ok && !unavailable ? (
           <p className="flex items-start gap-1.5 rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive">
             <TriangleAlert className="mt-px size-3.5 shrink-0" />
             {textGenerationErrorText(resolved)}
@@ -184,6 +187,7 @@ export function SourceControlTextGenerationDialog({
           settings={settings}
           repo={repo ?? null}
           baseParams={baseParams}
+          unavailable={unavailable}
           linkedIssue={linkedIssue}
           saveTargets={saveTargets}
           onGenerate={onGenerate}

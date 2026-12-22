@@ -16,8 +16,6 @@ export type BotAddedSources = {
   /** The apps the bot has that were added by URL. */
   byUrl: readonly BotToolApp[]
   webhooks: boolean
-  /** The bot's Composio sign-ins: the app and who it signed in as. */
-  composio: readonly { slug: string; name: string; line: string }[]
 }
 
 type AddedApp = {
@@ -26,11 +24,10 @@ type AddedApp = {
   line: string
   logo: (size: 'sm' | 'catalog') => React.ReactNode
   direct?: DirectRow
-  viaComposio?: boolean
 }
 
 /** Every route the bot has, in name order. */
-function useAddedApps({ direct, byUrl, webhooks, composio }: BotAddedSources): AddedApp[] {
+function useAddedApps({ direct, byUrl, webhooks }: BotAddedSources): AddedApp[] {
   const t = useTranslate()
   const webhooksName = t('bots.webhooks.name', 'Webhooks')
   return [
@@ -79,14 +76,7 @@ function useAddedApps({ direct, byUrl, webhooks, composio }: BotAddedSources): A
             )
           }
         ]
-      : []),
-    ...composio.map((app): AddedApp => ({
-      key: `composio:${app.slug}`,
-      name: app.name,
-      line: app.line,
-      logo: (size) => <BotAppLogo slug={app.slug} size={size} />,
-      viaComposio: true
-    }))
+      : [])
   ].sort((a, b) => a.name.localeCompare(b.name))
 }
 
@@ -189,7 +179,6 @@ export function BotAppsAddedList({
               logo={app.logo('catalog')}
               added
               name={app.name}
-              tag={app.viaComposio ? t('bots.apps.viaComposio', 'via Composio') : undefined}
               line={app.line}
               action={<ManageButton name={app.name} onClick={onManage} />}
             />

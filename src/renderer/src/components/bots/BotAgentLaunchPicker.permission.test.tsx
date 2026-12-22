@@ -10,6 +10,7 @@ import {
   toRuntimeExecutionHostId,
   type ExecutionHostId
 } from '../../../../shared/execution-host/execution-host'
+import type { BotAgent } from '../../../../shared/bot-types'
 import { BotAgentLaunchPicker, type BotAgentSetup } from './BotAgentLaunchPicker'
 
 const { hostOffline, hostLabel, callRuntimeRpcMock } = vi.hoisted(() => {
@@ -41,37 +42,21 @@ vi.mock('@/runtime/hosts/connections/runtime-host-contact-regained', () => ({
 
 const PAIRED_HOST_ID = toRuntimeExecutionHostId('env1')
 
-function makeSettledModel(hostId: ExecutionHostId = LOCAL_EXECUTION_HOST_ID): NewTabAgentMenuModel {
+function makeSettledModel(
+  hostId: ExecutionHostId = LOCAL_EXECUTION_HOST_ID,
+  agents: readonly BotAgent[] = ['claude', 'codex', 'pi']
+): NewTabAgentMenuModel {
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test fixture provides the fields read by BotAgentLaunchPicker and AgentLaunchPicker.
   return {
     state: 'settled',
-    rows: [
-      {
-        kind: 'chat',
-        agent: 'claude',
-        provider: 'claude',
-        ready: true,
-        executionHostId: hostId
-      },
-      {
-        kind: 'chat',
-        agent: 'codex',
-        provider: 'codex',
-        ready: true,
-        executionHostId: hostId
-      },
-      {
-        kind: 'chat',
-        agent: 'pi',
-        provider: 'pi',
-        ready: true,
-        executionHostId: hostId
-      }
-    ],
-    detection: {
-      detectedIds: ['claude', 'codex', 'pi'],
-      installedIds: ['claude', 'codex', 'pi']
-    },
+    rows: agents.map((agent) => ({
+      kind: 'chat',
+      agent,
+      provider: agent,
+      ready: true,
+      executionHostId: hostId
+    })),
+    detection: { detectedIds: agents, installedIds: agents },
     defaultTuiAgent: 'claude',
     pickerContext: {
       key: `bot:${hostId}`,
@@ -267,26 +252,57 @@ describe('BotAgentLaunchPicker default permission wording', () => {
     expect(onChange).toHaveBeenCalledWith({ agent: 'claude' }, true)
   })
 
-  it('shows disabled Full access for no-approval agents like Pi instead of Same as all agents', async () => {
+  it.each(['grok', 'antigravity', 'dsh', 'gemini'] as const)(
+    'offers %s its own approval modes, never a fixed Full access',
+    async (agent) => {
+      setLocalPermission('ask')
+      render(
+        <TooltipProvider delayDuration={0}>
+          <BotAgentLaunchPicker
+            hostId={LOCAL_EXECUTION_HOST_ID}
+            model={makeSettledModel(LOCAL_EXECUTION_HOST_ID, ['claude', agent])}
+            choices={['claude', agent]}
+            value={{ agent }}
+            onChange={() => {}}
+          />
+        </TooltipProvider>
+      )
+
+      await openPickerDropdown()
+
+      const permTrigger = screen.getByRole('button', { name: / permissions$/ })
+      expect(permTrigger.hasAttribute('disabled')).toBe(false)
+      expect(permTrigger.textContent).toContain('Ask for approval')
+      expect(permTrigger.textContent).toContain('Default')
+      expect(permTrigger.textContent).not.toContain('Full access')
+    }
+  )
+
+  it('never offers a bot saved on Pi its old agent, nor carries Full access to another', async () => {
+    setLocalPermission('ask')
+    const onChange = vi.fn()
     render(
       <TooltipProvider delayDuration={0}>
         <BotAgentLaunchPicker
           hostId={LOCAL_EXECUTION_HOST_ID}
-          model={makeSettledModel(LOCAL_EXECUTION_HOST_ID)}
+          model={makeSettledModel()}
           choices={['claude', 'codex', 'pi']}
           value={{ agent: 'pi' }}
-          onChange={() => {}}
+          onChange={onChange}
         />
       </TooltipProvider>
     )
 
     await openPickerDropdown()
 
-    const permTrigger = screen.getByRole('button', { name: 'Pi permissions' })
-    expect(permTrigger.hasAttribute('disabled')).toBe(true)
-    expect(permTrigger.textContent).toContain('Full access')
-    expect(permTrigger.textContent).not.toContain('Same as all agents')
-    expect(permTrigger.textContent).not.toContain('Default')
+    expect(screen.queryByRole('button', { name: 'Pi permissions' })).toBeNull()
+    expect(screen.queryByRole('tab', { name: /^Pi\b/ })).toBeNull()
+    expect(screen.queryByRole('menuitem', { name: /^Pi\b/ })).toBeNull()
+    const permTrigger = screen.getByRole('button', { name: / permissions$/ })
+    expect(permTrigger.textContent).toContain('Ask for approval')
+    expect(permTrigger.textContent).not.toContain('Full access')
+    // Opening the menu changes nothing until the owner picks.
+    expect(onChange).not.toHaveBeenCalled()
   })
 
   it('does not linearly scan runtimeEnvironments on unrelated store writes', async () => {

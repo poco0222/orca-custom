@@ -205,7 +205,7 @@ ORCA computer press-key --app com.microsoft.edgemac --key Return --json
 
 Spotify: the UI often changes asynchronously after playback clicks; `wait --text` for the change instead of re-reading in a loop.
 
-Slack and virtualized chat/list apps (such as KakaoTalk): the accessibility tree can be shallow or expose stale/cached rows in `treeText` that lag behind what is on screen, especially after scrolling or when a chat window is recreated. Confirm visible content and scroll position from the screenshot whenever `treeText` and the screenshot disagree. Reading visible messages is fine when requested; sending messages or triggering workflows still needs explicit permission.
+Virtualized chat/list apps (such as KakaoTalk): the accessibility tree can be shallow or expose stale/cached rows in `treeText` that lag behind what is on screen, especially after scrolling or when a chat window is recreated. Confirm visible content and scroll position from the screenshot whenever `treeText` and the screenshot disagree. Reading visible messages is fine when requested; sending messages or triggering workflows still needs explicit permission.
 
 ## Errors
 

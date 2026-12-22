@@ -33,6 +33,35 @@ describe('branchAutoRenameFailureReason', () => {
       ],
       ['Could not prepare the branch-name generation environment.', { kind: 'environment' }],
       ['Command template is empty for branch names.', { kind: 'no-agent' }],
+      // Saved by a build that still offered the custom command.
+      [
+        'Choose a supported Source Control AI agent for this action in Settings -> Git -> Source Control AI. Supported agents: Claude, Codex, or Custom command.',
+        { kind: 'no-agent' }
+      ],
+      [
+        'Choose a supported Source Control AI agent for this action in Settings -> Git -> Source Control AI. Supported agents: Claude, Codex.',
+        { kind: 'no-agent' }
+      ],
+      [
+        'Agent "pi" does not support Source Control AI branch names. Supported agents: Claude, Codex, or Custom command.',
+        { kind: 'no-agent' }
+      ],
+      [
+        'Agent "pi" does not support Source Control AI branch names. Supported agents: Claude, Codex.',
+        { kind: 'no-agent' }
+      ],
+      [
+        'Custom command is empty. Add one in Settings -> Git -> Source Control AI.',
+        { kind: 'no-agent' }
+      ],
+      [
+        'Custom command is empty. Add one in Settings → Git → AI Commit Messages.',
+        { kind: 'no-agent' }
+      ],
+      [
+        'Custom command is empty. Choose an agent in Settings -> Git -> Source Control AI.',
+        { kind: 'no-agent' }
+      ],
       ['Generated branch name was empty after sanitization.', { kind: 'empty-name' }],
       ['something nobody anticipated', { kind: 'unknown' }]
     ]

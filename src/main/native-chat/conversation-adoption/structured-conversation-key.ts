@@ -8,7 +8,7 @@ import {
 } from '../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
 import type { AgentSessionProviderHandleLink } from '../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle'
 import type { AgentSessionRecord } from '../../../shared/agent-session/lifecycle/agent-session-record'
-import { structuredAgentRuntimeMetadata } from '../../runtime/agent-session/installation/structured-agent-runtime-metadata'
+import { agentHistoryIndex } from '../../ai-vault/structured-sessions/agent-history-index'
 import { sessionIdFromFileName } from '../../ai-vault/parsing/session-scanner-accumulator'
 
 /** One conversation wherever it is named: the agents sharing its ids, its id (null: a targetless
@@ -30,7 +30,7 @@ export function recordConversationKey(
   record: Pick<AgentSessionRecord, 'provider' | 'accountHome'>,
   link: AgentSessionProviderHandleLink
 ): ConversationKey | null {
-  const history = structuredAgentRuntimeMetadata(record.provider)?.sessionHistory
+  const history = agentHistoryIndex.get(record.provider)
   return history
     ? {
         family: conversationFamily(record.provider),

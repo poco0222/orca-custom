@@ -52,6 +52,7 @@ export class BotsDbWorkerClient {
     private readonly timeoutMs = OPERATION_TIMEOUT_MS
   ) {
     this.queue = new WorkerThreadRequestQueue({
+      name: 'orca-bots-db',
       factory,
       idleTeardownMs: IDLE_TEARDOWN_MS,
       maxConsecutiveDeaths: 2,

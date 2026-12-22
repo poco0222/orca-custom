@@ -220,16 +220,23 @@ describe('relayed binary lanes: client -> desktop -> WSL host', () => {
     expect(other.binaries).toEqual([])
   })
 
-  it('refuses a binary-driven call without a channel, and every phone’s, before opening a link', async () => {
-    const { desktop, client } = await startTopology()
+  it('refuses a missing binary channel and denies phones at sign-in before opening a link', async () => {
+    const { desktop, client, relayLinks, atHost } = await startTopology()
     const laptop = await client('Laptop')
     laptop.send('bare', 'terminal.multiplex', {})
     expect(await laptop.next('bare')).toMatchObject({ ok: false, error: { code: 'forbidden' } })
-    const phone = await connectPhone(desktop, 'Pixel', cleanups)
-    phone.send('phone', 'terminal.multiplex', {}, TARGET, undefined, undefined, {
-      binaryChannel: CHANNEL
-    })
-    expect(await phone.next('phone')).toMatchObject({ ok: false, error: { code: 'forbidden' } })
+
+    const phone = pair(desktop, 'mobile', 'Pixel')
+    await expect(
+      sendRemoteRuntimeRequestOnOwnSocket(
+        pairedRuntimeConnectionFromOffer(phone),
+        'terminal.multiplex',
+        {},
+        5_000
+      )
+    ).rejects.toMatchObject({ code: 'unauthorized' })
+    expect(relayLinks()).toEqual([])
+    expect(atHost).toEqual([])
   })
 
   it('releases the channel of a request the desktop answered itself, never sending it up', async () => {

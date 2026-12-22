@@ -5,8 +5,6 @@ import type { HostedReviewProvider } from '../../shared/source-control/hosted-re
 const PULL_REQUEST_TEMPLATE_CANDIDATES = [
   '.github/pull_request_template.md',
   '.github/PULL_REQUEST_TEMPLATE.md',
-  '.azuredevops/pull_request_template.md',
-  '.azuredevops/PULL_REQUEST_TEMPLATE.md',
   '.gitea/pull_request_template.md',
   '.gitea/PULL_REQUEST_TEMPLATE.md',
   'pull_request_template.md',
@@ -14,20 +12,6 @@ const PULL_REQUEST_TEMPLATE_CANDIDATES = [
   'docs/pull_request_template.md',
   'docs/PULL_REQUEST_TEMPLATE.md'
 ]
-
-const MERGE_REQUEST_TEMPLATE_CANDIDATES = [
-  '.gitlab/merge_request_templates/Default.md',
-  '.gitlab/merge_request_templates/default.md',
-  '.gitlab/merge_request_template.md',
-  '.gitlab/MERGE_REQUEST_TEMPLATE.md'
-]
-
-function getTemplateCandidates(provider?: HostedReviewProvider | null): string[] {
-  if (provider === 'gitlab') {
-    return [...MERGE_REQUEST_TEMPLATE_CANDIDATES, ...PULL_REQUEST_TEMPLATE_CANDIDATES]
-  }
-  return PULL_REQUEST_TEMPLATE_CANDIDATES
-}
 
 /** A committed link can aim at an ignored secret inside the checkout (.env, .git/config); hosts do not follow them either. */
 async function hasSymlinkComponent(repoPath: string, relativeCandidate: string): Promise<boolean> {
@@ -53,7 +37,7 @@ export async function readHostedReviewTemplate(
   connectionId?: string | null,
   provider?: HostedReviewProvider | null
 ): Promise<string> {
-  if (connectionId) {
+  if (connectionId || (provider && provider !== 'github' && provider !== 'gitea')) {
     return ''
   }
   let canonicalRepo: string
@@ -62,7 +46,7 @@ export async function readHostedReviewTemplate(
   } catch {
     return ''
   }
-  for (const relativeCandidate of getTemplateCandidates(provider)) {
+  for (const relativeCandidate of PULL_REQUEST_TEMPLATE_CANDIDATES) {
     try {
       if (await hasSymlinkComponent(repoPath, relativeCandidate)) {
         continue

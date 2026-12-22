@@ -90,7 +90,6 @@ export function BotPicturePicker({
   onOutfitChange,
   descriptionDraft,
   intake: sharedIntake,
-  footer,
   generate: sharedFace,
   onIntakeStart,
   onOpenSignIn
@@ -113,8 +112,6 @@ export function BotPicturePicker({
   /** An intake that outlives this picker (New bot's picture button), so a decode survives the popover
    *  closing and one order holds across both surfaces; its owner places the picture. */
   intake?: BotAvatarIntake
-  /** Drawn under the picker, told whether the description field is open. */
-  footer?: (generating: boolean) => React.ReactNode
   /** A Generate face that outlives this picker, so a run goes on with the popover closed; its owner
    *  places the picture made. */
   generate?: GenerateFace
@@ -348,7 +345,6 @@ export function BotPicturePicker({
           }}
         />
       </div>
-      {footer?.(generating)}
     </TooltipProvider>
   )
 }

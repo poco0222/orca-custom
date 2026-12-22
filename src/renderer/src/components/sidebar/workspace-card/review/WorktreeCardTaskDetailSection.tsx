@@ -93,13 +93,7 @@ export function WorktreeCardTaskActions({
 }): React.JSX.Element | null {
   const t = useTranslate()
   const github = item.provider === 'github'
-  const openInOrca = !isCardTask
-    ? undefined
-    : github
-      ? actions.onOpenGitHubIssueInOrca
-      : item.provider === 'linear'
-        ? actions.onOpenLinearIssueInOrca
-        : undefined
+  const openInOrca = isCardTask && github ? actions.onOpenGitHubIssueInOrca : undefined
   const onEdit = isCardTask && github ? actions.onEditIssue : undefined
   const { onCopyLink, onOpenIssueInBrowser } = actions
   // Why: Copy link covers every row with a URL, so only URL-less, non-editable rows have no menu.

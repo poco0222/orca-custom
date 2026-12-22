@@ -12,7 +12,7 @@ import { BotsTipItemsVisual } from './BotsTipItemsVisual'
 import { BotsTipMascots } from './BotsTipMascots'
 import { GroupPageCopy, ItemsPageCopy, TeammatePageCopy } from './BotsTipPageCopy'
 import { BotsTipPageNav } from './BotsTipPageNav'
-import { BotsTipSlackVisual } from './BotsTipSlackVisual'
+import { BotsTipThreadVisual } from './BotsTipThreadVisual'
 import { BOTS_TIP_PAGE_COUNT, mascotPawTapping } from './bots-tip-timeline'
 import { useBotsTipPlayback } from './use-bots-tip-playback'
 import './bots-tip.css'
@@ -32,7 +32,7 @@ export function BotsTeammateTipDialog({
   const t = useTranslate()
   const primaryButtonRef = useRef<HTMLButtonElement>(null)
   const playback = useBotsTipPlayback(open)
-  const { page, visit, pageStarts, pageTimes, reducedMotion } = playback
+  const { page, visit, pageTimes, reducedMotion } = playback
   // Pages you pick are announced; the auto-advance stays quiet.
   const [announced, setAnnounced] = useState('')
   const startPage = playback.goTo
@@ -86,12 +86,12 @@ export function BotsTeammateTipDialog({
   }, [open, page, goTo])
 
   const pages = [
-    <TeammatePageCopy key="teammate" active={page === 0} slotStart={pageStarts[0]!} />,
+    <TeammatePageCopy key="teammate" active={page === 0} />,
     <ItemsPageCopy key="items" active={page === 1} />,
     <GroupPageCopy key="group" active={page === 2} />
   ]
   const visuals = [
-    <BotsTipSlackVisual key="slack" t={pageTimes[0]!} />,
+    <BotsTipThreadVisual key="thread" t={pageTimes[0]!} />,
     <BotsTipItemsVisual key="items" t={pageTimes[1]!} />,
     <BotsTipGroupVisual key="group" t={pageTimes[2]!} />
   ]

@@ -14,7 +14,7 @@ import { PICKABLE_BOT_MASCOT_IDS, isBotMascotId, mascotAvatar } from '../../../.
 import type { Bot } from '../../../../shared/bot-types'
 import { botErrorMessage } from './bot-presentation'
 import { useBotMascotLook, type BotOutfitArt } from './bot-mascot-look'
-import { wornBotOutfit, type BotAvatarOutfit } from '../../../../shared/bots/bot-avatar-outfit'
+import type { BotAvatarOutfit } from '../../../../shared/bots/bot-avatar-outfit'
 import {
   generatedPictureDescription,
   keepSavedPictureDescription
@@ -62,8 +62,7 @@ export type NewBotPicture = {
   avatar: string
   /** createBot's `avatarColor`: set only when a mascot is shown on another color. */
   avatarColor: string | undefined
-  /** createBot's `avatarOutfit`: set only when a mascot is shown wearing one, or a shared one this version
-   *  doesn't draw, which the bot keeps for a newer Orca. */
+  /** createBot's `avatarOutfit`: set only when a mascot is shown wearing one. */
   avatarOutfit: string | undefined
   /** The upload shown, as base64 PNG; null when a mascot is. */
   shownUpload: string | null
@@ -78,8 +77,6 @@ export type NewBotPicture = {
   choiceKey: string
 }
 
-/** `initialUpload` (base64 PNG) opens on that picture, placed first, as a shared bot's own; `look` opens
- *  the mascot on a shared bot's tile color and outfit; `host` says whether the host stores them. */
 /** Whether the host saves a tile color and an outfit with a new bot. */
 export function useNewBotHostLooks(hostId: ExecutionHostId): { colors: boolean; outfits: boolean } {
   return {
@@ -90,24 +87,18 @@ export function useNewBotHostLooks(hostId: ExecutionHostId): { colors: boolean; 
 
 export function useNewBotPicture(
   host: { colors: boolean; outfits: boolean },
-  mascot?: string,
-  initialUpload?: string,
-  look?: { color?: string; outfit?: string }
+  mascot?: string
 ): NewBotPicture {
   const t = useTranslate()
   const [choiceKey] = useState(newAvatarDraftKey)
   const [dirty, setDirty] = useState(false)
-  const [value, setValue] = useState<BotPictureValue>(() =>
-    initialUpload ? { kind: 'custom' } : firstMascot(mascot)
-  )
-  const [picked, setColor] = useState<string | null>(look?.color ?? null)
+  const [value, setValue] = useState<BotPictureValue>(() => firstMascot(mascot))
+  const [picked, setColor] = useState<string | null>(null)
   const [description, setDescription] = useState('')
   const color = host.colors ? picked : null
-  const [pickedOutfit, setOutfit] = useState<string | null>(look?.outfit ?? null)
-  const outfit = host.outfits ? wornBotOutfit(pickedOutfit) : null
-  const [upload, setUpload] = useState<NewBotUpload | null>(() =>
-    initialUpload ? { png: initialUpload, after: -1 } : null
-  )
+  const [pickedOutfit, setOutfit] = useState<BotAvatarOutfit | null>(null)
+  const outfit = host.outfits ? pickedOutfit : null
+  const [upload, setUpload] = useState<NewBotUpload | null>(null)
   const custom = upload && {
     src: `data:image/png;base64,${upload.png}`,
     fallback: '',
@@ -167,7 +158,7 @@ export function useNewBotPicture(
     outfitArt: showingUpload ? null : mascotLook.outfit,
     avatar: mascotAvatar(mascotId),
     avatarColor: showingUpload || !color ? undefined : color,
-    avatarOutfit: showingUpload || !host.outfits || !pickedOutfit ? undefined : pickedOutfit,
+    avatarOutfit: showingUpload || !outfit ? undefined : outfit,
     shownUpload: showingUpload ? upload.png : null,
     dirty,
     saveUpload: async (bot) =>
@@ -187,10 +178,10 @@ export function useNewBotPicture(
     reset: () => {
       setDirty(false)
       setDescription('')
-      setColor(look?.color ?? null)
-      setOutfit(look?.outfit ?? null)
-      setValue(initialUpload ? { kind: 'custom' } : firstMascot(mascot))
-      setUpload(initialUpload ? { png: initialUpload, after: -1 } : null)
+      setColor(null)
+      setOutfit(null)
+      setValue(firstMascot(mascot))
+      setUpload(null)
     },
     choiceKey
   }

@@ -1,10 +1,16 @@
 import { unrefTimer } from '../../shared/timers/unref-timer'
+import { UTILITY_WORKER_HOST_PAUSED } from '../utility-worker-host/utility-worker-host-protocol'
 import type { WorkerRequestTransport, WorkerThreadFactory } from './worker-thread-transport'
+
+const RETIREMENT_WAIT_MS = 2_000
+
+function ignoreRetiredWorkerError(): void {}
 
 /** Clients own request state and must fail queued calls when spawning fails. */
 export class LazyWorkerThreadHost<TResponse> {
   private worker: WorkerRequestTransport | null = null
   private idleTimer: ReturnType<typeof setTimeout> | null = null
+  private retirementWait: { timer: ReturnType<typeof setTimeout>; resume: () => void } | null = null
   private cleanupListeners: (() => void) | null = null
   private reportedUnavailable = false
   private lastSpawnFailure: unknown
@@ -12,6 +18,7 @@ export class LazyWorkerThreadHost<TResponse> {
 
   constructor(
     private readonly options: {
+      name?: string
       factory: WorkerThreadFactory
       idleTeardownMs: number
       onMessage: (response: TResponse) => void
@@ -23,7 +30,7 @@ export class LazyWorkerThreadHost<TResponse> {
       onUnavailable: (error: unknown) => void
       /** Native calls can delay termination; wait for exit before spawning another worker (#24572). */
       awaitRetirement?: boolean
-      /** Usage ownership fences require exact exit proof after termination fails. */
+      /** A failed termination does not prove that the worker released its resources. */
       strictRetirement?: boolean
     }
   ) {}
@@ -78,6 +85,7 @@ export class LazyWorkerThreadHost<TResponse> {
   }
 
   destroy(): void {
+    this.clearRetirementWait()
     this.clearIdleTimer()
     const worker = this.worker
     this.worker = null
@@ -87,6 +95,8 @@ export class LazyWorkerThreadHost<TResponse> {
     this.cleanupListeners?.()
     this.cleanupListeners = null
     worker.removeAllListeners()
+    // A queued worker error can arrive after the owner detaches during termination.
+    worker.on('error', ignoreRetiredWorkerError)
     if (!this.options.awaitRetirement) {
       void worker.terminate().catch(() => {})
       return
@@ -103,6 +113,9 @@ export class LazyWorkerThreadHost<TResponse> {
       worker.off('exit', onExit)
       if (this.retiring === retirement) {
         this.retiring = null
+        const wait = this.retirementWait
+        this.clearRetirementWait()
+        wait?.resume()
       }
       proveExit()
     }
@@ -125,7 +138,43 @@ export class LazyWorkerThreadHost<TResponse> {
     }
   }
 
+  waitForRetirement(onReady: () => void, onUnavailable: () => void): void {
+    if (this.retirementWait) {
+      return
+    }
+    const timer = setTimeout(() => {
+      this.retirementWait = null
+      onUnavailable()
+    }, RETIREMENT_WAIT_MS)
+    unrefTimer(timer)
+    this.retirementWait = { timer, resume: onReady }
+  }
+
+  private clearRetirementWait(): void {
+    if (this.retirementWait) {
+      clearTimeout(this.retirementWait.timer)
+      this.retirementWait = null
+    }
+  }
+
+  warnUnavailable(queueLength: number): string {
+    if (this.isRetiring) {
+      const reason = 'previous worker still exiting'
+      console.warn(
+        `[worker-threads] ${this.options.name ?? 'worker-thread'} unavailable (${reason}); failing ${queueLength} queued call(s)`
+      )
+      return reason
+    }
+    const failure = this.lastSpawnFailure
+    return failure instanceof Error &&
+      'code' in failure &&
+      failure.code === UTILITY_WORKER_HOST_PAUSED
+      ? failure.message
+      : 'worker spawn failed'
+  }
+
   scheduleIdleTeardown(): void {
+    this.clearRetirementWait()
     this.clearIdleTimer()
     if (!this.worker) {
       return

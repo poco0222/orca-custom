@@ -17,7 +17,11 @@ import { computeAgentSessionPayloadFingerprint } from '../../../../../shared/age
 import { AGENT_CHAT_PERMISSION_MODE_OPTION_ID } from '../../../../../shared/agent-launch/permissions/agent-chat-permission-mode-option-id'
 import { agentSessionRefusalNotice } from '../../../../../shared/agent-session/failures/agent-session-refusal-notice'
 import { firstStartFellBackToAsk } from '../../startup/structured-agent-session-refused-auto-fallback'
-import { acpAutoVersionFallbackAllowed } from '../../../../acp/launch/acp-launch-registry'
+import { COPILOT_LAUNCH_SPEC } from '../../../../copilot/copilot-acp-launch-spec'
+import {
+  acpAutoVersionFallbackAllowed,
+  acpSpecAllowsAutoVersionFallback
+} from '../../../../acp/launch/acp-launch-registry'
 
 const WORKER = 'session-worker'
 
@@ -29,13 +33,15 @@ afterEach(async () => {
 })
 
 /** A worker chat as worker-start makes one: created at rest in Auto, its agent never started. */
-async function workerCreatedInAuto(): Promise<QueuedMessageTestRig> {
+async function workerCreatedInAuto(
+  allowFallback = acpAutoVersionFallbackAllowed
+): Promise<QueuedMessageTestRig> {
   const current = await createQueuedMessageTestRig({
     restartable: true,
     linksOnOpen: true,
     hostDeps: {
       autoVersionFallback: (agent, installed, minimum, sessionId) =>
-        sessionId === WORKER && acpAutoVersionFallbackAllowed(agent, installed, minimum)
+        sessionId === WORKER && allowFallback(agent, installed, minimum)
     }
   })
   rig = current
@@ -143,7 +149,13 @@ it("leaves Auto refused once the worker's started conversation was cleared", asy
 })
 
 it('starts a worker in Ask only when its CLI predates the version that offers Auto', async () => {
-  const current = await workerCreatedInAuto()
+  // No active CLI has two different floors. Test the historical policy without registering Copilot.
+  expect(acpAutoVersionFallbackAllowed('copilot', '1.0.100', '1.0.119')).toBe(false)
+  const current = await workerCreatedInAuto(
+    (agent, installed, minimum) =>
+      agent === 'copilot' &&
+      acpSpecAllowsAutoVersionFallback(COPILOT_LAUNCH_SPEC, installed, minimum)
+  )
   // Too old for any mode: Ask would fail the same way, so the worker keeps Auto.
   current.failNextStart(
     AgentCliInstallationError.tooOld('copilot', { version: '1.0.87', minimumVersion: '1.0.88' })

@@ -3,16 +3,12 @@ import { SearchableSetting } from '../section-layout/SearchableSetting'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { matchesSettingsSearch } from '../search/settings-search'
 import { GitHubRateLimitPanel } from '../../github/github-rate-limit-display'
-import { GitLabRateLimitPanel } from '../../gitlab/gitlab-rate-limit-display'
 import { useTranslate } from '@/i18n/use-translate'
 import type { SettingsHostScope } from '../host-scope/settings-host-scope'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import { PRAutoRefreshSetting } from './PRAutoRefreshSetting'
 import { prAutoRefreshMatchesSearch } from './pr-auto-refresh-search'
-import {
-  getGitHubApiBudgetSearchEntry,
-  getGitLabApiBudgetSearchEntry
-} from './git-provider-api-budget-search'
+import { getGitHubApiBudgetSearchEntry } from './git-provider-api-budget-search'
 
 type GitProviderApiBudgetPaneProps = {
   settingsSearchQuery?: string
@@ -33,7 +29,6 @@ export function GitProviderApiBudgetPane({
   const storeSearchQuery = useAppStoreKey('settingsSearchQuery')
   const searchQuery = settingsSearchQuery ?? storeSearchQuery
   const githubApiBudgetSearchEntry = getGitHubApiBudgetSearchEntry()
-  const gitlabApiBudgetSearchEntry = getGitLabApiBudgetSearchEntry()
 
   const visibleSections = [
     prAutoRefreshMatchesSearch(searchQuery, t) ? (
@@ -56,20 +51,6 @@ export function GitProviderApiBudgetPane({
         className="space-y-3 py-3"
       >
         <GitHubRateLimitPanel target={target} />
-      </SearchableSetting>
-    ) : null,
-    matchesSettingsSearch(searchQuery, gitlabApiBudgetSearchEntry) ? (
-      <SearchableSetting
-        key="gitlab-api-budget"
-        title={t('auto.components.settings.GitPane.f2765fbbf6', 'GitLab API budget')}
-        description={t(
-          'auto.components.settings.GitPane.c4f610d057',
-          'Current GitLab CLI REST rate-limit headers when available.'
-        )}
-        keywords={gitlabApiBudgetSearchEntry.keywords}
-        className="space-y-3 py-3"
-      >
-        <GitLabRateLimitPanel target={target} />
       </SearchableSetting>
     ) : null
   ].filter(Boolean)

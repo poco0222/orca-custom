@@ -60,20 +60,18 @@ export function renderTasksSettingsSection(
   context: SettingsRenderContext,
   t: Translate = translate
 ): React.JSX.Element {
-  const { model, navigation, view } = context
+  const { navigation, view } = context
   return (
     <SettingsSection
       id="tasks"
       title={t('auto.components.settings.Settings.c0900fa64a', 'Task sources')}
       description={t(
-        'auto.components.settings.Settings.tasksDescription',
-        'Connect providers, install the Linear skill, and choose what appears in Tasks.'
+        'auto.components.settings.TasksPane.githubDescription',
+        'Browse GitHub issues and start workspaces from them.'
       )}
       searchEntries={navigation.getSectionSearchEntries('tasks')}
     >
-      {view.isSectionMounted('tasks') ? (
-        <TasksPane settings={model.settings} updateSettings={model.updateSettings} />
-      ) : null}
+      {view.isSectionMounted('tasks') ? <TasksPane /> : null}
     </SettingsSection>
   )
 }

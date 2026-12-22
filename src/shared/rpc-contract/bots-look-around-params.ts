@@ -60,16 +60,11 @@ export type BotLookAroundSetParams = z.infer<typeof BotLookAroundSet>
 
 /** `orca bot connectors --offer`: the bot asks Orca to show its owner a Connect card in this chat. */
 export const BotConnectorOffer = lazyZodSchema(() =>
-  z
-    .object({
-      callerSessionId: requiredString('Run this from your chat.'),
-      source: z.enum(OFFER_SOURCES),
-      workspace: z.string().trim().min(1).max(200).optional()
-    })
-    .refine((offer) => offer.source !== 'google' || offer.workspace === undefined, {
-      message: 'Google takes no --workspace.',
-      path: ['workspace']
-    })
+  z.object({
+    callerSessionId: requiredString('Run this from your chat.'),
+    source: z.enum(OFFER_SOURCES),
+    workspace: z.string().trim().min(1).max(200).optional()
+  })
 )
 
 export type BotConnectorOfferParams = z.infer<typeof BotConnectorOffer>

@@ -9,7 +9,7 @@ import { StructuredAgentSessionAdapterRouter } from '../../native-chat/agent-ses
 import { StructuredAgentRegistry } from '../../native-chat/agent-session-wire/providers/structured-agent-registry'
 import { agentJournalSubmissionKey } from '../../../shared/agent-session/journal/agent-session-journal-item-key'
 import { OMP_ACP_DIALECT } from '../acp-dialects/omp-dialect'
-import { acpLaunchSpecFor } from '../launch/acp-launch-registry'
+import { acpLaunchSpecFor } from '../launch/acp-launch-registry.test-fixture'
 import { FakeAcpChild } from '../process/testing/acp-scripted-connection.test-fixture'
 import { AcpScriptedAgent } from '../process/testing/acp-scripted-agent.test-support'
 import { AcpKeptSession } from '../process/acp-kept-session'

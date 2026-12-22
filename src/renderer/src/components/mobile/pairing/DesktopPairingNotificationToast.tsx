@@ -9,7 +9,7 @@ import { i18n } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '../../ui/button'
 import { NoticeCloseButton } from '../../ui/notice-close-button'
-import { MOBILE_SETTING_ANCHORS } from '../../settings/mobile/mobile-pane-search'
+import { EXISTING_ACCESS_SECTION_ID } from '../../settings/existing-access/existing-access-section-id'
 
 const REVOKED_TOAST_DURATION_MS = 4_500
 
@@ -283,19 +283,11 @@ export function showDesktopPairingNotificationToast(
   }
 
   const openSettings = (): void => {
-    if (notification.scope === 'mobile') {
-      deps.openSettingsTarget({
-        pane: 'mobile',
-        repoId: null,
-        sectionId: MOBILE_SETTING_ANCHORS.devices
-      })
-    } else {
-      deps.openSettingsTarget({
-        pane: 'servers',
-        repoId: null,
-        sectionId: 'share-computer'
-      })
-    }
+    deps.openSettingsTarget({
+      pane: 'privacy',
+      repoId: null,
+      sectionId: EXISTING_ACCESS_SECTION_ID
+    })
     deps.openSettingsPage()
     toast.dismiss(id)
   }

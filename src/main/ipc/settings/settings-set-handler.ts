@@ -1,3 +1,7 @@
+import { isRepairableWithAccessLink } from '../../../shared/remote-runtime/host-catalog/runtime-environments'
+import { parseRoutableExecutionHostId } from '../../../shared/execution-host/execution-host'
+import { parseRelayedWslHostEnvironmentId } from '../../../shared/remote-runtime/relay/relayed-wsl-host-id'
+import { getRuntimeEnvironmentRegistryRoot } from '../runtime-environments/catalog/runtime-environment-registry-root'
 import { prepareAgentCliConsent } from '../../agent-cli-update/agent-cli-consent'
 import { nativeTheme, type IpcMainInvokeEvent } from 'electron'
 import type { Store } from '../../persistence/loading-store/store'
@@ -115,9 +119,6 @@ export async function handleSettingsSet(
   if ('giteaApiBaseUrl' in args) {
     sanitizedArgs.giteaApiBaseUrl = normalizeGiteaApiBaseUrlSetting(args.giteaApiBaseUrl)
   }
-  if ('defaultWorktreeHostId' in args) {
-    sanitizedArgs.defaultWorktreeHostId = normalizeDefaultWorktreeHostId(args.defaultWorktreeHostId)
-  }
   if ('mobilePairingCustomAddress' in args) {
     sanitizedArgs.mobilePairingCustomAddress = normalizeMobilePairingCustomAddress(
       args.mobilePairingCustomAddress
@@ -138,6 +139,25 @@ export async function handleSettingsSet(
       }))
     ) {
       delete sanitizedArgs.browserPasswordsFillRequiresReauth
+    }
+  }
+  if ('defaultWorktreeHostId' in args) {
+    const id = normalizeDefaultWorktreeHostId(args.defaultWorktreeHostId)
+    const host = parseRoutableExecutionHostId(id)
+    sanitizedArgs.defaultWorktreeHostId = id
+    if (host?.kind === 'runtime' && id === store.getSettings().defaultWorktreeHostId) {
+      // A full settings save must not restore an old default after a concurrent clear.
+      delete sanitizedArgs.defaultWorktreeHostId
+    } else if (host?.kind === 'runtime' && !parseRelayedWslHostEnvironmentId(host.environmentId)) {
+      const { resolveEnvironment } =
+        await import('../../../shared/remote-runtime/host-store/runtime-environment-store')
+      const environment = await resolveEnvironment(
+        getRuntimeEnvironmentRegistryRoot(),
+        host.environmentId
+      )
+      if (isRepairableWithAccessLink(environment)) {
+        throw new Error('A standalone server cannot be selected as the default worktree host.')
+      }
     }
   }
   // No-op UI saves must not inflate settings_changed adoption telemetry.

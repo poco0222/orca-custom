@@ -17,10 +17,7 @@ import {
   useWorkspaceAgents
 } from '../bots/bot-workspace'
 import { homeBotLookupFor } from '../bots/bot-home-tab-order'
-import {
-  useSharedBotHostShells,
-  useSharedBotOwnerAgents
-} from '../bots/sharing/use-shared-bot-menu-reads'
+import { useSharedBotHostShells, useSharedBotOwnerAgents } from '../bots/use-shared-bot-menu-reads'
 import {
   sharedBotHostOf,
   useSharedBotHosts

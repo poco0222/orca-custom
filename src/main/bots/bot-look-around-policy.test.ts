@@ -8,6 +8,12 @@ const BASH: readonly (readonly [string, string])[] = [
   ['gh pr view 12 --repo o/r', ALLOW],
   ['orca bot list', ALLOW],
   ['orca bot item show 3', ALLOW],
+  ['orca slack find', "isn't a read"],
+  ['orca slack read', "isn't a read"],
+  ['orca slack check', "isn't a read"],
+  ['orca linear issue', "isn't a read"],
+  ['orca linear search', "isn't a read"],
+  ['orca linear list-issues', "isn't a read"],
   ['orca bot chats --bot ranger', ALLOW],
   ['orca bot chats open chat:1 --bot ranger --focus', 'changes which tabs are open'],
   ['orca bot chats --bot ranger open chat:1 --focus', 'changes which tabs are open'],
@@ -141,8 +147,8 @@ const POWERSHELL: readonly (readonly [string, string])[] = [
   ["gh pr list --search '%OPENAI_API_KEY%'", 'cmd.exe reads & | < > ^ % !'],
   ["orca bot list '!GITHUB_TOKEN!'", 'cmd.exe reads & | < > ^ % !'],
   ["orca bot suggest --title 'Ship it!' --why 'x' --ask 'x'", 'cmd.exe reads & | < > ^ % !'],
-  ["orca slack check 'foo,--join'", 'cmd.exe splits a value at , or ;'],
-  ["orca slack check 'foo;--join'", 'cmd.exe splits a value at , or ;'],
+  ["orca bot connectors 'foo,--offer'", 'cmd.exe splits a value at , or ;'],
+  ["orca bot connectors 'foo;--offer'", 'cmd.exe splits a value at , or ;'],
   ["gh pr list --json 'number,title'", 'cmd.exe splits a value at , or ;'],
   ["gh pr list --search 'is:open draft' --json 'number, title'", ALLOW],
   // Curly quotes close PowerShell strings; these dashes read as `-`.
@@ -219,7 +225,7 @@ describe('lookAroundToolDecision', () => {
       const expanded = lookAroundToolDecision('Bash', { command: `orca bot list ${value}` })
       expect(expanded.decision === 'deny' && expanded.reason).toContain('% !')
     }
-    const split = lookAroundToolDecision('Bash', { command: "orca slack check 'foo,--join'" })
+    const split = lookAroundToolDecision('Bash', { command: "orca bot connectors 'foo,--offer'" })
     expect(split.decision === 'deny' && split.reason).toContain('splits a value at , or ;')
   })
 

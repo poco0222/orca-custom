@@ -111,7 +111,6 @@ export function AddHostSubmenuRow({
   optionId,
   onArm,
   onAddSshHost,
-  onAddRemoteServer,
   onAddWslDistro
 }: {
   open: boolean
@@ -122,7 +121,6 @@ export function AddHostSubmenuRow({
   optionId: string | undefined
   onArm: () => void
   onAddSshHost?: () => void
-  onAddRemoteServer?: () => void
   /** Sets up a distro found on this PC; shown only where WSL hosts take new work (Windows, setting on). */
   onAddWslDistro?: (distro: WslHostDistro) => void
 }): React.JSX.Element {
@@ -138,7 +136,7 @@ export function AddHostSubmenuRow({
   }
   const wslOpen = open && showWsl && wslOpenedBy !== null
   const listRef = React.useRef<HTMLDivElement>(null)
-  // A pointer heading diagonally for a lower distro crosses SSH and Remote; close only if it stays.
+  // A pointer heading diagonally for a lower distro crosses the SSH row; close only if it stays.
   const closeWsl = React.useCallback(() => setWslOpenedBy(null), [])
   const { schedule: scheduleWslClose, cancel: keepWslOpen } = useDelayedSubmenuClose(
     closeWsl,
@@ -271,25 +269,6 @@ export function AddHostSubmenuRow({
               optionId={undefined}
               onArm={() => armOther('ssh')}
               onCommit={onAddSshHost}
-            />
-          ) : null}
-          {onAddRemoteServer ? (
-            <RunTargetRow
-              icon={<Cloud className="size-3.5 shrink-0 text-muted-foreground" />}
-              label={t(
-                'auto.components.NewWorkspaceComposerCard.addRemoteOrcaServer',
-                'Add Remote Orca Server'
-              )}
-              detail={t(
-                'auto.components.NewWorkspaceComposerCard.addRemoteOrcaServerHint',
-                'Orca on another computer'
-              )}
-              armed={hoveredKey === 'remote'}
-              current={false}
-              keyboardFocusable
-              optionId={undefined}
-              onArm={() => armOther('remote')}
-              onCommit={onAddRemoteServer}
             />
           ) : null}
           {onAddWslDistro && !wslAcceptsNewWork && wslPaused ? (

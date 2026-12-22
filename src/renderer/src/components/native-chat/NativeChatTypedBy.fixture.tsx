@@ -89,14 +89,9 @@ function Row({ value }: { value: NativeChatMessage }) {
 }
 
 const MIRROR: NativeChatSlackMirror = {
-  bot: () => null,
   botName: 'Release bot',
-  sessionId: 's',
   link,
-  anyPosted: true,
-  setOn: async () => true,
-  post: async () => true,
-  status: async () => ({ channelName: '#release', customize: true })
+  anyPosted: true
 }
 
 function Frame({ children }: { children: ReactNode }) {

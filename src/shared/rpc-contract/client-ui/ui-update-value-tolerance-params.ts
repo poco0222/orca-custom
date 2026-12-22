@@ -22,6 +22,14 @@ export function omitUndefinedValues<TValue extends Record<string, unknown>>(valu
 
 const retiredUiUpdateKeys = [
   'groupByHost',
+  'petVisible',
+  'petId',
+  'customPets',
+  'petSize',
+  'sidekickVisible',
+  'sidekickId',
+  'customSidekicks',
+  'sidekickSize',
   'setupGuideSidebarDismissed',
   'setupGuideBrowserMilestoneMigrated',
   'setupGuideBrowserMilestoneLegacyComplete',

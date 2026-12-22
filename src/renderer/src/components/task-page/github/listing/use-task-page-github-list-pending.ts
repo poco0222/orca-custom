@@ -1,9 +1,9 @@
 import { useAppStoreKey } from '@/store/use-app-store-keys'
-import type { TaskPageJiraCreationMetadataModel } from '../../jira/creation/use-task-page-jira-creation-metadata'
+import type { TaskPageGitHubMutationStateModel } from '../mutations/use-task-page-github-mutation-state'
 
 // Why the list projection's input model: the landing run's later-stage model carries these same fields.
 type LandingRequestInput = Pick<
-  TaskPageJiraCreationMetadataModel,
+  TaskPageGitHubMutationStateModel,
   'selectedReposKey' | 'appliedTaskSearch' | 'taskRefreshNonce' | 'workItemsInvalidationNonce'
 >
 
@@ -26,7 +26,7 @@ export function taskPageGitHubLandingRequestKey(input: LandingRequestInput): str
 export function useTaskPageGitHubListPending(
   model: LandingRequestInput &
     Pick<
-      TaskPageJiraCreationMetadataModel,
+      TaskPageGitHubMutationStateModel,
       | 'selectedRepos'
       | 'taskSource'
       | 'githubMode'

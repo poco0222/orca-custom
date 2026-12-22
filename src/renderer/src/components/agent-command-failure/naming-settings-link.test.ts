@@ -124,7 +124,7 @@ describe('branchNamingSettingsTarget agrees with branch-name generation', () => 
       name: 'repo command, custom agent',
       settings: agent('custom', 'global-namer {prompt}'),
       repo: repoCommand,
-      expected: { ...repoBranchTarget, sectionId: 'repo-repo1-source-control-ai-custom-command' }
+      expected: globalTarget
     },
     {
       name: 'repo command, claude agent',
@@ -188,8 +188,11 @@ describe('branchNamingSettingsTarget agrees with branch-name generation', () => 
 
       const withRepo = generationReads(settings, localRepo)
       const withoutRepo = generationReads(settings, null)
+      // A custom command can't run here, so the pick to change is the agent, not the repo's command.
       const changed = changedParams(withRepo, withoutRepo)
-      const repoGovernsRun = JSON.stringify(withRepo) !== JSON.stringify(withoutRepo)
+      const commandOnly = changed.length === 1 && changed[0] === 'customAgentCommand'
+      const repoGovernsRun =
+        !commandOnly && JSON.stringify(withRepo) !== JSON.stringify(withoutRepo)
       expect(landed.pane === 'repo').toBe(repoGovernsRun)
       if (landed.pane === 'repo') {
         // The workspace host's repo, not the twin, and the row for what that repo changed.
@@ -197,8 +200,6 @@ describe('branchNamingSettingsTarget agrees with branch-name generation', () => 
           localRepo.id,
           getRepoExecutionHostId(localRepo)
         ])
-        const commandOnly = changed.length === 1 && changed[0] === 'customAgentCommand'
-        expect(landed.sectionId === 'repo-repo1-source-control-ai-custom-command').toBe(commandOnly)
       }
     }
   )

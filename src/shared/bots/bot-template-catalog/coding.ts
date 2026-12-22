@@ -31,35 +31,6 @@ export const BOT_TEMPLATES_CODING: readonly BotTemplate[] = [
     ]
   },
   {
-    id: 'bug-investigation',
-    category: 'coding',
-    name: 'Bug investigation',
-    line: 'Reproduces a reported bug and finds where it starts.',
-    firstChat:
-      'Give it a bug report or an issue link. It starts an agent in a new workspace that writes down how to reproduce it, then reports the cause. It writes a fix only after you agree.',
-    mascot: 'H1',
-    watches: 'Bug reports you hand it, and Linear issues assigned to you',
-    does: 'Reproduces the bug in a new workspace, finds where it starts, and proposes a fix.',
-    reports: 'Here, when it has a repro and a cause',
-    connectors: ['github', 'linear'],
-    schedules: [],
-    events: [
-      {
-        id: 'linear-assigned',
-        name: 'When a Linear issue is assigned to you: investigate it',
-        source: 'linear',
-        event: 'assigned',
-        prompt:
-          'A Linear issue was assigned to my owner. If it is a bug, reproduce it with the bug-reproduction skill in a new workspace and report the steps and the cause here. Don’t start a fix until my owner agrees.'
-      }
-    ],
-    skills: ['bug-reproduction'],
-    example: [
-      'Reproduced ORC-640 on Windows: paste drops the last line when it has no newline.',
-      'Cause: the paste end marker goes out before the final chunk. Start a fix?'
-    ]
-  },
-  {
     id: 'dependency-updates',
     category: 'coding',
     name: 'Dependency updates',

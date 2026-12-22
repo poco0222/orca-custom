@@ -45,6 +45,7 @@ import {
   type ConnectorReplyCutJournal
 } from '../connector-cloud/connector-reply-outbox'
 import type { ConnectorReplyBody } from '../connector-cloud/connector-replies'
+import { answerFor } from '../connector-cloud/connector-event-wire'
 import { ConnectorTurnEvents } from '../connector-cloud/connector-turn-events'
 import { CONNECTOR_REPLIES_OUTBOX_FEATURE } from '../../shared/connectors/connector-cloud-contract'
 import { CONNECTOR_REPLIES_STOP_COVERED_FEATURE } from '../../shared/connector-cloud-features'
@@ -460,34 +461,45 @@ function transport(
   return events
 }
 
-it('the outbox sends the covered follow-up alone, and /replies posts nothing for it', async () => {
+function pendingEvents() {
+  return replyEventsOf(
+    readOwedJournalConnectorReplies(db, 'account-a', null, 50).flatMap((row) =>
+      row.fill ? [{ ...row, fill: row.fill }] : []
+    )
+  )
+}
+
+it('keeps the covered follow-up and stopped Slack turn local on both transport routes', async () => {
   followUpWaits(fromSlack('msg2'), true)
   stop()
   PROVIDERS.acp()
   const outbox = transport('outbox')
   await outbox.drainReplies()
   const head = outbox.next(1)
-  expect(head?.batch).toEqual([expect.objectContaining(COVERED)])
+  expect(head).toBeNull()
+  expect(pendingEvents()).toEqual([expect.objectContaining(COVERED)])
   outbox.clear()
   const posts: ConnectorReplyBody[] = []
   const replies = transport('replies', posts)
   turn('turn-1', 'm1', STOPPED)
   await recoverySettles()
   await replies.drainReplies()
-  expect(posts.map((post) => [post.answerDeliveryId, post.text])).toEqual([
-    ['msg1', 'Stopped on laptop.']
+  expect(posts).toEqual([])
+  expect(pendingEvents()).toEqual([
+    expect.objectContaining(STOPPED_TURN),
+    expect.objectContaining(COVERED)
   ])
-  expect(readJournalConnectorReplies(db)).toEqual([])
   replies.clear()
 })
 
-it('a cloud rolled back past stop_covered is told the covered follow-up as withdrawn', async () => {
+it('rollback still maps stop_covered to withdrawn but cannot publish a historical Slack follow-up', async () => {
   followUpWaits(fromSlack('msg2'), true)
   stop()
   PROVIDERS.acp()
   const outbox = transport('rolled-back outbox')
   await outbox.drainReplies()
-  expect(outbox.next(1)?.batch).toEqual([
+  expect(outbox.next(1)).toBeNull()
+  expect(pendingEvents().map((event) => answerFor(event, new Set()))).toEqual([
     expect.objectContaining({ ...COVERED, outcome: 'withdrawn' })
   ])
   outbox.clear()

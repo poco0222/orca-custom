@@ -35,8 +35,7 @@ export function useWorktreeCardFoundation({
     setActiveWorktree,
     setRenamingWorktreeId,
     fetchHostedReviewForBranch,
-    fetchIssue,
-    fetchLinearIssue
+    fetchIssue
   } = getAppStoreState()
   const shouldBeginRename = useAppStoreKey('renamingWorktreeId', (id) =>
     shouldBeginWorktreeRename(id, worktree.id, renameRowKey)
@@ -190,7 +189,6 @@ export function useWorktreeCardFoundation({
     fetchHostedReviewForBranch,
     settings,
     fetchIssue,
-    fetchLinearIssue,
     cardProps,
     agentActivityDisplayMode,
     hasProjectGroups,

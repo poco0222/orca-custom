@@ -21,10 +21,6 @@ vi.mock('../../../../pty/environment/windows-environment-path', () => ({
   mergePersistedWindowsPath: vi.fn(),
   mergePersistedWindowsPathAsync: vi.fn(async () => undefined)
 }))
-vi.mock('../../../../bitbucket/client', () => ({ getBitbucketAuthStatus: async () => undefined }))
-vi.mock('../../../../azure-devops/client', () => ({
-  getAzureDevOpsAuthStatus: async () => undefined
-}))
 vi.mock('../../../../gitea/client', () => ({ getGiteaAuthStatus: async () => undefined }))
 
 afterEach(() => {
@@ -60,7 +56,7 @@ async function writeCli(path: string, name: string, signedIn: boolean): Promise<
   )
 }
 
-it('recovers a missing gh and signed-out glab on a later check on the same server', async () => {
+it('recovers a missing gh on a later check on the same server', async () => {
   const binPath = await mkdtemp(join(tmpdir(), 'orca-preflight-cli-'))
   onTestFinished(() => rm(binPath, { recursive: true, force: true }))
   vi.stubEnv('PATH', binPath)
@@ -69,7 +65,7 @@ it('recovers a missing gh and signed-out glab on a later check on the same serve
   }
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(0)
-  await Promise.all([writeCli(binPath, 'git', true), writeCli(binPath, 'glab', false)])
+  await writeCli(binPath, 'git', true)
 
   const dispatcher = new RpcDispatcher({
     runtime: new OrcaRuntimeService(),
@@ -78,8 +74,7 @@ it('recovers a missing gh and signed-out glab on a later check on the same serve
   const check = () =>
     dispatcher.dispatch({ id: 'check', authToken: 'test', method: 'preflight.check' })
   const unavailable = {
-    gh: { installed: false, authenticated: false },
-    glab: { installed: true, authenticated: false }
+    gh: { installed: false, authenticated: false }
   }
   await expect(check()).resolves.toMatchObject({ ok: true, result: unavailable })
 
@@ -92,7 +87,7 @@ it('recovers a missing gh and signed-out glab on a later check on the same serve
       `export PATH=${quotePosixShell(ghPath)}:"$PATH"\n`
     )
   }
-  await Promise.all([writeCli(ghPath, 'gh', true), writeCli(binPath, 'glab', true)])
+  await writeCli(ghPath, 'gh', true)
   vi.setSystemTime(29_999)
   await expect(check()).resolves.toMatchObject({ ok: true, result: unavailable })
 
@@ -100,8 +95,7 @@ it('recovers a missing gh and signed-out glab on a later check on the same serve
   await expect(check()).resolves.toMatchObject({
     ok: true,
     result: {
-      gh: { installed: true, authenticated: true },
-      glab: { installed: true, authenticated: true }
+      gh: { installed: true, authenticated: true }
     }
   })
 })
@@ -129,12 +123,10 @@ it.skipIf(process.platform === 'win32')(
     vi.setSystemTime(0)
     const ready = { installed: true, authenticated: true }
     await expect(runPreflightCheck()).resolves.toMatchObject({
-      gh: ready,
-      glab: { installed: false, authenticated: false }
+      gh: ready
     })
     await expect(resolveSelectedLocalCommand('gh')).resolves.toBe(join(healthyBin, 'gh'))
 
-    await writeCli(newBin, 'glab', true)
     vi.setSystemTime(30_000)
     const shellResult = Promise.withResolvers<HydrationResult>()
     const refresh = hydrateShellPath({ force: true, spawner: () => shellResult.promise })
@@ -145,13 +137,13 @@ it.skipIf(process.platform === 'win32')(
       segments: [newBin, binPath, healthyBin]
     })
     await refresh
-    await expect(retry).resolves.toMatchObject({ gh: ready, glab: ready })
+    await expect(retry).resolves.toMatchObject({ gh: ready })
     await expect(resolveSelectedLocalCommand('gh')).resolves.toBe(join(healthyBin, 'gh'))
   }
 )
 
 it.skipIf(process.platform === 'win32')(
-  'answers within the remote budget when gh auth and the glab version probe hang',
+  'answers within the remote budget when gh authentication hangs',
   async () => {
     const binPath = await mkdtemp(join(tmpdir(), 'orca-preflight-timeout-'))
     const pids = async () =>
@@ -175,22 +167,19 @@ it.skipIf(process.platform === 'win32')(
     vi.stubEnv('PATH', binPath)
     await useFixtureShell(binPath)
     await writeCli(binPath, 'git', true)
-    // gh: both `auth status` and the local `auth token` fallback hang; glab: --version hangs.
-    await Promise.all(
-      (['gh', 'glab'] as const).map((command) =>
-        writeFile(
-          join(binPath, command),
-          [
-            '#!/bin/sh',
-            `if [ "$1" != "${command === 'gh' ? 'auth' : '--version'}" ]; then exit 0; fi`,
-            "trap '' TERM",
-            'if [ "$1" = auth ]; then printf "Logged in\\n"; fi',
-            'printf "%s\\n" "$$" > "$0.$1$2.pid"',
-            'exec /bin/sleep 60'
-          ].join('\n'),
-          { mode: 0o700 }
-        )
-      )
+    await writeFile(join(binPath, 'glab'), '#!/bin/sh\n: > "$0.invoked"\nexit 0\n', { mode: 0o700 })
+    // Both gh auth status and the local token fallback hang.
+    await writeFile(
+      join(binPath, 'gh'),
+      [
+        '#!/bin/sh',
+        'if [ "$1" != "auth" ]; then exit 0; fi',
+        "trap '' TERM",
+        'if [ "$1" = auth ]; then printf "Logged in\\n"; fi',
+        'printf "%s\\n" "$$" > "$0.$1$2.pid"',
+        'exec /bin/sleep 60'
+      ].join('\n'),
+      { mode: 0o700 }
     )
     const dispatcher = new RpcDispatcher({
       runtime: new OrcaRuntimeService(),
@@ -203,14 +192,14 @@ it.skipIf(process.platform === 'win32')(
     ).resolves.toMatchObject({
       ok: true,
       result: {
-        gh: { installed: true, authenticated: false },
-        glab: { installed: false, authenticated: false }
+        gh: { installed: true, authenticated: false }
       }
     })
     // Renderer preflight.check calls to a remote runtime give up after 15s.
     expect(Date.now() - startedAt).toBeLessThan(15_000)
+    expect(await readdir(binPath)).not.toContain('glab.invoked')
     const hung = await pids()
-    expect(hung).toHaveLength(3)
+    expect(hung).toHaveLength(2)
     for (const pid of hung) {
       expect(() => process.kill(pid, 0)).toThrow('ESRCH')
     }

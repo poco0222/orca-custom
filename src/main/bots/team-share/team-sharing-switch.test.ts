@@ -1,6 +1,3 @@
-// Sharing follows the signed-in account's `bots.teamSharing` flag, read through the real session
-// capabilities: off (no flag, signed out, before sign-in loads) nothing of it reads, lists, holds the
-// connector or takes a share delivery, and what is stored stays as it was; it turns on and off live.
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -27,7 +24,6 @@ import { makeTestBot } from '../bot.test-fixture'
 import { teamSharingOn } from './team-sharing-switch'
 import { keptSharedHostRegistry } from '../shared-with-me/shared-bot-host-key'
 import { ConnectorBotPurposes } from '../../connector-cloud/connector-bot-purposes'
-import { ConnectorBotGoogle } from '../../connector-cloud/connector-bot-google'
 import { setAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
 
 const handlers = new Map<string, (...args: unknown[]) => unknown>()
@@ -92,12 +88,12 @@ afterEach(async () => {
   }
 })
 
-it('is off before sign-in loads, signed in without the flag, and signed out', async () => {
+it('ignores team sharing flags across sign-in and sign-out', async () => {
   expect(teamSharingOn()).toBe(false)
   await flag(false)
   expect(teamSharingOn()).toBe(false)
   await flag(true)
-  expect(teamSharingOn()).toBe(true)
+  expect(teamSharingOn()).toBe(false)
   await flag(null)
   expect(teamSharingOn()).toBe(false)
 })
@@ -157,7 +153,7 @@ it('keeps every removed host’s cleanup while off: no kept share is none, and a
 })
 
 describe('the agents shared with this account', () => {
-  it('off at launch reads and lists nothing and leaves the kept shares as they are; on and off apply live', async () => {
+  it('preserves stored shares without fetching them even when the cloud enables sharing', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'team-sharing-switch-'))
     dirs.push(dir)
     const kept = new SharedBotHostStore(dir)
@@ -207,25 +203,17 @@ describe('the agents shared with this account', () => {
       expect(readFileSync(file, 'utf8')).toBe(bytes)
 
       await flag(true)
-      await vi.waitFor(() => expect(reads).toBeGreaterThan(0))
-      const on = await list()
-      expect(on.sharing).toBe(true)
-      expect(on.hosts.map((host) => host.environmentId)).toEqual([entry.environmentId])
-
-      await flag(false)
-      expect(await list()).toEqual({ hosts: [], sharing: false, requests: [] })
-      expect(invitesStop).toHaveBeenCalled()
-      const readsWhenOff = reads
       await hosts.refresh()
-      expect(reads).toBe(readsWhenOff)
-      expect(readFileSync(file, 'utf8')).toContain(entry.environmentId)
+      expect(await list()).toEqual({ hosts: [], sharing: false, requests: [] })
+      expect(reads).toBe(0)
+      expect(readFileSync(file, 'utf8')).toBe(bytes)
 
       fenced = true
       hosts.stop()
       await flag(true)
       await hosts.refresh()
       await hosts.flushed()
-      expect(reads).toBe(readsWhenOff)
+      expect(reads).toBe(0)
       expect(readFileSync(file, 'utf8')).toBe(bytes)
     } finally {
       hosts.stop()
@@ -266,10 +254,8 @@ describe('the agents this computer shares', () => {
     expect(off[0]).not.toHaveProperty('agentCard')
 
     await flag(true)
-    expect(hostNeedsConnector([sharedOnly], [])).toBe(true)
-    expect(connectorBots({ getBots: () => [sharedOnly] })[0]?.sharedWith).toEqual([
-      { shareId: 'share-alice', accountId: 'acct-alice' }
-    ])
+    expect(hostNeedsConnector([sharedOnly], [])).toBe(false)
+    expect(connectorBots({ getBots: () => [sharedOnly] })[0]).not.toHaveProperty('sharedWith')
   })
 
   it('reads no purpose of a shared agent and sends none while off', async () => {
@@ -283,21 +269,8 @@ describe('the agents this computer shares', () => {
 
     await flag(true)
     await purposes.refresh()
-    expect(readSoul).toHaveBeenCalled()
-    expect(purposes.of(sharedOnly.id)).toBeDefined()
-  })
-
-  it('reads no Google account for a shared agent’s card while off', async () => {
-    const accounts = vi.fn(async () => [])
-    const google = new ConnectorBotGoogle({
-      bots: () => [{ ...sharedOnly, google: true }],
-      accounts
-    })
-    await google.refresh()
-    expect(accounts).not.toHaveBeenCalled()
-    await flag(true)
-    await google.refresh()
-    expect(accounts).toHaveBeenCalled()
+    expect(readSoul).not.toHaveBeenCalled()
+    expect(purposes.of(sharedOnly.id)).toBeUndefined()
   })
 
   it('takes no share delivery while off, so nothing of it is written', async () => {
@@ -324,7 +297,7 @@ describe('the agents this computer shares', () => {
     expect(resolved).not.toHaveBeenCalled()
 
     await flag(true)
-    expect(await dispatch()).toEqual({ outcome: 'accepted' })
-    expect(resolved).toHaveBeenCalledOnce()
+    expect(await dispatch()).toEqual({ outcome: 'unsupported' })
+    expect(resolved).not.toHaveBeenCalled()
   })
 })

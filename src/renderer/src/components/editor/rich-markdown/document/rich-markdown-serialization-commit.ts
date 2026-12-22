@@ -22,6 +22,33 @@ export type RichMarkdownSerializationCommit = {
   didSerialize: boolean
 }
 
+/** Keep `source` style wherever `edited` leaves it alone; `canonical` is `source` as this editor serializes it. */
+export function reconcileRichMarkdownEdit(
+  editor: Editor,
+  { source, canonical }: { source: string; canonical: string },
+  edited: string,
+  roundTrip: (markdown: string) => string | null
+): string {
+  const fallback = restoreMarkdownSourceEol(edited, source)
+  let reconciled: string
+  try {
+    reconciled = reconcileSerializedMarkdown({
+      originalSource: source,
+      baseCanonical: canonical,
+      edited,
+      roundTrip
+    })
+  } catch (error) {
+    // Why: style reconciliation is best-effort; preserve content and source EOL when it fails.
+    console.error('[editor] markdown reconcile failed; falling back to canonical output', error)
+    reconciled = fallback
+  }
+  if (edited === canonical || reconciled !== fallback) {
+    return reconciled
+  }
+  return reconcileRichMarkdownBlockSource(editor, source, edited, roundTrip) ?? reconciled
+}
+
 /** Reconcile every serialized edit toward source style and advance refs together for the next incremental edit. */
 export function commitRichMarkdownSerialization(
   editor: Editor | null,
@@ -35,39 +62,16 @@ export function commitRichMarkdownSerialization(
     // Destruction between scheduling and serialization must not crash save/restart flushing.
     edited = undefined
   }
-  if (edited === undefined) {
+  if (!editor || edited === undefined) {
     return { markdown: refs.lastCommittedMarkdownRef.current, didSerialize: false }
   }
 
-  let reconciled: string
-  try {
-    reconciled = reconcileSerializedMarkdown({
-      originalSource: refs.originalSourceRef.current,
-      baseCanonical: refs.baseCanonicalRef.current,
-      edited,
-      roundTrip
-    })
-  } catch (error) {
-    // Why: style reconciliation is best-effort; preserve content and source EOL when it fails.
-    console.error('[editor] markdown reconcile failed; falling back to canonical output', error)
-    reconciled = restoreMarkdownSourceEol(edited, refs.originalSourceRef.current)
-  }
-
-  if (
-    editor &&
-    edited !== refs.baseCanonicalRef.current &&
-    reconciled === restoreMarkdownSourceEol(edited, refs.originalSourceRef.current)
-  ) {
-    const preserved = reconcileRichMarkdownBlockSource(
-      editor,
-      refs.originalSourceRef.current,
-      edited,
-      roundTrip
-    )
-    if (preserved !== null) {
-      reconciled = preserved
-    }
-  }
+  const reconciled = reconcileRichMarkdownEdit(
+    editor,
+    { source: refs.originalSourceRef.current, canonical: refs.baseCanonicalRef.current },
+    edited,
+    roundTrip
+  )
 
   refs.originalSourceRef.current = reconciled
   // Reconciled output is semantically equal to edited, whose canonical form seeds the next reconciliation.

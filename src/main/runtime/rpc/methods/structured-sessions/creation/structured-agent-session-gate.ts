@@ -1,3 +1,4 @@
+import { isCustomSupportedAgent } from '../../../../../../shared/agent-launch/custom-supported-agents'
 // Require structured.v1 across every agentSession method before exposing journals or mutations,
 // except rename, which also admits rename-only clients (requireRenameStructuredHost).
 // Legacy tab restore may still install the host for fallback rows; that never admits agentSession calls.
@@ -40,6 +41,15 @@ export function requireStructuredAgentAudience(ctx: RpcContext, agent: string): 
   }
 }
 
+export function requireStructuredLaunchAgent(ctx: RpcContext, agent?: string): void {
+  requireStructuredAgentAudience(ctx, agent ?? '')
+  if (agent && !isCustomSupportedAgent(agent)) {
+    throw agentSessionRefusalError('structured_agent_session_unsupported', {
+      reason: 'hostUnsupported'
+    })
+  }
+}
+
 /** Only createSupport consults launch preference for legacy mode pickers, preserving their terminal-fallback refusal.
  *  A resume preflight already asks for a chat, so the host's launch default has no say in it. */
 export function requireStructuredCreateSupportAdmission(
@@ -47,7 +57,7 @@ export function requireStructuredCreateSupportAdmission(
   agent?: string,
   explicitChat = false
 ): void {
-  requireStructuredAgentAudience(ctx, agent ?? '')
+  requireStructuredLaunchAgent(ctx, agent)
   if (
     !explicitChat &&
     createSupportFollowsHostSetting(ctx) &&

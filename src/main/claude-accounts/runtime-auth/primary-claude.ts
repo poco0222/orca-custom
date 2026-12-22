@@ -29,6 +29,11 @@ export function selectedClaudeHome(): string | undefined {
   return (dispatchSlot.getStore() ?? workSelected) && workSlot() ? workSlot()!.dir : nyClaudeHome()
 }
 
+export function claudeSkillHome(): string | undefined {
+  const home = bound.getStore()?.dir ?? selectedClaudeHome()
+  return workSlot() ? checkedClaudeSlot(home ?? '').dir : home
+}
+
 export function checkedClaudeSlot(home: string): Slot {
   const work = workSlot()
   const slot =

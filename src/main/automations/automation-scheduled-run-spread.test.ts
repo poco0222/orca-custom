@@ -20,7 +20,11 @@ import {
   restartCatchUpDecision
 } from './dispatch/automation-restart-catch-up'
 import { automationIsDue, runDueAutomations, runOnceDue } from './automation-due-runs'
-import type { AutomationTriggerRunContext } from './automation-trigger-runs'
+import {
+  latestAutomationEvent,
+  takingAutomation,
+  type AutomationTriggerRunContext
+} from './automation-trigger-runs'
 
 const HOUR_START = Date.UTC(2026, 11, 2, 15, 0, 0)
 const DTSTART = Date.UTC(2026, 0, 1)
@@ -371,6 +375,40 @@ describe('runOnceDue expiry without a deadline', () => {
       ...(withBot ? { bot: { botId: 'b1', runsIn: 'chat', resultsTo: 'chat' } } : {})
     } as Automation
   }
+
+  it('leaves a restored retired wait alone at expiry and rejects reused trigger ids', async () => {
+    const automation = noByWait(true)
+    automation.dtstart = Date.UTC(9999, 0, 1)
+    automation.on = [{ id: 'saved', source: 'slack', event: 'mentioned' }]
+    const { ctx, runs } = waitContext(automation)
+    const event = {
+      triggerId: 'saved',
+      source: 'slack' as const,
+      event: 'mentioned' as const,
+      key: 'key',
+      occurredAt: DTSTART
+    }
+    expect(takingAutomation(ctx.store, automation.id, event)).toBeNull()
+    await runOnceDue(ctx, automation.id, DTSTART + WAIT_EXPIRY_MS)
+    expect(runs).toEqual([])
+    expect(() => latestAutomationEvent(ctx.store, automation)).toThrow('unsupported event')
+    automation.on.push({ id: 'current', source: 'github', event: 'mentioned' })
+    const failed = await ctx.runs.createRun(automation, DTSTART, 'event', event)
+    Object.assign(failed, {
+      event,
+      status: 'dispatch_failed',
+      retryableStartFailure: true,
+      createdAt: DTSTART
+    })
+    await runOnceDue(ctx, automation.id, DTSTART + 600_000)
+    expect(runs).toHaveLength(1)
+    expect(latestAutomationEvent(ctx.store, automation)).toBeUndefined()
+    automation.on = [{ id: 'saved', source: 'github', event: 'mentioned' }]
+    expect(takingAutomation(ctx.store, automation.id, event)).toBeNull()
+    expect(takingAutomation(ctx.store, automation.id, { ...event, source: 'github' })).toBe(
+      automation
+    )
+  })
 
   it('wakes a bot wait with no --by once at 7-day expiry while still allowing explicit --by up to 30 days', async () => {
     const DAY = 24 * 60 * 60 * 1000

@@ -277,7 +277,7 @@ export function createRuntimeAutomationService(input: {
   })
   service.wakeGate.settled = () => automationSystemSettled()
   runtime.setAutomationService(service)
-  bindBotAutomations(service, store, runtime)
+  bindBotAutomations(service, runtime)
   return service
 }
 

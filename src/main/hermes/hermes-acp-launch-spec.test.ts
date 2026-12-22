@@ -7,10 +7,6 @@ import { structuredAgentConfiguredArgs } from '../native-chat/agent-launch/struc
 import { acpProcessEnvironment } from '../acp/launch/acp-launch-invocation'
 import { HERMES_LAUNCH_SPEC } from './hermes-acp-launch-spec'
 
-const unused = (): never => {
-  throw new Error('unused')
-}
-
 describe('Hermes chat account home', () => {
   const originalHermesHome = process.env.HERMES_HOME
   let root: string
@@ -39,31 +35,22 @@ describe('Hermes chat account home', () => {
     await rm(root, { recursive: true, force: true })
   })
 
-  // The Arguments field, through the producer and services a chat start uses.
+  it('keeps the historical account reader out of the active chat registry', () => {
+    expect(structuredAgentRuntimeMetadata('hermes')).toBeNull()
+  })
+
+  // Exercise the profile binding directly without making Hermes a launchable agent.
   const resolvePath = async (
     args: string,
     home = root,
     launchEnv: NodeJS.ProcessEnv = { HERMES_HOME: home }
   ) => {
-    const metadata = structuredAgentRuntimeMetadata('hermes')
-    if (!metadata) {
-      throw new Error('Hermes has no chat runtime')
-    }
-    const resolved = await metadata.resolveAccountHome(
-      { launchEnv, location: null, purpose: 'launch', workspacePath: null },
-      {
-        getClaudeConfigDirectory: unused,
-        prepareCodexLaunchHome: unused,
-        readCodexLaunchHome: unused,
-        workspaceTrustSettings: unused,
-        workspaceTrustRepoDecision: unused,
-        hostLaunchEnvironment: unused,
-        stateDirectory: root,
-        launchArgs: (agent) =>
-          structuredAgentConfiguredArgs(agent, { agentDefaultArgs: { hermes: args } }),
-        hostSettings: () => ({})
-      }
-    )
+    const resolved = await HERMES_LAUNCH_SPEC.account.resolve({
+      launchEnv,
+      stateDirectory: root,
+      launchArgs: () =>
+        structuredAgentConfiguredArgs('hermes', { agentDefaultArgs: { hermes: args } })
+    })
     return 'path' in resolved ? resolved.path : null
   }
 

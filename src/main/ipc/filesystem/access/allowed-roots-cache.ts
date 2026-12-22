@@ -49,7 +49,7 @@ export function getStoreAllowedRootsCache(store: RuntimeStore): AllowedRootsStor
         state.revision += 1
         state.cached = null
       }
-    })
+    }, 'cache-invalidation')
   }
   return entry
 }

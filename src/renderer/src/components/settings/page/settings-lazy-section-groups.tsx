@@ -26,7 +26,6 @@ const CAPABILITY_SECTIONS = new Set([
   'mcp-servers',
   'accounts',
   'orchestration',
-  'linear',
   'computer-use',
   'voice'
 ])
@@ -35,9 +34,7 @@ const SETUP_WORKFLOW_SECTIONS = new Set([
   'orca-account',
   'general',
   'integrations',
-  'mobile',
   'automations',
-  'shared-links',
   'session-history',
   'workspace-cleanup'
 ])
@@ -71,7 +68,6 @@ const LazyCapabilityGroup = lazyWithPreload(() =>
           {m.renderMcpServersSettingsSection(context, t)}
           {m.renderAccountsSettingsSection(context, t)}
           {m.renderOrchestrationSettingsSection(context, t)}
-          {m.renderLinearSettingsSection(context, t)}
           {m.renderDesktopCapabilitySettingsSections(context, t)}
         </>
       )
@@ -88,9 +84,7 @@ const LazySetupWorkflowGroup = lazyWithPreload(() =>
           {m.renderGeneralSettingsSection(context, t)}
           {m.renderWorkspaceCleanupSettingsSection(context, t)}
           {m.renderIntegrationsSettingsSection(context, t)}
-          {m.renderMobileSettingsSection(context, t)}
           {m.renderAutomationsSettingsSection(context, t)}
-          {m.renderSharedLinksSettingsSection(context, t)}
           {m.renderSessionHistorySettingsSection(context, t)}
         </>
       )

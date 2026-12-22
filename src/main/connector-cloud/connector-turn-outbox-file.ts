@@ -23,27 +23,34 @@ import { isMissingFileError } from '../runtime/rpc/server/pairing/device-registr
 
 type TurnEnded = Extract<ConnectorEvent, { kind: 'turn-ended' }>
 
+const StoredTurnEnd = lazyZodSchema(() =>
+  z.object({
+    kind: z.literal('turn-ended'),
+    conversation: ConnectorConversation,
+    paneKey: z.string().min(1),
+    turnId: z.number(),
+    at: z.number(),
+    stopReason: z.string().min(1).nullable(),
+    lastAssistantMessage: z.string().optional(),
+    origin: z.enum(CONNECTOR_TURN_ORIGINS).optional(),
+    failure: ConnectorFailure.optional().catch(undefined),
+    links: z.array(ConnectorWorkLink).optional().catch(undefined),
+    mirror: z.literal(true).optional().catch(undefined),
+    turnFor: z.enum(['owner', 'someone_else', 'none']).optional().catch(undefined),
+    answerDeliveryId: z.string().min(1).optional().catch(undefined),
+    stateOnly: z.literal(true).optional().catch(undefined),
+    resumes: z.literal(true).optional().catch(undefined)
+  })
+)
+
 // Tagged with the account that produced them, so another account never sends them after a relaunch.
 const StoredOutbox = lazyZodSchema(() =>
   z.object({
     account: z.string().min(1),
-    turnEnds: z.array(
-      z.object({
-        kind: z.literal('turn-ended'),
-        conversation: ConnectorConversation,
-        paneKey: z.string().min(1),
-        turnId: z.number(),
-        at: z.number(),
-        stopReason: z.string().min(1).nullable(),
-        lastAssistantMessage: z.string().optional(),
-        origin: z.enum(CONNECTOR_TURN_ORIGINS).optional(),
-        failure: ConnectorFailure.optional().catch(undefined),
-        links: z.array(ConnectorWorkLink).optional().catch(undefined),
-        mirror: z.literal(true).optional().catch(undefined),
-        turnFor: z.enum(['owner', 'someone_else', 'none']).optional().catch(undefined),
-        answerDeliveryId: z.string().min(1).optional().catch(undefined),
-        stateOnly: z.literal(true).optional().catch(undefined),
-        resumes: z.literal(true).optional().catch(undefined)
+    turnEnds: z.array(z.unknown()).transform((entries) =>
+      entries.flatMap((entry) => {
+        const parsed = StoredTurnEnd.safeParse(entry)
+        return parsed.success && parsed.data.conversation.source === 'github' ? [parsed.data] : []
       })
     )
   })
@@ -181,6 +188,8 @@ export class ConnectorTurnEndFile {
     if (pending === null) {
       return []
     }
-    return pending.account === this.account ? [...pending.turnEnds] : undefined
+    return pending.account === this.account
+      ? pending.turnEnds.filter((event) => event.conversation.source === 'github')
+      : undefined
   }
 }

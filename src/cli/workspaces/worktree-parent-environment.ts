@@ -53,8 +53,7 @@ async function savedParentEnvironment(
       environment: value,
       knownEnvironments: saved.map(({ id, name }) => ({ id, name })),
       nextSteps: [
-        'Pass local, or the id or name of a saved environment from `orca environment list`.',
-        'Pair it first with `orca environment add --name <name> --pairing-code <code>`.'
+        'Pass local, or the id or name of a saved environment from `orca environment list`.'
       ]
     }
   )
@@ -181,7 +180,7 @@ function searchedEnvironmentData(
     ? code === 'LINEAGE_PARENT_AMBIGUOUS'
       ? `Compare the choices with \`${list}\`, then pass one as --parent-worktree.`
       : list
-    : 'This one-off connection has no listing route; save it with `orca environment add --name <name> --pairing-code <code>`, then run `orca worktree ps --environment <name> --json`.'
+    : 'This one-off connection has no listing route. For a saved environment run `orca worktree ps --environment <name> --json`.'
   return {
     ...(error.data && typeof error.data === 'object' ? error.data : {}),
     environment: environment.route,

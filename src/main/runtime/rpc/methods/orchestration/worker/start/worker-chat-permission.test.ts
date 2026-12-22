@@ -1,4 +1,5 @@
 import { expect, it, vi } from 'vitest'
+import * as permissionSupport from '../../../../../../../shared/agent-launch/permissions/agent-chat-permission-support'
 import type { AgentChatPermissionChoice } from '../../../../../../../shared/agent-launch/permissions/agent-chat-permission-mode'
 import type { AgentPermissionSettings } from '../../../../../../../shared/agent-launch/permissions/tui-agent-permission-choice'
 import { codexStructuredPermissionPolicy } from '../../../../../../../shared/agent-launch/permissions/codex-permission-policy'
@@ -49,7 +50,8 @@ type Case = {
   global: 'ask' | 'full-access'
   expected: AgentChatPermissionChoice | undefined
   coordinator?: 'claude' | 'unsupported'
-  worker?: 'claude' | 'codex' | 'pi'
+  worker?: 'claude' | 'codex' | 'gemini'
+  noPermissionModes?: boolean
   caller?: 'terminal' | 'missing-record' | 'peer' | 'peer-lineage' | 'peer-retry' | 'peer-follow-up'
   switchAfterStart?: boolean
   followUp?: boolean
@@ -286,7 +288,8 @@ it.each<Case>([
   {
     name: 'a worker with no permission modes',
     saved: 'ask',
-    worker: 'pi',
+    worker: 'gemini',
+    noPermissionModes: true,
     global: 'full-access',
     expected: undefined
   }
@@ -296,6 +299,13 @@ it.each<Case>([
     db.recordBotConversationActsFor(SESSION, { actsFor: scenario.actsFor })
   }
   const agent = scenario.worker ?? 'antigravity'
+  if (scenario.noPermissionModes) {
+    // Every currently dispatchable provider supports permissions. Simulate only the worker's missing modes.
+    const modes = permissionSupport.agentChatPermissionModes
+    vi.spyOn(permissionSupport, 'agentChatPermissionModes').mockImplementation((provider) =>
+      provider === agent ? null : modes(provider)
+    )
+  }
   const record = {
     ...agentSessionRecordFixture(agentSessionLeaseFixture({ sessionId: SESSION })),
     provider:

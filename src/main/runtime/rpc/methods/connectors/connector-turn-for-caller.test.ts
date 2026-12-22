@@ -22,9 +22,9 @@ const runtime = {
   bots: { enabled: () => true, list: () => [] },
   getExternalConversationSeam: () => ({
     replyTarget: () => ({
-      key: { source: 'slack', externalId: 'T1:C1:1712.1:UBOT' },
+      key: { source: 'github', externalId: 'owner/repo#1' },
       turnId: 2,
-      place: 'slack:T1:C1:1712.1'
+      place: 'github:123'
     })
   }),
   getConnectorCloud: () => ({ cloudFeatures: () => new Set<string>(), reply })

@@ -1,3 +1,4 @@
+import openClaudeUrl from '../../../../../../resources/openclaude-logo.png?url'
 import qoderUrl from '../../../../../shared/agent-icons/qoder.png?url'
 import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
 import mimoCodeUrl from '../../../../../shared/agent-icons/mimo-code.png?url'
@@ -36,6 +37,7 @@ import codebuddyUrl from '../../../../../shared/agent-icons/codebuddy.png?url'
 
 // Bundle favicons for offline/Google-blocked regions (#8451); shared/agent-icons also supplies mobile-agent-icon-assets.ts.
 export const AGENT_FAVICON_ASSETS: Partial<Record<TuiAgent, string>> = {
+  openclaude: openClaudeUrl,
   'mimo-code': mimoCodeUrl,
   'minimax-code': minimaxCodeUrl,
   ante: anteUrl,

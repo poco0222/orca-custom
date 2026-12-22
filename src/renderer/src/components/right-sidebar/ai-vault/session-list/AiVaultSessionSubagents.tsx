@@ -13,6 +13,7 @@ import { useSubagentSessions } from './use-subagent-sessions'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { AgentStateDot, type AgentDotState } from '@/components/agent/status/AgentStateDot'
+import { isCustomSupportedAgent } from '../../../../../../shared/agent-launch/custom-supported-agents'
 import {
   isAiVaultSessionResumableContent,
   type AiVaultSession,
@@ -35,6 +36,7 @@ export type AiVaultSubagentResumeActions = {
 function isIndependentlyResumableSubagent(session: AiVaultSession): boolean {
   return (
     session.agent === 'omp' &&
+    isCustomSupportedAgent(session.agent) &&
     Boolean(session.subagent) &&
     Boolean(session.sessionId.trim()) &&
     session.sessionId !== session.subagent?.parentSessionId &&

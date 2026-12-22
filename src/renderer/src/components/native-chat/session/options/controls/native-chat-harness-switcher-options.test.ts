@@ -352,4 +352,56 @@ describe('harness switcher first frame matches the settled catalog', () => {
     expect(settled.legacyCount).toBe(0)
     expect(settled.rows.map((row) => row.id)).toEqual(['gpt-6.3-sol', 'gpt-6.2-sol'])
   })
+
+  describe('while the host still loads new-chat defaults', () => {
+    const pendingEntry = (agent: AgentPickerEntry['agent']): AgentPickerEntry => ({
+      agent,
+      label: agent,
+      rows: [],
+      surfaces: ['chat'],
+      defaultSurface: 'chat',
+      terminal: {},
+      structured: { model: 'saved-default', options: { effort: 'low', fastMode: 'true' } },
+      structuredDefaultsPending: true,
+      catalog: { origin: 'unknown' },
+      catalogRead: 'pending'
+    })
+    const built = (
+      agent: AgentPickerEntry['agent'],
+      selected: string = agent,
+      model: SessionOptionDescriptor = liveModel
+    ): AgentPickerEntry | undefined =>
+      buildHarnessSwitcherChatEntries([pendingEntry(agent)], agent, selected, 'high', model).find(
+        (entry) => entry.agent === agent
+      )
+
+    it('lets a running ACP chat pick from its own models without the unread defaults', () => {
+      const entry = built('antigravity')
+      expect(entry?.structuredDefaultsPending).toBe(false)
+      expect(entry?.structuredDefaultsUnread).toBe(true)
+      // Only the running level: a half-read default must not ride along with a model pick.
+      expect(entry?.structured).toEqual({ options: { effort: 'high' } })
+      expect(entry && agentPickerModels(entry, 'chat').map((item) => item.id)).toEqual([
+        'claude-sonnet-4-6',
+        'claude-custom-remote'
+      ])
+    })
+
+    it.each([
+      ['Claude, whose own listing decides', built('claude')],
+      ['Codex, whose own listing decides', built('codex')],
+      ['a switch to another agent', built('antigravity', 'claude')],
+      [
+        'a model it cannot set',
+        built('antigravity', 'antigravity', { ...liveModel, settable: false })
+      ],
+      [
+        'a model it has not reported',
+        built('antigravity', 'antigravity', { ...liveModel, valueSource: 'unknown' })
+      ]
+    ])('still waits for %s', (_case, entry) => {
+      expect(entry?.structuredDefaultsPending).toBe(true)
+      expect(entry?.structured.model).toBe('saved-default')
+    })
+  })
 })

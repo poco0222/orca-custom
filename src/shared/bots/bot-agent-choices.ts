@@ -1,5 +1,6 @@
 // Which agents a bot can run on a host, and whether each can start; the desktop's New bot and the
 // host's own answer to a phone read it the same way.
+import { isCustomSupportedAgent } from '../agent-launch/custom-supported-agents'
 import {
   agentMenuRowReady,
   agentMenuRowSupportsChat,
@@ -69,6 +70,7 @@ export function botChatRows(rows: readonly NewTabAgentMenuRow[]): NewTabAgentMen
   return rows.filter(
     (row) =>
       isBotAgent(row.agent) &&
+      isCustomSupportedAgent(row.agent) &&
       chats.has(row.agent) &&
       !installFirst(row) &&
       !(row.kind === 'cli' && !row.chat && noChat.has(row.agent))
@@ -180,8 +182,11 @@ export function hostBotSideChatAgents<Reason, Agent extends string>(
   bot: { agent: Agent },
   hostAgents: readonly BotNewChatAgent<Reason, Agent>[] | null
 ): BotNewChatAgent<Reason, Agent>[] {
-  const listed = ownAgentFirst(bot.agent, hostAgents ?? [])
-  return listed.length > 0 ? listed : [{ agent: bot.agent }]
+  const listed = ownAgentFirst(
+    bot.agent,
+    (hostAgents ?? []).filter(({ agent }) => isCustomSupportedAgent(agent))
+  )
+  return listed.length > 0 || !isCustomSupportedAgent(bot.agent) ? listed : [{ agent: bot.agent }]
 }
 
 /** The agents a bot can be set to here: the installed ones, and `current` always; empty while the
@@ -201,6 +206,7 @@ export function botAgentChoices(
       model.rows.some(
         (row) =>
           row.agent === agent &&
+          isCustomSupportedAgent(agent) &&
           agentMenuRowSupportsChat(row) &&
           (!installedOnly || agentMenuRowReady(row))
       )
@@ -224,8 +230,8 @@ export function newBotAgent(
   defaultAgent: string | null | undefined
 ): BotAgent | undefined {
   return (
-    choices.find((agent) => agent === defaultAgent) ??
-    BOT_NEW_AGENT_PRIORITY.find((agent) => choices.includes(agent))
+    choices.find((agent) => isCustomSupportedAgent(agent) && agent === defaultAgent) ??
+    BOT_NEW_AGENT_PRIORITY.find((agent) => isCustomSupportedAgent(agent) && choices.includes(agent))
   )
 }
 
@@ -242,6 +248,9 @@ export function botAgentAvailability(
   | { kind: 'unavailable'; reason: ChatUnavailableReason | 'off' } {
   if (model.state === 'loading') {
     return { kind: 'checking' }
+  }
+  if (!isCustomSupportedAgent(agent)) {
+    return { kind: 'unavailable', reason: 'off' }
   }
   if (choices.includes(agent)) {
     return { kind: 'ready' }

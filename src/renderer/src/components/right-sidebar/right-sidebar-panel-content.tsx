@@ -22,7 +22,6 @@ const FolderWorkspacePrChecksPanel = lazy(
 const BotActivityPanel = lazy(() => import('../bots/BotActivityPanel'))
 const BotConnectorsPanel = lazy(() => import('../bots/BotConnectorsPanel'))
 const BotChatsPanel = lazy(() => import('../bots/BotChatsPanel'))
-const BotPeoplePanel = lazy(() => import('../bots/people/BotPeoplePanel'))
 
 type RightSidebarPanelContentProps = {
   effectiveTab: ActiveRightSidebarTab
@@ -74,7 +73,6 @@ export function RightSidebarPanelContent({
         {effectiveTab === 'bot-activity' && <BotActivityPanel />}
         {effectiveTab === 'bot-connectors' && <BotConnectorsPanel />}
         {effectiveTab === 'bot-chats' && <BotChatsPanel />}
-        {effectiveTab === 'bot-people' && <BotPeoplePanel />}
         {/* Plugin panels render in RetainedPluginPanels, which can keep one alive while hidden. */}
       </Suspense>
     </div>

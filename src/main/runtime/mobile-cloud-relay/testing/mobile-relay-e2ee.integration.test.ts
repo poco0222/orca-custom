@@ -67,7 +67,7 @@ describe('desktop relay E2EE integration', () => {
     }
   })
 
-  it('splices a simulated phone through CloudRelayTransport with real NaCl E2EE v2', async () => {
+  it('splices a simulated runtime client through CloudRelayTransport with real NaCl E2EE v2', async () => {
     // host must match the 127.0.0.1 clients dial: a wildcard bind lets a foreign loopback listener claim the port and answer here.
     const relay = new WebSocketServer({ host: '127.0.0.1', port: 0, perMessageDeflate: false })
     servers.push(relay)
@@ -129,7 +129,7 @@ describe('desktop relay E2EE integration', () => {
     const userDataPath = mkdtempSync(join(tmpdir(), 'orca-relay-e2ee-'))
     userDataPaths.push(userDataPath)
     const registry = new DeviceRegistry(userDataPath)
-    const device = registry.addDevice('Phone', 'mobile')
+    const device = registry.addDevice('Computer', 'runtime')
     const desktopKeys = nacl.box.keyPair()
     const relayHostId = deriveRelayHostId(desktopKeys.publicKey)
     const receivedText = deferred<string>()
@@ -268,7 +268,7 @@ describe('desktop relay E2EE integration', () => {
     const userDataPath = mkdtempSync(join(tmpdir(), 'orca-relay-e2ee-fast-'))
     userDataPaths.push(userDataPath)
     const registry = new DeviceRegistry(userDataPath)
-    const device = registry.addDevice('Phone', 'mobile')
+    const device = registry.addDevice('Computer', 'runtime')
     const desktopKeys = nacl.box.keyPair()
     const relayHostId = deriveRelayHostId(desktopKeys.publicKey)
     const phoneSession = new SimulatedMobileE2EEV2Peer(
@@ -394,7 +394,7 @@ describe('desktop relay E2EE integration', () => {
     const userDataPath = mkdtempSync(join(tmpdir(), 'orca-relay-e2ee-proxy-'))
     userDataPaths.push(userDataPath)
     const registry = new DeviceRegistry(userDataPath)
-    const device = registry.addDevice('Phone', 'mobile')
+    const device = registry.addDevice('Computer', 'runtime')
     const desktopKeys = nacl.box.keyPair()
     const relayHostId = deriveRelayHostId(desktopKeys.publicKey)
     const phoneSession = new SimulatedMobileE2EEV2Peer(

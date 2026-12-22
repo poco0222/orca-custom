@@ -1,3 +1,4 @@
+import * as Provider from './runtime-automation-provider'
 import { hostQualifiedRepoSelector } from '../../workspaces/catalog/runtime-repo-selector'
 import { parseExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import type { AutomationService } from '../../../automations/automation-service'
@@ -26,10 +27,7 @@ import type {
 import type { EventRunOptions } from '../../../automations/automation-trigger-runs'
 import { paginateAutomationRuns } from '../../../../shared/automations/history/automation-run-cursor'
 import * as BatchUpdate from './runtime-automation-batch-update'
-import type {
-  RuntimeAutomationCreateInput,
-  RuntimeAutomationUpdateInput
-} from './runtime-automation-run-context'
+import type * as RunContext from './runtime-automation-run-context'
 import type { ConnectorRefResolver } from '../../../connector-cloud/connector-ref-resolution'
 import type { Bot } from '../../../../shared/bot-types'
 import type { TriggerPeopleSearch } from '../../../automations/bot-trigger-people'
@@ -118,7 +116,7 @@ export class RuntimeAutomationController {
   }
 
   async create(
-    input: RuntimeAutomationCreateInput,
+    input: RunContext.RuntimeAutomationCreateInput,
     destination?: AutomationDestination,
     /** Runs after the target resolves, right before the write; a throw refuses it (a plugin
      *  creator that lost its approval meanwhile). */
@@ -129,10 +127,10 @@ export class RuntimeAutomationController {
     if (!store?.createAutomation) {
       throw new Error('runtime_unavailable')
     }
+    Provider.assertAutomationCreateProvider(input)
     const [
       {
-        assertAutomationBotAtWrite,
-        botAutomationAgent,
+        botAgentAtWrite,
         botAutomationTarget,
         requireCreatableAutomationBot,
         assertThreadReplies,
@@ -158,14 +156,13 @@ export class RuntimeAutomationController {
     const { on: rules, bot: botTarget } = await botAutomationCreateRules(this, bot, input)
     const chosen = destination ?? input.destination
     return await this.webhooks.save(bot && { botId: bot.id }, rules, async (on, id) => {
-      assertAutomationBotAtWrite(store, botTarget, pendingOfferBotId)
       const automation = store.createAutomation!(
         {
           creationKey: input.creationKey,
           name: input.name,
           prompt: input.prompt,
           precheck: input.precheck,
-          agentId: bot ? botAutomationAgent(botTarget, bot) : input.agentId,
+          agentId: botTarget ? botAgentAtWrite(store, botTarget, pendingOfferBotId) : input.agentId,
           extraAgentArgs: input.extraAgentArgs,
           launchSetupPatch: input.launchSetupPatch,
           runContext: input.runContext,
@@ -197,7 +194,7 @@ export class RuntimeAutomationController {
 
   async update(
     id: string,
-    updates: RuntimeAutomationUpdateInput,
+    updates: RunContext.RuntimeAutomationUpdateInput,
     options?: AutomationUpdatePreconditions
   ): Promise<Automation> {
     const store = this.store
@@ -208,10 +205,10 @@ export class RuntimeAutomationController {
     const current = this.show(id)
     const [
       { copyRuntimeAutomationPatchValues, hasRuntimeAutomationUpdateValue },
-      { assertAutomationBotAtWrite, assertThreadReplies, resolveRuntimeAutomationTarget },
+      { assertThreadReplies, resolveRuntimeAutomationTarget },
       { assertAutomationRunContextMatchesTarget },
       { assertBotPlacesUnchanged },
-      { patchBotAutomationUpdate }
+      { patchBotAutomationUpdate, checkBotUpdateAtWrite }
     ] = await Promise.all([
       import('./runtime-automation-update-value'),
       import('./runtime-automation-target'),
@@ -221,6 +218,7 @@ export class RuntimeAutomationController {
     ])
     const patch: AutomationUpdateInput = {}
     copyRuntimeAutomationPatchValues(updates, patch)
+    Provider.checkAutomationProviderPatch(current, patch)
     const targetChanged =
       hasRuntimeAutomationUpdateValue(updates, 'repo') ||
       hasRuntimeAutomationUpdateValue(updates, 'workspace') ||
@@ -269,7 +267,7 @@ export class RuntimeAutomationController {
     return await this.webhooks.save(owner, patch.on, async (on) => {
       // Checked with the write, so a pass that read it earlier never overwrites a newer edit.
       assertBotPlacesUnchanged(this.show(id), options?.unchangedSince)
-      assertAutomationBotAtWrite(store, updates.bot)
+      checkBotUpdateAtWrite(store, current, patch)
       const automation = updateAutomation(id, on ? { ...patch, on } : patch, {
         ...options,
         resolvedRepo

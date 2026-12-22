@@ -31,8 +31,8 @@ export function useConfirmBotAgentSwitch(): (
             <li>{translate('bots.agentSwitch.notKept', 'Not kept: the current conversation')}</li>
             <li>
               {translate(
-                'bots.agentSwitch.threads',
-                "Slack threads with an existing Orca chat keep that chat's agent"
+                'bots.agentSwitch.threadsGitHub',
+                "GitHub threads with an existing Orca chat keep that chat's agent"
               )}
             </li>
           </ul>

@@ -108,6 +108,17 @@ export function agentSessionRunPlacement(record: {
     : null
 }
 
+/** Reattaching a relay advances ownership without replacing the agent process. */
+export function agentSessionRunLaunchFence(
+  record: { lastRunPlacement?: unknown } | null | undefined,
+  fence: number
+): number {
+  const placement = record && agentSessionRunPlacement(record)
+  return placement?.kind === 'relayed' && placement.fence === fence
+    ? (placement.launchFence ?? fence)
+    : fence
+}
+
 /** Whether persisted death evidence independently proves the agent root at `fence` is absent (pre-upgrade `exit-observed` could come from a lost relay). */
 export function deathEvidenceProvesRelayedRootExit(
   deathEvidence: Pick<AgentSessionDeathEvidence, 'kind' | 'ownerFence'> | null | undefined,

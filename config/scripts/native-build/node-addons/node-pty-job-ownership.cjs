@@ -50,7 +50,7 @@ function assertNodePtySourceDeniesMsysBreakaway({ nodePtyDir }) {
     [
       `node-pty's source at ${sourcePath} does not carry the Cygwin/MSYS job-breakaway denial,`,
       'so no rebuild of it can produce an addon that does; the compile was not started.',
-      'pnpm applies config/patches/node-pty@1.1.0.patch when it installs node-pty, so run',
+      'pnpm applies config/patches/node-pty-1.1.0-rc2.patch when it installs node-pty, so run',
       '`pnpm install` to re-materialize it with the current patch, then rerun this command.',
       `If that patch does not itself add L"${CYGWIN_BREAKAWAY_MARKER_TEXT}" to ${NODE_PTY_CONPTY_SOURCE},`,
       'this checkout predates the denial and no reinstall can supply it.',
@@ -129,7 +129,7 @@ function assertNodePtyJobOwnership({ nativeName, native, addonPath, platform = p
         `Resolved from: ${native?.dir ?? 'unknown'}`,
         'That build cannot own a PTY tree, so terminatePtyJob degrades to "unavailable"',
         'and pane teardown falls back to guessing by PID ancestry.',
-        'Rebuild node-pty from source so config/patches/node-pty@1.1.0.patch applies.'
+        'Rebuild node-pty from source so config/patches/node-pty-1.1.0-rc2.patch applies.'
       ].join(' ')
     )
   }
@@ -176,7 +176,7 @@ function staleConptySourceBuildError(addonPath) {
       'It exports the job functions, so it looks patched, but its per-PTY job still carries',
       'JOB_OBJECT_LIMIT_BREAKAWAY_OK and every Git Bash child is created outside the job:',
       'terminatePtyJob reports "terminated" and leaves the tree running.',
-      'Rebuild node-pty from source so the current config/patches/node-pty@1.1.0.patch applies',
+      'Rebuild node-pty from source so the current config/patches/node-pty-1.1.0-rc2.patch applies',
       '(a worktree sharing node_modules with its main checkout shares that stale addon).',
       `If that patch no longer adds L"${CYGWIN_BREAKAWAY_MARKER_TEXT}" to conpty.cc then this marker is`,
       'stale, not the addon, and no rebuild can satisfy it.',

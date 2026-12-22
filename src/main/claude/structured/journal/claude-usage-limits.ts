@@ -83,7 +83,9 @@ function messageText(message: Record<string, unknown>): string {
 }
 
 export type ClaudeUsageLimitEvidence = {
-  cause: 'quota' | 'other' | 'untyped'
+  cause?: 'quota' | 'other' | 'untyped'
+  rejections?: Set<string>
+  refusal?: AgentSessionUsageLimit
 }
 
 // Account observations outlive turns because unchanged rejection notifications are throttled.
@@ -91,11 +93,23 @@ export type ClaudeUsageLimitEvidence = {
 // "resets 3am" as the morning it was written, not the next one.
 export class ClaudeUsageLimits {
   private readonly rejected = new Map<string, number | null>()
+  private readonly recentEvents = new Set<string>()
 
-  /** An open command's own set records which limits rejected it while it ran. */
+  /** Only observations during this attempt can turn a plain throttle into a quota refusal. */
   observe(message: Record<string, unknown>, at: number, attempt?: Set<string>): void {
-    if (message.type === 'rate_limit_event') {
-      this.record(claudeRecord(message.rate_limit_info), at, attempt)
+    if (message.type === 'rate_limit_event' && message.parent_tool_use_id == null) {
+      const info = claudeRecord(message.rate_limit_info)
+      const uuid = claudeText(message.uuid)
+      if (uuid && info) {
+        if (this.recentEvents.has(uuid)) {
+          return
+        }
+        this.recentEvents.add(uuid)
+        if (this.recentEvents.size > 256) {
+          this.recentEvents.delete(this.recentEvents.values().next().value!)
+        }
+      }
+      this.record(info, at, attempt)
     }
   }
 
@@ -110,7 +124,10 @@ export class ClaudeUsageLimits {
     const typed = claudeText(message.api_error)
     const text = messageText(message)
     const pooled = claudePooledUsageLimit(text, at)
-    const line = message.error === 'rate_limit' && !typed ? claudeLimitLine(text, at) : null
+    const line =
+      message.error === 'rate_limit' && (!typed || typed === 'usage_limit_reached')
+        ? claudeLimitLine(text, at)
+        : null
     // A login failure is an explicit cause, even though it carries no api_error.
     const cause =
       typed === 'usage_limit_reached' || pooled || line
@@ -118,18 +135,27 @@ export class ClaudeUsageLimits {
         : typed || message.error === 'authentication_failed'
           ? 'other'
           : 'untyped'
+    const root = message.parent_tool_use_id == null
+    const attempt = (root ? turn?.usageLimitEvidence?.rejections : undefined) ?? new Set<string>()
     if (cause === 'quota') {
-      this.record(claudeRecord(claudeRecord(message.api_error_params)?.rate_limit_info), at)
+      this.record(
+        claudeRecord(claudeRecord(message.api_error_params)?.rate_limit_info),
+        at,
+        attempt
+      )
     }
     const refused = message.error === 'rate_limit' || cause === 'quota'
-    const root = message.parent_tool_use_id == null
     const decision = !typed && root ? (turn?.usageLimitEvidence?.cause ?? cause) : cause
     const row =
       decision !== 'other' && refused
-        ? this.row(at, text, decision === 'quota', pooled ?? undefined, line ?? undefined)
+        ? this.row(at, text, decision === 'quota', pooled ?? undefined, line ?? undefined, attempt)
         : null
     if (root && turn?.isOpen && (cause !== 'untyped' || (refused && decision === 'untyped'))) {
-      turn.usageLimitEvidence = { cause: row ? 'quota' : cause }
+      turn.usageLimitEvidence = {
+        rejections: attempt,
+        cause: row ? 'quota' : cause,
+        refusal: pooled ?? line ?? turn.usageLimitEvidence?.refusal
+      }
     }
     return row
   }
@@ -144,12 +170,13 @@ export class ClaudeUsageLimits {
     if (!failed && !compactionFailure) {
       return null
     }
+    const attempt = compactionFailure?.rejections ?? evidence?.rejections
     const status = message.api_error_status
     const resultText = claudeText(message.result) ?? ''
-    const answered = failed && (status == null || status === 429)
+    const answered = status == null || status === 429
     const pooled = answered ? claudePooledUsageLimit(resultText, at) : null
     if (pooled) {
-      return this.row(at, resultText, true, pooled)
+      return this.row(at, resultText, true, pooled, undefined, attempt)
     }
     // The CLI's limit line never outranks a cause the turn already typed, such as a login failure.
     if (evidence?.cause === 'other') {
@@ -157,18 +184,18 @@ export class ClaudeUsageLimits {
     }
     const line = answered ? claudeLimitLine(resultText, at) : null
     if (line) {
-      return this.row(at, resultText, true, undefined, line)
+      return this.row(at, resultText, true, undefined, line, attempt)
     }
     const reason = claudeText(message.terminal_reason)
     const limited =
       evidence?.cause === 'quota' ||
-      (evidence?.cause === 'untyped' &&
-        (status == null || status === 429) &&
+      ((evidence?.cause === 'untyped' || status === 429) &&
+        answered &&
         (reason === null || LIMIT_TERMINAL_REASONS.includes(reason))) ||
       // Only a rejection received during this command can explain its failure; older ones are context.
       (compactionFailure !== undefined &&
         this.rejecting(compactionFailure.rejections, at) &&
-        (status == null || status === 429) &&
+        answered &&
         (reason === null || LIMIT_TERMINAL_REASONS.includes(reason) || reason === 'blocking_limit'))
     if (!limited) {
       return null
@@ -176,7 +203,10 @@ export class ClaudeUsageLimits {
     return this.row(
       at,
       compactionFailure?.detail?.text ?? claudeText(message.result) ?? '',
-      evidence?.cause === 'quota'
+      evidence?.cause === 'quota',
+      undefined,
+      evidence?.refusal,
+      attempt
     )
   }
 
@@ -194,6 +224,9 @@ export class ClaudeUsageLimits {
       const seconds = info.resetsAt
       const resetsAt =
         typeof seconds === 'number' ? usageLimitResetsAt(seconds * 1000, at) : undefined
+      if (resetsAt !== undefined && resetsAt <= at) {
+        return
+      }
       this.rejected.set(type, resetsAt ?? null)
       attempt?.add(type)
     } else if (info.status === 'allowed' || info.status === 'allowed_warning' || overage) {
@@ -217,15 +250,27 @@ export class ClaudeUsageLimits {
   }
 
   /** All rejecting limits must reset before requests can resume. */
-  private limit(at: number): AgentSessionUsageLimit | null {
+  private limit(
+    at: number,
+    attempt?: ReadonlySet<string>,
+    windowHint?: AgentSessionUsageLimitWindow
+  ): AgentSessionUsageLimit | null {
     this.expire(at)
-    if (this.rejected.size === 0) {
+    const current = [...this.rejected].filter(([type]) => attempt?.has(type))
+    // Unchanged meters may not be resent. Only a matching explicit CLI line can reuse one.
+    const entries =
+      current.length || !windowHint
+        ? current
+        : [...this.rejected].filter(([type]) => CLAUDE_LIMIT_WINDOWS[type] === windowHint)
+    if (entries.length === 0) {
       return null
     }
-    const windows = new Set([...this.rejected.keys()].map((type) => CLAUDE_LIMIT_WINDOWS[type]))
+    const windows = new Set(entries.map(([type]) => CLAUDE_LIMIT_WINDOWS[type]))
     const window = windows.size === 1 ? [...windows][0] : undefined
-    const resets = [...this.rejected.values()].filter((reset): reset is number => reset !== null)
-    const resetsAt = resets.length === this.rejected.size ? Math.max(...resets) : undefined
+    const resets = entries
+      .map(([, reset]) => reset)
+      .filter((reset): reset is number => reset !== null)
+    const resetsAt = resets.length === entries.length ? Math.max(...resets) : undefined
     return { ...(window ? { window } : {}), ...(resetsAt ? { resetsAt } : {}) }
   }
 
@@ -235,10 +280,11 @@ export class ClaudeUsageLimits {
     typed = false,
     named?: AgentSessionUsageLimit,
     /** The CLI's limit line: a typed rejection's exact reset outranks its minute-rounded one. */
-    line?: AgentSessionUsageLimit
+    line?: AgentSessionUsageLimit,
+    attempt?: ReadonlySet<string>
   ): ClaudeUsageLimitRow | null {
     // The pool's own earliest reset outranks an older rejection still cached for this account.
-    const cached = named?.resetsAt !== undefined ? null : this.limit(at)
+    const cached = named?.resetsAt !== undefined ? null : this.limit(at, attempt, line?.window)
     const limit = cached ? { ...line, ...cached } : (named ?? line ?? null)
     if (!limit && !typed) {
       return null

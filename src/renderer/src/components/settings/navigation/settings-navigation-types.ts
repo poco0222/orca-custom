@@ -60,7 +60,6 @@ const SETTINGS_NAV_TARGETS = [
 
 const SETTINGS_NAV_INTENTS = [
   'add-quick-command',
-  'add-remote-orca-server',
   'add-ssh-host',
   'enter-mcp-key',
   'native-accounts',
@@ -149,25 +148,25 @@ export type SettingsNavGroup = {
   sections: SettingsNavSection[]
 }
 
-// Removed outright in Orca Custom's desktop; deep links to them land on General instead.
-const CUSTOM_LOCAL_REMOVED_PANES: ReadonlySet<string> = new Set(['mobile'])
+// Phone access and shared links are gone; links to them land where existing access is revoked.
+const RETIRED_PANES: ReadonlySet<SettingsNavTarget> = new Set(['mobile', 'shared-links'])
 
-export function isCustomLocalRemovedSettingsPane(pane: string): boolean {
-  return CUSTOM_LOCAL_REMOVED_PANES.has(pane)
+export function resolveRetiredSettingsTarget(
+  target: SettingsNavigationTarget
+): SettingsNavigationTarget {
+  if (target.pane === 'linear') {
+    return { pane: 'integrations', repoId: null }
+  }
+  return RETIRED_PANES.has(target.pane) ? { pane: 'privacy', repoId: null } : target
 }
 
-/** Drops removed panes, and keeps Remote Orca Servers and Shared links reachable only by direct link. */
+/** Keeps Remote Orca Servers reachable only by direct link while this computer is the default host. */
 export function applyCustomLocalSettingsSections(
   sections: SettingsNavSection[],
   { defaultHostRemote }: { defaultHostRemote: boolean }
 ): SettingsNavSection[] {
-  return sections.flatMap((section) => {
-    if (CUSTOM_LOCAL_REMOVED_PANES.has(section.id)) {
-      return []
-    }
-    // A remote default host keeps Servers listed so the way back to this computer stays visible.
-    const directOnly =
-      section.id === 'shared-links' || (section.id === 'servers' && !defaultHostRemote)
-    return directOnly ? [{ ...section, directOnly }] : [section]
-  })
+  // A remote default host keeps Servers listed so the way back to this computer stays visible.
+  return sections.map((section) =>
+    section.id === 'servers' && !defaultHostRemote ? { ...section, directOnly: true } : section
+  )
 }
