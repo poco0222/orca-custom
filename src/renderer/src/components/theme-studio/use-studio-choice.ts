@@ -9,7 +9,7 @@ import {
 import { applyDocumentTheme, resolveDocumentTheme } from '@/app-shell/appearance/document-theme'
 import { resolveStudioTheme } from '@/app-shell/appearance/studio-theme'
 import { useSystemPrefersDark } from '@/hooks/theme/use-system-prefers-dark'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import { appStoreActions } from '@/store/actions'
 import { useAppStore } from '@/store/index'
 import { useShallow } from '@/store/shallow'
@@ -46,6 +46,7 @@ export function useStudioChoice(trying: StudioPalette | null): {
   mode: StudioMode
   choose: (changes: Partial<StudioChoice>) => Promise<void>
 } {
+  const t = useTranslate()
   const saved = useAppStoreKey(
     'settings',
     useShallow((settings): StudioChoice => ({
@@ -112,7 +113,7 @@ export function useStudioChoice(trying: StudioPalette | null): {
         next = later && { ...next, ...later }
         if (!later) {
           toast.error(
-            translate(
+            t(
               'auto.components.settings.PluginThemeUseNow.saveFailed',
               'Could not save the theme. Try again.'
             )
