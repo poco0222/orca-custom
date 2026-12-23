@@ -18,6 +18,7 @@ import { attachSidewaysWheel } from '../tab-bar/strip/tab-strip-scroll-metrics'
 import { StatusBarVisibilityMenu } from './composition/StatusBarVisibilityMenu'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
 import { GitBlameStatusSegment } from './GitBlameStatusSegment'
+import './status-bar-feedback.css'
 
 const ResourceUsageStatusSegment = lazyWithRetry(() =>
   import('./resources/ResourceUsageStatusSegment').then((module) => ({
@@ -84,7 +85,14 @@ export function StatusBarSurface({
           compressing; the row's padding keeps edge badges and focus rings inside the scroll box. */}
       <div
         ref={attachSidewaysWheel}
-        className="-mx-1 flex min-w-0 items-center self-stretch overflow-x-auto scrollbar-none"
+        data-status-bar-segments=""
+        className="-mx-1 flex min-w-0 items-center self-stretch overflow-x-auto scroll-px-1 scrollbar-none"
+        // Why: Chromium leaves a partly clipped button where it is on Tab. Portaled menus bubble here too, hence contains.
+        onFocus={({ currentTarget, target }) => {
+          if (currentTarget.contains(target) && target.matches(':focus-visible')) {
+            target.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+          }
+        }}
       >
         <div className="flex w-max items-center gap-3 px-1">
           {!isPairedWebClientWindow() ? (

@@ -1,3 +1,4 @@
+import './native-chat-composer-focus.css'
 import {
   nativeChatDraftPositions,
   hasUnsavedNativeChatComposerDraftChange

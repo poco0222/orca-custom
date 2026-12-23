@@ -9,6 +9,7 @@ import { cn } from '@/lib/class-names'
 import { handleOverlayCloseAutoFocus } from '@/lib/overlay-interaction/overlay-focus-ownership'
 import { getWheelScrollDeltaY } from '@/lib/wheel-scroll-delta'
 import { OverlayFocusScope, useOverlayFocusScope } from './use-overlay-focus-scope'
+import { INSTANT_REDUCED_POPPER_ENTRY_CLASS } from './overlay-motion'
 import { useSuppressInitialFocusRing } from './use-suppress-initial-focus-ring'
 import { handleImeOverlayEscape } from '@/lib/text-input/ime/ime-overlay-escape'
 import { PortalContainerContext, usePortalContainer } from './portal-container-context'
@@ -206,7 +207,8 @@ function PopoverContent({
               sideOffset={sideOffset}
               // Match dropdown surface/border/shadow tokens so popovers remain distinct from the dark canvas.
               className={cn(
-                'z-[60] outline-none data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in motion-reduce:data-[state=open]:animate-none motion-reduce:data-[state=closed]:animate-none data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95',
+                'z-[60] outline-none',
+                INSTANT_REDUCED_POPPER_ENTRY_CLASS,
                 popoverToneVariants({ tone }),
                 wheelScroll && 'popover-wheel-scroll',
                 className

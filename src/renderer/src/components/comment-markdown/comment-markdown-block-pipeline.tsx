@@ -1,6 +1,5 @@
 import type { Root } from 'mdast'
 import React from 'react'
-import remend from 'remend'
 import Markdown from 'react-markdown'
 import { unified, type Processor } from 'unified'
 import remarkParse from 'remark-parse'
@@ -18,6 +17,11 @@ import {
   type MarkdownBlock,
   type MarkdownBlockSplit
 } from './markdown-top-level-blocks'
+import {
+  closeStreamingMarkup,
+  STREAMING_TAIL_HOLD_MS,
+  streamingTailEnd
+} from './markdown-streaming-tail'
 
 type RemarkPlugins = NonNullable<React.ComponentProps<typeof Markdown>['remarkPlugins']>
 type RehypePlugins = NonNullable<React.ComponentProps<typeof Markdown>['rehypePlugins']>
@@ -148,21 +152,38 @@ export function useMarkdownBlocks(
   const parser = React.useMemo(() => unified().use(remarkParse).use(plugins), [plugins])
   const blocks = useBlockSplit(content, growing, math, parser, extension, rendersAsText)
   const last = blocks.at(-1)
-  // Keep the authored block for the next split and for fade and fence offsets.
-  const repaired = React.useMemo(() => {
-    if (!growing || !last || last.literalMath) {
+  const parse = React.useCallback((source: string) => parser.parse(source), [parser])
+  const readableEnd = React.useMemo(
+    () =>
+      growing && last && !last.literalMath
+        ? streamingTailEnd(last.text, last.tree, parse)
+        : undefined,
+    [last, growing, parse]
+  )
+  // Held spaces have nothing to show, so they wait for the next character.
+  const holding =
+    last !== undefined && /[^\s>]/.test(last.text.slice(readableEnd ?? last.text.length))
+  const [stalledAt, setStalledAt] = React.useState<number>()
+  React.useEffect(() => {
+    if (!holding) {
       return
     }
-    const text = remend(last.text, {
-      linkMode: 'text-only',
-      ...(math ? { katex: false, inlineKatex: false } : {})
-    })
+    const timer = setTimeout(() => setStalledAt(content.length), STREAMING_TAIL_HOLD_MS)
+    return () => clearTimeout(timer)
+  }, [holding, content])
+  const drawnEnd = stalledAt === content.length ? last?.text.length : readableEnd
+  // Keep the authored block for the next split and for fade and fence offsets.
+  const repaired = React.useMemo(() => {
+    if (!last || readableEnd === undefined) {
+      return
+    }
+    const readable = last.text.slice(0, drawnEnd)
+    const text = closeStreamingMarkup(readable, math, last.tree, parse)
     if (text === last.text) {
       return
     }
-    const tree = repairStreamingBlock(last, content, text, (part) => parser.parse(part))
-    return { ...last, text, tree }
-  }, [last, content, growing, math, parser])
+    return { ...last, text, tree: repairStreamingBlock(last, content, text, parse) }
+  }, [last, content, readableEnd, drawnEnd, math, parse])
   return { blocks, repaired }
 }
 

@@ -32,6 +32,8 @@ export function HostSectionHeaderMenu({ row }: { row: HostHeaderRow }): React.JS
               size="icon-xs"
               type="button"
               className="size-5 shrink-0 text-muted-foreground can-hover:opacity-0 transition-opacity focus-visible:opacity-100 group-hover/host-header:opacity-100 data-[state=open]:opacity-100"
+              // Why: the tooltip trigger overwrites the menu's data-state, so the open pin never applied.
+              data-state={open ? 'open' : 'closed'}
               aria-label={t(
                 'auto.components.sidebar.HostSectionHeaderMenu.4f2c8a9b10',
                 'Host actions for {{value0}}',

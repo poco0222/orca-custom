@@ -11,6 +11,7 @@ import {
   useNativeChatViewMemory,
   type NativeChatViewTab
 } from '../../pane/ownership/native-chat-view-memory'
+import { nativeChatFoldLeaveMargin } from './native-chat-fold-leave-rows'
 import {
   createMermaidRowSizeTracker,
   type MermaidRowSizeTracker
@@ -146,7 +147,9 @@ export function measureNativeChatRowElement(
   }
   // TanStack rounds heights. A lost fraction changes the transcript's height as a row mounts, which
   // can move the end and unmount that row again, every frame.
-  const size = box?.blockSize ?? measureElement(element, entry, instance)
+  const size =
+    (box?.blockSize ?? measureElement(element, entry, instance)) +
+    (box ? nativeChatFoldLeaveMargin(element) : 0)
   tracker.mermaid.noteMeasurement(key, element, instance.itemSizeCache.get(key) !== size)
   return size
 }

@@ -8,6 +8,7 @@ import {
   type NativeChatRowTypography,
   DEFAULT_ROW_TYPOGRAPHY
 } from './native-chat-row-height-estimate'
+import { nativeChatFoldHoldAdjusts } from './native-chat-fold-leave-rows'
 import { useNativeChatRowMeasure } from './use-native-chat-row-measure'
 import { useNativeChatRestoreFindAnchor } from '../find/NativeChatFindLayoutAnchor'
 import type { NativeChatTranscriptSlot } from '../../conversation/slots/native-chat-transcript-slots'
@@ -41,6 +42,7 @@ export function useNativeChatTranscriptWindow({
   revealIndex,
   newRowsMarkerIndex,
   unfoldedForFind = false,
+  holdsBelowFoldRef,
   typography = DEFAULT_ROW_TYPOGRAPHY,
   transcriptKey
 }: {
@@ -52,6 +54,8 @@ export function useNativeChatTranscriptWindow({
   /** Slot drawing the "New" marker, or -1. */
   newRowsMarkerIndex?: number
   unfoldedForFind?: boolean
+  /** Rows closing as their turn folds take their space from above the reader, not below. */
+  holdsBelowFoldRef?: React.RefObject<boolean>
   /** Chat text scale; gap scales with the text size. */
   typography?: NativeChatRowTypography
   /** Identifies the chat/transcript shown; changing it swaps kept heights and resets measurements. */
@@ -147,7 +151,7 @@ export function useNativeChatTranscriptWindow({
   }, [])
   useEffect(() => finishReaderTakeover, [finishReaderTakeover])
 
-  useNativeChatRetiredMeasurements(itemKeys, virtualizer, transcriptKey)
+  const forgetRowSize = useNativeChatRetiredMeasurements(itemKeys, virtualizer, transcriptKey)
 
   const {
     alignToViewportTop,
@@ -176,7 +180,7 @@ export function useNativeChatTranscriptWindow({
   })
 
   // Compensate rows above the reader, excluding visible/first jump-target measurements, unseen scroll writes and backward-reader scrolling (except a diagram swapping with its source or a row reflowing at a new width); preserve landed jumps.
-  virtualizer.shouldAdjustScrollPositionOnItemSizeChange = (item, _delta, instance) => {
+  virtualizer.shouldAdjustScrollPositionOnItemSizeChange = (item, delta, instance) => {
     const offset = instance.scrollOffset ?? 0
     if (hasUnseenScrollWrite(offset, scrollRef.current)) {
       return false
@@ -185,13 +189,14 @@ export function useNativeChatTranscriptWindow({
       return true
     }
     return (
-      !(item.index === revealIndex && !instance.itemSizeCache.has(item.key)) &&
-      item.end <= offset &&
-      (instance.scrollDirection !== 'backward' ||
-        !instance.itemSizeCache.has(item.key) ||
-        isAlignHeld() ||
-        mermaidDiagramCountChanged(instance, item.key) ||
-        rowWidthChanged(instance, item.key))
+      nativeChatFoldHoldAdjusts(holdsBelowFoldRef, slots, item.index, delta, instance) ??
+      (!(item.index === revealIndex && !instance.itemSizeCache.has(item.key)) &&
+        item.end <= offset &&
+        (instance.scrollDirection !== 'backward' ||
+          !instance.itemSizeCache.has(item.key) ||
+          isAlignHeld() ||
+          mermaidDiagramCountChanged(instance, item.key) ||
+          rowWidthChanged(instance, item.key)))
     )
   }
 
@@ -306,6 +311,7 @@ export function useNativeChatTranscriptWindow({
     newKeys,
     virtualItems,
     totalSize: virtualizer.getTotalSize(),
+    rowGap: scaledGapPx,
     scrollMargin,
     sizerRef,
     measureRow: useNativeChatRowMeasure(virtualizer, isVisible),
@@ -320,6 +326,7 @@ export function useNativeChatTranscriptWindow({
     takePendingApplicationGeometry,
     reconcileReaderScroll,
     restoreFindAnchor,
-    unfoldedForFind
+    unfoldedForFind,
+    forgetRowSize
   }
 }

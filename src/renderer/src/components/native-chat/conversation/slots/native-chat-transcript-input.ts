@@ -40,6 +40,11 @@ export type NativeChatTranscriptSlotsInput = {
   workers?: readonly OrchestrationSessionWorker[]
   /** Quiet turns that just settled here: still drawn, marked to fade out, until they go. */
   leavingTurnKeys?: ReadonlySet<string>
+  /** The turn that just settled here: the rows its fold hides still draw, marked to close. */
+  foldingTurnKey?: string
+  /** The rows that turn drew while it worked. One first drawn as it settles, such as a thought the
+   *  live line disclosed, has no place here to close. */
+  foldingRowIds?: ReadonlySet<string>
   /** The open reasoning block the live activity line discloses: its row takes no slot meanwhile. */
   liveReasoningId?: string | null
   /** Agent rows here are a bot's answers, whose quiet marker never draws. */

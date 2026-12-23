@@ -48,6 +48,7 @@ import {
 import { chargeNativeChatResponseControls } from './native-chat-response-controls-height'
 import { markNativeChatTurnBarJoins } from './native-chat-turn-bar-joins'
 import { nativeChatBotIntroTurn, nativeChatShownRows } from './native-chat-quiet-turn-rows'
+import { nativeChatRowLeaving, nativeChatTurnShowsWork } from './native-chat-row-leaving'
 import { nativeChatUndrawnAnswerSlots } from './native-chat-undrawn-quiet-answers'
 import type { Translate } from '../../../../i18n/use-translate'
 
@@ -80,8 +81,9 @@ export type NativeChatMessageSlot = {
   statusAbove?: boolean
   /** The bar sits right above a work or compaction row, which it draws close under it. */
   barJoinsBelow?: boolean
-  /** In a quiet turn that just settled, what fades out and then goes: the row, or only its bar. */
-  leaving?: 'row' | 'bar'
+  /** In a quiet turn that just settled, what fades out and then goes: the row, or only its bar.
+   *  `fold`: a row closing as its settled turn folds. */
+  leaving?: 'row' | 'bar' | 'fold'
   /** Fold prose/tools behind turn status while retaining work that outlives the turn. */
   folded: boolean
   /** False when only turn chrome draws: empty/folded rows or reasoning owned by the live line. */
@@ -235,7 +237,13 @@ export function buildNativeChatTranscript(
     const turnDiff = endsTurn ? turnDiffs.get(turnKey) : undefined
     const openedPullRequests = endsTurn ? openedPullRequestsByTurn?.get(turnKey) : undefined
     // An undrawn answer draws only its bar, as a folded row does.
-    const folded = !input.unfoldBotUpdates && (foldedRows.has(index) || undrawn.rows.has(index))
+    const foldedAway = !input.unfoldBotUpdates && foldedRows.has(index)
+    const drew = input.foldingRowIds?.has(message.id) === true
+    const hides = drew && foldedAway && !undrawn.rows.has(index)
+    const chrome = status ?? turnDiff ?? openedPullRequests
+    const leaves = nativeChatRowLeaving(input, leaving, { index, turnKey, hides, chrome, status })
+    const folded =
+      (foldedAway && leaves !== 'fold') || (!input.unfoldBotUpdates && undrawn.rows.has(index))
     // Exclude nondrawing folded rows so virtualized estimates cannot leave empty gaps.
     const drawsRow =
       receipt !== undefined ||
@@ -254,9 +262,7 @@ export function buildNativeChatTranscript(
         receipt,
         status: status ?? undefined,
         statusAbove: bar?.above === true && status !== undefined,
-        ...(!input.unfoldBotUpdates && leaving.rows.has(index)
-          ? { leaving: 'row' as const }
-          : status !== undefined && leaving.turns.has(turnKey!) && { leaving: 'bar' as const }),
+        ...(leaves && { leaving: leaves }),
         folded,
         drawsMessage: drawsRow,
         turnFolds: turnKey !== undefined && foldableTurnKeys.has(turnKey),
@@ -326,7 +332,7 @@ export function buildNativeChatTranscript(
   // A settled turn the reader has not opened shows only what it keeps (subagent and task rows) above its answer.
   markNativeChatTurnContinuations(
     drawn,
-    (turnKey) => !settledTurnKeys.has(turnKey) || expandedTurnKeys.has(turnKey),
+    nativeChatTurnShowsWork(input, settledTurnKeys),
     typography
   )
   if (input.inSubagentSheet !== true) {

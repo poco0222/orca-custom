@@ -121,10 +121,8 @@ function appendToOpenFence(
 
   const text = last.start > 0 ? ownRetainedString(raw) : raw
   const end = { ...code.position.end, offset: text.length }
-  // remend can shorten an open code line by one trailing space.
-  if (text.length < last.text.length) {
-    end.column--
-  }
+  // A repair can hide the end of the last line.
+  end.column -= Math.max(0, last.text.length - text.length)
   for (let i = last.text.length; i < text.length; i++) {
     if (text[i] === '\n') {
       end.line++
@@ -152,7 +150,7 @@ function appendToOpenFence(
   return { ...previous, source, blocks }
 }
 
-// remend can close inline formatting or trim the end while a block streams.
+// A repair can close inline formatting or hide the end while a block streams.
 export function repairStreamingBlock(
   block: MarkdownBlock,
   source: string,
@@ -165,11 +163,11 @@ export function repairStreamingBlock(
     !tree ||
     tree.children.length !== 1 ||
     (type !== 'list' && type !== 'table' && type !== 'paragraph' && type !== 'code') ||
-    (type === 'code' && block.text !== `${text} `) ||
+    (type === 'code' && (!block.text.startsWith(text) || block.text.includes('\n', text.length))) ||
     block.literalMath ||
     // A list interrupting a paragraph can have a different first item when parsed alone.
     (block.start !== 0 && !source.endsWith('\n\n', block.start)) ||
-    (type !== 'paragraph' && !text.startsWith(block.text.trimEnd()))
+    (type !== 'paragraph' && type !== 'code' && !text.startsWith(block.text.trimEnd()))
   ) {
     return
   }

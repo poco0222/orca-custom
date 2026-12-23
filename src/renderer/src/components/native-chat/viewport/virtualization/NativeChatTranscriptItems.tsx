@@ -1,6 +1,7 @@
 import { stageBesideStreamedText } from '../../../../../../shared/agent-session/view/structured-agent-session-streamed-text-rows'
 import { NativeChatWaitingAgentMailRows } from '../../queue/NativeChatWaitingAgentMailRows'
 import { Fragment, useCallback, useMemo, useRef } from 'react'
+import { cn } from '@/lib/class-names'
 import {
   NativeChatTranscriptRow,
   type NativeChatTranscriptRowContext
@@ -16,6 +17,10 @@ import {
   useNativeChatTimedRows,
   type NativeChatTimedRow
 } from '../../conversation/slots/native-chat-timed-rows'
+import {
+  NATIVE_CHAT_FOLD_LEAVE_ATTRIBUTE,
+  nativeChatSlotFolds
+} from './native-chat-fold-leave-rows'
 import type { NativeChatTranscriptWindow } from './native-chat-transcript-window-types'
 import type { NativeChatNewRowsMarkerState } from '../new-rows/native-chat-new-rows-marker'
 import {
@@ -100,6 +105,7 @@ export function NativeChatTranscriptItems({
                   }
                   const previousEnd = virtualItems[position - 1]?.end ?? scrollMargin
                   const leavesWhole = nativeChatSlotLeavesWhole(slot)
+                  const folds = nativeChatSlotFolds(slot)
                   return (
                     <Fragment key={item.key}>
                       <div aria-hidden style={{ height: Math.max(0, item.start - previousEnd) }} />
@@ -110,8 +116,18 @@ export function NativeChatTranscriptItems({
                         data-native-chat-message-id={
                           slot.kind === 'message' ? slot.message.id : undefined
                         }
+                        {...{
+                          [NATIVE_CHAT_FOLD_LEAVE_ATTRIBUTE]: folds
+                            ? Math.min(item.index, 1) * window.rowGap
+                            : undefined
+                        }}
                         ref={measureRow}
-                        className={leavesWhole ? 'w-full' : 'flow-root w-full'}
+                        // Contained, so what a closing row still holds can't keep the scroll open.
+                        className={cn(
+                          'w-full',
+                          !leavesWhole && 'flow-root',
+                          folds && 'contain-layout'
+                        )}
                       >
                         <NativeChatTranscriptRow
                           slot={slot}

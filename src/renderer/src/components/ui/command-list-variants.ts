@@ -1,5 +1,6 @@
 import { cva } from 'class-variance-authority'
 import { menuSeparatorVariants } from './menu-item'
+import { OVERLAY_EASE_CLASS } from './overlay-motion'
 
 export const commandGroupVariants = cva(
   'overflow-hidden text-foreground [&_[cmdk-group-heading]]:text-muted-foreground',
@@ -50,11 +51,11 @@ export function getCommandDialogContentMotionClass(
 ): string {
   const openFade = skipOpenAnimation
     ? ''
-    : 'data-[state=open]:animate-in data-[state=open]:fade-in-0'
+    : `${OVERLAY_EASE_CLASS} data-[state=open]:animate-in data-[state=open]:fade-in-0`
   if (surface === 'palette') {
     return `${openFade} rounded-xl border-floating-border/70 shadow-[0_26px_84px_rgba(0,0,0,0.32)]${skipOpenAnimation ? '' : ' data-[state=open]:duration-100'}`
   }
-  return `${openFade}${skipOpenAnimation ? '' : ' data-[state=open]:zoom-in-95'}`
+  return `${openFade}${skipOpenAnimation ? '' : ' motion-safe:data-[state=open]:zoom-in-[0.98]'}`
 }
 
 export const commandSeparatorVariants = cva('', {

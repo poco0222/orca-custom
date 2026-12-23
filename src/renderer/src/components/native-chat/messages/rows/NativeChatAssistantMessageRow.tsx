@@ -24,6 +24,11 @@ import type { useNativeChatWorkRun } from '../../tools/runs/use-native-chat-work
 import { useTranslate } from '@/i18n/use-translate'
 import { NativeChatGalleryMessageContext } from '../../media/images/gallery/native-chat-image-gallery-context'
 
+/** The delay keeps controls from flashing as the pointer crosses rows; keyboard focus shows them at once.
+ *  pointer-events turns on halfway through the fade, so an unseen button takes no click, and off at once. */
+const AGENT_CONTROLS_REVEAL =
+  'can-hover:pointer-events-none can-hover:opacity-0 transition-[opacity,pointer-events] transition-discrete duration-[60ms,0ms] group-hover/agent-message:pointer-events-auto group-hover/agent-message:opacity-100 group-hover/agent-message:delay-100 group-hover/agent-message:duration-120 group-has-[:focus-visible]/agent-message:pointer-events-auto group-has-[:focus-visible]/agent-message:opacity-100 group-has-[:focus-visible]/agent-message:transition-none motion-reduce:transition-none reduce-effects:transition-none'
+
 function messageIsStreaming(
   message: NativeChatMessage,
   working: boolean | undefined,
@@ -95,7 +100,7 @@ export function NativeChatAssistantMessageRow({
       data-native-chat-message-author={message.role === 'assistant' ? 'agent' : undefined}
       data-native-chat-message-tone={isSystem ? 'faint' : undefined}
       className={cn(
-        'group relative max-w-full select-text text-sm leading-relaxed text-chat-foreground',
+        'group group/agent-message relative max-w-full select-text text-sm leading-relaxed text-chat-foreground',
         NATIVE_CHAT_ROW_LANDING_RING,
         isSystem && 'text-xs text-chat-foreground-faint'
       )}
@@ -141,9 +146,7 @@ export function NativeChatAssistantMessageRow({
           action={fork ? <NativeChatForkAction itemId={message.id} fork={fork} /> : null}
           className={cn(
             'mt-2 w-fit select-none',
-            !latestResponse &&
-              fork?.pendingItemId !== message.id &&
-              'transition-opacity can-hover:pointer-events-none can-hover:opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 [.group:has(:focus-visible)_&]:pointer-events-auto [.group:has(:focus-visible)_&]:opacity-100'
+            !latestResponse && fork?.pendingItemId !== message.id && AGENT_CONTROLS_REVEAL
           )}
         />
       ) : null}

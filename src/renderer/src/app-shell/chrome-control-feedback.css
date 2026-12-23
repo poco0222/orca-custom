@@ -1,0 +1,72 @@
+/* Press feedback for the title bar, tab strip and sidebar header icon buttons: a tint over whatever hover fill the
+   theme draws, quick down and slower back. Fill only, so icons keep their own motion and drag surfaces stay still. */
+/* A percentage: a colour built on currentColor would snap instead of easing. */
+@property --chrome-press {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 0%;
+}
+
+@media (forced-colors: none) {
+  :is(
+      .sidebar-toggle,
+      .titlebar-icon-button,
+      [data-chrome-press],
+      [data-tab-close-button],
+      [data-repo-header-action],
+      [data-sidebar-section-header] [data-size='icon-xs']
+    ):is(button):enabled:not([aria-disabled='true']) {
+    background-image: linear-gradient(
+      color-mix(in srgb, currentColor var(--chrome-press), transparent) 0 0
+    );
+    &:active {
+      --chrome-press: 14%;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduce-effects]) {
+    :is(
+      .sidebar-toggle,
+      .titlebar-icon-button,
+      [data-chrome-press],
+      [data-repo-header-action],
+      [data-sidebar-section-header] [data-size='icon-xs']
+    ):is(button) {
+      transition:
+        background-color 140ms ease-out,
+        color 140ms ease-out,
+        opacity 140ms ease-out,
+        --chrome-press 140ms ease-out;
+      &:active {
+        transition-duration: 60ms;
+      }
+    }
+
+    /* A tab's × also comes and goes with its tab: shown at once for focus, quick in, quicker out. */
+    [data-tab-id] [data-tab-close-button] {
+      transition:
+        opacity 60ms ease-out,
+        background-color 140ms ease-out,
+        color 140ms ease-out,
+        --chrome-press 140ms ease-out;
+      &:active {
+        transition-duration: 60ms;
+      }
+      &:focus-visible {
+        transition-duration: 0ms;
+      }
+    }
+    [data-tab-id]:hover [data-tab-close-button]:not(:active, :focus-visible) {
+      transition-duration: 100ms, 140ms, 140ms, 140ms;
+    }
+
+    /* Themes without their own tab transition get a short colour hand-over; :where lets those themes win. */
+    :where([data-tab-strip-scroller] [data-tab-id]) {
+      transition:
+        color 120ms ease-out,
+        background-color 120ms ease-out;
+    }
+  }
+}

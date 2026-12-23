@@ -106,7 +106,7 @@ export function PendingWorktreeRow({
         )}
         onClick={() => useAppStore.getState().removePendingWorktreeCreation(creationId)}
         className={cn(
-          'mr-1 flex size-5 shrink-0 items-center justify-center rounded text-muted-foreground transition-opacity hover:bg-sidebar-accent hover:text-foreground focus-visible:opacity-100',
+          'mr-1 flex size-5 shrink-0 items-center justify-center rounded text-muted-foreground transition-opacity duration-60 ease-out motion-reduce:transition-none group-hover:duration-100 hover:bg-sidebar-accent hover:text-foreground focus-visible:opacity-100 focus-visible:duration-0',
           isError ? 'opacity-100' : 'can-hover:opacity-0 group-hover:opacity-100'
         )}
       >

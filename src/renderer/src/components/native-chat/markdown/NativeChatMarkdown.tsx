@@ -395,6 +395,7 @@ export function NativeChatMarkdown({
           keepMermaidSourceWhilePending
           unknownHtmlAsText
           singleTildeStrikethrough={false}
+          data-native-chat-streaming={streaming ? '' : undefined}
           data-word-fade={wordFadeArmed ? '' : undefined}
           data-block-fade={wordFadeArmed && streaming ? '' : undefined}
           className={cn('native-chat-markdown', className)}

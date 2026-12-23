@@ -158,7 +158,8 @@ export function useNativeChatTranscriptSlots({
     lifecycleWorking,
     subagentHeads,
     forkOffer,
-    timedRows
+    timedRows,
+    foldingTurnKey
   } = input
   const {
     tailRow,
@@ -246,6 +247,7 @@ export function useNativeChatTranscriptSlots({
       forkOffer,
       workers,
       leavingTurnKeys,
+      foldingTurnKey,
       botAnswers,
       botChat,
       usageLimitNoticeDraws,
@@ -262,6 +264,7 @@ export function useNativeChatTranscriptSlots({
       foldedRequestMail,
       timedRows,
       leavingTurnKeys,
+      foldingTurnKey,
       usageLimitNoticeDraws,
       workers,
       expandedTurnKeys,

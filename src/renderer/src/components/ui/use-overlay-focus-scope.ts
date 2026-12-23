@@ -10,6 +10,7 @@ import {
 } from 'react'
 import { useComposedRefs } from 'radix-ui/internal'
 import { registerOverlayFocusOwner } from '@/lib/overlay-interaction/overlay-focus-ownership'
+import { guardRepeatedPress } from './repeated-press-guard'
 
 export const OverlayFocusScope = createContext<RefObject<HTMLDivElement | null> | null>(null)
 
@@ -44,6 +45,8 @@ export function useOverlayFocusScope(forwardedRef?: Ref<HTMLDivElement>): {
     }
     return undefined
   }, [activityOwner, owner, parent])
+  // Apart from the effect above, whose reruns must not look like a close.
+  useLayoutEffect(() => (owner ? guardRepeatedPress(owner) : undefined), [owner])
   const ref = useComposedRefs(forwardedRef, scope, setOwner)
   return { ref, scope }
 }

@@ -7,6 +7,8 @@ export type NativeChatTranscriptWindow = {
   newKeys: readonly string[] | null
   virtualItems: VirtualItem[]
   totalSize: number
+  /** Between neighbouring rows, mounted or not. */
+  rowGap: number
   scrollMargin: number
   sizerRef: (node: HTMLDivElement | null) => void
   measureRow: React.RefCallback<HTMLDivElement>
@@ -31,4 +33,6 @@ export type NativeChatTranscriptWindow = {
   /** Put the reader back on a message after Find folds or unfolds the transcript. */
   restoreFindAnchor: (messageId: string, offset: number) => void
   unfoldedForFind: boolean
+  /** Drops a gone row's height, so it is estimated afresh if it returns. */
+  forgetRowSize: (key: string) => void
 }

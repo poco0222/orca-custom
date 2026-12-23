@@ -1,0 +1,86 @@
+/* The segments strip hides its scrollbar; each edge fades only while more of the strip lies past it. */
+@property --status-bar-start-fade {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --status-bar-end-fade {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes status-bar-start-fade {
+  from {
+    --status-bar-start-fade: 0px;
+  }
+  to {
+    --status-bar-start-fade: 14px;
+  }
+}
+
+@keyframes status-bar-end-fade {
+  from {
+    --status-bar-end-fade: 14px;
+  }
+  to {
+    --status-bar-end-fade: 0px;
+  }
+}
+
+/* Without scroll timelines the animations would run as time-based, so those browsers get no fade. */
+@supports (animation-timeline: scroll(self inline)) {
+  @media (forced-colors: none) {
+    [data-status-bar-segments] {
+      mask-image: linear-gradient(
+        to right,
+        transparent,
+        black var(--status-bar-start-fade),
+        black calc(100% - var(--status-bar-end-fade)),
+        transparent
+      );
+      animation:
+        status-bar-start-fade linear both,
+        status-bar-end-fade linear both;
+      animation-timeline: scroll(self inline);
+      animation-range:
+        0% 14px,
+        calc(100% - 14px) 100%;
+
+      /* A fully visible segment never scrolls on focus, so its ring could sit under a fade. */
+      &:has(:focus-visible) {
+        mask-image: none;
+      }
+    }
+  }
+}
+
+/* Press fill: one layer per button. Usage chips paint theirs on ::before; the rest on the button. */
+[data-orca-status-bar] {
+  --status-bar-press: color-mix(in srgb, var(--foreground) 14%, transparent);
+
+  /* !important: the palette sheets' hover fill must not outrank a press. */
+  button:enabled:active:not([aria-disabled='true'], [data-usage-provider], [data-usage-overview]) {
+    background-color: var(--status-bar-press) !important;
+  }
+  :is([data-usage-provider], [data-usage-overview]):enabled:active {
+    background-color: transparent !important;
+    &::before {
+      background-color: var(--status-bar-press) !important;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduce-effects]) [data-orca-status-bar] button {
+    transition:
+      background-color 140ms ease-out,
+      color 140ms ease-out,
+      border-color 140ms ease-out;
+    &:active,
+    &:active::before {
+      transition-duration: 60ms !important;
+    }
+  }
+}

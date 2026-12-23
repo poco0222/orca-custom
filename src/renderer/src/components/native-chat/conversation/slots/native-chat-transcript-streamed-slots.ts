@@ -25,6 +25,7 @@ import {
 } from '../../viewport/virtualization/native-chat-row-height-estimate'
 import type { NativeChatTranscriptSlotsInput } from './native-chat-transcript-input'
 import { retainBotUpdateKeys } from './native-chat-bot-chat-folds'
+import { createNativeChatFoldingRows } from './native-chat-row-leaving'
 
 /** Where each row is drawn: a slot's own row or a work run's member (`member` its run position)
  *  by the slot's index; a note cluster's rows as -1. */
@@ -237,6 +238,7 @@ export function createNativeChatStreamedTranscript(): (
     built: Built
   } | null = null
   let grouped: readonly NativeChatTranscriptSlot[] = []
+  const foldingRows = createNativeChatFoldingRows()
   // The last window's rows and slots: a window revising those rows in place patches only there.
   let last: { rows: readonly NativeChatMessage[]; slots: NativeChatTranscriptSlot[] } | null = null
   function build(
@@ -244,7 +246,9 @@ export function createNativeChatStreamedTranscript(): (
     messages: readonly NativeChatMessage[],
     t?: Translate
   ): Built {
-    const built = buildNativeChatTranscript({ ...input, messages }, t)
+    const foldingRowIds = foldingRows.of(input.foldingTurnKey)
+    const built = buildNativeChatTranscript({ ...input, foldingRowIds, messages }, t)
+    foldingRows.note(input, built.slots)
     if (input.botChat && !input.unfoldBotUpdates) {
       retainBotUpdateKeys(built.slots, grouped)
       grouped = built.slots

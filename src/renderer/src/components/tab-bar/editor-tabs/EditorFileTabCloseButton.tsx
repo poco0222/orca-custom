@@ -54,7 +54,7 @@ export function EditorFileTabStatusSlot({
     <div className="relative flex items-center justify-center w-4 h-4 shrink-0">
       {isDirty && (
         // Gives way to the close button on hover or keyboard focus.
-        <span className="absolute size-1.5 rounded-full bg-foreground/60 group-hover:hidden group-has-[[data-tab-close-button]:focus-visible]:hidden" />
+        <span className="pointer-events-none absolute size-1.5 rounded-full bg-foreground/60 transition-opacity duration-60 ease-out group-hover:opacity-0 group-hover:duration-100 group-has-[[data-tab-close-button]:focus-visible]:opacity-0 group-has-[[data-tab-close-button]:focus-visible]:duration-0 motion-reduce:transition-none reduce-effects:transition-none" />
       )}
       <EditorFileTabCloseButton
         fileIsDirty={isDirty}

@@ -1,0 +1,10 @@
+/* The glass card eases its focus shadow; the palettes' focus border must ease with it, not snap ahead. */
+[data-composer-field='glass']
+  .native-chat-composer-gutter
+  .native-chat-composer-card[data-osp-card][data-native-chat-dock-pinned]:not(
+    .native-chat-composer-glow
+  ) {
+  transition:
+    border-color 0.16s ease,
+    box-shadow 0.18s ease;
+}

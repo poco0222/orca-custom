@@ -4,7 +4,10 @@ import {
   buildNativeChatTranscript,
   buildNativeChatTranscriptSlots
 } from './native-chat-transcript-slots'
-import { withStreamedRows } from './native-chat-transcript-streamed-slots'
+import {
+  createNativeChatStreamedTranscript,
+  withStreamedRows
+} from './native-chat-transcript-streamed-slots'
 import { DEFAULT_ROW_TYPOGRAPHY } from '../../viewport/virtualization/native-chat-row-height-estimate'
 
 let clock = 0
@@ -196,4 +199,57 @@ it('charges the unified in-flow action row to both latest and earlier replies', 
   expect(estimateOf([ask, reply, ...later])).toBe(24 + 28)
   // A subagent's sheet draws no action row, so its replies are not charged one.
   expect(estimateOf([ask, reply], { inSubagentSheet: true })).toBe(24)
+})
+
+it('closes with a settled turn’s fold only the rows its work drew', () => {
+  const turn = [
+    say('q', 'user', 'Is the total right?'),
+    say('note', 'assistant', 'Checking the call first.'),
+    run('read', 'cat total.ts'),
+    say('answer', 'assistant', 'Yes.'),
+    // The live line discloses it while the turn works, so it first takes a row as the turn settles.
+    say('late-thought', 'reasoning', 'Anything missed?')
+  ]
+  const transcript = createNativeChatStreamedTranscript()
+  const base = {
+    turnKeys: turn.map(() => 'q'),
+    receipts: new Map(),
+    turnDiffs: new Map(),
+    expandedTurnKeys: new Set<string>(),
+    lifecycleWorking: false
+  }
+  const settled = {
+    ...base,
+    liveTurnKey: undefined,
+    turnStatuses: {
+      active: null,
+      completedByTurn: { q: { startedAt: 0, thinking: false, workedSeconds: 3 } }
+    },
+    isWorking: false
+  }
+  const rows = (input: Parameters<typeof transcript>[0]) =>
+    transcript(input, turn, turn).slots.map(
+      (slot) => slot.kind === 'message' && [slot.message.id, slot.leaving]
+    )
+  const work = {
+    ...base,
+    liveTurnKey: 'q',
+    turnStatuses: { active: null, completedByTurn: {} },
+    isWorking: true,
+    liveReasoningId: 'late-thought'
+  }
+  expect(rows(work)).toHaveLength(4)
+  expect(rows({ ...settled, foldingTurnKey: 'q' })).toEqual([
+    ['q', undefined],
+    ['note', 'fold'],
+    ['read', 'fold'],
+    ['answer', undefined]
+  ])
+  // Opened while it closes, the turn's work stays.
+  const opened = { ...settled, foldingTurnKey: 'q', expandedTurnKeys: new Set(['q']) }
+  expect(rows(opened).map((slot) => slot && slot[1])).toEqual(Array(5).fill(undefined))
+  expect(rows(settled)).toEqual([
+    ['q', undefined],
+    ['answer', undefined]
+  ])
 })

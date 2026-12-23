@@ -47,12 +47,13 @@ export function useNativeChatItemLayout(slots: readonly NativeChatTranscriptSlot
   return { keySlots, itemKeys, newKeys, estimateSize: initial.get(slots) ?? estimateSize }
 }
 
-/** Drop the measurements of rows that left the transcript once enough of them pile up. */
+/** Drop the measurements of rows that left the transcript once enough of them pile up; returns a
+ *  way to drop one at once. */
 export function useNativeChatRetiredMeasurements(
   itemKeys: readonly string[],
   virtualizer: Virtualizer<HTMLDivElement, Element>,
   transcriptKey?: string
-): void {
+): (key: string) => void {
   const previousTranscriptKeyRef = useRef(transcriptKey)
   const previousMeasurementKeysRef = useRef(itemKeys)
   const retiredMeasurementCountRef = useRef(0)
@@ -94,4 +95,5 @@ export function useNativeChatRetiredMeasurements(
     retainMeasuredRowSizes(virtualizer, currentKeys)
     retiredMeasurementCountRef.current = 0
   }, [itemKeys, transcriptKey, virtualizer])
+  return useCallback((key) => void virtualizer.itemSizeCache.delete(key), [virtualizer])
 }

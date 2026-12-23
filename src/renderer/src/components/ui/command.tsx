@@ -5,6 +5,7 @@ import type { VariantProps } from 'class-variance-authority'
 import { Command as CommandPrimitive } from 'cmdk'
 import { SearchIcon } from 'lucide-react'
 import * as DialogPrimitive from 'radix-ui/dialog'
+import { useComposedRefs } from 'radix-ui/internal'
 
 import { usePortalContainer } from './portal-container-context'
 import { useInsidePopover } from './popover-layer-context'
@@ -19,6 +20,7 @@ import { isImeCompositionKeyDown } from '@/lib/text-input/ime/ime-composition-ke
 import { isCommandInputCaretKey } from '@/lib/keyboard/command-input-caret-keys'
 import { DialogOverlay } from '@/components/ui/dialog'
 import { observeCommandPaletteScrollbarGutter } from './command-palette-gutter'
+import { guardRepeatedPress } from './repeated-press-guard'
 import {
   COMMAND_ITEM_BASE_CLASS,
   commandGroupVariants,
@@ -71,6 +73,11 @@ export function Command({
   )
 }
 
+// Module-level: a new ref on each render would look like a close to the guard.
+function guardScrim(scrim: HTMLDivElement | null): (() => void) | undefined {
+  return scrim ? guardRepeatedPress(scrim) : undefined
+}
+
 export function CommandDialog({
   children,
   title,
@@ -106,7 +113,14 @@ export function CommandDialog({
   return (
     <DialogPrimitive.Root {...props}>
       <DialogPrimitive.Portal container={usePortalContainer() ?? undefined}>
-        <DialogOverlay className={overlayClassName} skipOpenAnimation={skipOpenAnimation} />
+        {props.open && (
+          <DialogOverlay
+            // Unmounted on close rather than faded out: a fading scrim would swallow the next click.
+            ref={guardScrim}
+            className={overlayClassName}
+            skipOpenAnimation={skipOpenAnimation}
+          />
+        )}
         <OverlayFocusScope value={scope}>
           <DialogPrimitive.Content
             data-slot="command-dialog-content"
@@ -287,17 +301,7 @@ export function CommandList({
     return el ? (observeCommandPaletteScrollbarGutter(el) ?? undefined) : undefined
   }, [variant])
 
-  const mergedRef = React.useCallback(
-    (node: HTMLDivElement | null) => {
-      internalRef.current = node
-      if (typeof ref === 'function') {
-        ref(node)
-      } else if (ref) {
-        ref.current = node
-      }
-    },
-    [ref]
-  )
+  const mergedRef = useComposedRefs(internalRef, ref)
 
   return (
     <CommandPrimitive.List

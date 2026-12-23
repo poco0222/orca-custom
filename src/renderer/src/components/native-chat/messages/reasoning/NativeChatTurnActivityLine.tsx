@@ -260,7 +260,8 @@ export function NativeChatTurnActivityLine({
         ) : null}
       </div>
       {reasoning ? (
-        <CollapsibleContent>
+        // Keyed, so the next thought never plays the last one's closing.
+        <CollapsibleContent key={disclosureKey} animation="height">
           <NativeChatReplyRevealsContext.Provider value={heldReveals}>
             <NativeChatHeldTextSessionContext.Provider value={context?.heldTextSession}>
               <NativeChatSaveFallbackContext.Provider value={context?.savesAsRepliesGrow ?? false}>

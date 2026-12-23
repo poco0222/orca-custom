@@ -5,6 +5,7 @@ import * as TooltipPrimitive from 'radix-ui/tooltip'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@/lib/class-names'
 import { isKeyboardOrVirtualFocus, lastPressWasTouch } from '@/lib/keyboard/keyboard-input-modality'
+import { POPPER_SLIDE_CLASS } from './overlay-motion'
 import { PortalContainerContext, usePortalContainer } from './portal-container-context'
 
 function TooltipProvider({
@@ -115,8 +116,10 @@ const TAB_PREVIEW_CLASSES =
 const tooltipContentVariants = cva('z-[90] rounded-md text-xs', {
   variants: {
     variant: {
-      default:
-        'pointer-events-none w-fit origin-(--radix-tooltip-content-transform-origin) animate-in bg-foreground px-3 py-1.5 text-balance text-background fade-in-0 zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95',
+      default: [
+        'pointer-events-none w-fit origin-(--radix-tooltip-content-transform-origin) animate-in bg-foreground px-3 py-1.5 text-balance text-background fade-in-0 motion-safe:zoom-in-[0.97] data-[state=closed]:animation-duration-100 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 motion-safe:data-[state=closed]:zoom-out-[0.97]',
+        POPPER_SLIDE_CLASS
+      ],
       'tab-preview': ['pointer-events-none', TAB_PREVIEW_CLASSES],
       // Why: a preview with its own controls takes the pointer; pair it with hoverable content.
       'tab-preview-interactive': TAB_PREVIEW_CLASSES,

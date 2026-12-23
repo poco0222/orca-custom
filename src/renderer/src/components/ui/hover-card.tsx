@@ -6,6 +6,7 @@ import { useControllableState } from 'radix-ui/internal'
 import { cva, type VariantProps } from 'class-variance-authority'
 
 import { useInsidePopover } from './popover-layer-context'
+import { INSTANT_REDUCED_POPPER_ENTRY_CLASS } from './overlay-motion'
 import { usePortalContainer } from './portal-container-context'
 import { cn } from '@/lib/class-names'
 
@@ -102,8 +103,10 @@ const hoverCardContentVariants = cva('', {
         'max-h-(--radix-hover-card-content-available-height) w-64 overflow-y-auto p-2.5 text-xs leading-4 [overflow-wrap:anywhere]'
     },
     motion: {
-      default:
-        'data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in motion-reduce:data-[state=open]:animate-none motion-reduce:data-[state=closed]:animate-none data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95',
+      default: [
+        INSTANT_REDUCED_POPPER_ENTRY_CLASS,
+        'data-[state=closed]:animation-duration-100 data-[state=closed]:animate-out motion-reduce:data-[state=closed]:animate-none data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-[0.98]'
+      ],
       none: ''
     }
   },

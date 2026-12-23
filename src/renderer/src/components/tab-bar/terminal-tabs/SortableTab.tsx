@@ -281,6 +281,7 @@ export default function SortableTab({
       )}
       {isExpanded && !isEditing && (
         <button
+          data-chrome-press=""
           className={`mr-1 flex items-center justify-center w-4 h-4 rounded-sm shrink-0 ${
             isActive
               ? 'text-muted-foreground hover:text-foreground hover:bg-muted'

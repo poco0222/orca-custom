@@ -25,6 +25,7 @@ import {
   startNativeChatTextReveal,
   type NativeChatTextReveal
 } from '../../../../../shared/native-chat/transcript/row-content/native-chat-text-reveal'
+import { desktopNativeChatTextEnd } from '../../../../../shared/native-chat/transcript/row-content/native-chat-desktop-text-end'
 import {
   createNativeChatRevealScheduler,
   documentInputPending
@@ -86,7 +87,8 @@ export function useNativeChatPacedText(
       reveals?.drawn.get(rowKey),
       reveals?.begun.has(rowKey) === true,
       performance.now(),
-      reducedMotion ? PLAIN_REVEAL_MS : undefined
+      reducedMotion ? PLAIN_REVEAL_MS : undefined,
+      desktopNativeChatTextEnd
     )
   )
   // A reply redrawn whole is shown as main shows it until it ends, so it doesn't switch back and
@@ -193,7 +195,8 @@ export function useNativeChatPacedText(
       // A save shown on catch-up is still revealed as main reveals it.
       drawsWhole ? reducedMotion : caughtUp,
       performance.now(),
-      pacesSaves ? Infinity : revealMs
+      pacesSaves ? Infinity : revealMs,
+      desktopNativeChatTextEnd
     )
     if (drawsWhole) {
       const savedAt = saved.current.revision
@@ -246,7 +249,8 @@ export function useNativeChatPacedText(
         onScreen.current,
         draw,
         pacesSaves,
-        documentInputPending
+        documentInputPending,
+        desktopNativeChatTextEnd
       )
     }
     return playNativeChatTextRevealOnClock(
@@ -284,7 +288,8 @@ export function useNativeChatPacedText(
         }
       },
       frames,
-      revealMs
+      revealMs,
+      desktopNativeChatTextEnd
     )
   }, [
     behind,

@@ -126,6 +126,7 @@ export function renderTabBarSurface(
             <Button
               variant="ghost"
               size="icon-xs"
+              data-chrome-press=""
               className="mx-0.5 my-auto h-pill w-5 @max-[260px]/tab-strip:hidden"
               style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
               aria-label={t('auto.components.tab.bar.TabBar.7a9b4af2af', 'Scroll tabs left')}
@@ -194,6 +195,7 @@ export function renderTabBarSurface(
             <Button
               variant="ghost"
               size="icon-xs"
+              data-chrome-press=""
               className="mx-0.5 my-auto h-pill w-5 @max-[260px]/tab-strip:hidden"
               style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
               aria-label={t('auto.components.tab.bar.TabBar.232e075b07', 'Scroll tabs right')}
@@ -230,6 +232,7 @@ export function renderTabBarSurface(
             style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
             title={t('auto.components.tab.bar.TabBar.b1a132357f', 'New tab')}
             aria-label={t('auto.components.tab.bar.TabBar.b1a132357f', 'New tab')}
+            data-chrome-press=""
             data-contextual-tour-target="tab-create-menu"
             onPointerEnter={() =>
               warmTabBarNewTabMenu({

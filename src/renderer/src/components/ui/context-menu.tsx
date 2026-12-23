@@ -11,6 +11,7 @@ import { handleImeOverlayEscape } from '@/lib/text-input/ime/ime-overlay-escape'
 import { keepItemFromStealingFocus } from './menu-item-focus-guard'
 import { useMenuPointerHighlight } from './menu-pointer-highlight'
 import { MENU_SURFACE_CLASS } from './menu-surface'
+import { POPPER_ENTRY_CLASS } from './overlay-motion'
 import {
   MENU_ITEM_INDICATOR_CLASS,
   MENU_LABEL_CLASS,
@@ -77,8 +78,7 @@ function ContextMenuSubTrigger({
 const contentAnimationVariants = cva('', {
   variants: {
     animation: {
-      default:
-        'data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:duration-150 data-[state=open]:zoom-in-[0.98]',
+      default: POPPER_ENTRY_CLASS,
       none: 'data-[state=closed]:pointer-events-none'
     }
   },

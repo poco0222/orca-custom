@@ -45,6 +45,8 @@ function workRunSlot(
     trailingRun: members.some((member) => member.trailingRun),
     turnDiff,
     openedPullRequests,
+    // A run its fold only thins stays drawn for the members it keeps.
+    leaving: members.some((member) => member.leaving !== head.leaving) ? undefined : head.leaving,
     estimatedHeight: estimateNativeChatRowHeight(
       nativeChatWorkRunContentMetrics(
         nativeChatRowContentMetrics(head.message, typography),

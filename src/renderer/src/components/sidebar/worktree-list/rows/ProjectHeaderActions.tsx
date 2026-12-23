@@ -6,9 +6,9 @@ export const PROJECT_HEADER_ACTIONS_CLASS_NAME = cn(
   'flex shrink-0 cursor-pointer items-center gap-0.5 self-stretch',
   'can-hover:absolute can-hover:right-1 can-hover:top-1/2 can-hover:z-10 can-hover:-translate-y-1/2',
   'can-hover:rounded-md can-hover:bg-worktree-sidebar can-hover:pl-1',
-  'can-hover:pointer-events-none can-hover:opacity-0 can-hover:transition-opacity',
-  'group-hover:pointer-events-auto group-hover:opacity-100',
-  'has-[:focus-visible]:pointer-events-auto has-[:focus-visible]:opacity-100',
+  'can-hover:pointer-events-none can-hover:opacity-0 can-hover:transition-opacity can-hover:duration-60 can-hover:ease-out motion-reduce:transition-none',
+  'group-hover:pointer-events-auto group-hover:opacity-100 can-hover:group-hover:duration-100',
+  'has-[:focus-visible]:pointer-events-auto has-[:focus-visible]:opacity-100 can-hover:has-[:focus-visible]:duration-0',
   'has-[button[aria-expanded=true]]:pointer-events-auto has-[button[aria-expanded=true]]:opacity-100'
 )
 
