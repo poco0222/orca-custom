@@ -23254,8 +23254,11 @@
     },
     "outputRate": {
       "liveHint": "現在の出力速度",
-      "averageHint": "直近ターンの平均出力速度（待ち時間を除く）",
+      "averageHint": "直近ターンの平均出力速度（ツール実行時間を除く）",
       "unit": "t/s",
+      "treeUnit": "/s",
+      "treeLiveHint": "現在の出力速度（単位：token/s）",
+      "treeAverageHint": "直近ターンの平均出力速度（単位：token/s、ツール実行時間を除く）",
       "estimateHint": "ストリーミングされたテキストからの推定値です。プロバイダーの計数と異なる場合があります"
     },
     "tabWindow": {

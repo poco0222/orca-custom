@@ -1,3 +1,4 @@
+import { CODEX_TOKEN_USAGE_METHOD } from '../background-work/codex-subagent-activity'
 import { CodexJournalCompactions } from './codex-structured-journal-compactions'
 import { CodexContextUsageTracker } from './codex-context-usage'
 import { createCodexProviderActivityReader } from '../../../native-chat/agent-session-wire/providers/provider-frame-activity'
@@ -78,6 +79,21 @@ export function createCodexJournalTranslatorWriters(deps: CodexJournalTranslator
       turnId === activeTurns.current(event.threadId)
     ) {
       switch (event.method) {
+        case 'turn/started':
+          if (readCodexTurnId(event.params)) {
+            deps.sink.observeOutput?.(turnId, '', 'start')
+          }
+          break
+        case CODEX_TOKEN_USAGE_METHOD: {
+          const usage = readCodexItemStreamRecord(
+            readCodexItemStreamRecord(event.params).tokenUsage
+          )
+          const tokens = readCodexItemStreamRecord(usage.last).outputTokens
+          if (readCodexTurnId(event.params) && typeof tokens === 'number') {
+            deps.sink.observeOutput?.(turnId, '', tokens)
+          }
+          break
+        }
         case 'item/agentMessage/delta':
         case 'item/plan/delta':
         case 'item/reasoning/summaryTextDelta':
@@ -90,11 +106,19 @@ export function createCodexJournalTranslatorWriters(deps: CodexJournalTranslator
         }
         case 'item/started': {
           const item = readCodexItemStreamRecord(readCodexItemStreamRecord(event.params).item)
-          if (item.type !== 'agentMessage' && item.type !== 'plan' && item.type !== 'reasoning') {
+          if (
+            item.type !== 'userMessage' &&
+            item.type !== 'agentMessage' &&
+            item.type !== 'plan' &&
+            item.type !== 'reasoning'
+          ) {
             deps.sink.observeOutput?.(turnId, '')
           }
         }
       }
+    }
+    if (event.method === 'turn/started') {
+      return admission
     }
     const activity = readActivity(event.method, event.params, event.observedAt)
     if (activity !== undefined) {

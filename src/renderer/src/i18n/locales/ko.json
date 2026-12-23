@@ -23254,8 +23254,11 @@
     },
     "outputRate": {
       "liveHint": "현재 출력 속도",
-      "averageHint": "마지막 턴의 평균 출력 속도(대기 시간 제외)",
+      "averageHint": "마지막 턴의 평균 출력 속도(도구 실행 시간 제외)",
       "unit": "t/s",
+      "treeUnit": "/s",
+      "treeLiveHint": "현재 출력 속도(단위: token/s)",
+      "treeAverageHint": "마지막 턴의 평균 출력 속도(단위: token/s, 도구 실행 시간 제외)",
       "estimateHint": "스트리밍된 텍스트로 추정한 값이며 제공업체의 집계와 다를 수 있습니다"
     },
     "tabWindow": {

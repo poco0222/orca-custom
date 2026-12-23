@@ -937,8 +937,11 @@
     },
     "outputRate": {
       "liveHint": "Velocidade de saída atual",
-      "averageHint": "Velocidade média de saída do último turno, sem contar pausas",
+      "averageHint": "Velocidade média de saída do último turno, sem contar a execução de ferramentas",
       "unit": "t/s",
+      "treeUnit": "/s",
+      "treeLiveHint": "Velocidade de saída atual, em tokens/s",
+      "treeAverageHint": "Velocidade média de saída do último turno em tokens/s, sem contar a execução de ferramentas",
       "estimateHint": "Estimado a partir do texto transmitido; o provedor pode contar de outra forma"
     },
     "tabWindow": {

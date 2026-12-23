@@ -89,6 +89,26 @@ export class AcpPromptTurns {
     return { promptId: turn, events: injected || adopted ? [] : this.start(turn, at) }
   }
 
+  recordOutput(
+    events: ProviderTimelineEvent[],
+    clientMessageId: string,
+    output: number | undefined,
+    cancel?: AcpPromptCancel
+  ): void {
+    if (!output || cancel) {
+      return
+    }
+    for (const event of events) {
+      if (
+        event.type === 'turn.end' &&
+        event.turn === acpPromptTurnId(clientMessageId) &&
+        event.outcome === 'success'
+      ) {
+        event.outputTokens = output
+      }
+    }
+  }
+
   /** Start the active prompt turn if `turn` is it, otherwise open a provider/agent turn. */
   startOrOpen(turn: string, at: number): ProviderTimelineEvent[] {
     return turn === this.current?.turn ? this.start(turn, at) : [{ type: 'turn.open', turn, at }]

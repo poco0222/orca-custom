@@ -23,13 +23,13 @@ export class StructuredAgentSessionStatusSubscriptions {
     publication: StatusPublication | undefined,
     id: string,
     turn: string,
-    text: string
+    text: string,
+    response?: 'start' | number,
+    waitMs?: number
   ): void {
-    if (!text) {
-      this.rates.pause(id)
-    } else if (publication) {
+    if (publication) {
       const { agent, model } = publication.summary
-      this.rates.observe(id, agent, model, turn, text)
+      this.rates.observe(id, agent, model, turn, text, response, waitMs)
     }
   }
 
@@ -104,6 +104,7 @@ export class StructuredAgentSessionStatusSubscriptions {
   broadcast = (event: AgentSessionStatusEvent): void => {
     if (event.type === 'status') {
       // A published status supersedes any prior removal tombstone for the same session.
+      this.rates.syncModel(event.session.sessionId, event.session.agent, event.session.model)
       this.recentlyRemoved.delete(event.session.sessionId)
     }
     // Map iteration permits failed subscribers to remove themselves.

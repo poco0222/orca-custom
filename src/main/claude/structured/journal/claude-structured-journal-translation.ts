@@ -35,7 +35,7 @@ import { ClaudeUsageLimits } from './claude-usage-limits'
 import { ClaudeThreadGoal } from './claude-thread-goal'
 import { createClaudeFinalOutputCoverage } from './claude-final-output-coverage'
 import { withClaudeConversationContent } from './claude-internal-message-content'
-import { observeClaudeRootCycleFrame } from './claude-root-cycle-observation'
+import * as cycle from './claude-root-cycle-observation'
 import * as pluginInput from './claude-plugin-input-failure-journal'
 
 export function createClaudeJournalTranslator(
@@ -170,7 +170,7 @@ export function createClaudeJournalTranslator(
     turn.observeStartedSend(event.type === 'message' ? (event.startedSend ?? null) : null)
     const at = (event.type === 'message' ? event.observedAt : undefined) ?? Date.now()
     if (event.type === 'message') {
-      observeClaudeRootCycleFrame(event, { context, turn, deps, turnScope })
+      cycle.observeClaudeRootCycleFrame(event, { context, turn, deps, turnScope })
       promptCache.observe(event)
       // A dispatch-matched echo opens the new turn without a separate CLI started event.
       messageContext.replaying &&= !event.startedSend && !event.startsTurn
@@ -286,6 +286,7 @@ export function createClaudeJournalTranslator(
     modelWritten: (model) => context.modelWritten(model),
     adoptKept: (kept) => {
       messageContext.replaying = true
+      cycle.resetClaudeOutput(messageContext)
       promptCache.replayingKeptAgent()
       adoptKeptClaudeWork(turn, tools, kept, backgroundTasks, subagents, toolOrigins)
     },

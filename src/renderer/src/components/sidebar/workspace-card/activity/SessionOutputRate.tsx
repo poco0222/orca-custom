@@ -11,16 +11,33 @@ function rateText(tokensPerSecond: number): string {
 }
 
 /** One session's output speed; its tooltip says whether it is an average or an estimate. Its own component, so a new reading never redraws the row. */
-export function SessionOutputRate({ paneKey }: { paneKey: string }): React.JSX.Element | null {
+export function SessionOutputRate({
+  paneKey,
+  inTree
+}: {
+  paneKey: string
+  /** The glass tree's narrow column shows a shorter unit; its tooltip spells the unit out. */
+  inTree: boolean
+}): React.JSX.Element | null {
   const t = useTranslate()
   const rate = useSessionOutputRate(paneKey)
   if (!rate) {
     return null
   }
   const live = rate.phase === 'live'
-  const explanation = live
-    ? t('sidebar.outputRate.liveHint', 'Output speed right now')
-    : t('sidebar.outputRate.averageHint', 'Average output speed of the last turn, pauses excluded')
+  const explanation = inTree
+    ? live
+      ? t('sidebar.outputRate.treeLiveHint', 'Output speed right now, in tokens/s')
+      : t(
+          'sidebar.outputRate.treeAverageHint',
+          'Average output speed of the last turn in tokens/s, tool runs excluded'
+        )
+    : live
+      ? t('sidebar.outputRate.liveHint', 'Output speed right now')
+      : t(
+          'sidebar.outputRate.averageHint',
+          'Average output speed of the last turn, tool runs excluded'
+        )
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -33,7 +50,7 @@ export function SessionOutputRate({ paneKey }: { paneKey: string }): React.JSX.E
         >
           {rateText(rate.tokensPerSecond)}
           <span className="ml-0.5 hidden @[12rem]/agent-row:inline">
-            {t('sidebar.outputRate.unit', 't/s')}
+            {inTree ? t('sidebar.outputRate.treeUnit', '/s') : t('sidebar.outputRate.unit', 't/s')}
           </span>
         </span>
       </TooltipTrigger>

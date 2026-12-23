@@ -25,7 +25,11 @@
   [data-worktree-card-surface]
   [data-workspace-agent-row][data-glass-row-key]:is([data-workspace-agent-row], #glass-tree-wins) {
   --tree-title: color-mix(in srgb, var(--gt-ink) 82%, transparent);
-  --tree-quiet: color-mix(in srgb, var(--gt-dim) 76%, transparent);
+  --tree-quiet: color-mix(in srgb, var(--gt-dim) 74%, transparent);
+  /* Column widths fit "59m", "Sonnet" and "999/s" at the columns' own size. */
+  --tree-time-width: 20px;
+  --tree-model-width: 32px;
+  --tree-rate-width: 30px;
   gap: 0;
   padding-inline-end: 5px !important;
   &:is(:hover, [data-focused-agent-pane='true']) {
@@ -50,7 +54,7 @@
     );
   }
   [data-tree-logo-spinning] > .worktree-agent-cli-icon > * {
-    animation: tree-logo-turn 6s linear infinite;
+    animation: tree-logo-turn 3s linear infinite;
   }
   [data-tree-logo-spinning][data-animation-offscreen] > .worktree-agent-cli-icon > * {
     animation-play-state: paused;
@@ -100,7 +104,7 @@
     }
   }
 
-  /* ── Title and what gives way for it. Its width comes from the row alone (use-tree-title-fit.ts) ── */
+  /* ── Title: takes what the columns leave. Its head is clipped, its tail stays (tree-title-parts.ts) ── */
   > [data-tree-title-area] {
     display: flex;
     flex: 1 1 0;
@@ -109,11 +113,14 @@
     margin-inline-start: 6px;
     overflow: hidden;
     white-space: nowrap;
+    container: tree-title / inline-size;
   }
   [data-tree-title] {
     position: relative;
-    flex: none;
-    max-width: 100%;
+    display: flex;
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
     font-weight: 400;
     color: var(--tree-title);
     transition: color 160ms ease;
@@ -123,8 +130,74 @@
       color: var(--gt-ink);
     }
   }
+  [data-tree-title-head] {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: pre;
+  }
+  [data-tree-title-tail] {
+    flex: none;
+    white-space: pre;
+  }
+  /* Full-width text is cut at whole characters plus the dots (0.65em), so no uneven hole opens before the tail. */
+  @container tree-title (width >= 4.1em) {
+    [data-tree-title='wide'] > [data-tree-title-head]:has(+ [data-tree-title-tail]) {
+      --room: calc(100cqi - 2em - var(--tree-kids-room, 0px));
+      max-width: max(
+        round(down, var(--room), 1em),
+        round(down, var(--room) - 0.65em, 1em) + 0.65em
+      );
+    }
+    [data-tree-title]:has(+ [data-glass-kids]) {
+      --tree-kids-room: 28px;
+    }
+  }
+  /* Too tight for the browser's ellipsis beside the tail, it would drop the dots: one whole character, our own dots,
+     then the tail. */
+  @container tree-title (3.5em <= width < 4.1em) {
+    [data-tree-title]:not(:has(+ [data-glass-kids])) {
+      > [data-tree-title-head]:has(+ [data-tree-title-tail]) {
+        flex: none;
+        width: min-content;
+        height: 1lh;
+        white-space: normal;
+        line-break: anywhere;
+      }
+      > [data-tree-title-tail]::before {
+        content: '…';
+      }
+    }
+  }
+  /* A two-digit count still leaves one character and its dots. */
+  @container tree-title (width < 4.1em) {
+    [data-tree-title] + [data-glass-kids] {
+      padding-inline: 1px;
+    }
+  }
+  /* No room to keep the tail apart: head and tail read as one line that ends in the usual ellipsis. */
+  @container tree-title (width < 3.5em) {
+    [data-tree-title]:has(> [data-tree-title-tail]) {
+      display: block;
+      text-overflow: ellipsis;
+      white-space: pre;
+      > :is([data-tree-title-head], [data-tree-title-tail]) {
+        display: inline;
+      }
+    }
+  }
+  @container tree-title (width < 6.4em) {
+    [data-tree-title]:has(> [data-tree-title-tail]):has(+ [data-glass-kids]) {
+      display: block;
+      text-overflow: ellipsis;
+      white-space: pre;
+      > :is([data-tree-title-head], [data-tree-title-tail]) {
+        display: inline;
+      }
+    }
+  }
   [data-tree-notice] {
-    flex: 0 1 auto;
+    flex: 0 9999 auto;
     min-width: 0;
     margin-inline-start: 6px;
     overflow: hidden;
@@ -161,74 +234,115 @@
     color: color-mix(in srgb, var(--gt-ink) 86%, transparent);
   }
 
-  /* ── Time, model, speed: bright while text streams, softer while a tool runs, quiet otherwise ── */
-  [data-tree-time],
-  > [data-tree-model],
-  > [data-session-output-rate] {
+  /* ── Time, model, speed: fixed columns 4px apart, the same on main and sub rows. ──
+     Bright while text streams, softer while a tool runs, quiet otherwise. */
+  > :is([data-tree-time], [data-tree-model], [data-tree-rate]) {
     flex: none;
-    margin-inline: 6px 0;
-    font-size: 10.5px;
+    box-sizing: border-box;
+    margin-inline-start: 4px;
+    font-size: 10px;
     line-height: 1.25;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
     color: var(--tree-quiet);
   }
-  [data-tree-time] {
-    margin-inline-start: auto;
-    padding-inline-start: 6px;
-    &[hidden] {
-      display: none;
-    }
+  /* A rare longer reading ("365d", "1250") runs out to the left, never into the next column. */
+  > [data-tree-time] {
+    display: flex;
+    justify-content: flex-end;
+    width: var(--tree-time-width);
   }
   > [data-tree-model] {
-    max-width: 40%;
+    width: var(--tree-model-width);
     overflow: hidden;
     text-overflow: ellipsis;
-    color: color-mix(in srgb, var(--gt-dim) 88%, transparent);
+    font-size: 9.5px;
+    letter-spacing: -0.55px;
+    color: color-mix(in srgb, var(--gt-dim) 80%, transparent);
+  }
+  > [data-tree-rate] {
+    display: flex;
+    justify-content: flex-end;
+    width: var(--tree-rate-width);
   }
   > :is([data-sidebar-logo-progress], .font-mono) {
     flex: none;
-    margin-inline-start: 6px;
+    margin-inline-start: 4px;
   }
-  > [data-session-output-rate] {
-    text-align: end;
+  [data-session-output-rate] {
+    margin: 0;
+    font-size: inherit;
+    line-height: inherit;
+    color: var(--tree-quiet);
     transition: color 300ms ease;
     > span {
       display: inline;
-      margin-inline-start: 2px;
-      font-size: 9.5px;
+      margin-inline-start: 1px;
+      font-size: 8.5px;
       line-height: 0;
       opacity: 0.72;
     }
   }
-  &[data-glass-state='working'] > [data-session-output-rate] {
+  &[data-glass-state='working'] [data-session-output-rate] {
     color: color-mix(in srgb, var(--gt-iris) 40%, var(--gt-dim));
     &[data-session-output-rate='live'] {
-      color: color-mix(in srgb, var(--gt-iris) 30%, var(--gt-ink));
+      color: color-mix(
+        in srgb,
+        color-mix(in srgb, var(--gt-iris) 38%, var(--gt-ink)) 88%,
+        transparent
+      );
     }
   }
 
-  /* Wide: model and speed line up as columns. */
-  @container agent-row (width >= 17rem) {
-    > [data-tree-model]:has(~ [data-session-output-rate]) {
-      min-width: 34px;
-      margin-inline-start: 12px;
-    }
-    > [data-session-output-rate] {
-      min-width: 40px;
-      margin-inline-start: 10px;
-    }
-  }
-  /* Narrow: the unit goes, and sub-agents sit a little closer to their line. */
-  @container agent-row (width < 10.5rem) {
-    > [data-session-output-rate] {
-      margin-inline-start: 5px;
-      > span {
+  /* Narrow: the unit goes first, then the time. A sub row's content is 26px narrower than its parent's, so its
+     thresholds are too: both change at the same sidebar width and the columns stay in line. */
+  &:not(.worktree-agent-lineage-children *) {
+    @container agent-row (width < 255px) {
+      /* A cache countdown or a progress ring needs the room more than the age does. */
+      &:has(> [data-tree-model]):has(> :is(.font-mono, [data-sidebar-logo-progress]))
+        > [data-tree-time],
+      > .font-mono > svg:has(+ span) {
         display: none;
       }
     }
-    &:is(.worktree-agent-lineage-children *) > [data-tree-logo] {
-      margin-inline-start: -5px;
+    @container agent-row (width < 200px) {
+      > [data-tree-rate] {
+        width: 20px;
+      }
+      [data-session-output-rate] > span {
+        display: none;
+      }
+    }
+    @container agent-row (width < 165px) {
+      &:has(> [data-tree-model]) > [data-tree-time] {
+        display: none;
+      }
+    }
+  }
+  &:is(.worktree-agent-lineage-children *) {
+    @container agent-row (width < 229px) {
+      > [data-tree-logo] {
+        margin-inline-start: -8px;
+      }
+      /* A cache countdown or a progress ring needs the room more than the age does. */
+      &:has(> [data-tree-model]):has(> :is(.font-mono, [data-sidebar-logo-progress]))
+        > [data-tree-time],
+      > .font-mono > svg:has(+ span) {
+        display: none;
+      }
+    }
+    @container agent-row (width < 174px) {
+      > [data-tree-rate] {
+        width: 20px;
+      }
+      [data-session-output-rate] > span {
+        display: none;
+      }
+    }
+    @container agent-row (width < 139px) {
+      &:has(> [data-tree-model]) > [data-tree-time] {
+        display: none;
+      }
     }
   }
 

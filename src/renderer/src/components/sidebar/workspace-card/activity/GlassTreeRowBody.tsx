@@ -1,16 +1,15 @@
 import { Activity, CircleAlert, CircleCheck, CircleDashed } from 'lucide-react'
-import { useRef, type ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { AgentQuestionIcon } from '@/components/agent/status/AgentQuestionIcon'
 import { agentStateLabel, type AgentDotState } from '@/components/agent/status/AgentStateDot'
 import { GlassStatus } from '@/components/agent/status/GlassStatus'
 import { SidebarInlineAgentCliIcon } from '@/components/dashboard/rows/DashboardAgentChildDisclosure'
 import { ForkMarkedName } from '@/components/native-chat/fork/ForkMarkedName'
-import { forkMarkedNameText } from '@/components/native-chat/fork/fork-marked-name-text'
 import { useTranslate } from '@/i18n/use-translate'
 import type { AgentType } from '../../../../../../shared/agent-status/contracts/agent-status-types'
 import { SidebarLogoProgress } from './SidebarAgentStatusLogo'
 import { useTreeLogoSpin } from './use-tree-logo-spin'
-import { useTreeTitleFit } from './use-tree-title-fit'
+import { treeTitleParts } from './tree-title-parts'
 import './glass-tree-row.css'
 
 const BADGE_PX = 12
@@ -71,8 +70,9 @@ export type GlassTreeRowBodyProps = {
   hoverTitle?: string
   /** What else the row says about its state. */
   notice: string
-  model: string
-  time: string | null
+  /** Null when models are not shown at all; an unknown model still keeps its column. */
+  model: string | null
+  time: { short: string; full: string } | null
   count: number
   folded: boolean
   /** The most urgent state among folded sub-agents. */
@@ -92,7 +92,11 @@ export function GlassTreeRowBody(props: GlassTreeRowBodyProps): React.JSX.Elemen
   const attention = ATTENTION.includes(state)
   // These badges say what the words would; the words move to the logo's tooltip.
   const quietNotice = badge !== null && badge !== 'question' && badge !== 'check'
-  const detail = [props.stateLabel, quietNotice && notice !== props.stateLabel ? notice : '', time]
+  const detail = [
+    props.stateLabel,
+    quietNotice && notice !== props.stateLabel ? notice : '',
+    time?.full
+  ]
     .filter(Boolean)
     .join(' · ')
   return (
@@ -128,8 +132,16 @@ export function GlassTreeRowBody(props: GlassTreeRowBodyProps): React.JSX.Elemen
         />
       )}
       {props.cacheTimer}
-      {props.model && <span data-tree-model="">{props.model}</span>}
-      {props.rate}
+      {/* Always present, filled or not, so the columns line up and nothing moves when a reading arrives. */}
+      <span data-tree-time="" title={time?.full}>
+        {time?.short}
+      </span>
+      {props.model !== null && (
+        <span data-tree-model="" title={props.model || undefined}>
+          {props.model}
+        </span>
+      )}
+      <span data-tree-rate="">{props.rate}</span>
     </>
   )
 }
@@ -140,8 +152,6 @@ function TitleArea({
   titleClassName,
   hoverTitle,
   notice,
-  time,
-  unread,
   count,
   folded,
   hiddenState,
@@ -149,21 +159,8 @@ function TitleArea({
   onUnfold
 }: GlassTreeRowBodyProps): React.JSX.Element {
   const t = useTranslate()
-  const area = useRef<HTMLSpanElement>(null)
-  const line = useRef<HTMLSpanElement>(null)
-  const kids = useRef<HTMLButtonElement>(null)
-  const clock = useRef<HTMLSpanElement>(null)
+  const { head, tail, wide } = useMemo(() => treeTitleParts(title), [title])
   const kidsText = onUnfold && folded && count > 0 ? `+${count > 99 ? '99' : count}` : ''
-  const { cut, showTime } = useTreeTitleFit(
-    { area, title: line, kids, time: clock },
-    {
-      title,
-      mark: forked ? forkMarkedNameText(t, '') : '',
-      time: time ?? '',
-      kids: kidsText,
-      unread
-    }
-  )
   // The row's own logo already asks; the count speaks up only for what is hidden below it.
   const urgent =
     kidsText && hiddenState && !ATTENTION.includes(state) && state !== 'failed'
@@ -178,18 +175,27 @@ function TitleArea({
   })
   const kidsLabel =
     urgent && hiddenState ? `${expandLabel} · ${agentStateLabel(hiddenState, t)}` : expandLabel
-  const shown = cut ?? title
   return (
-    <span ref={area} data-tree-title-area="" title={hoverTitle}>
-      <span ref={line} data-tree-title="" className={titleClassName}>
-        {cut !== null && <span className="sr-only">{title}</span>}
-        <span aria-hidden={cut !== null || undefined}>
-          {forked ? <ForkMarkedName name={shown} /> : shown}
+    <span data-tree-title-area="" title={hoverTitle}>
+      <span data-tree-title={wide && !forked ? 'wide' : ''} className={titleClassName}>
+        {tail && (
+          <span className="sr-only">{forked ? <ForkMarkedName name={title} /> : title}</span>
+        )}
+        <span
+          data-tree-title-head=""
+          dir={tail ? undefined : 'auto'}
+          aria-hidden={tail ? true : undefined}
+        >
+          {forked ? <ForkMarkedName name={head} /> : head}
         </span>
+        {tail && (
+          <span data-tree-title-tail="" aria-hidden>
+            {tail}
+          </span>
+        )}
       </span>
       {kidsText && (
         <button
-          ref={kids}
           type="button"
           data-glass-kids=""
           data-shown="true"
@@ -212,11 +218,6 @@ function TitleArea({
         </button>
       )}
       {notice && <span data-tree-notice="">{notice}</span>}
-      {time && (
-        <span ref={clock} data-tree-time="" hidden={!showTime}>
-          {time}
-        </span>
-      )}
     </span>
   )
 }

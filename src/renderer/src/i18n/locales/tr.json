@@ -377,8 +377,11 @@
     },
     "outputRate": {
       "liveHint": "Şu anki çıktı hızı",
-      "averageHint": "Son turun ortalama çıktı hızı, duraklamalar hariç",
+      "averageHint": "Son turun ortalama çıktı hızı, araç çalışma süresi hariç",
       "unit": "t/s",
+      "treeUnit": "/s",
+      "treeLiveHint": "Şu anki çıktı hızı (token/s)",
+      "treeAverageHint": "Son turun ortalama çıktı hızı (token/s), araç çalışma süresi hariç",
       "estimateHint": "Akıştaki metinden tahmin edilir; sağlayıcı farklı sayabilir"
     },
     "tabWindow": {

@@ -377,8 +377,11 @@
     },
     "outputRate": {
       "liveHint": "Aktuelle Ausgabegeschwindigkeit",
-      "averageHint": "Durchschnittliche Ausgabegeschwindigkeit des letzten Durchgangs, ohne Pausen",
+      "averageHint": "Durchschnittliche Ausgabegeschwindigkeit des letzten Durchgangs, ohne Werkzeugausführung",
       "unit": "t/s",
+      "treeUnit": "/s",
+      "treeLiveHint": "Aktuelle Ausgabegeschwindigkeit in Token/s",
+      "treeAverageHint": "Durchschnittliche Ausgabegeschwindigkeit des letzten Durchgangs in Token/s, ohne Werkzeugausführung",
       "estimateHint": "Aus dem gestreamten Text geschätzt; der Anbieter zählt möglicherweise anders"
     },
     "tabWindow": {

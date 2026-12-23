@@ -48,13 +48,13 @@ describe('createClaudeJournalTranslator disposal', () => {
 })
 
 it('counts only live root text and thinking from Claude', () => {
-  const output: string[] = []
+  const output: (string | number)[] = []
   const translator = createClaudeJournalTranslator({
     sink: {
       appendItem: () => {},
       appendTombstone: () => {},
       publish: () => {},
-      observeOutput: (_, text) => output.push(text)
+      observeOutput: (_, text, response) => output.push(response ?? text)
     }
   })
   const stream = (index: number, text: string, parent: string | null = null, kind = 'text') =>
@@ -97,5 +97,72 @@ it('counts only live root text and thinking from Claude', () => {
   echo('fresh', true)
   stream(5, 'new answer')
   translator.dispose()
-  expect(output).toEqual(['root', 'thought', 'new answer'])
+  expect(output).toEqual(['root', 'thought', 'start', 'new answer'])
+})
+
+it('anchors live root responses before the replay echo and ignores child and adopted stream usage', () => {
+  const output: unknown[] = []
+  const translator = createClaudeJournalTranslator({
+    sink: {
+      appendItem: () => {},
+      appendTombstone: () => {},
+      publish: () => {},
+      observeOutput: (_, text, response, wait) => output.push([response ?? text, wait])
+    }
+  })
+  let id = 0
+  const send = (observedAt: number, message: Record<string, unknown>, startsTurn = false) =>
+    translator.handle({
+      type: 'message',
+      sessionId: 's',
+      observedAt,
+      ...(startsTurn ? { startsTurn: true as const } : {}),
+      message: { uuid: String(++id), session_id: 's', parent_tool_use_id: null, ...message }
+    })
+  const request = { type: 'system', subtype: 'status', status: 'requesting' }
+  const start = { type: 'stream_event', event: { type: 'message_start', message: { id: 'msg' } } }
+  const final = {
+    type: 'stream_event',
+    event: {
+      type: 'message_delta',
+      delta: { stop_reason: 'end_turn' },
+      usage: { output_tokens: 65 }
+    }
+  }
+  send(0, request)
+  translator.adoptKept({ turn: null, tools: [], backgroundTasks: [], subagentLaunches: new Map() })
+  send(10, request)
+  send(20, start)
+  send(30, final)
+  expect(output).toEqual([])
+  translator.handle({
+    type: 'message',
+    sessionId: 's',
+    observedAt: 100,
+    startedSend: { clientMessageId: 'fresh' },
+    message: { ...request, session_id: 's', uuid: 'new' }
+  })
+  send(200, { type: 'user', isReplay: true, message: { role: 'user', content: 'hello' } }, true)
+  send(400, { ...request, parent_tool_use_id: 'child' })
+  send(1300, start)
+  send(1400, { ...final, parent_tool_use_id: 'child' })
+  send(1500, {
+    type: 'stream_event',
+    event: {
+      type: 'content_block_delta',
+      index: 0,
+      delta: { type: 'thinking_delta', thinking: '' }
+    }
+  })
+  send(1600, {
+    type: 'stream_event',
+    event: { type: 'content_block_delta', index: 1, delta: { type: 'text_delta', text: 'ok' } }
+  })
+  send(1610, final)
+  translator.dispose()
+  expect(output).toEqual([
+    ['start', 1200],
+    ['ok', undefined],
+    [65, undefined]
+  ])
 })

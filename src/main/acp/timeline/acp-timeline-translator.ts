@@ -138,13 +138,14 @@ export class AcpTimelineTranslator {
 
   promptResult(
     clientMessageId: string,
-    { stopReason, _meta }: PromptResponse,
+    { stopReason, _meta, usage }: PromptResponse,
     at: number,
     cancel?: AcpPromptCancel,
     nextTurn?: string
   ): ProviderTimelineEvent[] {
     const hookBlock = this.dialect.hookBlock?.(_meta)
     const end = this.finishPrompt(clientMessageId, { stopReason, at, hookBlock, cancel, nextTurn })
+    this.prompts.recordOutput(end, clientMessageId, usage?.outputTokens, cancel)
     return [...end, ...this.context.promptResult(_meta, at, this.dialect, this.providerSessionId)]
   }
 

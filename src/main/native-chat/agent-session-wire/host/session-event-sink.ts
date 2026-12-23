@@ -28,9 +28,9 @@ export function mintSessionEventSink(
       }
     }
   })
-  minted.sink.observeOutput = (turn, text) => {
+  minted.sink.observeOutput = (turn, text, response, waitMs) => {
     if (sinks.get(sessionId) === minted && minted.sink.journalHistory?.()) {
-      observeOutput?.(sessionId, turn, text)
+      observeOutput?.(sessionId, turn, text, response, waitMs)
     }
   }
   return minted

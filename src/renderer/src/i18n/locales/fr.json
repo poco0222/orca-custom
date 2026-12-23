@@ -23916,8 +23916,11 @@
     },
     "outputRate": {
       "liveHint": "Vitesse de sortie actuelle",
-      "averageHint": "Vitesse de sortie moyenne du dernier tour, hors pauses",
+      "averageHint": "Vitesse de sortie moyenne du dernier tour, hors exécution des outils",
       "unit": "t/s",
+      "treeUnit": "/s",
+      "treeLiveHint": "Vitesse de sortie actuelle, en tokens/s",
+      "treeAverageHint": "Vitesse de sortie moyenne du dernier tour en tokens/s, hors exécution des outils",
       "estimateHint": "Estimation d’après le texte diffusé ; le fournisseur peut compter autrement"
     },
     "tabWindow": {

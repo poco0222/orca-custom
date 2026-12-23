@@ -9,7 +9,12 @@ import type { StructuredAgentSessionSinkQueue } from './structured-agent-session
 export function structuredAgentSessionEphemeralPublications(
   queue: Pick<StructuredAgentSessionSinkQueue, 'submit'>
 ): {
-  observeOutput?: (turnId: string, text: string) => void
+  observeOutput?: (
+    turnId: string,
+    text: string,
+    response?: 'start' | number,
+    waitMs?: number
+  ) => void
   setActivity: (activity: AgentSessionTurnActivity | null) => void
   setPromptSuggestion: (suggestion: AgentSessionPromptSuggestion | null) => void
   setContextUsage: (contextUsage: AgentSessionContextUsage | null) => void

@@ -31,6 +31,7 @@ import { forkMarkedNameText } from '@/components/native-chat/fork/fork-marked-na
 import { lastEnteredDoneAt } from '@/components/dashboard/rows/agent-finished-timestamp'
 import CacheTimer, { usePromptCacheCountdownForPane } from './CacheTimer'
 import { formatUiShortTimeAgo } from '@/i18n/short-time-ago'
+import { formatShortTimeAgo } from '../../../../../../shared/time-format/short-time-ago'
 import { getCompactAgentFallbackLabel, useCompactAgentRowStatus } from './compact-agent-row-status'
 import { SessionOutputRate } from './SessionOutputRate'
 import { getCompactAgentLineOrder } from './worktree-card-compact-agent-line-order'
@@ -62,9 +63,11 @@ function getCompactAgentTime(
   agent: DashboardAgentRowData,
   now: number,
   intlLocale: string
-): string | null {
+): { short: string; full: string } | null {
   const at = getCompactAgentTimestamp(agent)
-  return at === null ? null : formatUiShortTimeAgo(at, intlLocale, now)
+  return at === null
+    ? null
+    : { short: formatShortTimeAgo(at, now), full: formatUiShortTimeAgo(at, intlLocale, now) }
 }
 
 type CompactAgentRowProps = {
@@ -176,7 +179,7 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
   const cliTooltipLabel = [formatAgentTypeLabel(agent.agentType), showModel ? model : '']
     .filter(Boolean)
     .join(' · ')
-  const shortTime = getCompactAgentTime(agent, now, intlLocale)
+  const time = getCompactAgentTime(agent, now, intlLocale)
   const cacheTimer = usePromptCacheCountdownForPane(agent.paneKey, cacheTimerActive)
 
   const handleActivate = useCallback(
@@ -212,7 +215,7 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
         highlighted ? 'text-foreground/80' : 'text-muted-foreground/85'
       )}
     >
-      {shortTime}
+      {time?.full}
     </span>
   )
 
@@ -240,7 +243,7 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
   // Count pill carries collapsed child count + priority dot; keep only output rate and cache timer here.
   // A provider subagent has no pane of its own, so its parent's rate is never repeated here.
   const outputRate = !child && agent.rowSource !== 'subagent' && !sendTargetStatus && (
-    <SessionOutputRate paneKey={agent.paneKey} />
+    <SessionOutputRate paneKey={agent.paneKey} inTree={glass && inTree} />
   )
   const cacheCountdown = cacheTimer && (
     <CacheTimer startedAt={cacheTimer.startedAt} ttlMs={cacheTimer.ttlMs} />
@@ -291,8 +294,8 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
         titleClassName={leadClassName}
         hoverTitle={details || sendTargetDisabledReason ? undefined : rowTitle}
         notice={trailingText}
-        model={(short && short.name) || ''}
-        time={shortTime}
+        model={showModel ? (short && short.name) || '' : null}
+        time={time}
         count={hasChildDisclosure ? childAgentCount : 0}
         folded={folded}
         hiddenState={collapsedChildAgentsState}

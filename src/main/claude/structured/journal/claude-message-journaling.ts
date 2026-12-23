@@ -1,3 +1,4 @@
+import * as output from './claude-root-cycle-observation'
 import { writeClaudeTerminalFailure } from './claude-terminal-failure'
 import { agentSessionFailureWords } from '../../../../shared/agent-session/failures/agent-session-failure-words'
 import {
@@ -49,7 +50,7 @@ import type { ClaudeMcpAppCapture } from '../mcp-apps/claude-mcp-apps'
 import { writeMcpAppRow } from '../../../native-chat/mcp-apps/mcp-app-row-write'
 import { writeClaudeUnseenToolResult } from './claude-unseen-tool-result'
 
-export type ClaudeMessageJournalContext = {
+export type ClaudeMessageJournalContext = output.ClaudeOutputState & {
   sink: StructuredAgentSessionEventSink
   replaying?: boolean
   tools: Map<string, ClaudeToolUse>
@@ -86,9 +87,7 @@ export function journalClaudeStream(
   const source =
     delta || thinking ? claudeStreamTurnSource(message) : claudeStreamTurnStartSource(message)
   ctx.turn.ensureOpen(message, source, observedAt)
-  if (!ctx.replaying && rootText && ctx.turn.id) {
-    ctx.sink.observeOutput?.(ctx.turn.id, rootText)
-  }
+  output.observeClaudeOutputFrame(ctx, message, observedAt, rootText)
   if (delta) {
     ctx.streamedText.append(delta.identity, delta.text, delta.parentToolUseId)
   }
@@ -191,6 +190,7 @@ export function journalClaudeMessage(
     }
     changed = true
   }
+  output.observeClaudeResponseUsage(ctx, message, envelope)
   const stopHookFeedback = claudeEnvelopeStopHookFeedbackRow(envelope)
   if (stopHookFeedback) {
     const goalCheck = ctx.threadGoal.recordGoalCheck(envelope)
@@ -214,7 +214,7 @@ export function journalClaudeMessage(
   }
   for (const tool of claudeToolUses(outputEnvelope)) {
     ctx.turn.ensureOpen(message, source, observedAt)
-    if (!ctx.replaying && !envelope.parentToolUseId && ctx.turn.id) {
+    if (!ctx.replaying && !envelope.parentToolUseId && ctx.turn.id && !ctx.outputStream) {
       ctx.sink.observeOutput?.(ctx.turn.id, '')
     }
     ctx.tools.set(tool.id, tool)
@@ -301,6 +301,9 @@ export function journalClaudeMessage(
       ctx.turn.open(sendEchoTurn, observedAt)
     } else {
       ctx.turn.confirmProviderCycle()
+    }
+    if (!ctx.replaying && ctx.turn.id && !message.isReplay && ctx.outputRequest === undefined) {
+      ctx.sink.observeOutput?.(ctx.turn.id, '', 'start')
     }
   }
   if (changed) {

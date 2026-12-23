@@ -67,6 +67,7 @@ export type ProviderTimelineEvent =
   /** Settle residual work even for ended turns; preserve their verdict and newer turns’ text/activity. */
   | {
       type: 'turn.end'
+      outputTokens?: number
       turn?: string
       at: number
       state: 'completed' | 'interrupted'

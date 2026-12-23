@@ -23342,8 +23342,11 @@
     },
     "outputRate": {
       "liveHint": "当前输出速度",
-      "averageHint": "本轮平均输出速度，不含工具执行和等待时间",
+      "averageHint": "本轮平均输出速度，不含工具执行时间",
       "unit": "t/s",
+      "treeUnit": "/s",
+      "treeLiveHint": "当前输出速度，单位 token/s",
+      "treeAverageHint": "本轮平均输出速度，单位 token/s，不含工具执行时间",
       "estimateHint": "按流式文本估算，可能与模型实际计数不同"
     },
     "tabWindow": {

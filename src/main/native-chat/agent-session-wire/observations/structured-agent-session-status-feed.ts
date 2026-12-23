@@ -63,8 +63,13 @@ export class StructuredAgentSessionStatusFeed {
   private logFailure = (scope: string, message: string, sessionId: string, error: unknown): void =>
     this.deps.logger.warn(message, { scope, sessionId, error })
 
-  observeOutput = (id: string, turn: string, text: string) =>
-    this.subscriptions.observe(this.published.get(id), id, turn, text)
+  observeOutput = (
+    id: string,
+    turn: string,
+    text: string,
+    response?: 'start' | number,
+    waitMs?: number
+  ) => this.subscriptions.observe(this.published.get(id), id, turn, text, response, waitMs)
   subscribe = (sub: StructuredAgentSessionStatusSubscriber) =>
     this.subscriptions.subscribe(sub, this.deps, this.published, (id) =>
       this.publish(id, undefined, { replay: true })

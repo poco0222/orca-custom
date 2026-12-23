@@ -414,8 +414,11 @@
     },
     "outputRate": {
       "liveHint": "Output speed right now",
-      "averageHint": "Average output speed of the last turn, pauses excluded",
+      "averageHint": "Average output speed of the last turn, tool runs excluded",
       "unit": "t/s",
+      "treeUnit": "/s",
+      "treeLiveHint": "Output speed right now, in tokens/s",
+      "treeAverageHint": "Average output speed of the last turn in tokens/s, tool runs excluded",
       "estimateHint": "Estimated from streamed text; the provider may count differently"
     }
   },
