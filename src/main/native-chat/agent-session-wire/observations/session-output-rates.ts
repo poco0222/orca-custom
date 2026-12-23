@@ -1,3 +1,4 @@
+import type { OutputResponse } from '../journal-ingress/structured-agent-session-ephemeral-publications'
 import type {
   AgentSessionStatusEvent,
   AgentSessionOutputRate,
@@ -11,7 +12,10 @@ type Meter = {
   turn: string
   model: string | undefined
   window: Sample[]
-  request: false | 'turn' | 'response'
+  request: 'turn' | 'response' | 'resume' | 'unanchored'
+  sealed?: number
+  measured?: number
+  interrupted: boolean
   segmentTokens: number
   start: number
   tokens: number
@@ -25,7 +29,6 @@ type Meter = {
 const WINDOW = 3000
 const GAP = 1500
 const MIN_SPAN = 100
-const MIN_DURATION = 500
 const MAX_RESPONSE = 15 * 60 * 1000
 
 function estimate(text: string): number {
@@ -77,37 +80,25 @@ export class SessionOutputRates {
     model: Meter['model'],
     turn: string,
     text: string,
-    response?: 'start' | number,
-    waitMs?: number
+    response?: OutputResponse,
+    waitMs?: number,
+    working = true
   ): void {
     const at = this.now()
     this.syncModel(sessionId, agent, model)
     let meter = this.meters.get(sessionId)
-    if (!text && response !== 'start') {
-      if (meter?.turn === turn) {
-        if (response === undefined) {
-          this.pause(sessionId)
-        } else if (
-          meter.request &&
-          (meter.segmentTokens || meter.request === 'response') &&
-          Number.isSafeInteger(response) &&
-          response > 0 &&
-          at > meter.start &&
-          at - meter.start <= MAX_RESPONSE
-        ) {
-          this.pause(sessionId, response, at)
-        }
-      }
-      return
-    }
     if (!meter || meter.turn !== turn) {
+      if (!text && response !== 'start') {
+        return
+      }
       this.clear(sessionId)
       meter = {
         agent,
         turn,
         model,
         window: [],
-        request: false,
+        request: 'unanchored',
+        interrupted: false,
         segmentTokens: 0,
         start: at,
         tokens: 0,
@@ -118,31 +109,65 @@ export class SessionOutputRates {
       }
       this.meters.set(sessionId, meter)
     }
-    const samples = meter.window
-    if (response === 'start') {
-      if (waitMs !== undefined) {
-        this.pause(sessionId)
-        if (waitMs >= 0 && waitMs <= MAX_RESPONSE) {
-          meter.request = 'response'
-          meter.start = at - waitMs
-          samples.push({ at: meter.start, tokens: 0 })
-        }
-        return
-      }
-      // A delayed send echo must not reset output already observed for this turn.
-      if (!samples.length && !meter.duration) {
-        meter.request = 'turn'
-        meter.start = at
-        samples.push({ at, tokens: 0 })
-      }
+    if (response === 'partial') {
+      meter.estimated = true
+      this.pause(sessionId)
       return
     }
-    const last = samples.at(-1)
-    const awaitingFirst = meter.request && !meter.segmentTokens
-    if (last && (awaitingFirst ? at - last.at > MAX_RESPONSE : at - last.at >= GAP)) {
+    if (response === 'start' || response === 'resume') {
+      if (
+        response === 'start' &&
+        waitMs === undefined &&
+        (meter.window.length || meter.duration || meter.interrupted)
+      ) {
+        return
+      }
+      if (waitMs !== undefined && !(waitMs >= 0 && waitMs <= MAX_RESPONSE)) {
+        meter.estimated = true
+        return
+      }
       this.pause(sessionId)
+      this.begin(
+        meter,
+        at - (waitMs ?? 0),
+        response === 'resume' ? 'resume' : waitMs === undefined ? 'turn' : 'response'
+      )
+      return
     }
-    if (samples.length && last && (at > last.at || samples.length > 1)) {
+    if (!text) {
+      if (response === undefined || response === 'interrupted') {
+        meter.interrupted = true
+        // A close-only tool or wakeup exposes the wait after it already happened.
+        meter.sealed ??= response === 'interrupted' ? (meter.window.at(-1)?.at ?? at) : at
+      } else {
+        if (
+          meter.measured !== undefined ||
+          meter.request === 'unanchored' ||
+          (agent === 'antigravity' && meter.interrupted) ||
+          !Number.isSafeInteger(response) ||
+          response <= 0
+        ) {
+          return
+        }
+        const duration = (meter.sealed ?? at) - meter.start
+        if (duration <= 0 || duration > MAX_RESPONSE) {
+          return
+        }
+        meter.measured = response
+        meter.sealed ??= at
+      }
+      this.pause(sessionId)
+      return
+    }
+    if (meter.sealed !== undefined || !meter.window.length) {
+      this.begin(meter, at, 'unanchored')
+    }
+    const samples = meter.window
+    const last = samples.at(-1)
+    if (!last) {
+      return
+    }
+    if (at > last.at || samples.length > 1 || meter.request !== 'unanchored') {
       const tokens = estimate(text)
       meter.segmentTokens += tokens
       if (last.at === at) {
@@ -150,39 +175,68 @@ export class SessionOutputRates {
       } else {
         samples.push({ at, tokens })
       }
-    } else if (!samples.length) {
-      // Without a request anchor the first chunk and any same-tick flush are untimed.
-      meter.start = at
-      samples.push({ at, tokens: 0 })
+    }
+    if (!working) {
+      if (meter.rate?.phase === 'live' || at - meter.sentAt >= 500) {
+        meter.sentAt = at
+        this.pause(sessionId)
+      }
+      return
     }
     if (at - meter.start >= MIN_SPAN && at - meter.sentAt >= 500) {
       const window = liveWindow(samples, at)
       meter.sentAt = at
-      this.publish(sessionId, meter, 'live', window.tokens, at - window.at)
+      this.publish(sessionId, meter, 'live', window.tokens, at - window.at, true)
     }
     clearTimeout(meter.timer)
     meter.timer = setTimeout(() => this.pause(sessionId), GAP)
     meter.timer.unref?.()
   }
 
-  pause(sessionId: string, output?: number, end?: number): void {
+  private begin(meter: Meter, start: number, request: Meter['request']): void {
+    const total = this.total(meter)
+    meter.tokens = total.tokens
+    meter.duration = total.duration
+    meter.estimated = total.estimated || request === 'unanchored'
+    meter.request = request
+    meter.start = start
+    meter.window = [{ at: start, tokens: 0 }]
+    meter.segmentTokens = 0
+    meter.measured = undefined
+    meter.sealed = undefined
+    meter.sentAt = -Infinity
+  }
+
+  // Only the current segment is replaceable. A tool freezes its end before usage arrives.
+  private total(meter: Meter) {
+    const end = meter.sealed ?? meter.window.at(-1)?.at ?? meter.start
+    const span = end - meter.start
+    const tokens = meter.measured ?? meter.segmentTokens
+    const include = tokens > 0 && span > 0 && (meter.request !== 'unanchored' || span >= MIN_SPAN)
+    return {
+      tokens: meter.tokens + (include ? tokens : 0),
+      duration: meter.duration + (include ? span : 0),
+      estimated:
+        meter.estimated ||
+        (include &&
+          (meter.measured === undefined || meter.request === 'resume' || span > MAX_RESPONSE))
+    }
+  }
+
+  pause(sessionId: string): void {
     const meter = this.meters.get(sessionId)
-    const last = meter?.window.at(-1)
-    if (!meter || !last) {
+    if (!meter) {
       return
     }
     clearTimeout(meter.timer)
     meter.timer = undefined
-    const duration = (end ?? last.at) - meter.start
-    meter.window.length = 0
-    meter.request = false
-    if (output || (duration >= MIN_SPAN && meter.segmentTokens)) {
-      meter.duration += Math.max(duration, MIN_DURATION)
-      meter.tokens += output ?? meter.segmentTokens
-      meter.estimated ||= output === undefined
-      this.publish(sessionId, meter, 'average', meter.tokens, meter.duration)
+    const total = this.total(meter)
+    if (total.duration >= MIN_SPAN) {
+      this.publish(sessionId, meter, 'average', total.tokens, total.duration, total.estimated)
+    } else if (meter.rate) {
+      meter.rate = null
+      this.emit({ type: 'outputRate', sessionId, agent: meter.agent, rate: null })
     }
-    meter.segmentTokens = 0
   }
 
   clear(sessionId: string): void {
@@ -210,13 +264,18 @@ export class SessionOutputRates {
     meter: Meter,
     phase: AgentSessionOutputRate['phase'],
     tokens: number,
-    ms: number
+    ms: number,
+    approximate: boolean
   ): void {
-    meter.rate = {
-      tokensPerSecond: (tokens * 1000) / Math.max(ms, MIN_DURATION),
-      approximate: phase === 'live' || meter.estimated,
-      phase
+    const tokensPerSecond = (tokens * 1000) / ms
+    if (
+      meter.rate?.phase === phase &&
+      meter.rate.tokensPerSecond === tokensPerSecond &&
+      meter.rate.approximate === approximate
+    ) {
+      return
     }
+    meter.rate = { tokensPerSecond, approximate, phase }
     this.emit({ type: 'outputRate', sessionId, agent: meter.agent, rate: meter.rate })
   }
 }

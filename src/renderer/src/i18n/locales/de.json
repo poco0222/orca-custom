@@ -376,13 +376,14 @@
       "offlineBot": "Offline-Bot"
     },
     "outputRate": {
-      "liveHint": "Aktuelle Ausgabegeschwindigkeit",
-      "averageHint": "Durchschnittliche Ausgabegeschwindigkeit des letzten Durchgangs, ohne Werkzeugausführung",
+      "liveHint": "Geschätzte Ausgabegeschwindigkeit der letzten 3 Sekunden in Token/s",
+      "averageHint": "Durchschnittliche Ausgabegeschwindigkeit dieses Durchgangs in Token/s",
+      "averageScopeHint": "Einschließlich Wartezeit auf das erste Token; bekannte Werkzeug- und Freigabezeiten sind ausgenommen",
+      "liveEstimateHint": "Aus dem gestreamten Text geschätzt, nicht aus der vom Modell gemeldeten Nutzung",
+      "estimateHint": "Geschätzt: Tokenzahl oder Zeitmessung kann ungenau sein",
+      "usageHint": "Tokenzahl aus der vom Modell gemeldeten Nutzung",
       "unit": "t/s",
-      "treeUnit": "/s",
-      "treeLiveHint": "Aktuelle Ausgabegeschwindigkeit in Token/s",
-      "treeAverageHint": "Durchschnittliche Ausgabegeschwindigkeit des letzten Durchgangs in Token/s, ohne Werkzeugausführung",
-      "estimateHint": "Aus dem gestreamten Text geschätzt; der Anbieter zählt möglicherweise anders"
+      "treeUnit": "/s"
     },
     "tabWindow": {
       "deletedBotFallback": "Bot",

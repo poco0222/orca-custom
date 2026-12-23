@@ -1,3 +1,4 @@
+import type { OutputResponse } from '../journal-ingress/structured-agent-session-ephemeral-publications'
 import { SessionOutputRates } from './session-output-rates'
 import { retainedStructuredStatusSummaries } from './structured-agent-session-status-summary'
 import {
@@ -24,12 +25,21 @@ export class StructuredAgentSessionStatusSubscriptions {
     id: string,
     turn: string,
     text: string,
-    response?: 'start' | number,
+    response?: OutputResponse,
     waitMs?: number
   ): void {
     if (publication) {
       const { agent, model } = publication.summary
-      this.rates.observe(id, agent, model, turn, text, response, waitMs)
+      this.rates.observe(
+        id,
+        agent,
+        model,
+        turn,
+        text,
+        response,
+        waitMs,
+        publication.summary.status === 'working' && !publication.summary.stopping
+      )
     }
   }
 

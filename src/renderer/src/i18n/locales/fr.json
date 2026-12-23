@@ -23915,13 +23915,14 @@
       "offlineBot": "Bot hors ligne"
     },
     "outputRate": {
-      "liveHint": "Vitesse de sortie actuelle",
-      "averageHint": "Vitesse de sortie moyenne du dernier tour, hors exécution des outils",
+      "liveHint": "Vitesse de sortie estimée sur les 3 dernières secondes, en tokens/s",
+      "averageHint": "Vitesse de sortie moyenne de ce tour, en tokens/s",
+      "averageScopeHint": "Inclut l’attente du premier token ; exclut le temps connu des outils et des approbations",
+      "liveEstimateHint": "Estimation d’après le texte diffusé, et non l’utilisation indiquée par le modèle",
+      "estimateHint": "Estimation : le nombre de tokens ou la durée peuvent être inexacts",
+      "usageHint": "Nombre de tokens d’après l’utilisation indiquée par le modèle",
       "unit": "t/s",
-      "treeUnit": "/s",
-      "treeLiveHint": "Vitesse de sortie actuelle, en tokens/s",
-      "treeAverageHint": "Vitesse de sortie moyenne du dernier tour en tokens/s, hors exécution des outils",
-      "estimateHint": "Estimation d’après le texte diffusé ; le fournisseur peut compter autrement"
+      "treeUnit": "/s"
     },
     "tabWindow": {
       "deletedBotFallback": "Bot",

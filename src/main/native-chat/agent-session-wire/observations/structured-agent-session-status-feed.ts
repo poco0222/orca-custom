@@ -1,3 +1,4 @@
+import type { OutputResponse } from '../journal-ingress/structured-agent-session-ephemeral-publications'
 import type { AgentSessionStatusSummary } from '../../../../shared/agent-session/agent-session-wire'
 import { createSavedStructuredStatusGroup } from './structured-agent-session-saved-status'
 import type { AgentChildWorkEvidence } from '../../../../shared/agent-status/child-work/agent-status-child-work-evidence'
@@ -67,7 +68,7 @@ export class StructuredAgentSessionStatusFeed {
     id: string,
     turn: string,
     text: string,
-    response?: 'start' | number,
+    response?: OutputResponse,
     waitMs?: number
   ) => this.subscriptions.observe(this.published.get(id), id, turn, text, response, waitMs)
   subscribe = (sub: StructuredAgentSessionStatusSubscriber) =>

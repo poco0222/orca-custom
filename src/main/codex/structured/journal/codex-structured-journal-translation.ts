@@ -42,6 +42,7 @@ function createCodexTranslation(
   deps: CodexJournalTranslatorDeps
 ): CodexJournalTranslator & CodexHistoryTranslator {
   const {
+    output,
     activeTurns,
     commands,
     executions,
@@ -204,8 +205,12 @@ function createCodexTranslation(
         return streamAdmission
       }
       if (event.type === 'prompt') {
-        const suppressionAdmission = genericFrames.flush()
-        return suppressionAdmission.accepted ? prompts.handle(event) : suppressionAdmission
+        const flushed = genericFrames.flush()
+        const admission = flushed.accepted ? prompts.handle(event) : flushed
+        if (admission.accepted && !deps.historyImport && event.threadId === primaryThreadId) {
+          output.approval(readCodexTurnId(event.params) ?? activeTurns.current(event.threadId))
+        }
+        return admission
       }
       if (event.type === 'server-request') {
         const requestKey = `request:${event.method}`

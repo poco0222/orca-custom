@@ -26,8 +26,7 @@ import { ClaudePromptCacheClock } from '../../context-usage/claude-prompt-cache-
 import { claudeSessionStateEndsTurn } from '../turns/claude-session-state-turn-over'
 import { ClaudeJournalPrompts } from './claude-structured-journal-prompts'
 import { claudeChildToolQueries } from '../../subagents/claude-child-tool-queries'
-import { journalClaudeMessage, journalClaudeStream } from './claude-message-journaling'
-import type { ClaudeMessageJournalContext } from './claude-message-journaling'
+import * as msg from './claude-message-journaling'
 import { journalClaudeResult, type ClaudeResultJournalContext } from './claude-result-journaling'
 import { endClaudeStreams } from './claude-open-stream-endings'
 import { ClaudeAssistantFailures } from './claude-assistant-failures'
@@ -119,7 +118,7 @@ export function createClaudeJournalTranslator(
   const flush = (): void => streams.forEach((stream) => stream.flush())
   const unbind = checkpoints.bindClaudeUnsavedText(deps.sink, streams)
 
-  const messageContext: ClaudeMessageJournalContext = {
+  const messageContext: msg.ClaudeMessageJournalContext = {
     sink: deps.sink,
     tools,
     streamedBlocks,
@@ -178,7 +177,7 @@ export function createClaudeJournalTranslator(
     if (event.type === 'message' && absorbClaudeCommandFrame(messageContext, event.message, at)) {
       return
     }
-    if (event.type === 'message' && journalClaudeStream(messageContext, event.message, at)) {
+    if (event.type === 'message' && msg.journalClaudeStream(messageContext, event.message, at)) {
       turnActivity.publish(event)
       return
     }
@@ -194,6 +193,7 @@ export function createClaudeJournalTranslator(
       streamedThinking.reattribute()
     }
     if (event.type === 'prompt') {
+      cycle.observeClaudeApproval(messageContext, childQueries.promptProducer(event.prompt))
       prompts.handle(event)
     } else if (event.type === 'prompt-cancelled') {
       prompts.retryPendingCancellations()
@@ -207,7 +207,7 @@ export function createClaudeJournalTranslator(
       messageContext.assistantFailures.authRetry(event.message, turn.command ? null : turn.id)
       if (
         !prompts.completeElicitation(event.message, at) &&
-        !journalClaudeMessage(
+        !msg.journalClaudeMessage(
           messageContext,
           event.message,
           event.startsTurn === true,

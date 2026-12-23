@@ -5,16 +5,13 @@ import type {
 import type { AgentSessionContextUsage } from '../../../../shared/agent-session/conversation-context/agent-session-context-usage'
 import type { StructuredAgentSessionSinkQueue } from './structured-agent-session-event-sink-queue'
 
+export type OutputResponse = 'start' | 'resume' | 'partial' | 'interrupted' | number
+
 /** State readers see but the journal never keeps; a newer value replaces one still buffered. */
 export function structuredAgentSessionEphemeralPublications(
   queue: Pick<StructuredAgentSessionSinkQueue, 'submit'>
 ): {
-  observeOutput?: (
-    turnId: string,
-    text: string,
-    response?: 'start' | number,
-    waitMs?: number
-  ) => void
+  observeOutput?: (turnId: string, text: string, response?: OutputResponse, waitMs?: number) => void
   setActivity: (activity: AgentSessionTurnActivity | null) => void
   setPromptSuggestion: (suggestion: AgentSessionPromptSuggestion | null) => void
   setContextUsage: (contextUsage: AgentSessionContextUsage | null) => void

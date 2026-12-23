@@ -32,6 +32,8 @@ export function codexAcquisitionNotificationHandler(input: {
     if (
       itemBoundary ||
       method === 'turn/started' ||
+      method === 'thread/tokenUsage/updated' ||
+      method === 'thread/compacted' ||
       method.endsWith('/delta') ||
       method.endsWith('TextDelta') ||
       method.endsWith('/textDelta')

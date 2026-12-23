@@ -246,7 +246,7 @@
     white-space: nowrap;
     color: var(--tree-quiet);
   }
-  /* A rare longer reading ("365d", "1250") runs out to the left, never into the next column. */
+  /* A rare longer age ("365d") runs out to the left, never into the next column. */
   > [data-tree-time] {
     display: flex;
     justify-content: flex-end;
@@ -264,6 +264,10 @@
     display: flex;
     justify-content: flex-end;
     width: var(--tree-rate-width);
+    /* Four digits or more: the title gives up the room, so the reading stays exact and clear of the model. */
+    &:has(> [data-rate-long]) {
+      min-width: max-content;
+    }
   }
   > :is([data-sidebar-logo-progress], .font-mono) {
     flex: none;
@@ -275,12 +279,15 @@
     line-height: inherit;
     color: var(--tree-quiet);
     transition: color 300ms ease;
-    > span {
+    > [data-rate-unit] {
       display: inline;
       margin-inline-start: 1px;
       font-size: 8.5px;
       line-height: 0;
       opacity: 0.72;
+    }
+    &[data-rate-long] > [data-rate-unit] {
+      display: none;
     }
   }
   &[data-glass-state='working'] [data-session-output-rate] {
@@ -309,7 +316,7 @@
       > [data-tree-rate] {
         width: 20px;
       }
-      [data-session-output-rate] > span {
+      [data-session-output-rate] > [data-rate-unit] {
         display: none;
       }
     }
@@ -335,7 +342,7 @@
       > [data-tree-rate] {
         width: 20px;
       }
-      [data-session-output-rate] > span {
+      [data-session-output-rate] > [data-rate-unit] {
         display: none;
       }
     }

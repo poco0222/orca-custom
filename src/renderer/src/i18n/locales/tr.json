@@ -376,13 +376,14 @@
       "offlineBot": "Çevrimdışı bot"
     },
     "outputRate": {
-      "liveHint": "Şu anki çıktı hızı",
-      "averageHint": "Son turun ortalama çıktı hızı, araç çalışma süresi hariç",
+      "liveHint": "Son 3 saniyenin tahmini çıktı hızı (token/s)",
+      "averageHint": "Bu turun ortalama çıktı hızı (token/s)",
+      "averageScopeHint": "İlk token bekleme süresi dahildir; bilinen araç ve onay süreleri hariçtir",
+      "liveEstimateHint": "Akıştaki metinden tahmin edilir, modelin bildirdiği kullanım değildir",
+      "estimateHint": "Tahmini: token sayısı veya süre kesin olmayabilir",
+      "usageHint": "Token sayısı modelin bildirdiği kullanımdan alınır",
       "unit": "t/s",
-      "treeUnit": "/s",
-      "treeLiveHint": "Şu anki çıktı hızı (token/s)",
-      "treeAverageHint": "Son turun ortalama çıktı hızı (token/s), araç çalışma süresi hariç",
-      "estimateHint": "Akıştaki metinden tahmin edilir; sağlayıcı farklı sayabilir"
+      "treeUnit": "/s"
     },
     "tabWindow": {
       "deletedBotFallback": "Bot",

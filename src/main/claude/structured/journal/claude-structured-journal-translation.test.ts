@@ -120,7 +120,10 @@ it('anchors live root responses before the replay echo and ignores child and ado
       message: { uuid: String(++id), session_id: 's', parent_tool_use_id: null, ...message }
     })
   const request = { type: 'system', subtype: 'status', status: 'requesting' }
-  const start = { type: 'stream_event', event: { type: 'message_start', message: { id: 'msg' } } }
+  const start = {
+    type: 'stream_event',
+    event: { type: 'message_start', message: { id: 'msg_gemini' } }
+  }
   const final = {
     type: 'stream_event',
     event: {
@@ -145,6 +148,7 @@ it('anchors live root responses before the replay echo and ignores child and ado
   send(200, { type: 'user', isReplay: true, message: { role: 'user', content: 'hello' } }, true)
   send(400, { ...request, parent_tool_use_id: 'child' })
   send(1300, start)
+  send(1301, start)
   send(1400, { ...final, parent_tool_use_id: 'child' })
   send(1500, {
     type: 'stream_event',
@@ -159,10 +163,47 @@ it('anchors live root responses before the replay echo and ignores child and ado
     event: { type: 'content_block_delta', index: 1, delta: { type: 'text_delta', text: 'ok' } }
   })
   send(1610, final)
+  send(1611, final)
+  send(1612, { type: 'stream_event', event: { type: 'message_stop' } })
+  send(1700, request)
+  const reply = {
+    type: 'assistant',
+    message: {
+      id: 'msg_gemini',
+      role: 'assistant',
+      stop_reason: 'end_turn',
+      content: [{ type: 'text', text: 'ok' }],
+      usage: { output_tokens: 65 }
+    }
+  }
+  send(1800, reply)
+  send(1900, start)
+  send(2000, final)
+  send(2001, final)
+  send(2002, request)
+  send(2003, { type: 'system', subtype: 'session_state_changed', state: 'idle' })
+  send(2100, { type: 'user', message: { role: 'user', content: 'again' } }, true)
+  send(2200, start)
+  send(2300, final)
+  send(2301, { type: 'stream_event', event: { type: 'message_stop' } })
+  send(2400, start)
+  send(2450, {
+    type: 'stream_event',
+    event: { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: 'again' } }
+  })
+  send(2500, final)
   translator.dispose()
   expect(output).toEqual([
     ['start', 1200],
     ['ok', undefined],
+    [65, undefined],
+    ['', undefined],
+    ['start', 200],
+    [65, undefined],
+    ['start', undefined],
+    [65, undefined],
+    ['', undefined],
+    ['again', undefined],
     [65, undefined]
   ])
 })

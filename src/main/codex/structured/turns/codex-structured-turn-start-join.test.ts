@@ -157,13 +157,15 @@ it('keeps relay replay outside the writes in this acquisition while exact receip
     item: { ...item, clientId: 'old-steer' }
   })
   expect(read.mock.results[1]?.value?.clientMessageId).toBe('old-steer')
+  receive('thread/tokenUsage/updated', { threadId: 'thread', turnId: 'turn', item })
+  expect(read.mock.calls[2]?.[4]).toBe(-1)
   recordSeq = 5
   receive('item/completed', {
     threadId: 'thread',
     turnId: 'turn',
     item: { ...item, id: 'new-item' }
   })
-  expect(read.mock.results[2]?.value?.clientMessageId).toBe('new-steer')
+  expect(read.mock.results[3]?.value?.clientMessageId).toBe('new-steer')
 })
 
 it('reconciles a deferred echo after the competing timed-out send receives exact evidence', () => {

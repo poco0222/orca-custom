@@ -190,7 +190,7 @@ export function journalClaudeMessage(
     }
     changed = true
   }
-  output.observeClaudeResponseUsage(ctx, message, envelope)
+  output.observeClaudeResponseUsage(ctx, message, envelope, observedAt)
   const stopHookFeedback = claudeEnvelopeStopHookFeedbackRow(envelope)
   if (stopHookFeedback) {
     const goalCheck = ctx.threadGoal.recordGoalCheck(envelope)

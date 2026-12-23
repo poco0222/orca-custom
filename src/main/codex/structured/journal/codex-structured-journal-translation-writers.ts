@@ -1,8 +1,7 @@
-import { CODEX_TOKEN_USAGE_METHOD } from '../background-work/codex-subagent-activity'
+import { CodexSessionOutput } from './codex-session-output'
 import { CodexJournalCompactions } from './codex-structured-journal-compactions'
 import { CodexContextUsageTracker } from './codex-context-usage'
 import { createCodexProviderActivityReader } from '../../../native-chat/agent-session-wire/providers/provider-frame-activity'
-import { readCodexItemStreamRecord } from '../items/codex-structured-item-stream-events'
 import { readCodexTurnId } from '../../app-server/codex-structured-thread-facts'
 import type { CodexStructuredSessionEvent } from '../session-lifecycle/codex-structured-session-state'
 import type {
@@ -54,6 +53,7 @@ export function createCodexJournalTranslatorWriters(deps: CodexJournalTranslator
     (threadId, turnId) => genericFrames.suppress(threadId, turnId),
     (threadId) => executions.label(threadId)
   )
+  const output = new CodexSessionOutput(deps.sink.observeOutput)
   const contextUsage = new CodexContextUsageTracker(deps.sink)
   let readActivity = createCodexProviderActivityReader()
   const resetActivity = (threadId: string): void => {
@@ -73,49 +73,9 @@ export function createCodexJournalTranslatorWriters(deps: CodexJournalTranslator
     if (!turnId) {
       return admission
     }
-    if (
-      !deps.historyImport &&
-      event.dispatchSequenceAtReceipt !== -1 &&
-      turnId === activeTurns.current(event.threadId)
-    ) {
-      switch (event.method) {
-        case 'turn/started':
-          if (readCodexTurnId(event.params)) {
-            deps.sink.observeOutput?.(turnId, '', 'start')
-          }
-          break
-        case CODEX_TOKEN_USAGE_METHOD: {
-          const usage = readCodexItemStreamRecord(
-            readCodexItemStreamRecord(event.params).tokenUsage
-          )
-          const tokens = readCodexItemStreamRecord(usage.last).outputTokens
-          if (readCodexTurnId(event.params) && typeof tokens === 'number') {
-            deps.sink.observeOutput?.(turnId, '', tokens)
-          }
-          break
-        }
-        case 'item/agentMessage/delta':
-        case 'item/plan/delta':
-        case 'item/reasoning/summaryTextDelta':
-        case 'item/reasoning/textDelta': {
-          const { itemId, delta } = readCodexItemStreamRecord(event.params)
-          if (itemId && typeof delta === 'string' && delta) {
-            deps.sink.observeOutput?.(turnId, delta)
-          }
-          break
-        }
-        case 'item/started': {
-          const item = readCodexItemStreamRecord(readCodexItemStreamRecord(event.params).item)
-          if (
-            item.type !== 'userMessage' &&
-            item.type !== 'agentMessage' &&
-            item.type !== 'plan' &&
-            item.type !== 'reasoning'
-          ) {
-            deps.sink.observeOutput?.(turnId, '')
-          }
-        }
-      }
+    if (!deps.historyImport && event.dispatchSequenceAtReceipt !== -1) {
+      const live = turnId === activeTurns.current(event.threadId) && !commands.isCarrying(turnId)
+      output.observe(turnId, event, live)
     }
     if (event.method === 'turn/started') {
       return admission
@@ -137,6 +97,7 @@ export function createCodexJournalTranslatorWriters(deps: CodexJournalTranslator
     return admission
   }
   return {
+    output,
     activeTurns,
     commands,
     executions,
