@@ -1362,6 +1362,38 @@
         "selectedSource": "Seçili Warp temaları",
         "singleTheme": "Warp teması",
         "themesLabel": "Warp temaları"
+      },
+      "studioTheme": {
+        "title": "Arayüz renkleri",
+        "description": "Her mod için bir doku ve renk; aşağıdaki temaların üzerine uygulanır.",
+        "choose": "Renk seç",
+        "original": "Özgün",
+        "pickHint": "Açmak için bir renk seçin",
+        "trying": "Deneniyor. Tutmak için tıklayın",
+        "followsSystem": "Sistemi izliyor: {{mode}}",
+        "swatch": "{{name}}, {{mode}}",
+        "finishLabel": "Doku",
+        "useOriginal": "Özgün görünüme dön",
+        "useLast": "{{name}} rengine dön",
+        "slotNote": "Arayüz renklerindeki {{name}} bunun üzerinde. Buradan tema seçmek onu kapatır.",
+        "finish": {
+          "glass": "Cam",
+          "ade": "Mat"
+        },
+        "palette": {
+          "noir": "Noir",
+          "cashmere": "Kaşmir",
+          "bordeaux": "Bordo",
+          "fjord": "Fiyort",
+          "iris": "Leylak",
+          "amber": "Kehribar",
+          "champagne": "Şampanya",
+          "terra": "Terakota",
+          "pine": "Çam",
+          "matcha": "Matcha",
+          "moon": "Ay",
+          "midnight": "Gece yarısı"
+        }
       }
     },
     "browser": {

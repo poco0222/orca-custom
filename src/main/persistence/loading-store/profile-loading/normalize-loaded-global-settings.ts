@@ -15,6 +15,7 @@ import { normalizeOpenInApplications } from '../../../../shared/editor/launch/op
 import { normalizeTerminalShortcutPolicy } from '../../../../shared/keybindings/effective'
 import { normalizeAppIconId } from '../../../../shared/app-lifecycle/identity/app-icon'
 import { normalizeTerminalCustomThemes } from '../../../../shared/terminal-themes/terminal-custom-themes'
+import { normalizeStudioThemeSettings } from '../../../../shared/settings/studio-theme'
 import { normalizePluginOwnedSettings } from '../../../../shared/plugins/capabilities/plugin-owned-settings'
 import {
   hasLegacyMatchTerminalSidebar,
@@ -188,6 +189,7 @@ export function normalizeLoadedGlobalSettings(
     ),
     terminalCustomThemes: normalizeTerminalCustomThemes(parsed.settings?.terminalCustomThemes),
     ...pluginOwnedSettings,
+    ...normalizeStudioThemeSettings(parsed.settings ?? {}),
     ...syncLegacyMatchTerminalSidebar(
       matchTerminalSidebarInputs,
       hasLegacyMatchTerminalSidebar(matchTerminalSidebarInputs)

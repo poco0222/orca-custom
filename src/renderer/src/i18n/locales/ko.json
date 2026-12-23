@@ -320,6 +320,38 @@
         "selectedSource": "선택한 Warp 테마",
         "singleTheme": "Warp 테마",
         "themesLabel": "Warp 테마"
+      },
+      "studioTheme": {
+        "title": "화면 색상",
+        "description": "모드마다 질감과 색상을 골라 아래 테마 위에 표시합니다.",
+        "choose": "색상 선택",
+        "original": "원래 모습",
+        "pickHint": "색상을 고르면 켜집니다",
+        "trying": "미리 보는 중. 클릭하면 유지",
+        "followsSystem": "시스템 따름, 현재 {{mode}}",
+        "swatch": "{{name}}, {{mode}}",
+        "finishLabel": "질감",
+        "useOriginal": "원래 모습으로",
+        "useLast": "{{name}}(으)로 되돌리기",
+        "slotNote": "화면 색상 {{name}}이(가) 표시 중입니다. 여기서 테마를 고르면 해제됩니다.",
+        "finish": {
+          "glass": "글라스",
+          "ade": "매트"
+        },
+        "palette": {
+          "noir": "누아르",
+          "cashmere": "캐시미어",
+          "bordeaux": "보르도",
+          "fjord": "피오르",
+          "iris": "모브",
+          "amber": "앰버",
+          "champagne": "샴페인",
+          "terra": "테라코타",
+          "pine": "소나무",
+          "matcha": "말차",
+          "moon": "달빛",
+          "midnight": "자정"
+        }
       }
     },
     "browser": {

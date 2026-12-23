@@ -4,7 +4,6 @@ import { useTranslate } from '@/i18n/use-translate'
 import { usePluginIconThemes } from '@/store/plugins/appearance/plugin-icon-themes'
 import { useSettingsDarkTheme } from '@/hooks/theme/use-document-dark-theme'
 import { selectTerminalTheme } from '../../../../../shared/terminal-themes/terminal-theme-selection'
-import { pluginAppThemeSlotUpdate } from '../../../../../shared/plugins/appearance/plugin-theme-settings'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { usePluginThemes, usePluginTerminalThemes } from '@/store/plugins/appearance/plugin-themes'
@@ -12,6 +11,7 @@ import { Button } from '../../ui/button'
 import {
   isPluginAppThemeSelected,
   isPluginTerminalThemeSelected,
+  pluginAppThemePickUpdate,
   terminalThemeSlotUpdate,
   terminalThemeUpdate
 } from '../state/plugin-theme-apply'
@@ -62,7 +62,7 @@ export function PluginThemeUseNow({
       showsNow: theme.base === mode,
       selected: isPluginAppThemeSelected(settings, theme),
       icon: <PluginThemeSwatch theme={theme} />,
-      update: () => pluginAppThemeSlotUpdate(theme.base, theme.id)
+      update: () => pluginAppThemePickUpdate(theme)
     })),
     ...icons.map((theme) => ({
       key: `icon:${theme.id}`,

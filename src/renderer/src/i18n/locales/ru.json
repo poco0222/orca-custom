@@ -1446,6 +1446,38 @@
         "selectedSource": "Выбранные темы Warp",
         "singleTheme": "Тема Warp",
         "themesLabel": "Темы Warp"
+      },
+      "studioTheme": {
+        "title": "Цвета интерфейса",
+        "description": "Фактура и цвет для каждого режима поверх тем ниже.",
+        "choose": "Выбрать цвета",
+        "original": "Исходный",
+        "pickHint": "Выберите цвет, чтобы включить",
+        "trying": "Примерка. Нажмите, чтобы оставить",
+        "followsSystem": "Как в системе: {{mode}}",
+        "swatch": "{{name}}, {{mode}}",
+        "finishLabel": "Фактура",
+        "useOriginal": "Вернуть исходный вид",
+        "useLast": "Вернуть «{{name}}»",
+        "slotNote": "Поверх показан цвет «{{name}}» из раздела «Цвета интерфейса». Выбор темы здесь его отключит.",
+        "finish": {
+          "glass": "Стекло",
+          "ade": "Матовая"
+        },
+        "palette": {
+          "noir": "Нуар",
+          "cashmere": "Кашемир",
+          "bordeaux": "Бордо",
+          "fjord": "Фьорд",
+          "iris": "Мальва",
+          "amber": "Янтарь",
+          "champagne": "Шампань",
+          "terra": "Терракота",
+          "pine": "Сосна",
+          "matcha": "Матча",
+          "moon": "Луна",
+          "midnight": "Полночь"
+        }
       }
     },
     "browser": {

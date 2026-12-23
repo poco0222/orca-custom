@@ -16,7 +16,9 @@ const ROOT_THEME_ATTRIBUTES = [
   'data-plugin-app-theme',
   'data-terminal-pane-scheme',
   'data-window-material',
-  'data-theme-background'
+  'data-theme-background',
+  'data-studio',
+  'data-palette'
 ]
 
 function findTopRightGroupId(node: TabGroupLayoutNode | undefined): string | null {

@@ -1,0 +1,403 @@
+/* Focus rings are box-shadows, so rules that set box-shadow skip :focus-visible. */
+@media (forced-colors: none) and (prefers-contrast: no-preference) {
+  :root[data-studio='glass'] .settings-view-shell {
+    --ss-read:
+      linear-gradient(90deg, transparent, var(--studio-rim) 10%, var(--studio-rim) 90%, transparent)
+        0 0 / 100% 1px no-repeat,
+      linear-gradient(var(--studio-film-top), transparent 168px), var(--studio-film);
+    --ss-sheet:
+      linear-gradient(
+          90deg,
+          transparent 8px,
+          var(--studio-rim) 14%,
+          var(--studio-rim) 58%,
+          transparent 96%
+        )
+        0 0 / 100% 1px no-repeat,
+      linear-gradient(var(--studio-film-top), transparent 96px),
+      color-mix(in srgb, var(--studio-card) var(--studio-solid, 66%), transparent);
+    --ss-edge: var(--studio-hair);
+  }
+  :root[data-studio='glass'][data-reduce-effects] .settings-view-shell {
+    --ss-read: var(--studio-panel);
+    --ss-sheet: var(--studio-card);
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    :root[data-studio='glass'] .settings-view-shell {
+      --ss-read: var(--studio-panel);
+      --ss-sheet: var(--studio-card);
+    }
+  }
+  :root[data-studio='ade'] .settings-view-shell {
+    --ss-read: var(--studio-page);
+    --ss-sheet: var(--studio-card);
+    --ss-edge: var(--studio-seam);
+  }
+
+  :root[data-studio][data-studio][data-studio][data-studio][data-studio][data-studio][data-studio][data-studio][data-studio][data-studio][data-studio][data-studio]
+    .settings-view-shell {
+    --ss-key: var(--studio-accent);
+    --ss-wash: color-mix(in srgb, var(--ss-key) 15%, transparent);
+    --ss-faint: color-mix(in srgb, var(--ss-key) 8%, transparent);
+    accent-color: var(--ss-key);
+
+    &,
+    [data-settings-sidebar] {
+      background: transparent;
+    }
+    [data-settings-card] {
+      background: var(--ss-read);
+      border-color: var(--ss-edge);
+    }
+    [data-settings-group-card] {
+      background: var(--ss-sheet);
+      border-color: var(--ss-edge);
+    }
+
+    [data-settings-sidebar] {
+      button[data-current='true'] {
+        position: relative;
+        background: var(--ss-wash);
+        --tw-inset-ring-color: color-mix(in srgb, var(--ss-key) 28%, transparent);
+        > svg:first-child {
+          color: var(--ss-key);
+        }
+        &::before {
+          content: '';
+          position: absolute;
+          inset-inline-start: 3px;
+          top: 50%;
+          width: 3px;
+          height: 14px;
+          margin-top: -7px;
+          border-radius: 2px;
+          background: var(--ss-key);
+          pointer-events: none;
+        }
+      }
+      button:is([class~='text-[13px]'], [role='option']):not([data-current='true']) {
+        &:hover {
+          background: var(--ss-faint);
+        }
+        &:active {
+          background: color-mix(in srgb, var(--ss-key) 12%, transparent);
+        }
+      }
+      > div > div:focus-within > svg:first-child {
+        color: var(--ss-key);
+      }
+      > .shrink-0.border-t {
+        border-color: var(--ss-edge);
+      }
+      [class~='text-worktree-sidebar-foreground/65']:not(svg) {
+        color: color-mix(in srgb, var(--studio-text) 80%, transparent);
+      }
+    }
+
+    .settings-target-highlight {
+      --settings-target-tint: color-mix(in srgb, var(--ss-key) 17%, transparent);
+      --muted-foreground: color-mix(in srgb, var(--studio-text) 45%, var(--studio-muted));
+    }
+    [data-settings-row].settings-target-highlight {
+      position: relative;
+      &::before {
+        content: '';
+        position: absolute;
+        left: calc(-1 * var(--settings-target-bleed-left, 0px) - var(--settings-target-halo, 0px));
+        top: 10px;
+        bottom: 10px;
+        width: 3px;
+        border-radius: 0 2px 2px 0;
+        background: var(--ss-key);
+        pointer-events: none;
+      }
+    }
+
+    button[data-settings-row-hover]:enabled {
+      &:hover::after {
+        background: var(--ss-faint);
+      }
+      &:active::after {
+        background: var(--ss-wash);
+      }
+      &:is(:hover, :focus-visible) > svg:last-child:not(:first-child) {
+        color: var(--ss-key);
+      }
+    }
+    [data-settings-group-disclosure] > button:enabled:is(:hover, :focus-visible) svg {
+      color: var(--ss-key);
+    }
+
+    :is([data-slot='switch'], [data-slot='switch-indicator']) {
+      &[data-state='checked'] {
+        background: var(--ss-key);
+        > [data-slot='switch-thumb'] {
+          background: var(--studio-on);
+        }
+      }
+      &[data-state='unchecked'] {
+        background: color-mix(in srgb, var(--studio-text) 13%, transparent);
+        &:not(:focus-visible) {
+          box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--studio-muted) 80%, transparent);
+        }
+        > [data-slot='switch-thumb'] {
+          background: var(--studio-muted);
+        }
+      }
+      &[aria-busy='true'] {
+        &[data-state='checked'] {
+          background: color-mix(in srgb, var(--ss-key) 55%, var(--studio-card));
+        }
+        > [data-slot='switch-thumb'] {
+          background: var(--studio-panel);
+        }
+      }
+    }
+
+    [data-slot='slider-track'] {
+      background: color-mix(in srgb, var(--studio-text) 15%, transparent);
+    }
+    [data-slot='slider-thumb'] {
+      background: var(--studio-card);
+      border-color: var(--ss-key);
+      &:not(:focus-visible, [data-disabled]) {
+        &:hover {
+          box-shadow: 0 0 0 5px color-mix(in srgb, var(--ss-key) 16%, transparent);
+        }
+        &:active {
+          box-shadow: 0 0 0 7px color-mix(in srgb, var(--ss-key) 22%, transparent);
+        }
+      }
+    }
+
+    [role='radiogroup'][class~='p-0.5'] {
+      border-color: var(--ss-edge);
+      > [role='radio'][aria-checked='true'] {
+        background: color-mix(in srgb, var(--ss-key) 18%, transparent);
+      }
+      > [role='radio']:not([aria-checked='true'], [aria-disabled='true']):hover {
+        background: var(--ss-faint);
+      }
+      @supports (anchor-scope: --ss-segment) {
+        position: relative;
+        isolation: isolate;
+        anchor-scope: --ss-segment;
+        > [role='radio'][aria-checked='true'] {
+          anchor-name: --ss-segment;
+          background: transparent;
+        }
+        &::before {
+          content: '';
+          position: absolute;
+          z-index: -1;
+          position-anchor: --ss-segment;
+          top: anchor(top);
+          right: anchor(right);
+          bottom: anchor(bottom);
+          left: anchor(left);
+          border-radius: var(--radius-sm);
+          background: color-mix(in srgb, var(--ss-key) 18%, transparent);
+          pointer-events: none;
+        }
+        &:not(:has(> [aria-checked='true']))::before {
+          content: none;
+        }
+      }
+    }
+
+    span[class~='bg-secondary/70'][class~='border-border/80'] {
+      background: color-mix(in srgb, var(--studio-text) 6%, var(--studio-card));
+      border-color: color-mix(in srgb, var(--studio-text) 16%, transparent);
+      &:not([class~='shadow-none']) {
+        box-shadow: 0 1px color-mix(in srgb, var(--studio-text) 22%, transparent);
+      }
+    }
+    [role='option'][data-current='true'] span[class~='bg-secondary/70'] {
+      color: var(--ss-key);
+      border-color: color-mix(in srgb, var(--ss-key) 40%, transparent);
+    }
+    [data-shortcut-recorder] {
+      &:is(:hover, :focus-visible) span[class~='bg-secondary/70'] {
+        color: var(--studio-text);
+        border-color: color-mix(in srgb, var(--ss-key) 46%, transparent);
+      }
+      &:active span[class~='bg-secondary/70'] {
+        box-shadow: none;
+      }
+      &[data-shortcut-recorder-active] {
+        background: var(--ss-wash);
+      }
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root[data-studio][data-studio][data-studio][data-studio][data-studio][data-studio][data-studio][data-studio][data-studio][data-studio][data-studio][data-studio]:not(
+        [data-reduce-effects]
+      )
+      .settings-view-shell {
+      --ss-ease: cubic-bezier(0.22, 0.78, 0.24, 1);
+
+      [data-settings-sidebar] button[data-current='true']::before {
+        transition:
+          scale 180ms var(--ss-ease),
+          opacity 120ms ease-out;
+        @starting-style {
+          opacity: 0;
+          scale: 1 0.3;
+        }
+      }
+      [data-settings-sidebar] > div:first-child > button {
+        > svg {
+          transition: translate 160ms var(--ss-ease);
+        }
+        &:is(:hover, :focus-visible) > svg {
+          translate: -2px 0;
+        }
+      }
+      [data-settings-sidebar] > div > div > svg:first-child {
+        transition: color 140ms ease-out;
+      }
+
+      [data-settings-row].settings-target-highlight::before {
+        animation: studio-settings-landing 3s ease-out forwards;
+      }
+
+      button[data-settings-row-hover]:enabled {
+        &::after {
+          transition: background-color 120ms ease-out;
+        }
+        > svg:last-child:not(:first-child) {
+          transition:
+            translate 160ms var(--ss-ease),
+            color 120ms ease-out;
+        }
+        &:is(:hover, :focus-visible) > svg:last-child:not(:first-child) {
+          translate: 3px 0;
+        }
+      }
+      [data-settings-group-disclosure] > button:enabled {
+        svg {
+          transition:
+            translate 160ms var(--ss-ease),
+            rotate 160ms var(--ss-ease),
+            color 120ms ease-out;
+        }
+        &[aria-expanded='false']:is(:hover, :focus-visible) svg {
+          translate: 2px 0;
+        }
+      }
+
+      [data-slot='switch'] {
+        > [data-slot='switch-thumb'] {
+          transition:
+            translate 170ms var(--ss-ease),
+            width 170ms var(--ss-ease),
+            background-color 140ms ease-out;
+        }
+        &:enabled:active:not([aria-disabled='true'], [aria-busy='true'])
+          > [data-slot='switch-thumb'] {
+          width: 56%;
+          &[data-state='checked'] {
+            translate: 78.571% 0;
+          }
+        }
+      }
+
+      [data-slot='slider-thumb'] {
+        transition:
+          box-shadow 140ms ease-out,
+          border-color 140ms ease-out;
+      }
+
+      [role='radiogroup'][class~='p-0.5']::before {
+        transition:
+          top 200ms var(--ss-ease),
+          right 200ms var(--ss-ease),
+          bottom 200ms var(--ss-ease),
+          left 200ms var(--ss-ease);
+      }
+
+      [data-shortcut-recorder] span[class~='bg-secondary/70'] {
+        transition:
+          translate 90ms ease-out,
+          box-shadow 90ms ease-out,
+          border-color 120ms ease-out;
+      }
+      [data-shortcut-recorder]:active span[class~='bg-secondary/70'] {
+        translate: 0 1px;
+      }
+    }
+  }
+}
+
+@keyframes studio-settings-landing {
+  0% {
+    opacity: 0;
+    scale: 1 0.3;
+  }
+  7%,
+  60% {
+    opacity: 1;
+    scale: 1 1;
+  }
+  100% {
+    opacity: 0;
+    scale: 1 1;
+  }
+}
+
+:root[data-studio][data-reduce-effects] .settings-view-shell,
+:root[data-studio][data-reduce-effects] .settings-view-shell .settings-target-highlight {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-studio] .settings-view-shell,
+  :root[data-studio] .settings-view-shell .settings-target-highlight {
+    animation: none;
+  }
+}
+
+@media (forced-colors: none) and (prefers-contrast: more) {
+  :root[data-studio] .settings-view-shell {
+    [data-settings-sidebar] button[data-current='true']:not(:focus-visible),
+    .settings-target-highlight {
+      outline: 2px solid var(--foreground);
+      outline-offset: -2px;
+    }
+  }
+}
+
+@media (forced-colors: active) {
+  :root[data-studio] .settings-view-shell {
+    [data-settings-sidebar] button[data-current='true'],
+    [role='radiogroup'] > [role='radio'][aria-checked='true'],
+    .settings-target-highlight {
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
+    }
+    :is(button, input, [role='slider'], [tabindex='0']):focus-visible {
+      outline: 3px solid CanvasText !important;
+      outline-offset: 1px;
+    }
+    [data-settings-sidebar] :is(button, input):focus-visible {
+      outline-offset: -3px;
+    }
+    :is([data-slot='switch'], [data-slot='switch-indicator']) {
+      forced-color-adjust: none;
+      background: Canvas;
+      border-color: ButtonText;
+      > [data-slot='switch-thumb'] {
+        background: ButtonText;
+      }
+      &[data-state='checked'] {
+        background: Highlight;
+        > [data-slot='switch-thumb'] {
+          background: HighlightText;
+        }
+      }
+      &:is(:disabled, [aria-disabled='true']) {
+        border-color: GrayText;
+      }
+    }
+  }
+}

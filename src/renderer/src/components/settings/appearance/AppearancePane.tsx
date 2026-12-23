@@ -18,6 +18,7 @@ import { getWorktreeCardStyleEntry } from './appearance-worktree-card-style-sear
 import { USAGE_PERCENTAGE_DISPLAY_SETTING_ID } from './appearance-usage-percentage-search'
 import { getAppIconEntries } from './appearance-app-icon-search'
 import { getCustomCssEntries } from './appearance-custom-css-search'
+import { getStudioThemeEntries } from './appearance-studio-theme-search'
 import {
   getCodeEditorThemeEntries,
   getLanguageEntries,
@@ -128,6 +129,7 @@ export function AppearancePane({
   const interfaceSearchEntries = [
     { title: interfaceTitle },
     ...getThemeEntries(),
+    ...getStudioThemeEntries(),
     ...Object.values(getThemeSlotSearchEntries()),
     ...(hasPluginIconThemes ? [getPluginIconThemeSearchEntry()] : []),
     ...getCodeEditorThemeEntries(),

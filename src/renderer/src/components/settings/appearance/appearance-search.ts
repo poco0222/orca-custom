@@ -13,6 +13,7 @@ import { getStatusBarUsageFormatEntry } from './appearance-status-bar-usage-form
 import { getMenuBarIconEntries, getSystemTrayEntries } from './appearance-system-presence-search'
 import { getReduceVisualEffectsEntries } from './appearance-reduce-visual-effects-search'
 import { getCustomCssEntries } from './appearance-custom-css-search'
+import { getStudioThemeEntries } from './appearance-studio-theme-search'
 import { getAppIconEntries } from './appearance-app-icon-search'
 import {
   getPluginIconThemeSearchEntry,
@@ -288,6 +289,7 @@ export function getAppearancePaneSearchEntries(
     ...getThemeEntries(),
     ...Object.values(getThemeSlotSearchEntries()),
     ...(options.showPluginIconTheme ? [getPluginIconThemeSearchEntry()] : []),
+    ...getStudioThemeEntries(),
     ...getCodeEditorThemeEntries(),
     ...(SHOW_UI_LANGUAGE_SETTING ? getLanguageEntries() : []),
     ...getTypographyEntries(),

@@ -320,6 +320,38 @@
         "selectedSource": "選択した Warp テーマ",
         "singleTheme": "Warp テーマ",
         "themesLabel": "Warp テーマ"
+      },
+      "studioTheme": {
+        "title": "画面の配色",
+        "description": "モードごとに質感と配色を選び、下のテーマに重ねて表示します。",
+        "choose": "配色を選択",
+        "original": "元の外観",
+        "pickHint": "色を選ぶと有効になります",
+        "trying": "試し中。クリックで確定",
+        "followsSystem": "システムに従う（現在: {{mode}}）",
+        "swatch": "{{name}}、{{mode}}",
+        "finishLabel": "質感",
+        "useOriginal": "元の外観に戻す",
+        "useLast": "「{{name}}」に戻す",
+        "slotNote": "画面の配色「{{name}}」を表示中です。ここでテーマを選ぶと解除されます。",
+        "finish": {
+          "glass": "グラス",
+          "ade": "マット"
+        },
+        "palette": {
+          "noir": "ノワール",
+          "cashmere": "カシミヤ",
+          "bordeaux": "ボルドー",
+          "fjord": "フィヨルド",
+          "iris": "モーブ",
+          "amber": "アンバー",
+          "champagne": "シャンパン",
+          "terra": "テラコッタ",
+          "pine": "パイン",
+          "matcha": "抹茶",
+          "moon": "ムーン",
+          "midnight": "深夜"
+        }
       }
     },
     "browser": {

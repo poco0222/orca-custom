@@ -8,6 +8,9 @@ import { getReduceVisualEffectsEntries } from './appearance-reduce-visual-effect
 import { SettingsGroupDisclosure } from '../section-layout/SettingsGroupDisclosure'
 import { SettingsSearchableSelect } from '../form-controls/SettingsSearchableSelect'
 import { CustomCssSetting } from './CustomCssSetting'
+import { StudioThemeSetting } from './StudioThemeSetting'
+import { studioPaletteName } from '../../theme-studio/studio-labels'
+import { studioPin } from '../../theme-studio/use-studio-choice'
 import { getCustomCssEntries } from './appearance-custom-css-search'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useShortcutKeyComboDetails } from '@/lib/keyboard/useShortcutLabel'
@@ -139,30 +142,44 @@ export function AppearanceInterfaceSection({
         />
       </SearchableSetting>
 
-      {themeSlots.map((slot) => (
-        <SearchableSetting
-          key={slot.base}
-          title={slot.title}
-          description={t(
-            'auto.components.settings.AppearanceInterfaceSection.themeSlot.description',
-            'App colors for this mode.'
-          )}
-          keywords={themeSlotEntries[slot.base].keywords}
-          forceVisible={forceVisiblePrimary}
-        >
-          <SettingsRow
-            label={slot.title}
-            control={
-              <AppearanceThemeSlotSelect
-                base={slot.base}
-                label={slot.title}
-                settings={settings}
-                updateSettings={updateSettings}
-              />
-            }
-          />
-        </SearchableSetting>
-      ))}
+      <StudioThemeSetting forceVisible={forceVisiblePrimary} />
+
+      {themeSlots.map((slot) => {
+        const studio = studioPin(settings, slot.base)
+        return (
+          <SearchableSetting
+            key={slot.base}
+            title={slot.title}
+            description={t(
+              'auto.components.settings.AppearanceInterfaceSection.themeSlot.description',
+              'App colors for this mode.'
+            )}
+            keywords={themeSlotEntries[slot.base].keywords}
+            forceVisible={forceVisiblePrimary}
+          >
+            <SettingsRow
+              label={slot.title}
+              description={
+                studio
+                  ? t(
+                      'settings.appearance.studioTheme.slotNote',
+                      'Covered by {{name}} from Interface colors. Picking a theme here turns that off.',
+                      { name: studioPaletteName(studio, t) }
+                    )
+                  : undefined
+              }
+              control={
+                <AppearanceThemeSlotSelect
+                  base={slot.base}
+                  label={slot.title}
+                  settings={settings}
+                  updateSettings={updateSettings}
+                />
+              }
+            />
+          </SearchableSetting>
+        )
+      })}
 
       {editorThemeSlots.map((slot) => (
         <SearchableSetting

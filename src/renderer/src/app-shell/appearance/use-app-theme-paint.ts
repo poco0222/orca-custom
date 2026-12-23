@@ -1,3 +1,4 @@
+import '@/assets/studio/index.css'
 import { useEffect, useMemo, useRef, type RefObject } from 'react'
 import { useShallow } from '@/store/shallow'
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
@@ -25,6 +26,13 @@ import {
   synthesizeTerminalAppTheme,
   type TerminalAppTheme
 } from './terminal-app-theme'
+import {
+  applyStudioTheme,
+  cacheStudioTheme,
+  paintedAppThemeSlot,
+  resolveStudioTheme,
+  type StudioTheme
+} from './studio-theme'
 
 /** The Match Terminal app theme while the requested mode's slot selects it, else null. */
 function useTerminalAppTheme(selected: boolean): TerminalAppTheme | null {
@@ -60,6 +68,7 @@ export type AppThemePaintState = {
   theme: GlobalSettings['theme'] | undefined
   dark: boolean
   requestedDark: boolean
+  studio: StudioTheme | null
   appTheme: TerminalAppTheme | PluginThemeRegistration | null
   pluginTheme: PluginThemeRegistration | null
   pluginThemes: PluginThemeRegistration[]
@@ -76,7 +85,11 @@ export function useAppThemePaint(): AppThemePaintState {
   const requestedDark = useSettingsDarkTheme()
   const dark = useDocumentDarkTheme()
   const selected = useAppStoreKey('settings', (settings) =>
-    requestedDark ? settings?.pluginAppThemeDark : settings?.pluginAppThemeLight
+    paintedAppThemeSlot(settings, requestedDark)
+  )
+  const studio = useAppStoreFields(
+    ['settings'],
+    useShallow((s) => resolveStudioTheme(s.settings, requestedDark))
   )
   const pluginThemes = usePluginThemes()
   const matchTerminal = selected === MATCH_TERMINAL_APP_THEME
@@ -94,9 +107,25 @@ export function useAppThemePaint(): AppThemePaintState {
     if (theme) {
       // Why the painted mode: Match Terminal may show a terminal theme of the other mode.
       applyDocumentTheme(dark ? 'dark' : 'light')
+      applyStudioTheme(studio)
       syncTitleBarOverlayColors()
     }
-  }, [theme, dark])
+  }, [theme, dark, studio])
+
+  const startupChoice = useAppStoreFields(
+    ['settings'],
+    useShallow(({ settings }) =>
+      settings
+        ? {
+            theme: settings.theme,
+            studioFinish: settings.studioFinish,
+            studioDark: settings.studioDark,
+            studioLight: settings.studioLight
+          }
+        : null
+    )
+  )
+  useEffect(() => cacheStudioTheme(startupChoice), [startupChoice])
 
   useEffect(() => {
     // Why wait for the list: until it loads, the startup cache is still the right paint.
@@ -106,12 +135,13 @@ export function useAppThemePaint(): AppThemePaintState {
       appPainted.current = applyPluginAppTheme(appTheme)
       syncTitleBarOverlayColors()
     }
-  }, [appTheme, ready, theme, dark, selected])
+  }, [appTheme, ready, theme, dark, selected, studio])
 
   return {
     theme,
     dark,
     requestedDark,
+    studio,
     appTheme,
     pluginTheme,
     pluginThemes,
@@ -142,7 +172,8 @@ export function applyStartupAppTheme(settings: GlobalSettings | null): void {
   applyDocumentTheme(painted, { disableTransitions: false })
   const cached = readCachedPluginAppTheme()
   const requestedDark = resolveDocumentTheme(settings?.theme ?? 'system')
-  const selected = requestedDark ? settings?.pluginAppThemeDark : settings?.pluginAppThemeLight
+  const selected = paintedAppThemeSlot(settings, requestedDark)
+  applyStudioTheme(resolveStudioTheme(settings, requestedDark))
   paintGlass(selected)
   if (
     cached &&

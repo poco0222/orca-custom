@@ -14,6 +14,7 @@ import {
   applyDocumentTheme,
   readCachedPluginAppTheme
 } from './app-shell/appearance/document-theme'
+import { applyStartupStudioTheme, readCachedStudioTheme } from './app-shell/appearance/studio-theme'
 import { installTypingLatencyDiagnostic } from './diagnostics/typing-latency/diagnostic'
 import { installFocusedHostGestureWake } from './runtime/rpc/calls/focused-host-gesture-wake'
 import { installRelayedWslHostStatuses } from './runtime/hosts/relayed-wsl-hosts/relayed-wsl-host-status-install'
@@ -53,10 +54,12 @@ trackPageFocusLossForTerminalIme()
 trackWindowMoveTerminalFocusRelease()
 
 applyWindowMaterialToDocument()
-const cachedPluginTheme = readCachedPluginAppTheme()
-applyDocumentTheme(cachedPluginTheme?.base ?? 'system', { disableTransitions: false })
-if (cachedPluginTheme) {
-  applyCachedPluginAppTheme(cachedPluginTheme)
+if (!applyStartupStudioTheme(readCachedStudioTheme())) {
+  const cachedPluginTheme = readCachedPluginAppTheme()
+  applyDocumentTheme(cachedPluginTheme?.base ?? 'system', { disableTransitions: false })
+  if (cachedPluginTheme) {
+    applyCachedPluginAppTheme(cachedPluginTheme)
+  }
 }
 registerBrowserClientPageGuestMessageHandler(handleGuestWindowCloseMessage)
 const browserClientPageRenderer = installBrowserClientPageRenderer()

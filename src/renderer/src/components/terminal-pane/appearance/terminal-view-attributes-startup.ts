@@ -4,6 +4,7 @@ import {
   resolveEffectiveTerminalAppearance,
   terminalSettingsUnderForcedColors
 } from '@/lib/terminal/appearance/terminal-theme'
+import { studioTerminalSettings } from './studio-terminal-settings'
 import { HEX_COLOR_RE } from '../../../../../shared/color/color-validation'
 import type { TerminalViewAttributes } from '../../../../../shared/terminal/protocol/queries/terminal-view-attributes'
 import { publishTerminalViewAttributes } from './terminal-view-attributes-publisher'
@@ -88,7 +89,10 @@ export function publishTerminalViewAttributesAtAppStart(
   if (!configuredSettings) {
     return false
   }
-  const appearance = resolveEffectiveTerminalAppearance(configuredSettings, systemPrefersDark)
+  const appearance = resolveEffectiveTerminalAppearance(
+    studioTerminalSettings(configuredSettings, systemPrefersDark),
+    systemPrefersDark
+  )
   const settings = terminalSettingsUnderForcedColors(configuredSettings, appearance)
   const theme = composeActiveTerminalTheme(appearance.theme, settings)
   return send !== undefined

@@ -28,6 +28,7 @@ import {
 import { findCodeEditorTheme } from '@/lib/editor/appearance/code-editor-theme'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { requestPluginBrowse } from '@/store/plugins/navigation/plugin-preview-request'
+import { studioPin } from '../../../theme-studio/use-studio-choice'
 import { useCatalogAppThemes, type CatalogAppTheme } from './use-catalog-app-themes'
 import {
   disambiguatedContentPluginNames,
@@ -189,11 +190,14 @@ export function AppearanceThemeSlotSelect({
   const terminalInUse =
     terminal !== null && isPluginTerminalThemeSelected(settings, terminal, base === 'dark')
   const labels = themeOptionLabels(themes, catalog.themes, t)
+  const studioActive = studioPin(settings, base) !== null
   return (
     <div className="flex flex-col items-end gap-1">
       <SettingsSearchableSelect
         ariaLabel={label}
         value={value}
+        // Why: picking the saved theme again is how a studio color over it is turned off here.
+        allowReselect={studioActive}
         searchPlaceholder={searchThemesLabel(t)}
         emptyText={noThemesLabel(t)}
         onOpenChange={(open) => {
@@ -205,14 +209,15 @@ export function AppearanceThemeSlotSelect({
           if (catalog.pick(next)) {
             return
           }
-          updateSettings(
-            pluginAppThemeSlotUpdate(
+          updateSettings({
+            ...pluginAppThemeSlotUpdate(
               base,
               next === MATCH_TERMINAL_APP_THEME || (CUSTOM_BUILD && isGlassTheme(next))
                 ? next
                 : (themes.find((theme) => theme.id === next)?.id ?? null)
-            )
-          )
+            ),
+            ...(studioActive ? { [base === 'dark' ? 'studioDark' : 'studioLight']: null } : {})
+          })
         }}
         groups={[
           {

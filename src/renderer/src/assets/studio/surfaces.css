@@ -1,0 +1,400 @@
+/* :is(:root, #studio-surfaces) borrows id specificity; no element has that id.
+   Security dialogs keep their own look. */
+@media (forced-colors: none) and (prefers-contrast: no-preference) {
+  :root[data-studio]:is(.dark, .light) {
+    --sf-lamp: radial-gradient(
+      260px 76px at 44px -10px,
+      color-mix(in srgb, var(--studio-accent) var(--sf-lamp-a), transparent),
+      transparent
+    );
+    --sf-field: color-mix(in srgb, var(--studio-text) 4%, transparent);
+    --sf-seam: color-mix(in srgb, var(--studio-text) 10%, transparent);
+    --sf-hot: color-mix(in srgb, var(--studio-accent) 14%, transparent);
+    --sf-press: color-mix(in srgb, var(--studio-accent) 23%, transparent);
+    --sf-open: color-mix(in srgb, var(--studio-accent) 8%, transparent);
+    --sf-key: color-mix(in srgb, var(--studio-text) 7%, transparent);
+    --sf-key-edge: color-mix(in srgb, var(--studio-text) 15%, transparent);
+    --sf-row-muted: color-mix(in srgb, var(--studio-text) 72%, var(--studio-muted));
+  }
+  :root[data-studio].dark {
+    --sf-scrim: color-mix(in srgb, color-mix(in srgb, var(--studio-bg) 72%, #000) 66%, transparent);
+  }
+  :root[data-studio].light {
+    --sf-scrim: color-mix(
+      in srgb,
+      color-mix(in srgb, var(--studio-tint) 22%, var(--studio-text)) 40%,
+      transparent
+    );
+  }
+  :root[data-studio='glass']:is(.dark, .light) {
+    --sf-lamp-a: 13%;
+    --sf-sheen: linear-gradient(
+      165deg,
+      color-mix(in srgb, #fff var(--studio-sheen), transparent),
+      transparent 52%
+    );
+    --sf-panel: var(--sf-lamp), var(--sf-sheen), var(--studio-card);
+    --sf-menu:
+      var(--sf-lamp), var(--sf-sheen),
+      color-mix(in srgb, var(--studio-card) var(--studio-solid, 86%), transparent);
+    --sf-edge: var(--studio-hair);
+    --sf-rim: inset 0 1px var(--studio-rim), inset 0 -1px var(--studio-under);
+    --sf-near: 0 3px 8px -5px var(--studio-drop), 0 20px 44px -18px var(--studio-drop);
+    --sf-far: 0 6px 16px -8px var(--studio-drop), 0 32px 72px -28px var(--studio-drop);
+    --sf-pool: radial-gradient(
+      150px 130% at 0 50%,
+      color-mix(in srgb, var(--studio-accent) 13%, transparent),
+      transparent
+    );
+    --sf-row-ring: inset 0 0 0 1px color-mix(in srgb, var(--studio-accent) 15%, transparent);
+    --sf-key-foot: inset 0 -1px color-mix(in srgb, var(--studio-text) 13%, transparent);
+  }
+  :root[data-studio='ade']:is(.dark, .light) {
+    --sf-lamp-a: 6%;
+    --sf-panel: var(--sf-lamp), var(--studio-card);
+    --sf-menu: var(--sf-panel);
+    --sf-edge: var(--studio-edge);
+    --sf-rim: 0 0 #0000;
+    --sf-near: 0 2px 6px -3px var(--studio-soft), 0 14px 32px -14px var(--studio-soft);
+    --sf-far: 0 4px 12px -6px var(--studio-soft), 0 28px 60px -24px var(--studio-soft);
+    --sf-pool: none;
+    --sf-row-ring: 0 0 #0000;
+    --sf-key-foot: 0 0 #0000;
+  }
+  :root[data-studio][data-reduce-effects]:is(.dark, .light) {
+    --sf-lamp-a: 0%;
+    --sf-sheen: none;
+    --sf-pool: none;
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    :root[data-studio][data-studio]:is(.dark, .light) {
+      --sf-lamp-a: 0%;
+      --sf-sheen: none;
+      --sf-pool: none;
+    }
+  }
+
+  :root[data-studio]:is(:root, #studio-surfaces) body[data-modal-overlay-open] .app-layout {
+    --app-layout-modal-blur: none;
+  }
+
+  :root[data-studio]:is(:root, #studio-surfaces) > body {
+    [data-slot='dialog-overlay'].bg-black\/55 {
+      background-color: var(--sf-scrim);
+    }
+    .bg-dialog-surface:is([data-slot='dialog-content'], [data-slot='command-dialog-content']):not(
+        .plugin-security-chrome,
+        .plugin-security-chrome *
+      ) {
+      background: var(--sf-panel);
+      backdrop-filter: none;
+      border-color: var(--sf-edge);
+      box-shadow: var(--sf-rim), var(--sf-far);
+    }
+    [data-slot='dialog-content'].bg-popover:not(
+        .plugin-security-chrome,
+        .plugin-security-chrome *
+      ) {
+      border-color: var(--sf-edge);
+      box-shadow: var(--sf-far);
+    }
+
+    [data-slot='command-dialog-content'] {
+      border-radius: 12px;
+      > [data-slot='command'] {
+        background: transparent;
+        border-radius: 11px;
+        > .border-t {
+          border-top-color: var(--sf-seam);
+          background: color-mix(in srgb, var(--studio-text) 2.5%, transparent);
+        }
+        > [data-cmdk-input-wrapper] {
+          background: var(--sf-field);
+          border-color: var(--sf-seam);
+          box-shadow: none;
+          > svg:first-child {
+            color: var(--studio-muted);
+          }
+          &:focus-within {
+            border-color: color-mix(in srgb, var(--studio-accent) 42%, transparent);
+            > svg:first-child {
+              color: var(--studio-accent);
+              opacity: 0.9;
+            }
+          }
+        }
+      }
+      > .bg-muted\/28 {
+        background: var(--sf-field);
+        border-color: color-mix(in srgb, var(--studio-accent) 42%, transparent);
+        box-shadow: none;
+      }
+      > [data-slot='palette-footer'] {
+        border-top-color: var(--sf-seam);
+        background: color-mix(in srgb, var(--studio-text) 2.5%, transparent);
+      }
+      [data-slot='command-input'] {
+        caret-color: var(--studio-accent);
+      }
+      [data-slot='command-item'] {
+        border-radius: 8px;
+      }
+    }
+
+    :is(
+        [data-slot='command-dialog-content'],
+        [data-slot='popover-content']:not([data-osp-panel]),
+        [data-slot^='dropdown-menu-'],
+        [data-slot='dialog-content']
+      ):not(.plugin-security-chrome, .plugin-security-chrome *)
+      [data-slot='command-item'][data-selected='true']:not(
+        [data-disabled='true'],
+        .plugin-security-chrome *
+      ) {
+      --jump-palette-selection-surface: color-mix(
+        in srgb,
+        var(--studio-accent) 14%,
+        var(--studio-card)
+      );
+      --muted-foreground: var(--sf-row-muted);
+      background: var(--sf-pool), var(--jump-palette-selection-surface);
+      color: var(--studio-text);
+      &:not(:focus-visible) {
+        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--studio-accent) 26%, transparent);
+      }
+      &:active {
+        background: var(--sf-press);
+      }
+      svg.text-muted-foreground {
+        color: var(--studio-accent);
+      }
+      span.bg-background\/45.min-w-4 {
+        color: var(--studio-text);
+        border-color: color-mix(in srgb, var(--studio-accent) 60%, transparent);
+      }
+    }
+
+    :is([data-slot='command-dialog-content'], [data-slot='popover-content']):not(
+        .plugin-security-chrome,
+        .plugin-security-chrome *
+      )
+      [data-slot='command-empty'] {
+      background: radial-gradient(
+          170px 46px at 50% 50%,
+          color-mix(in srgb, var(--studio-accent) var(--sf-lamp-a), transparent),
+          transparent
+        )
+        no-repeat;
+    }
+
+    :is(
+      [data-slot='context-menu-content'],
+      [data-slot='context-menu-sub-content'],
+      [data-slot='dropdown-menu-content'],
+      [data-slot='dropdown-menu-sub-content'],
+      [data-slot='select-content'],
+      [data-slot='popover-content'],
+      [data-slot='hover-card-content']
+    ):not(
+      .plugin-security-chrome,
+      .plugin-security-chrome *,
+      [data-osp-panel],
+      .bg-foreground,
+      .bg-transparent
+    ) {
+      background: var(--sf-menu) !important;
+      backdrop-filter: var(--sg-blur) !important;
+      border-color: var(--sf-edge) !important;
+      box-shadow: var(--sf-rim), var(--sf-near) !important;
+    }
+    [data-slot='popover-content'].bg-foreground:not(
+        .plugin-security-chrome,
+        .plugin-security-chrome *
+      ) {
+      background: var(--foreground) !important;
+      backdrop-filter: none !important;
+    }
+
+    :is(
+      [data-slot='dropdown-menu-item']:is(
+        [data-variant='default'],
+        [data-variant='launch'],
+        [data-variant='combobox'],
+        [data-variant='create']
+      ),
+      [data-slot='dropdown-menu-sub-trigger']:is(
+        [data-variant='default'],
+        [data-variant='launch-row']
+      ),
+      [data-slot='context-menu-item'][data-variant='default'],
+      [data-slot='context-menu-sub-trigger'],
+      [data-slot='dropdown-menu-checkbox-item'],
+      [data-slot='dropdown-menu-radio-item'],
+      [data-slot='context-menu-radio-item'],
+      [data-slot='select-item']
+    ):not([data-disabled], [aria-disabled='true'], .plugin-security-chrome *) {
+      &[data-state='open'] {
+        background: var(--sf-open);
+      }
+      &[data-highlighted] {
+        --muted-foreground: var(--sf-row-muted);
+        background: var(--sf-pool), var(--sf-hot);
+        color: var(--studio-text);
+        &:not(:focus-visible) {
+          box-shadow: var(--sf-row-ring);
+        }
+        > svg.lucide:is(.text-muted-foreground, :not([class*='text-'])) {
+          color: var(--studio-accent);
+        }
+        > [data-slot$='-shortcut'] {
+          color: var(--sf-row-muted);
+        }
+      }
+      &:active {
+        background: var(--sf-press);
+      }
+      &[data-state='checked'] > span:first-child > * {
+        color: var(--studio-accent);
+      }
+    }
+    [data-slot$='-shortcut']:not(.plugin-security-chrome *) {
+      font-variant-numeric: tabular-nums;
+    }
+
+    [data-osp-panel][data-slot='popover-content']:not(
+        .plugin-security-chrome,
+        .plugin-security-chrome *
+      ) {
+      background: var(--sf-panel);
+      backdrop-filter: none;
+      box-shadow:
+        var(--sf-rim),
+        0 0 0 1px var(--sf-edge),
+        var(--sf-near);
+      [data-cmdk-input-wrapper] {
+        background: var(--sf-field);
+        &:focus-within > svg:first-child {
+          color: var(--studio-accent);
+        }
+      }
+      input {
+        caret-color: var(--studio-accent);
+      }
+      [cmdk-item]:not([data-disabled='true']) {
+        &:hover {
+          background: var(--sf-open);
+        }
+        &[data-current='true'] {
+          background: var(--sf-pool), var(--sf-hot);
+        }
+        &:active {
+          background: var(--sf-press);
+        }
+      }
+    }
+
+    :is(
+        [data-slot='command-dialog-content'],
+        [data-slot='dialog-content'],
+        [data-slot='popover-content'],
+        [data-slot^='dropdown-menu-'][data-slot$='content'],
+        [data-slot='hover-card-content']
+      ):not(.plugin-security-chrome, .plugin-security-chrome *)
+      :is(
+        span.bg-secondary\/70.border,
+        span.bg-muted\/35.border.font-medium,
+        span.bg-background\/45.border.min-w-4,
+        kbd.border
+      ):not(.plugin-security-chrome *) {
+      background: var(--sf-key);
+      border-color: var(--sf-key-edge);
+      border-radius: 5px;
+      box-shadow: var(--sf-key-foot);
+    }
+
+    [data-slot='tooltip-content'].bg-foreground:not(
+        .plugin-security-chrome,
+        .plugin-security-chrome *
+      ) {
+      --foreground: var(--studio-card);
+      --background: light-dark(#000, #fff);
+      background: var(--studio-card);
+      color: var(--studio-text);
+      box-shadow:
+        inset 0 0 0 1px var(--sf-edge),
+        var(--sf-near);
+      > span > svg.rotate-45,
+      > svg.rotate-45 {
+        background: var(--studio-card);
+        fill: var(--studio-card);
+      }
+    }
+    [data-slot='tooltip-content'].bg-popover:not(
+        .plugin-security-chrome,
+        .plugin-security-chrome *
+      ) {
+      background: var(--sf-panel);
+      border-color: var(--sf-edge);
+      box-shadow: var(--sf-near);
+    }
+
+    [data-sonner-toaster]
+      [data-sonner-toast][data-styled='true']:not(
+        .account-switch-toast,
+        .plugin-security-chrome,
+        .plugin-security-chrome *
+      ) {
+      --sf-tone: var(--studio-accent);
+      &[data-type='success'] {
+        --sf-tone: var(--status-success);
+      }
+      &[data-type='warning'] {
+        --sf-tone: var(--status-warning);
+      }
+      &[data-type='error'] {
+        --sf-tone: var(--destructive);
+      }
+      border-color: var(--sf-edge);
+      background-image: radial-gradient(
+        130px 64px at 22px 20px,
+        color-mix(in srgb, var(--sf-tone) var(--sf-lamp-a), transparent),
+        transparent
+      );
+      &:not(:focus-visible) {
+        box-shadow: var(--sf-rim), var(--sf-near);
+      }
+      > [data-icon] {
+        color: var(--sf-tone);
+      }
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :root[data-studio]:not([data-reduce-effects])
+      [data-native-chat-root]
+      button.size-6.text-status-success[aria-label][title]
+      > svg:only-child {
+      border-radius: 50%;
+      animation: studio-surfaces-ring 460ms cubic-bezier(0.2, 0.7, 0.2, 1) 90ms 1;
+      > path {
+        animation: studio-surfaces-check 240ms cubic-bezier(0.3, 0, 0.2, 1) 1 backwards;
+      }
+    }
+  }
+}
+
+@keyframes studio-surfaces-check {
+  from {
+    clip-path: inset(-3px 100% -3px -3px);
+  }
+  to {
+    clip-path: inset(-3px);
+  }
+}
+@keyframes studio-surfaces-ring {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 42%, transparent);
+  }
+  to {
+    box-shadow: 0 0 0 7px transparent;
+  }
+}

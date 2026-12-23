@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
+import { resolveStudioTerminalAppearance } from '@/components/terminal-pane/appearance/studio-terminal-settings'
 import { StableCellFitAddon } from '@/lib/pane-manager/terminal-fit/terminal-stable-cell-fit-addon'
 import { TerminalKittyKeyboardModeTracker } from '../../../../shared/terminal/protocol/input-modes/terminal-kitty-keyboard-mode-tracker'
 import { translate } from '@/i18n/i18n'
@@ -7,7 +8,6 @@ import { useEffectiveMacOptionAsAlt } from '@/lib/keyboard-layout/use-effective-
 import { composeActiveTerminalTheme } from '@/components/terminal-pane/appearance/terminal-appearance'
 import {
   resolveAppearanceMinimumContrastRatio,
-  resolveEffectiveTerminalAppearance,
   terminalSettingsUnderForcedColors,
   type EffectiveTerminalAppearance
 } from '@/lib/terminal/appearance/terminal-theme'
@@ -88,7 +88,7 @@ function resolveThemeColors(
       minimumContrastRatio: resolveAppearanceMinimumContrastRatio(appearance, undefined, undefined)
     }
   }
-  const appearance = resolveEffectiveTerminalAppearance(settings, systemPrefersDark, forcedColors)
+  const appearance = resolveStudioTerminalAppearance(settings, systemPrefersDark, forcedColors)
   const theme = composeActiveTerminalTheme(
     appearance.theme,
     terminalSettingsUnderForcedColors(settings, appearance)

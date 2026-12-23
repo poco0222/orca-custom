@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { resolveStudioTerminalAppearance } from '@/components/terminal-pane/appearance/studio-terminal-settings'
 import { useShallow } from '@/store/shallow'
 import { composeActiveTerminalTheme } from '@/components/terminal-pane/appearance/terminal-appearance'
 import { useSystemPrefersDark } from '@/hooks/theme/use-system-prefers-dark'
@@ -12,10 +13,7 @@ import {
 } from '../../standalone-terminal/rendering/preview-terminal-options'
 import { syncPreviewTerminalLigatures } from '../../standalone-terminal/rendering/preview-terminal-ligatures'
 import { terminalPreviewUnavailableMessage } from './terminal-preview-unavailable-message'
-import {
-  resolveEffectiveTerminalAppearance,
-  terminalSettingsUnderForcedColors
-} from '@/lib/terminal/appearance/terminal-theme'
+import { terminalSettingsUnderForcedColors } from '@/lib/terminal/appearance/terminal-theme'
 import { useForcedColorsPalette } from '@/hooks/theme/use-forced-colors-palette'
 import { cn } from '@/lib/class-names'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
@@ -90,7 +88,7 @@ export function AgentTerminalPreview({
     if (!settings) {
       return { terminalTheme: null, terminalMode: 'dark' as const, terminalForcedColors: false }
     }
-    const appearance = resolveEffectiveTerminalAppearance(settings, systemPrefersDark, forcedColors)
+    const appearance = resolveStudioTerminalAppearance(settings, systemPrefersDark, forcedColors)
     const theme = composeActiveTerminalTheme(
       appearance.theme,
       terminalSettingsUnderForcedColors(settings, appearance)

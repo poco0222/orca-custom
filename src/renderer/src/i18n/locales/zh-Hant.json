@@ -1371,6 +1371,38 @@
         "selectedSource": "已選取的 Warp 主題",
         "singleTheme": "Warp 主題",
         "themesLabel": "Warp 主題"
+      },
+      "studioTheme": {
+        "title": "介面配色",
+        "description": "深色和淺色各選一種配色，疊加在下方的主題之上。",
+        "choose": "選擇配色",
+        "original": "原有外觀",
+        "pickHint": "點一種顏色即可啟用",
+        "trying": "試色中，點擊固定",
+        "followsSystem": "跟隨系統，現為{{mode}}",
+        "swatch": "{{name}}，{{mode}}",
+        "finishLabel": "質感",
+        "useOriginal": "恢復原有外觀",
+        "useLast": "換回「{{name}}」",
+        "slotNote": "目前顯示介面配色「{{name}}」。在這裡選擇任一主題即可換回。",
+        "finish": {
+          "glass": "輕玻璃",
+          "ade": "精工"
+        },
+        "palette": {
+          "noir": "銀黑",
+          "cashmere": "暖沙",
+          "bordeaux": "酒紅",
+          "fjord": "峽灣藍",
+          "iris": "煙紫",
+          "amber": "琥珀",
+          "champagne": "香檳",
+          "terra": "陶土",
+          "pine": "松綠",
+          "matcha": "抹茶",
+          "moon": "冷白",
+          "midnight": "午夜"
+        }
       }
     },
     "browser": {

@@ -320,6 +320,38 @@
         "selectedSource": "已选 Warp 主题",
         "singleTheme": "Warp 主题",
         "themesLabel": "Warp 主题"
+      },
+      "studioTheme": {
+        "title": "界面配色",
+        "description": "深色和浅色各选一种配色，叠加在下方的主题之上。",
+        "choose": "选择配色",
+        "original": "原有外观",
+        "pickHint": "点一种颜色即可启用",
+        "trying": "试色中，点击固定",
+        "followsSystem": "跟随系统，现为{{mode}}",
+        "swatch": "{{name}}，{{mode}}",
+        "finishLabel": "质感",
+        "useOriginal": "恢复原有外观",
+        "useLast": "换回「{{name}}」",
+        "slotNote": "当前显示界面配色「{{name}}」。在这里选择任一主题即可换回。",
+        "finish": {
+          "glass": "轻玻璃",
+          "ade": "精工"
+        },
+        "palette": {
+          "noir": "银黑",
+          "cashmere": "暖沙",
+          "bordeaux": "酒红",
+          "fjord": "峡湾蓝",
+          "iris": "烟紫",
+          "amber": "琥珀",
+          "champagne": "香槟",
+          "terra": "陶土",
+          "pine": "松绿",
+          "matcha": "抹茶",
+          "moon": "冷白",
+          "midnight": "午夜"
+        }
       }
     },
     "browser": {

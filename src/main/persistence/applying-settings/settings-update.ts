@@ -14,6 +14,7 @@ import { sanitizeAgentLaunchProfileUpdates } from '../../../shared/agent-launch/
 import { normalizeTerminalQuickCommands } from '../../../shared/terminal/quick-commands/terminal-quick-commands'
 import { assertTerminalQuickCommandsStorable } from '../../../shared/terminal/quick-commands/terminal-quick-command-prompt-limit'
 import { normalizeTerminalCustomThemes } from '../../../shared/terminal-themes/terminal-custom-themes'
+import { normalizeStudioThemeSettings } from '../../../shared/settings/studio-theme'
 import { normalizePluginOwnedSettings } from '../../../shared/plugins/capabilities/plugin-owned-settings'
 import { legacyMatchTerminalSidebarWrite } from '../../../shared/plugins/appearance/plugin-theme-settings'
 import { normalizeTerminalDefaultShell } from '../../../shared/shell/launch/terminal-default-shell'
@@ -184,10 +185,8 @@ export function updateSettings(
     )
   }
   Object.assign(sanitizedUpdates, normalizePluginOwnedSettings(updates))
-  Object.assign(
-    sanitizedUpdates,
-    legacyMatchTerminalSidebarWrite(operations.state.settings, sanitizedUpdates)
-  )
+  const sidebar = legacyMatchTerminalSidebarWrite(operations.state.settings, sanitizedUpdates)
+  Object.assign(sanitizedUpdates, sidebar, normalizeStudioThemeSettings(updates))
   if ('terminalCursorStyle' in updates) {
     Object.assign(
       sanitizedUpdates,

@@ -1,0 +1,515 @@
+/* Finishes set colors and materials only; layout stays the app's own.
+   Repeated [data-studio] outranks the user's adopted custom.css; unused --rp/--r4/--read/--oc-browser tokens are read by it. */
+@media (forced-colors: none) and (prefers-contrast: no-preference) {
+  :root[data-studio]:is(.dark, .light) {
+    --background: var(--studio-panel) !important;
+    --foreground: var(--studio-text) !important;
+    --card: var(--studio-card) !important;
+    --card-foreground: var(--studio-text) !important;
+    --popover: var(--studio-card) !important;
+    --popover-foreground: var(--studio-text) !important;
+    --floating-surface: var(--studio-card) !important;
+    --dialog-surface: var(--studio-card) !important;
+    --panel-surface: var(--studio-card) !important;
+    --primary: var(--studio-accent) !important;
+    --primary-foreground: var(--studio-on) !important;
+    --secondary: color-mix(in srgb, var(--studio-text) 8%, var(--studio-panel)) !important;
+    --secondary-foreground: var(--studio-text) !important;
+    --muted: color-mix(in srgb, var(--studio-text) 7%, var(--studio-panel)) !important;
+    --muted-foreground: var(--studio-muted) !important;
+    --accent: color-mix(in srgb, var(--studio-accent) 13%, var(--studio-panel)) !important;
+    --accent-foreground: var(--studio-text) !important;
+    --border: var(--studio-line) !important;
+    --input: color-mix(in srgb, var(--studio-text) 10%, var(--studio-line)) !important;
+    --ring: var(--studio-accent) !important;
+    --text-link: var(--studio-accent) !important;
+    --theme-accent-foreground: var(--studio-on) !important;
+
+    --sidebar: var(--studio-bg) !important;
+    --sidebar-foreground: var(--studio-text) !important;
+    --sidebar-primary: var(--studio-tint) !important;
+    --sidebar-primary-foreground: #fff !important;
+    --sidebar-accent: color-mix(in srgb, var(--studio-accent) 12%, var(--studio-bg)) !important;
+    --sidebar-accent-foreground: var(--studio-text) !important;
+    --sidebar-border: var(--studio-line) !important;
+    --sidebar-ring: var(--studio-accent) !important;
+    --worktree-sidebar: var(--studio-bg) !important;
+    --worktree-sidebar-foreground: var(--studio-text) !important;
+    --worktree-sidebar-accent: var(--sidebar-accent) !important;
+    --worktree-sidebar-accent-foreground: var(--studio-text) !important;
+    --worktree-sidebar-border: var(--studio-line) !important;
+    --worktree-sidebar-ring: var(--studio-accent) !important;
+    --tab-bar: var(--studio-bg) !important;
+    --shell-frame: var(--studio-bg) !important;
+    --tab-active: color-mix(in srgb, var(--studio-accent) 14%, var(--studio-panel)) !important;
+    --chat-user-message: var(--studio-bubble) !important;
+    --chat-code-block: var(--studio-well) !important;
+
+    --sg-background: var(--studio-bg) !important;
+    --sg-sidebar: var(--studio-bg) !important;
+    --sg-reading: var(--studio-panel) !important;
+    --sg-popover: var(--studio-card) !important;
+    --sg-card: var(--studio-card) !important;
+    --sg-panel: var(--studio-well) !important;
+    --sg-state: color-mix(in srgb, var(--studio-accent) 13%, transparent) !important;
+    --sg-focus: var(--studio-accent) !important;
+    --sg-ink: var(--studio-accent) !important;
+    --sg-ink-text: var(--studio-on) !important;
+
+    --qa-iris: var(--studio-accent) !important;
+    --qv-src: var(--studio-tint) !important;
+    --qv-iris: var(--studio-tint) !important;
+    --qv-base: var(--studio-bg) !important;
+    --rp-key: var(--studio-accent) !important;
+    --r4-tint: var(--studio-accent) !important;
+    --oc-browser-base: var(--studio-panel) !important;
+    --oc-browser-field: color-mix(in srgb, var(--studio-text) 6%, transparent) !important;
+    --oc-browser-tile: color-mix(in srgb, var(--studio-text) 5%, transparent) !important;
+
+    --studio-bubble: color-mix(in srgb, var(--studio-tint) 46%, var(--studio-card));
+    --studio-well: color-mix(in srgb, var(--studio-bg) 72%, var(--studio-panel));
+  }
+  :root[data-studio].light {
+    --studio-bubble: color-mix(in srgb, var(--studio-accent) 13%, var(--studio-card));
+    --studio-well: color-mix(in srgb, var(--studio-bg) 34%, var(--studio-panel));
+  }
+  :root[data-studio][data-palette='amber'].dark {
+    --qt-q-fill: oklch(0.72 0.18 42) !important;
+  }
+  :root[data-studio][data-palette='terra'].dark {
+    --qt-q-fill: oklch(0.86 0.15 92) !important;
+  }
+
+  :root[data-studio]:is(.dark, .light) > body {
+    --oc-tone: studio !important;
+    --oc-page: var(--studio-panel) !important;
+    --oc-ink: var(--studio-text) !important;
+    --oc-rail: var(--studio-bg) !important;
+    --oc-card: var(--studio-card) !important;
+    --oc-key: var(--studio-accent) !important;
+    --oc-on-key: var(--studio-on) !important;
+    --oc-tint: var(--studio-tint) !important;
+    --oc-code: var(--studio-well) !important;
+    --oc-dim: var(--studio-muted) !important;
+    --oc-mid: color-mix(in srgb, var(--studio-text) 72%, var(--studio-muted)) !important;
+    --oc-wash: color-mix(in srgb, var(--studio-accent) 12%, transparent) !important;
+    --oc-line: color-mix(in srgb, var(--studio-text) 10%, transparent) !important;
+    --oc-sheen: color-mix(in srgb, var(--studio-text) 5%, transparent) !important;
+    --oc-focus: color-mix(in srgb, var(--studio-accent) 42%, transparent) !important;
+    --oc-highlight: light-dark(#fff, #ffffff24) !important;
+    --oc-shadow: light-dark(#3a322824, #0006) !important;
+    --oc-glaze: linear-gradient(155deg, var(--oc-sheen), transparent 58%) !important;
+    --oc-warmth: transparent !important;
+    --oc-bubble: linear-gradient(var(--studio-bubble), var(--studio-bubble)) !important;
+    --oc-ease: cubic-bezier(0.22, 0.78, 0.24, 1) !important;
+    --write-accent: var(--studio-accent) !important;
+    --write-surface: var(--studio-card) !important;
+    --r4-surface: var(--studio-card) !important;
+    --r4-top: var(--studio-lit) !important;
+    --r4-edge: var(--studio-edge) !important;
+    --r4-shadow: 0 16px 36px -16px var(--studio-drop), 0 3px 8px -4px var(--studio-drop) !important;
+  }
+  :root[data-studio]:is(.dark, .light) > body [data-osp-panel][data-slot] {
+    --osp-popover: var(--studio-card);
+    --osp-popover-edge: var(--studio-edge);
+    --osp-hover-faint: color-mix(in srgb, var(--studio-text) 6%, transparent);
+    --osp-hover: color-mix(in srgb, var(--studio-text) 8%, transparent);
+    --osp-state: color-mix(in srgb, var(--studio-accent) 14%, transparent);
+    --osp-state-rim: var(--qa-rim);
+    --osp-state-edge: color-mix(in srgb, var(--studio-accent) 18%, transparent);
+    --osp-focus-line: color-mix(in srgb, var(--studio-accent) 72%, transparent);
+  }
+  :root[data-studio]:is(.dark, .light)
+    body
+    [data-native-chat-root]:not([data-native-chat-scheme])
+    [data-native-chat-transcript-column] {
+    --read-bubble: var(--studio-bubble) !important;
+  }
+
+  :root[data-studio][data-studio][data-studio][data-studio][data-studio][data-studio][data-studio][data-studio][data-studio][data-studio][data-studio][data-studio]
+    > body
+    [data-app-left-column]
+    [data-workspace-agent-row][data-focused-agent-pane='true'] {
+    --muted-foreground: var(--oc-mid);
+    .tabular-nums:not([data-session-output-rate]) {
+      color: var(--oc-mid);
+    }
+  }
+
+  :root[data-studio][data-studio][data-studio][data-studio][data-studio][data-studio][data-studio][data-studio][data-studio][data-studio][data-studio][data-studio]
+    > body
+    [data-glass-tree] {
+    --gt-iris: var(--studio-accent);
+    [data-worktree-card-surface]
+      [data-workspace-agent-row]:is([data-workspace-agent-row], #glass-tree-wins):active:not(
+        [data-focused-agent-pane='true'],
+        [data-agent-row-menu-open],
+        [data-worktree-card-selected],
+        [data-agent-send-target]
+      ) {
+      background: color-mix(in srgb, var(--studio-text) 7%, transparent) !important;
+    }
+  }
+
+  :root[data-studio='glass']:is(.dark, .light) {
+    --rp-body:
+      radial-gradient(
+          72% 78% at 8% -8%,
+          color-mix(in srgb, var(--studio-tint) var(--studio-light-a), transparent),
+          color-mix(in srgb, var(--studio-tint) calc(var(--studio-light-a) * 0.42), transparent) 46%,
+          color-mix(in srgb, var(--studio-tint) calc(var(--studio-light-a) * 0.1), transparent) 78%,
+          transparent
+        )
+        fixed,
+      radial-gradient(
+          62% 74% at 104% 26%,
+          color-mix(in srgb, var(--studio-glow) var(--studio-light-b), transparent),
+          color-mix(in srgb, var(--studio-glow) calc(var(--studio-light-b) * 0.42), transparent) 46%,
+          color-mix(in srgb, var(--studio-glow) calc(var(--studio-light-b) * 0.1), transparent) 78%,
+          transparent
+        )
+        fixed,
+      radial-gradient(
+          66% 60% at 46% 112%,
+          color-mix(in srgb, var(--studio-tint) var(--studio-light-c), transparent),
+          color-mix(in srgb, var(--studio-tint) calc(var(--studio-light-c) * 0.42), transparent) 46%,
+          color-mix(in srgb, var(--studio-tint) calc(var(--studio-light-c) * 0.1), transparent) 78%,
+          transparent
+        )
+        fixed,
+      var(--studio-bg) !important;
+    --rp-wash: linear-gradient(transparent, transparent) !important;
+    --qb-corner: 0% !important;
+    --qa-row: 18% !important;
+    --qa-row-end: 7% !important;
+    --qa-ring: 26% !important;
+    --qv-read:
+      linear-gradient(var(--studio-film-top), transparent 168px), var(--studio-film) !important;
+    --sg-blur: blur(20px) saturate(135%) !important;
+  }
+  :root[data-studio='glass'].dark {
+    --studio-light-a: 42%;
+    --studio-light-b: 30%;
+    --studio-light-c: 28%;
+    --studio-film: rgb(255 255 255 / 4.5%);
+    --studio-film-top: rgb(255 255 255 / 3.5%);
+    --studio-film-code: color-mix(in srgb, var(--studio-bg) 46%, transparent);
+    --studio-rim: rgb(255 255 255 / 24%);
+    --studio-under: rgb(0 0 0 / 20%);
+    --studio-hair: rgb(255 255 255 / 9%);
+    --studio-edge: rgb(255 255 255 / 11%);
+    --studio-sheen: 8%;
+    --studio-drop: rgb(0 0 0 / 40%);
+    --studio-lit: color-mix(in srgb, var(--studio-accent) 9%, var(--studio-card));
+    --qv-outline: rgb(255 255 255 / 13%) !important;
+    --qv-rim: rgb(255 255 255 / 24%) !important;
+    --qv-well: rgb(0 0 0 / 0%) !important;
+    --qa-rim: rgb(255 255 255 / 24%) !important;
+  }
+  :root[data-studio='glass'].light {
+    --studio-light-a: 12%;
+    --studio-light-b: 32%;
+    --studio-light-c: 9%;
+    --studio-film: rgb(255 255 255 / 56%);
+    --studio-film-top: rgb(255 255 255 / 24%);
+    --studio-film-code: color-mix(in srgb, var(--studio-tint) 7%, transparent);
+    --studio-rim: #fff;
+    --studio-under: color-mix(in srgb, var(--studio-tint) 9%, transparent);
+    --studio-edge: color-mix(in srgb, var(--studio-text) 14%, transparent);
+    --studio-sheen: 42%;
+    --studio-lit: #fff;
+    --studio-hair: color-mix(in srgb, var(--studio-text) 11%, transparent);
+    --studio-drop: color-mix(in srgb, var(--studio-tint) 24%, transparent);
+    --qv-outline: color-mix(in srgb, var(--studio-text) 13%, transparent) !important;
+    --qv-rim: #fff !important;
+    --qv-well: rgb(0 0 0 / 0%) !important;
+    --qa-rim: rgb(255 255 255 / 85%) !important;
+  }
+
+  :root[data-studio='glass'][data-studio][data-studio][data-studio][data-studio][data-studio][data-studio][data-studio][data-studio][data-studio][data-studio][data-studio]
+    > body {
+    background: var(--rp-body) !important;
+
+    [data-native-chat-root]:not([data-native-chat-scheme]) {
+      [data-native-chat-prompt-row] .bg-chat-user-surface {
+        background: linear-gradient(
+          160deg,
+          color-mix(in srgb, var(--studio-bubble) 88%, transparent),
+          color-mix(in srgb, var(--studio-bubble) 64%, transparent)
+        );
+        border-color: var(--studio-hair);
+        box-shadow:
+          inset 0 1px var(--studio-rim),
+          var(--tw-ring-shadow, 0 0 #0000);
+      }
+      [data-native-chat-code-block] {
+        background: var(--studio-film-code);
+        border-color: var(--studio-hair);
+        box-shadow: inset 0 1px var(--studio-hair);
+        &:is(:hover, :focus-within) {
+          border-color: var(--oc-focus);
+        }
+        > div:has(> [data-code-language]) {
+          background: transparent;
+          box-shadow: inset 0 -1px var(--studio-hair);
+        }
+      }
+      [class~='group/chat-card'] {
+        background: color-mix(in srgb, var(--studio-text) 4%, transparent);
+        border-color: var(--studio-hair);
+        &:hover {
+          background: color-mix(in srgb, var(--studio-text) 7%, transparent);
+          border-color: var(--oc-focus);
+        }
+      }
+
+      .native-chat-composer-gutter
+        .native-chat-composer-card:not(
+          .native-chat-composer-glow,
+          [data-native-chat-steer-preview]
+        ) {
+        background:
+          linear-gradient(
+            168deg,
+            color-mix(in srgb, #fff var(--studio-sheen), transparent),
+            transparent 46%
+          ),
+          color-mix(in srgb, var(--studio-card) var(--studio-solid, 74%), transparent);
+        backdrop-filter: var(--sg-blur);
+        border-color: var(--studio-hair);
+        &:not(:focus-within) {
+          box-shadow:
+            inset 0 1px var(--studio-rim),
+            inset 0 -1px var(--studio-under),
+            0 2px 6px -4px var(--studio-drop),
+            0 18px 36px -20px var(--studio-drop);
+        }
+        &:has([data-native-chat-prompt-editor]:focus) {
+          border-color: color-mix(in srgb, var(--studio-accent) 78%, transparent);
+          box-shadow:
+            inset 0 1px var(--studio-rim),
+            inset 0 -1px var(--studio-under),
+            0 0 0 3px color-mix(in srgb, var(--studio-accent) 16%, transparent),
+            0 18px 36px -20px var(--studio-drop);
+        }
+      }
+    }
+
+    :is(
+      [data-slot='context-menu-content'],
+      [data-slot='dropdown-menu-content'],
+      [data-slot='dropdown-menu-sub-content'],
+      [data-slot='select-content'],
+      [data-slot='popover-content'],
+      [data-slot='hover-card-content']
+    ):not(.plugin-security-chrome, .plugin-security-chrome *, [data-osp-panel]) {
+      background:
+        linear-gradient(
+          165deg,
+          color-mix(in srgb, #fff var(--studio-sheen), transparent),
+          transparent 52%
+        ),
+        color-mix(in srgb, var(--studio-card) var(--studio-solid, 86%), transparent) !important;
+      backdrop-filter: var(--sg-blur) !important;
+      border-color: var(--studio-hair) !important;
+      box-shadow:
+        inset 0 1px var(--studio-rim),
+        inset 0 -1px var(--studio-under),
+        0 3px 8px -5px var(--studio-drop),
+        0 20px 44px -18px var(--studio-drop) !important;
+    }
+  }
+  :root[data-studio='glass'][data-reduce-effects] {
+    --sg-blur: none !important;
+    --studio-solid: 100%;
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    :root[data-studio='glass']:is(.dark, .light) {
+      --sg-blur: none !important;
+      --studio-solid: 100%;
+    }
+  }
+
+  :root[data-studio='ade']:is(.dark, .light) {
+    --rp-body: linear-gradient(var(--studio-bg), var(--studio-bg)), var(--studio-bg) !important;
+    --rp-wash: linear-gradient(transparent, transparent) !important;
+    --qv-mist: 0% !important;
+    --qv-centre: 0% !important;
+    --qv-lift: 0% !important;
+    --qv-corner: 0% !important;
+    --qv-drift: 0% !important;
+    --qv-valley: transparent !important;
+    --qv-lamp: none !important;
+    --qb-corner: 0% !important;
+    --studio-lit: var(--studio-card);
+    --studio-drop: var(--studio-soft);
+    --qv-read: var(--studio-page) !important;
+    --qv-card: var(--studio-card) !important;
+    --qv-code: var(--studio-well) !important;
+    --qv-outline: var(--studio-seam) !important;
+    --qv-rim: transparent !important;
+    --qv-well: transparent !important;
+    --qa-row: 15% !important;
+    --qa-row-end: 15% !important;
+    --qa-ring: 0% !important;
+    --qa-rim: transparent !important;
+    --border: var(--studio-seam) !important;
+    --sidebar-border: var(--studio-seam) !important;
+    --worktree-sidebar-border: var(--studio-seam) !important;
+    --sg-blur: none !important;
+    --usage-blur: none !important;
+    --usage-opacity: 100% !important;
+  }
+  :root[data-studio='ade'].dark {
+    --studio-page: color-mix(in srgb, var(--studio-card) 16%, var(--studio-panel));
+    --studio-seam: color-mix(in srgb, var(--studio-text) 7%, transparent);
+    --studio-edge: color-mix(in srgb, var(--studio-text) 12%, transparent);
+    --studio-soft: rgb(0 0 0 / 30%);
+    --studio-well: color-mix(in srgb, var(--studio-bg) 45%, var(--studio-panel));
+    --studio-bubble: color-mix(in srgb, var(--studio-tint) 32%, var(--studio-card));
+  }
+  :root[data-studio='ade'].light {
+    --studio-page: color-mix(in srgb, var(--studio-card) 24%, var(--studio-panel));
+    --studio-seam: color-mix(in srgb, var(--studio-text) 10%, transparent);
+    --studio-edge: color-mix(in srgb, var(--studio-text) 17%, transparent);
+    --studio-soft: color-mix(in srgb, var(--studio-text) 16%, transparent);
+    --studio-well: color-mix(in srgb, var(--studio-bg) 32%, var(--studio-panel));
+    --studio-bubble: color-mix(in srgb, var(--studio-accent) 11%, var(--studio-card));
+  }
+
+  :root[data-studio='ade'][data-studio][data-studio][data-studio][data-studio][data-studio][data-studio][data-studio][data-studio][data-studio][data-studio][data-studio]
+    > body {
+    background: var(--studio-bg) !important;
+    --oc-glaze: linear-gradient(transparent, transparent) !important;
+    --oc-highlight: transparent !important;
+
+    [data-sidebar-content-shell] .bg-worktree-sidebar.sticky {
+      background: var(--studio-bg);
+      backdrop-filter: none;
+    }
+    [data-workspace-shell-content]
+      .pane-title-bar[data-chromeless]
+      :is(.pane-title-split-trigger, .pane-title-close)::before {
+      background: var(--studio-page);
+      backdrop-filter: none;
+    }
+
+    [data-orca-status-bar] {
+      background: var(--studio-bg) !important;
+    }
+
+    [data-tab-strip-scroller] [data-tab-id] {
+      &[data-active='true']:not([data-unfocused-split-group] *, :focus-visible) {
+        background: color-mix(in srgb, var(--studio-accent) 13%, var(--studio-bg));
+        box-shadow: none;
+        &::after {
+          background: none !important;
+          box-shadow: none !important;
+        }
+      }
+    }
+    [data-glass-tree] {
+      [data-glass-select] {
+        > [data-glass-select-glass] {
+          background: color-mix(in srgb, var(--studio-accent) 15%, transparent) !important;
+          box-shadow: none !important;
+        }
+      }
+      [data-glass-group] {
+        &::before,
+        &::after {
+          background: color-mix(in srgb, var(--studio-text) 4%, transparent);
+          box-shadow: none;
+        }
+        &::after {
+          background: color-mix(in srgb, var(--studio-accent) 6%, transparent);
+        }
+      }
+      [data-glass-project][data-glass-project]:not(.ring-1)::before {
+        box-shadow: none;
+      }
+      [data-glass-marker-arc] {
+        box-shadow: none;
+      }
+    }
+
+    [data-native-chat-root]:not([data-native-chat-scheme]) {
+      [data-native-chat-prompt-row] .bg-chat-user-surface {
+        background: var(--studio-bubble);
+        border-color: transparent;
+        box-shadow: var(--tw-ring-shadow, 0 0 #0000);
+      }
+      [data-native-chat-code-block] {
+        background: var(--studio-well);
+        border-color: var(--studio-seam);
+        box-shadow: none;
+        &:is(:hover, :focus-within) {
+          border-color: color-mix(in srgb, var(--studio-accent) 32%, transparent);
+        }
+        > div:has(> [data-code-language]) {
+          background: transparent;
+          box-shadow: none;
+        }
+      }
+      [class~='group/chat-card'],
+      .native-chat-markdown div:has(> table) {
+        border-color: var(--studio-seam);
+      }
+      [class~='group/chat-card']:hover {
+        border-color: color-mix(in srgb, var(--studio-accent) 32%, transparent);
+      }
+
+      .native-chat-composer-gutter {
+        > .relative:has(> .native-chat-composer-card:not(.native-chat-composer-glow))::before,
+        > .relative:has(> .native-chat-composer-card:not(.native-chat-composer-glow))::after {
+          content: none;
+        }
+        .native-chat-composer-card:not(
+          .native-chat-composer-glow,
+          [data-native-chat-steer-preview]
+        ) {
+          background: var(--studio-card);
+          backdrop-filter: none;
+          border-color: var(--studio-edge);
+          &:not(:focus-within) {
+            box-shadow:
+              0 1px 3px -1px var(--studio-soft),
+              0 8px 20px -12px var(--studio-soft);
+          }
+          &:has([data-native-chat-prompt-editor]:focus) {
+            border-color: color-mix(in srgb, var(--studio-accent) 72%, var(--studio-card));
+            box-shadow:
+              0 0 0 3px color-mix(in srgb, var(--studio-accent) 13%, transparent),
+              0 8px 20px -12px var(--studio-soft);
+          }
+          &[data-osp-card]::before,
+          &[data-osp-card]::after {
+            opacity: 0;
+          }
+          button[data-variant='composer-primary']:has(svg.lucide-arrow-up):enabled:not(
+              :focus-visible
+            ) {
+            background-image: none;
+            box-shadow: none;
+          }
+        }
+      }
+    }
+
+    :is(
+      [data-slot='context-menu-content'],
+      [data-slot='dropdown-menu-content'],
+      [data-slot='dropdown-menu-sub-content'],
+      [data-slot='select-content'],
+      [data-slot='popover-content'],
+      [data-slot='hover-card-content']
+    ):not(.plugin-security-chrome, .plugin-security-chrome *, [data-osp-panel]) {
+      background: var(--studio-card) !important;
+      backdrop-filter: none !important;
+      border-color: var(--studio-edge) !important;
+      box-shadow:
+        0 2px 6px -3px var(--studio-soft),
+        0 14px 32px -14px var(--studio-soft) !important;
+    }
+  }
+}

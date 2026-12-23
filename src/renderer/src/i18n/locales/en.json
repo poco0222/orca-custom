@@ -1399,6 +1399,38 @@
         "selectedSource": "Selected Warp themes",
         "singleTheme": "Warp theme",
         "themesLabel": "Warp themes"
+      },
+      "studioTheme": {
+        "title": "Interface colors",
+        "description": "A finish and a color for each mode, painted over the light and dark themes below.",
+        "choose": "Choose colors",
+        "original": "Original",
+        "pickHint": "Pick a color to turn it on",
+        "trying": "Trying it on. Click to keep",
+        "followsSystem": "Follows system, now {{mode}}",
+        "swatch": "{{name}}, {{mode}}",
+        "finishLabel": "Finish",
+        "useOriginal": "Back to original",
+        "useLast": "Back to {{name}}",
+        "slotNote": "Covered by {{name}} from Interface colors. Picking a theme here turns that off.",
+        "finish": {
+          "glass": "Glass",
+          "ade": "Matte"
+        },
+        "palette": {
+          "noir": "Noir",
+          "cashmere": "Cashmere",
+          "bordeaux": "Bordeaux",
+          "fjord": "Fjord",
+          "iris": "Mauve",
+          "amber": "Amber",
+          "champagne": "Champagne",
+          "terra": "Terracotta",
+          "pine": "Pine",
+          "matcha": "Matcha",
+          "moon": "Moon",
+          "midnight": "Midnight"
+        }
       }
     },
     "browser": {

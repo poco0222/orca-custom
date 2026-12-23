@@ -1362,6 +1362,38 @@
         "selectedSource": "Ausgewählte Warp-Designs",
         "singleTheme": "Warp-Design",
         "themesLabel": "Warp-Designs"
+      },
+      "studioTheme": {
+        "title": "Oberflächenfarben",
+        "description": "Eine Oberfläche und eine Farbe pro Modus, über den Themes darunter.",
+        "choose": "Farben wählen",
+        "original": "Original",
+        "pickHint": "Farbe wählen zum Aktivieren",
+        "trying": "Vorschau. Klicken zum Behalten",
+        "followsSystem": "Folgt dem System, jetzt {{mode}}",
+        "swatch": "{{name}}, {{mode}}",
+        "finishLabel": "Oberfläche",
+        "useOriginal": "Zurück zum Original",
+        "useLast": "Zurück zu {{name}}",
+        "slotNote": "Von {{name}} aus den Oberflächenfarben überdeckt. Ein hier gewähltes Theme schaltet das aus.",
+        "finish": {
+          "glass": "Glas",
+          "ade": "Matt"
+        },
+        "palette": {
+          "noir": "Noir",
+          "cashmere": "Kaschmir",
+          "bordeaux": "Bordeaux",
+          "fjord": "Fjord",
+          "iris": "Malve",
+          "amber": "Bernstein",
+          "champagne": "Champagner",
+          "terra": "Terrakotta",
+          "pine": "Kiefer",
+          "matcha": "Matcha",
+          "moon": "Mond",
+          "midnight": "Mitternacht"
+        }
       }
     },
     "browser": {

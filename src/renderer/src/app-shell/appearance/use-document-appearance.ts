@@ -37,6 +37,7 @@ export function useDocumentAppearance(): void {
     theme,
     dark,
     requestedDark,
+    studio,
     appTheme,
     pluginTheme,
     pluginThemes,
@@ -124,7 +125,7 @@ export function useDocumentAppearance(): void {
     } else {
       root.style.setProperty(TINTED_HOST_PILL_OUTLINE_MIX_TOKEN, `${outlineMix}%`)
     }
-  }, [appTheme, ready, theme, dark, sidebarTint])
+  }, [appTheme, ready, theme, dark, studio, sidebarTint])
 
   // Why gated: the image only shows through translucent terminals and chats, so otherwise it would
   // cost decode and switch terminals to transparent rendering for nothing.

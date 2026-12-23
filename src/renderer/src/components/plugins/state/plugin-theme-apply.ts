@@ -2,6 +2,8 @@
 // Why: its Now using / Switch back keys are reused by the language-pack Try it toast.
 import { translate } from '@/i18n/i18n'
 import { resolveDocumentTheme } from '@/app-shell/appearance/document-theme'
+import { resolveStudioTheme } from '@/app-shell/appearance/studio-theme'
+import { isCustomLocalDesktop } from '@/app-shell/platform/web-client-location'
 import { pluginAppThemeSlotUpdate } from '../../../../../shared/plugins/appearance/plugin-theme-settings'
 import {
   hasTerminalColorOverrides,
@@ -23,13 +25,34 @@ import type { PluginThemeRegistration } from '../../../../../shared/plugins/arti
 import type { PluginTerminalThemeRegistration } from '../../../../../shared/plugins/artifacts/plugin-terminal-theme-artifact'
 
 export function isPluginAppThemeSelected(
-  settings: Pick<GlobalSettings, 'pluginAppThemeDark' | 'pluginAppThemeLight'>,
+  settings: Pick<
+    GlobalSettings,
+    'pluginAppThemeDark' | 'pluginAppThemeLight' | 'studioFinish' | 'studioDark' | 'studioLight'
+  >,
   theme: Pick<PluginThemeRegistration, 'id' | 'base'>
 ): boolean {
+  // Why: a studio theme paints over this slot, so the saved plugin theme is not the one showing.
+  if (resolveStudioTheme(settings, theme.base === 'dark')) {
+    return false
+  }
   return (
     (theme.base === 'dark' ? settings.pluginAppThemeDark : settings.pluginAppThemeLight) ===
     theme.id
   )
+}
+
+/** Picks an app theme for its mode, clearing the Orca Custom studio theme that would hide it. */
+export function pluginAppThemePickUpdate(
+  theme: Pick<PluginThemeRegistration, 'id' | 'base'>
+): Partial<GlobalSettings> {
+  return {
+    ...pluginAppThemeSlotUpdate(theme.base, theme.id),
+    ...(isCustomLocalDesktop()
+      ? theme.base === 'dark'
+        ? { studioDark: null }
+        : { studioLight: null }
+      : {})
+  }
 }
 
 export function pluginTerminalFor(
@@ -124,7 +147,7 @@ export async function applyPluginAppThemeToSlot(
   if (!theme) {
     return false
   }
-  await useAppStore.getState().updateSettings(pluginAppThemeSlotUpdate(pick.base, theme.id))
+  await useAppStore.getState().updateSettings(pluginAppThemePickUpdate(theme))
   return true
 }
 
@@ -183,7 +206,7 @@ export async function applyPluginThemesNow(pluginKey: string): Promise<boolean> 
   }
   let next: Partial<GlobalSettings> = {}
   for (const theme of appSlots) {
-    next = { ...next, ...pluginAppThemeSlotUpdate(theme.base, theme.id) }
+    next = { ...next, ...pluginAppThemePickUpdate(theme) }
   }
   if (dark !== currentlyDark) {
     next.theme = dark ? 'dark' : 'light'
@@ -191,6 +214,13 @@ export async function applyPluginThemesNow(pluginKey: string): Promise<boolean> 
   next = { ...next, ...(icon ? { pluginIconTheme: icon.id } : {}) }
   for (const theme of terminalPicks) {
     next = { ...next, ...terminalThemeUpdate({ ...settings, ...next }, theme, dark, terminals) }
+  }
+  // Why only cleared modes: Switch back must not undo a studio choice this apply never touched.
+  if ('studioDark' in next) {
+    previous.studioDark = settings.studioDark ?? null
+  }
+  if ('studioLight' in next) {
+    previous.studioLight = settings.studioLight ?? null
   }
   await updateSettings(next)
   const shown = appSlots.find((theme) => (theme.base === 'dark') === dark)

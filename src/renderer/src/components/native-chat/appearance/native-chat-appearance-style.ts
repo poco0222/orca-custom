@@ -18,6 +18,8 @@ import { resolveEditorFontStack } from '../../../../../shared/editor/editor-typo
 import { getSystemPrefersDark } from '@/lib/terminal/appearance/terminal-theme'
 import { isTerminalBackgroundLight } from '../../../../../shared/terminal-themes/terminal-title-contrast'
 import { useSystemPrefersDark } from '../../../hooks/theme/use-system-prefers-dark'
+import { paintedAppThemeSlot } from '@/app-shell/appearance/studio-theme'
+import { studioTerminalSettings } from '@/components/terminal-pane/appearance/studio-terminal-settings'
 import { terminalChatSelectionMix } from '@/app-shell/appearance/chat-selection-mix'
 import {
   CHAT_FAINT_MIX,
@@ -131,6 +133,9 @@ export function selectNativeChatAppearanceSettings(
     terminalColorOverridesLight: settings?.terminalColorOverridesLight,
     pluginAppThemeDark: settings?.pluginAppThemeDark,
     pluginAppThemeLight: settings?.pluginAppThemeLight,
+    studioFinish: settings?.studioFinish,
+    studioDark: settings?.studioDark,
+    studioLight: settings?.studioLight,
     appFontFamily: settings?.appFontFamily,
     editorFontFamily: settings?.nativeChatAppearance?.matchTerminalInterface
       ? undefined
@@ -281,25 +286,19 @@ export function nativeChatAppearanceStyle(
         : {})
   }
   let light = settings?.theme === 'light' || (settings?.theme === 'system' && !systemPrefersDark)
-  const appMatchesTerminal =
-    (light ? settings?.pluginAppThemeLight : settings?.pluginAppThemeDark) ===
-    MATCH_TERMINAL_APP_THEME
+  const appMatchesTerminal = paintedAppThemeSlot(settings, !light) === MATCH_TERMINAL_APP_THEME
   if (matching || appMatchesTerminal) {
-    const colors = resolveConfiguredTerminalColors(
+    const palette = studioTerminalSettings(
       {
+        ...settings,
         theme: settings?.theme ?? 'dark',
         terminalThemeDark: settings?.terminalThemeDark ?? '',
         terminalThemeLight: settings?.terminalThemeLight ?? '',
-        terminalUseSeparateLightTheme: settings?.terminalUseSeparateLightTheme ?? false,
-        terminalCustomThemes: settings?.terminalCustomThemes,
-        terminalPluginPalettes: settings?.terminalPluginPalettes,
-        pluginSystemEnabled: settings?.pluginSystemEnabled,
-        disabledPlugins: settings?.disabledPlugins,
-        terminalColorOverrides: settings?.terminalColorOverrides,
-        terminalColorOverridesLight: settings?.terminalColorOverridesLight
+        terminalUseSeparateLightTheme: settings?.terminalUseSeparateLightTheme ?? false
       },
       systemPrefersDark
     )
+    const colors = resolveConfiguredTerminalColors(palette, systemPrefersDark)
     const readable = Boolean(colors.background && colors.foreground)
     const background = readable ? colors.background! : '#000000'
     const foreground = readable ? colors.foreground! : '#fafafa'

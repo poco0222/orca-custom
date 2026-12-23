@@ -942,6 +942,38 @@
         "selectedSource": "Thèmes Warp sélectionnés",
         "singleTheme": "Thème Warp",
         "themesLabel": "Thèmes Warp"
+      },
+      "studioTheme": {
+        "title": "Couleurs de l’interface",
+        "description": "Une finition et une couleur par mode, appliquées par-dessus les thèmes ci-dessous.",
+        "choose": "Choisir les couleurs",
+        "original": "Origine",
+        "pickHint": "Choisissez une couleur",
+        "trying": "À l’essai. Cliquez pour garder",
+        "followsSystem": "Suit le système : {{mode}}",
+        "swatch": "{{name}}, {{mode}}",
+        "finishLabel": "Finition",
+        "useOriginal": "Revenir à l’origine",
+        "useLast": "Revenir à {{name}}",
+        "slotNote": "Recouvert par {{name}} (Couleurs de l’interface). Choisir un thème ici le désactive.",
+        "finish": {
+          "glass": "Verre",
+          "ade": "Mat"
+        },
+        "palette": {
+          "noir": "Noir",
+          "cashmere": "Cachemire",
+          "bordeaux": "Bordeaux",
+          "fjord": "Fjord",
+          "iris": "Mauve",
+          "amber": "Ambre",
+          "champagne": "Champagne",
+          "terra": "Terre cuite",
+          "pine": "Pin",
+          "matcha": "Matcha",
+          "moon": "Lune",
+          "midnight": "Minuit"
+        }
       }
     },
     "browser": {

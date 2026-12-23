@@ -2,11 +2,8 @@ import { CUSTOM_BUILD } from '../../../shared/custom-build'
 import '../assets/glass-themes.css'
 import { useEffect } from 'react'
 import type { CustomCssSnapshot } from '../../../shared/custom-css'
-import {
-  applyCustomCssSheet,
-  buildCustomCssSheet,
-  observeStudioPalette
-} from '@/lib/custom-css-sheet'
+import { applyCustomCssSheet, observeStudioPalette } from '@/lib/custom-css-sheet'
+import { buildLighterCustomCssSheet } from '@/lib/custom-css-verified'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 
@@ -29,7 +26,7 @@ export function useCustomCss(): void {
         return
       }
       appliedCss = snapshot.css
-      applyCustomCssSheet(document, snapshot.css ? buildCustomCssSheet(snapshot.css) : null)
+      applyCustomCssSheet(document, snapshot.css ? buildLighterCustomCssSheet(snapshot.css) : null)
       root.removeAttribute('data-studio-sheet')
       root.toggleAttribute('data-studio-sheet', Boolean(snapshot.css?.includes('--oc-tone')))
     }

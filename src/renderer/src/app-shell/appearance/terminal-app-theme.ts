@@ -17,6 +17,7 @@ import type { ITheme } from '@xterm/xterm'
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
 import type { AppThemePaint } from './document-theme'
 import type { ColorProbe } from './plugin-theme-tokens'
+import { paintedAppThemeSlot } from './studio-theme'
 
 export type TerminalAppTheme = AppThemePaint & {
   id: typeof MATCH_TERMINAL_APP_THEME
@@ -61,14 +62,20 @@ export function terminalAppThemeBase(
 export function resolvePaintedDark(
   settings:
     | (TerminalAppThemeSettings &
-        Pick<GlobalSettings, 'pluginAppThemeDark' | 'pluginAppThemeLight'>)
+        Pick<
+          GlobalSettings,
+          | 'pluginAppThemeDark'
+          | 'pluginAppThemeLight'
+          | 'studioFinish'
+          | 'studioDark'
+          | 'studioLight'
+        >)
     | null
     | undefined,
   requestedDark: boolean,
   systemPrefersDark: boolean
 ): boolean {
-  const slot = requestedDark ? settings?.pluginAppThemeDark : settings?.pluginAppThemeLight
-  if (!settings || slot !== MATCH_TERMINAL_APP_THEME) {
+  if (!settings || paintedAppThemeSlot(settings, requestedDark) !== MATCH_TERMINAL_APP_THEME) {
     return requestedDark
   }
   const base = terminalAppThemeBase(settings, systemPrefersDark)
