@@ -25,7 +25,11 @@ import { UsageBar, UsageValue } from '../usage/usage-meter'
 import { formatSummaryPoolGroupLabel } from '../usage/usage-pool-label'
 import { InlineUsageBars } from '../usage/InlineProviderUsage'
 import { claudeInactiveUsageId } from '../../../../../shared/agent-accounts/claude/claude-system-default-usage'
-import { claudeAccountDistroKey } from '../../../../../shared/claude-account-identity'
+import {
+  liveOrCachedReading,
+  readingForAccount,
+  type AccountReadingSlot
+} from './account-reading-ownership'
 import type { ClaudeStatusSwitchTarget } from './status-bar-runtime-targets'
 
 export function useNotCheckedDescription(): string {
@@ -196,51 +200,60 @@ export function AccountUsageGauge({
   )
 }
 
-function matchesClaudeReadingAccount(
+export function claudeReadingSlot(target: ClaudeStatusSwitchTarget): AccountReadingSlot {
+  return {
+    accountIds: [target.id, target.usageAccountId, ...(target.runsOnSystemDefault ? [null] : [])],
+    runtime: target.runtimeTarget.runtime,
+    wslDistro: target.runtimeTarget.wslDistro
+  }
+}
+
+type InactiveReading = { isFetching: boolean; rateLimits: ProviderRateLimits | null } | undefined
+
+/** The one reading a Claude row may show: its own live reading, else its own cached one. */
+export function resolveClaudeRowReading(
   target: ClaudeStatusSwitchTarget,
-  limits: ProviderRateLimits
-): boolean {
-  const reading = limits.usageMetadata?.readingAccount
-  if (!reading) {
-    return true
+  inactive: InactiveReading,
+  liveActive: ProviderRateLimits | null,
+  isolated = false
+): { limits: ProviderRateLimits | null; isFetching: boolean; isReading: boolean } {
+  const slot = claudeReadingSlot(target)
+  const live =
+    (isolated ? target.id === null : target.active) && !target.needsSignIn
+      ? readingForAccount(liveActive, slot)
+      : null
+  const limits = readingForAccount(inactive?.rateLimits, slot)
+  if (live) {
+    return {
+      limits: liveOrCachedReading(live, limits),
+      isFetching: live.status === 'fetching',
+      isReading: false
+    }
   }
-  if (reading.runtime !== target.runtimeTarget.runtime) {
-    return false
-  }
-  if (
-    reading.runtime === 'wsl' &&
-    target.runtimeTarget.wslDistro &&
-    claudeAccountDistroKey(reading.wslDistro) !==
-      claudeAccountDistroKey(target.runtimeTarget.wslDistro)
-  ) {
-    return false
-  }
-  if (reading.accountId === null && target.runsOnSystemDefault) {
-    return true
-  }
-  return reading.accountId === target.id || reading.accountId === target.usageAccountId
+  const isFetching = Boolean(inactive?.isFetching)
+  // A lapsed-token reading says nothing new while a fresh read is in flight.
+  const isReading = isFetching && (!limits || isClaudeAccountNotChecked(limits))
+  return { limits, isFetching, isReading }
 }
 
 export function renderClaudeRowUsage(
   target: ClaudeStatusSwitchTarget,
-  inactive: { isFetching: boolean; rateLimits: ProviderRateLimits | null } | undefined,
+  inactive: InactiveReading,
   liveActive: ProviderRateLimits | null,
   hasRemote: boolean,
   isolated = false
 ): React.ReactNode {
-  const active =
-    (isolated ? target.id === null : target.active) &&
-    !target.needsSignIn &&
-    liveActive &&
-    matchesClaudeReadingAccount(target, liveActive)
-  const limits = active ? liveActive : inactive?.rateLimits
-  // A lapsed-token reading says nothing new while a fresh read is in flight.
-  if (!active && inactive?.isFetching && (!limits || isClaudeAccountNotChecked(limits))) {
+  const { limits, isFetching, isReading } = resolveClaudeRowReading(
+    target,
+    inactive,
+    liveActive,
+    isolated
+  )
+  if (isReading) {
     return <AccountUsageReading />
   }
   if (limits) {
-    const fetching = active ? liveActive.status === 'fetching' : Boolean(inactive?.isFetching)
-    return <AccountUsageGauge limits={limits} isFetching={fetching} detailed />
+    return <AccountUsageGauge limits={limits} isFetching={isFetching} detailed />
   }
   // Why local only: an older host publishes no per-account readings, so "unavailable" could be false.
   return claudeInactiveUsageId(target) && !hasRemote ? <AccountUsageUnavailable /> : null

@@ -86,6 +86,7 @@ export function createLocalWorkerStartDispatch(
       ]
     : []
   const startOptions = {
+    ...(params.adoptTaskId ? { adoptTaskId: params.adoptTaskId } : {}),
     worktree: requestedWorktree,
     mode,
     resolvedWorktreeId: resolvedWorktreeId ?? null,

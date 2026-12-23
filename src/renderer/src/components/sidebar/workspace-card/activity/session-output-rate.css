@@ -1,0 +1,23 @@
+/* A narrow row with an output rate gives the rate its time column, so the title keeps its room. */
+@container agent-row (width < 15rem) {
+  .compact-agent-row:has([data-session-output-rate]) {
+    [data-agent-row-time] {
+      display: none;
+    }
+    [data-agent-model-separator] {
+      word-spacing: -0.35em;
+    }
+  }
+}
+/* The narrowest sub-agent rows: the model's weight alone sets it apart, so some of the title still shows. */
+@container agent-row (width < 9rem) {
+  .compact-agent-row:has([data-session-output-rate]) {
+    [data-agent-model-separator] {
+      margin-inline-end: 3px;
+      font-size: 0;
+    }
+    [data-session-output-rate] {
+      margin-inline: -3px;
+    }
+  }
+}

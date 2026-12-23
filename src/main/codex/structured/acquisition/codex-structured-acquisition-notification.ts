@@ -29,7 +29,13 @@ export function codexAcquisitionNotificationHandler(input: {
     const observedAt = CODEX_RECEIPT_TIMED_METHODS.has(method) ? input.now() : undefined
     const itemBoundary = method === 'item/started' || method === 'item/completed'
     let dispatchSequenceAtReceipt: number | undefined
-    if (itemBoundary || method === 'turn/started') {
+    if (
+      itemBoundary ||
+      method === 'turn/started' ||
+      method.endsWith('/delta') ||
+      method.endsWith('TextDelta') ||
+      method.endsWith('/textDelta')
+    ) {
       // Replayed frames predate every dispatch in this acquisition.
       dispatchSequenceAtReceipt = isCodexRelayReplay(input.acquisition.connection?.relay)
         ? -1

@@ -42,3 +42,9 @@ export function shouldOpenStatusBarContextMenu(target: EventTarget | null): bool
     closestTarget.closest(STATUS_BAR_CONTEXT_MENU_EXEMPT_SELECTOR) === null
   )
 }
+
+/** The usage overview and its detail panels: glass-themes.css gives them the message box's material. */
+export const USAGE_PANEL_PROPS = {
+  ...STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS,
+  'data-usage-panel': ''
+} as const

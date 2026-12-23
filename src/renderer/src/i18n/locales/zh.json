@@ -67,7 +67,7 @@
         "antigravityGoogle": "将每个聊天的第一条消息发送给 Antigravity 来命名，会占用你 Google 账户的 Antigravity 配额",
         "followsThisComputer": "{{host}} 沿用本机设置。要更改此项，请在设置顶部的主机菜单中选择本机。",
         "openAi": "用 OpenAI 生成聊天标题",
-        "openAiDescription": "在本机替代下方的命名方式。每个新聊天（含委派聊天）的首条消息会发送一次给 OpenAI API 生成简短标题，使用语音转写的密钥。费用从你的 API 余额扣除，无法限定只用赠金。",
+        "openAiDescription": "在本机替代下方的命名方式。每个新聊天的首条消息会发送给 OpenAI API 生成简短标题。委派聊天每接到一次派单，都会发送一次该任务的正文。普通追问不会发送，你手动命名的聊天也不会发送任何内容。使用语音转写的密钥。费用从你的 API 余额扣除，无法限定只用赠金。",
         "openAiPaused": "OpenAI API 余额已用完，已暂停。余额恢复后可重新启用。",
         "openAiResume": "恢复",
         "openAiKeyMissing": "需要语音转写使用的 OpenAI API 密钥。",
@@ -5989,6 +5989,13 @@
             "dismiss": "关闭",
             "openSettings": "打开设置",
             "gotIt": "知道了"
+          },
+          "AccountUsageComparison": {
+            "switch": "切换",
+            "switchTo": "切换到 {{account}}"
+          },
+          "UsageProviderMenu": {
+            "open": "查看 {{provider}} 使用详情"
           },
           "UsageRosterPanel": {
             "wslUsageNotShown": "WSL 使用量暂不显示",
@@ -23218,6 +23225,7 @@
     },
     "childDetails": {
       "configuredEffort": "派单档位",
+      "dispatchName": "当前派单",
       "originalTask": "原始指令",
       "taskPreview": "任务摘要"
     },
@@ -23331,6 +23339,12 @@
     "botWindow": {
       "offlineNotice": "主机已离线。重新连接前无法执行操作。",
       "offlineBot": "离线 bot"
+    },
+    "outputRate": {
+      "liveHint": "当前输出速度",
+      "averageHint": "本轮平均输出速度，不含工具执行和等待时间",
+      "unit": "t/s",
+      "estimateHint": "按流式文本估算，可能与模型实际计数不同"
     },
     "tabWindow": {
       "deletedBotFallback": "Bot",

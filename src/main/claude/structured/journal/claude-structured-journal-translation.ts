@@ -3,10 +3,7 @@ import { adoptKeptClaudeWork } from '../../relay/claude-kept-turn'
 import { ClaudeTaskInvocations } from '../../background-tasks/claude-task-invocations'
 import { ClaudeJournalBoundDelivery } from './claude-journal-bound-delivery'
 import type * as contract from './claude-journal-translator-contract'
-import {
-  claudeStreamingMessageBody,
-  type ClaudeToolUse
-} from './claude-structured-item-translation'
+import * as items from './claude-structured-item-translation'
 import { createClaudeTurnActivityPublisher } from '../turns/claude-turn-activity'
 import {
   claudeProviderFrameKind,
@@ -47,7 +44,7 @@ export function createClaudeJournalTranslator(
   const coverage = createClaudeFinalOutputCoverage(deps.sink)
   deps = { ...deps, sink: coverage.sink }
   const delivery = deps.delivery ?? new ClaudeJournalBoundDelivery(deps.sink)
-  const tools = new Map<string, ClaudeToolUse>()
+  const tools = new Map<string, items.ClaudeToolUse>()
   const turnScope = () => turn.turnScope
   const prompts = new ClaudeJournalPrompts({
     ...deps,
@@ -106,10 +103,10 @@ export function createClaudeJournalTranslator(
     ...(deps.schedule ? { schedule: deps.schedule } : {}),
     producer: subagents.linkage,
     sink: deps.sink,
-    liveBody: (text) => claudeStreamingMessageBody(text),
+    liveBody: (text) => items.claudeStreamingMessageBody(text),
     persist: (identity, text, options, ended, onCommitted) => {
       const scoped = { ...options, turnScope: turnScope(), ...(ended ? { lifecycle: true } : {}) }
-      deps.sink.appendItem(identity, claudeStreamingMessageBody(text), scoped, onCommitted)
+      deps.sink.appendItem(identity, items.claudeStreamingMessageBody(text), scoped, onCommitted)
       deps.sink.publish()
     }
   })
@@ -175,6 +172,8 @@ export function createClaudeJournalTranslator(
     if (event.type === 'message') {
       observeClaudeRootCycleFrame(event, { context, turn, deps, turnScope })
       promptCache.observe(event)
+      // A dispatch-matched echo opens the new turn without a separate CLI started event.
+      messageContext.replaying &&= !event.startedSend && !event.startsTurn
     }
     if (event.type === 'message' && absorbClaudeCommandFrame(messageContext, event.message, at)) {
       return
@@ -286,6 +285,7 @@ export function createClaudeJournalTranslator(
     modelMayHaveChanged: () => context.modelMayHaveChanged(),
     modelWritten: (model) => context.modelWritten(model),
     adoptKept: (kept) => {
+      messageContext.replaying = true
       promptCache.replayingKeptAgent()
       adoptKeptClaudeWork(turn, tools, kept, backgroundTasks, subagents, toolOrigins)
     },

@@ -40,7 +40,7 @@ export function readUsageRowWidths(area: HTMLElement): UsageRowWidths {
       widthOf(area) - horizontalChrome(trigger) - (refresh ? widthOf(refresh) + rowGap : 0),
     chipGap,
     unitLabelWidth: widthOf(area.querySelector('[data-measure-unit]')),
-    moreChipWidth: widthOf(area.querySelector('[data-measure-more]')),
+    overviewWidth: widthOf(area.querySelector('[data-measure-overview]')),
     chips
   }
 }
@@ -55,7 +55,7 @@ function sameWidths(a: UsageRowWidths | null, b: UsageRowWidths): boolean {
     close(a.available, b.available) &&
     close(a.chipGap, b.chipGap) &&
     close(a.unitLabelWidth, b.unitLabelWidth) &&
-    close(a.moreChipWidth, b.moreChipWidth) &&
+    close(a.overviewWidth, b.overviewWidth) &&
     providers.length === Object.keys(a.chips).length &&
     providers.every((provider) =>
       b.chips[provider]!.every((width, level) => close(a.chips[provider]?.[level] ?? -1, width))
@@ -64,7 +64,7 @@ function sameWidths(a: UsageRowWidths | null, b: UsageRowWidths): boolean {
 }
 
 /** The elements whose natural widths the row's form is chosen from. */
-const MEASURED_ELEMENTS = '[data-measure-chip],[data-measure-unit],[data-measure-more]'
+const MEASURED_ELEMENTS = '[data-measure-chip],[data-measure-unit],[data-measure-overview]'
 
 /**
  * Natural widths for choosing the usage row's form. Why not measure the shown row: a choice that

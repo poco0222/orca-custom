@@ -5,7 +5,7 @@ import { journalDomainInputForItem } from './journal-domain-status-inputs'
 import { journalDomainContextHead } from './journal-sql-continuation-context'
 import type { JournalSqlScope } from './journal-sql-scope'
 import type { AgentJournalRenderItem } from '../../../shared/agent-session/journal/agent-session-journal-types'
-export type NamingInputProof = { key: string; dispatchId?: string }
+export type NamingInputProof = { key: string }
 export function namingPrompt(
   scope: JournalSqlScope,
   floor: number,
@@ -20,11 +20,12 @@ export function namingPrompt(
       AND kind='message' AND message_role='user' AND command_entry=0 AND sequence>?
       AND (sequence,sequence_index,ordinal)>(?,?,?) ORDER BY sequence,sequence_index,ordinal LIMIT ?`)
       .all(...scope.prefix, floor, ...after, hostStartedAt === undefined ? 128 : 2)
-    const items = rows.map((row) =>
-      scope.decode<AgentJournalRenderItem>(scope.examined(row).payload_json)
-    )
+    // Task envelopes are internal instructions. Only accepted dispatches can name from verified specs.
+    const items = rows
+      .map((row) => scope.decode<AgentJournalRenderItem>(scope.examined(row).payload_json))
+      .filter(({ body }) => body.kind !== 'message' || body.from?.orchestration?.message !== 'task')
     if (hostStartedAt !== undefined) {
-      if (items.length !== 1) {
+      if (rows.length !== 1 || !items.length) {
         return ''
       }
       const first = items[0]
@@ -55,11 +56,6 @@ export function namingPrompt(
           first.body.origin !== undefined
         ) {
           return ''
-        }
-        if (proof.dispatchId) {
-          const task = first.body.from?.orchestration
-          // Return only a verified identifier, never the worker preamble.
-          return task?.message === 'task' && task.dispatchId === proof.dispatchId ? task.taskId : ''
         }
         if (first.body.from) {
           return ''

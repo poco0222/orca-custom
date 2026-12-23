@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -112,12 +113,15 @@ export function UsageRefreshButton({
   providerName,
   isRefreshing,
   onRefresh,
-  stopRowEvents = false
+  stopRowEvents = false,
+  asMenuItem = false
 }: {
   providerName: string
   isRefreshing: boolean
   onRefresh: () => void
   stopRowEvents?: boolean
+  /** Inside a menu: Radix menus swallow Tab, so only a menu item is reachable by keyboard. */
+  asMenuItem?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
   const label = t(
@@ -128,6 +132,37 @@ export function UsageRefreshButton({
   const tooltip = isRefreshing
     ? t('auto.components.status.bar.UsageRosterPanel.refreshing', 'Refreshing…')
     : label
+  const icon = (
+    <RefreshCw
+      className={cn('size-3', isRefreshing && 'animate-spin motion-reduce:animate-none')}
+    />
+  )
+  if (asMenuItem) {
+    return (
+      <DropdownMenuItem
+        asChild
+        onSelect={(event) => {
+          event.preventDefault()
+          if (!isRefreshing) {
+            onRefresh()
+          }
+        }}
+      >
+        {/* Why not disabled: a disabled button drops focus and strands the arrow keys. */}
+        <Button
+          type="button"
+          variant="ghost-muted"
+          size="icon-xs"
+          className="size-5"
+          title={tooltip}
+          aria-label={label}
+          aria-busy={isRefreshing}
+        >
+          {icon}
+        </Button>
+      </DropdownMenuItem>
+    )
+  }
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -148,9 +183,7 @@ export function UsageRefreshButton({
               onRefresh()
             }}
           >
-            <RefreshCw
-              className={cn('size-3', isRefreshing && 'animate-spin motion-reduce:animate-none')}
-            />
+            {icon}
           </Button>
         </RowActionGuard>
       </TooltipTrigger>

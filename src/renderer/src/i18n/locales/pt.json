@@ -935,6 +935,12 @@
       "offlineNotice": "O host está offline. As ações ficam indisponíveis até reconectar.",
       "offlineBot": "Bot offline"
     },
+    "outputRate": {
+      "liveHint": "Velocidade de saída atual",
+      "averageHint": "Velocidade média de saída do último turno, sem contar pausas",
+      "unit": "t/s",
+      "estimateHint": "Estimado a partir do texto transmitido; o provedor pode contar de outra forma"
+    },
     "tabWindow": {
       "deletedBotFallback": "Bot",
       "unavailableWorkspaceFallback": "Espaço de trabalho",
@@ -2504,7 +2510,7 @@
         "antigravityGoogle": "Envia a primeira mensagem de cada chat ao Antigravity para dar nome ao chat, o que usa a cota do Antigravity da sua conta Google.",
         "followsThisComputer": "{{host}} segue a configuração deste computador. Escolha este computador no menu Host na parte superior de Configurações para alterá-la.",
         "openAi": "Gerar títulos de chat com a OpenAI",
-        "openAiDescription": "Substitui neste computador o método de nomes abaixo. A primeira mensagem de cada novo chat, incluindo chats delegados, é enviada uma vez à API da OpenAI para gerar um título curto, usando a chave da transcrição de voz. Cobrado do seu saldo da API, que não pode ser limitado a créditos gratuitos.",
+        "openAiDescription": "Substitui neste computador o método de nomes abaixo. A primeira mensagem de cada novo chat é enviada à API da OpenAI para gerar um título curto. Nos chats delegados, o texto da tarefa é enviado uma vez a cada nova tarefa. Mensagens de acompanhamento não são enviadas, e chats que você nomeou não enviam nada. Usa a chave da transcrição de voz. Cobrado do seu saldo da API, que não pode ser limitado a créditos gratuitos.",
         "openAiPaused": "Pausado porque o saldo da API da OpenAI acabou. Você pode reativar quando houver saldo novamente.",
         "openAiResume": "Retomar",
         "openAiKeyMissing": "Requer a chave da API da OpenAI usada na transcrição de voz.",
@@ -6166,6 +6172,13 @@
             "dismiss": "Descartar",
             "openSettings": "Abrir Configurações",
             "gotIt": "Entendi"
+          },
+          "AccountUsageComparison": {
+            "switch": "Trocar",
+            "switchTo": "Trocar para {{account}}"
+          },
+          "UsageProviderMenu": {
+            "open": "Abrir detalhes de uso de {{provider}}"
           },
           "UsageRosterPanel": {
             "wslUsageNotShown": "O uso do WSL ainda não é exibido",

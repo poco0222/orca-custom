@@ -1,6 +1,6 @@
 import type { RateLimitRuntimeTarget } from '../../../../../shared/agent-usage/rate-limits/rate-limit-types'
 import { resolveLocalAccountRuntimeTarget } from '../../../../../shared/agent-accounts/local-account-runtime'
-import { claudeInactiveUsageId } from '../../../../../shared/agent-accounts/claude/claude-system-default-usage'
+import { hostSystemDefaultUsageId } from '../../../../../shared/agent-accounts/host-system-default-usage'
 import { getRendererAppPlatform } from '../../../app-shell/platform/renderer-app-platform'
 import { translate } from '@/i18n/i18n'
 import { getHostRuntimeLabel } from '../../../lib/provider-accounts/account-runtime-label'
@@ -46,7 +46,9 @@ export type ClaudeStatusSwitchTarget = {
 
 /** Inactive-usage key: a saved row reads its usable duplicate; System default reads the host login. */
 export function claudeRowUsageId(target: ClaudeStatusSwitchTarget): string | null {
-  return target.id ? (target.usageAccountId ?? target.id) : claudeInactiveUsageId(target)
+  return target.id
+    ? (target.usageAccountId ?? target.id)
+    : hostSystemDefaultUsageId('claude', target.runtimeTarget)
 }
 
 export type ClaudeStatusSwitchGroup = {

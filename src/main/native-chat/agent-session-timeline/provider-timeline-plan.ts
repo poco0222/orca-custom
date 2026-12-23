@@ -16,7 +16,12 @@ export type ProviderTimelineSink = Required<
 > &
   Pick<
     StructuredAgentSessionEventSink,
-    'setActivity' | 'written' | 'observeSettledTurns' | 'bindLiveText' | 'publishLiveText'
+    | 'observeOutput'
+    | 'setActivity'
+    | 'written'
+    | 'observeSettledTurns'
+    | 'bindLiveText'
+    | 'publishLiveText'
   >
 
 type ItemStep = Extract<StructuredAgentSessionTransitionStep, { kind: 'item' }>
@@ -133,6 +138,7 @@ export function providerTimelineSink(
   }
   return {
     tryAppendTransition: (transition) => tryAppendTransition.call(sink, transition),
+    ...(sink.observeOutput ? { observeOutput: sink.observeOutput } : {}),
     ...(bindLiveText ? { bindLiveText: (source) => bindLiveText.call(sink, source) } : {}),
     ...(publishLiveText ? { publishLiveText: () => publishLiveText.call(sink) } : {}),
     ...(observeSettledTurns

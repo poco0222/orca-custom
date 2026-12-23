@@ -17,7 +17,9 @@ export function ProviderIdentityCard({
   usagePercentageDisplay,
   onRefresh,
   isRefreshing = false,
-  inMenu = false
+  inMenu = false,
+  hostLabel,
+  comparison
 }: {
   p: ProviderRateLimits
   accountLabel?: string
@@ -29,6 +31,10 @@ export function ProviderIdentityCard({
   isRefreshing?: boolean
   /** Inside a dropdown, the Used/Left toggle must be a menu item to stay keyboard reachable. */
   inMenu?: boolean
+  /** The machine these accounts live on, when it is not this one. */
+  hostLabel?: string
+  /** Several accounts side by side; replaces the single-account card. */
+  comparison?: React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
   const providerName = getProviderDisplayName(p.provider)
@@ -37,12 +43,18 @@ export function ProviderIdentityCard({
   return (
     <div className="w-full space-y-2 text-xs">
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 text-sm font-medium">
+        <div className="flex min-w-0 items-center gap-1.5 text-sm font-medium">
           <ProviderIcon provider={p.provider} />
           {providerName}
+          {hostLabel ? (
+            <span className="min-w-0 truncate text-xs font-normal text-muted-foreground">
+              · {hostLabel}
+            </span>
+          ) : null}
         </div>
         <div className="flex shrink-0 items-center gap-1 text-muted-foreground">
-          <span hidden={billingSource}>
+          {/* Each compared account names its own reading time. */}
+          <span hidden={billingSource || (comparison !== undefined && !isRefreshing)}>
             {isRefreshing
               ? t('auto.components.status.bar.UsageRosterPanel.refreshing', 'Refreshing…')
               : p.updatedAt
@@ -56,32 +68,35 @@ export function ProviderIdentityCard({
               providerName={providerName}
               isRefreshing={isRefreshing}
               onRefresh={onRefresh}
+              asMenuItem={inMenu}
             />
           ) : null}
         </div>
       </div>
-      <Card size="sm">
-        <div className="space-y-3 px-2.5">
-          <div className="flex items-center justify-between gap-2">
-            {/* min-h-5: an unknown owner's empty name keeps the line, so the card doesn't move when it arrives. */}
-            <div className="min-h-5 min-w-0 truncate text-sm font-medium" title={accountLabel}>
-              {accountLabel}
+      {comparison ?? (
+        <Card size="sm">
+          <div className="space-y-3 px-2.5">
+            <div className="flex items-center justify-between gap-2">
+              {/* min-h-5: an unknown owner's empty name keeps the line, so the card doesn't move when it arrives. */}
+              <div className="min-h-5 min-w-0 truncate text-sm font-medium" title={accountLabel}>
+                {accountLabel}
+              </div>
+              {usageSignInHint || billingSource ? null : <UsageDisplayToggle asMenuItem={inMenu} />}
             </div>
-            {usageSignInHint || billingSource ? null : <UsageDisplayToggle asMenuItem={inMenu} />}
+            {statusContent ?? (
+              <ProviderPanel
+                p={p}
+                embedded
+                showResetCredits={false}
+                usageSignInHint={usageSignInHint}
+                usagePercentageDisplay={usagePercentageDisplay}
+                className={isRefreshing ? 'animate-pulse motion-reduce:animate-none' : undefined}
+              />
+            )}
+            {footer}
           </div>
-          {statusContent ?? (
-            <ProviderPanel
-              p={p}
-              embedded
-              showResetCredits={false}
-              usageSignInHint={usageSignInHint}
-              usagePercentageDisplay={usagePercentageDisplay}
-              className={isRefreshing ? 'animate-pulse motion-reduce:animate-none' : undefined}
-            />
-          )}
-          {footer}
-        </div>
-      </Card>
+        </Card>
+      )}
     </div>
   )
 }

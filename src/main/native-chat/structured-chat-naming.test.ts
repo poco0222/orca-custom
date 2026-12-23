@@ -35,7 +35,8 @@ async function autoName(
   submitted: string,
   generation: StructuredChatNameGeneration = null,
   regenerate = false,
-  settings: ReturnType<StructuredChatNamingDeps['getSettings']> = {}
+  settings: ReturnType<StructuredChatNamingDeps['getSettings']> = {},
+  clearedWorker = false
 ) {
   // The journal reader clamps the prompt it hands to naming.
   const firstPrompt = firstStructuredAgentSessionPrompt([
@@ -47,7 +48,12 @@ async function autoName(
       body: { kind: 'message', role: 'user', blocks: [{ type: 'text', text: submitted }] }
     }
   ])
-  let record = agentSessionRecordFixture({ sessionId: SESSION })
+  let record = agentSessionRecordFixture({
+    sessionId: SESSION,
+    ...(clearedWorker
+      ? { providerContextBoundary: { operationId: 'clear', afterFence: 1, clearedAt: 1 } }
+      : {})
+  })
   const generatedFrom: string[] = []
   const naming = createStructuredChatNamingHandler({
     getStore: () => ({
@@ -66,6 +72,7 @@ async function autoName(
     getSettings: () => settings,
     readFirstPrompt: async () => firstPrompt,
     readJournalFirstPrompt: async () => firstPrompt,
+    isWorkerChat: () => clearedWorker,
     workerTaskTitle: () => null,
     generate: async (_record, prompt) => {
       generatedFrom.push(prompt)
@@ -94,6 +101,12 @@ async function autoName(
   }
   return { name: record.conversationName, generatedFrom }
 }
+
+it('seeds a cleared worker from a personal turn even with OpenAI naming enabled', async () => {
+  expect(
+    await autoName('Check the release', null, false, { openAiChatNamingEnabledAt: 1 }, true)
+  ).toEqual({ name: 'Check the release', generatedFrom: [] })
+})
 
 function historyHandOff(title: string): string {
   return buildAgentSessionContinuationPrompt(

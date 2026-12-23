@@ -50,7 +50,10 @@ function parseEmittedStatusEvent(raw: string): AgentSessionStatusEvent | null {
     return null
   }
   const result = parsed.result
-  if ('type' in result && (result.type === 'snapshot' || result.type === 'status')) {
+  if (
+    'type' in result &&
+    (result.type === 'snapshot' || result.type === 'status' || result.type === 'outputRate')
+  ) {
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: rpc streaming frames from agentSession.subscribeStatus carry AgentSessionStatusEvent in `result`.
     return result as AgentSessionStatusEvent
   }
@@ -110,6 +113,8 @@ describe('agentSession.subscribeStatus keepRunningOnClose agrees with close path
     hostCalls.subscribeStatus = vi.fn((subscriber: StructuredAgentSessionStatusSubscriber) => {
       subscribers.add(subscriber)
       subscriber.emit({ type: 'snapshot', sessions: initialSessions })
+      subscriber.emit({ type: 'outputRate', sessionId: BOT_SESSION, agent: 'claude', rate: null })
+      subscriber.emit({ type: 'outputRate', sessionId: NORMAL_SESSION, agent: 'pi', rate: null })
       return () => subscribers.delete(subscriber)
     })
     setStructuredAgentSessionHost(host)
@@ -145,6 +150,13 @@ describe('agentSession.subscribeStatus keepRunningOnClose agrees with close path
 
       const snapshot = emitted.find(
         (e): e is Extract<AgentSessionStatusEvent, { type: 'snapshot' }> => e.type === 'snapshot'
+      )
+      expect(emitted.flatMap((e) => (e.type === 'outputRate' ? [e.sessionId] : []))).toEqual(
+        clientKind === 'mobile'
+          ? []
+          : clientKind === 'runtime'
+            ? [BOT_SESSION]
+            : [BOT_SESSION, NORMAL_SESSION]
       )
       expect(snapshot).toBeDefined()
       expect(snapshot?.sessions.find((s) => s.sessionId === BOT_SESSION)?.keepRunningOnClose).toBe(

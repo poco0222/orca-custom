@@ -6,6 +6,8 @@ import type {
 } from '../../../../../shared/agent-usage/rate-limits/rate-limit-types'
 
 const WORK_ID = 'orca-custom-work'
+// This desktop's last Claude roster, whichever surface read it; null before the first read.
+let localRoster: ClaudeRateLimitAccountsState | null = null
 // Null when this desktop has no isolated NY/Work slots, or before its roster is read.
 let workSelected: boolean | null = null
 let selections = 0
@@ -31,8 +33,9 @@ function apply(state: ClaudeRateLimitAccountsState): void {
   const next = state.accounts.some((account) => account.id === WORK_ID)
     ? state.activeAccountId === WORK_ID
     : null
-  if (next !== workSelected) {
-    workSelected = next
+  workSelected = next
+  if (state !== localRoster) {
+    localRoster = state
     listeners.forEach((listener) => listener())
   }
 }
@@ -43,6 +46,12 @@ function subscribe(listener: () => void): () => void {
 }
 
 const readWorkSelected = (): boolean | null => workSelected
+const readLocalRoster = (): ClaudeRateLimitAccountsState | null => localRoster
+
+/** This desktop's Claude roster as last read, without starting a read of its own. */
+export function useLocalClaudeRoster(): ClaudeRateLimitAccountsState | null {
+  return useSyncExternalStore(subscribe, readLocalRoster, readLocalRoster)
+}
 
 /** Why: isolated mode keeps NY in `claude` and Work only in the inactive cache, so Work must never show NY's reading. */
 function workReading(rateLimits: RateLimitState): ProviderRateLimits {

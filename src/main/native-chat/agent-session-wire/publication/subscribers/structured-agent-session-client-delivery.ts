@@ -29,8 +29,7 @@ import {
 } from '../../delivery/structured-agent-session-send-settlement'
 import { readHostStructuredAgentSessionWork } from '../../observations/structured-agent-session-read-work'
 import { structuredAgentSessionConversationFence } from '../../host/structured-agent-session-provider-child'
-import type { StructuredAgentSessionStatusFeed } from '../../observations/structured-agent-session-status-feed'
-import type { StructuredAgentSessionStatusSubscriber as StatusSubscriber } from '../../observations/structured-agent-session-status-feed-deps'
+import type { StructuredAgentSessionStatusFeed as StatusFeed } from '../../observations/structured-agent-session-status-feed'
 import type { CapturedChildWorkStops } from '../../observations/structured-agent-session-status-ownership'
 import { createStructuredAgentSessionHostStatusFeed } from '../../observations/structured-agent-session-host-status-feed'
 import type { StructuredAgentSessionChildWorkProducer } from '../../observations/structured-agent-session-subagent-rows'
@@ -156,15 +155,16 @@ export class StructuredAgentSessionClientDelivery {
 
   drainStatusWrites = (): Promise<void> => this.savedStatus.drain()
   drainChildWork = (id?: string): Promise<void> => this.statusFeed.drainChildWork(id)
-  publishSavedStatusGroup: StructuredAgentSessionStatusFeed['publishSavedGroup'] = (visit) =>
+  publishSavedStatusGroup: StatusFeed['publishSavedGroup'] = (visit) =>
     this.statusFeed.publishSavedGroup(visit)
   publishStatus = (id: string): void => this.statusFeed.publish(id)
   publishConversationName = (id: string): void => this.statusFeed.publishConversationName(id)
   publishRecordNotes = (id: string): void => this.statusFeed.publishRecordNotes(id)
 
-  private readonly observeTurnCompletion: NonNullable<
-    Parameters<StructuredAgentSessionStatusFeed['publish']>[3]
-  > = (p, id) => this.turnCompletionFeed.observeProjection(id, p)
+  private readonly observeTurnCompletion: NonNullable<Parameters<StatusFeed['publish']>[3]> = (
+    p,
+    id
+  ) => this.turnCompletionFeed.observeProjection(id, p)
 
   publishChildWork = (
     id: string,
@@ -261,17 +261,17 @@ export class StructuredAgentSessionClientDelivery {
     return unsubscribe
   }
 
-  subscribeStatus = (subscriber: StatusSubscriber) => this.statusFeed.subscribe(subscriber)
+  observeOutput: StatusFeed['observeOutput'] = (...a) => this.statusFeed.observeOutput(...a)
+  subscribeStatus: StatusFeed['subscribe'] = (s) => this.statusFeed.subscribe(s)
   forgetStatus = (sessionId: string): void => this.statusFeed.forget(sessionId)
-  removeStatus: StructuredAgentSessionStatusFeed['remove'] = (sessions) => (
+  removeStatus: StatusFeed['remove'] = (sessions) => (
     this.subscribers.contextUsage.clearMany(sessions),
     this.statusFeed.remove(sessions)
   )
 
   readStatusSummary = (id: string) => this.statusFeed.readPublished(id)
   readPublishedWork = (id: string) => this.statusFeed.readPublishedWork(id)
-  subscribeTurnCompletions = (sub: TurnCompletionSubscriber) =>
-    this.turnCompletionFeed.subscribe(sub)
+  subscribeTurnCompletions = (s: TurnCompletionSubscriber) => this.turnCompletionFeed.subscribe(s)
 
   /** Closing handles retains session-list rows; agent-status retains them only while tabs need them. */
   closeSession(sessionId: string, options: { listed: boolean }): void {

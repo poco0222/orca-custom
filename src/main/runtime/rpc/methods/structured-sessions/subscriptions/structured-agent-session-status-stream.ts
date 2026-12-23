@@ -157,6 +157,14 @@ export const STRUCTURED_AGENT_SESSION_STATUS_METHODS = [
             if (sessionIds.length > 0) {
               emit({ ...event, sessionIds })
             }
+          } else if (event.type === 'outputRate') {
+            if (
+              !mobile &&
+              clientReadsStructuredSessionAgent(ctx, event.agent) &&
+              listed(event.sessionId)
+            ) {
+              emit(event)
+            }
           } else if (event.type !== 'status') {
             emit(event)
           } else if (

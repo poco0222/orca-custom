@@ -689,7 +689,7 @@
         "antigravityGoogle": "Envoie le premier message de chaque chat à Antigravity pour nommer le chat, ce qui utilise le quota Antigravity de votre compte Google.",
         "followsThisComputer": "{{host}} suit le réglage de cet ordinateur. Sélectionnez cet ordinateur dans le menu Hôte en haut des Paramètres pour le modifier.",
         "openAi": "Générer les titres de chat avec OpenAI",
-        "openAiDescription": "Remplace sur cet ordinateur la méthode de nommage ci-dessous. Le premier message de chaque nouveau chat, y compris les chats délégués, est envoyé une fois à l’API OpenAI pour obtenir un titre court, avec la clé de transcription vocale. Facturé sur votre solde API, qui ne peut pas être limité aux crédits offerts.",
+        "openAiDescription": "Remplace sur cet ordinateur la méthode de nommage ci-dessous. Le premier message de chaque nouveau chat est envoyé à l’API OpenAI pour obtenir un titre court. Pour les chats délégués, le texte de la tâche est envoyé une fois à chaque nouvelle tâche. Les messages de suivi ne sont pas envoyés, et les chats que vous avez nommés vous-même n’envoient rien. Utilise la clé de transcription vocale. Facturé sur votre solde API, qui ne peut pas être limité aux crédits offerts.",
         "openAiPaused": "En pause, car votre solde API OpenAI est épuisé. Vous pourrez le réactiver lorsque du solde sera de nouveau disponible.",
         "openAiResume": "Reprendre",
         "openAiKeyMissing": "Nécessite la clé API OpenAI utilisée pour la transcription vocale.",
@@ -6695,6 +6695,13 @@
             "dismiss": "Ignorer",
             "openSettings": "Ouvrir les paramètres",
             "gotIt": "Compris"
+          },
+          "AccountUsageComparison": {
+            "switch": "Changer",
+            "switchTo": "Passer à {{account}}"
+          },
+          "UsageProviderMenu": {
+            "open": "Ouvrir les détails d’utilisation de {{provider}}"
           },
           "UsageRosterPanel": {
             "wslUsageNotShown": "L’utilisation de WSL n’est pas encore affichée",
@@ -23906,6 +23913,12 @@
     "botWindow": {
       "offlineNotice": "L’hôte est hors ligne. Les actions sont indisponibles jusqu’à sa reconnexion.",
       "offlineBot": "Bot hors ligne"
+    },
+    "outputRate": {
+      "liveHint": "Vitesse de sortie actuelle",
+      "averageHint": "Vitesse de sortie moyenne du dernier tour, hors pauses",
+      "unit": "t/s",
+      "estimateHint": "Estimation d’après le texte diffusé ; le fournisseur peut compter autrement"
     },
     "tabWindow": {
       "deletedBotFallback": "Bot",

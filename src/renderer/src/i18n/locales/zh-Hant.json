@@ -384,6 +384,12 @@
     "agentMarkStack": {
       "summary": "{{agents}} · {{status}}"
     },
+    "outputRate": {
+      "liveHint": "目前輸出速度",
+      "averageHint": "本輪平均輸出速度，不含工具執行和等待時間",
+      "unit": "t/s",
+      "estimateHint": "依串流文字估算，可能與模型實際計數不同"
+    },
     "tabWindow": {
       "deletedBotFallback": "機器人",
       "unavailableWorkspaceFallback": "工作區",
@@ -1122,7 +1128,7 @@
         "antigravityGoogle": "將每個聊天的第一則訊息傳送給 Antigravity 來命名，會使用你的 Google 帳戶的 Antigravity 配額。",
         "followsThisComputer": "{{host}} 沿用這台電腦的設定。請在「設定」頂端的「主機」選單中選擇這台電腦以變更此設定。",
         "openAi": "用 OpenAI 產生聊天標題",
-        "openAiDescription": "在本機取代下方的命名方式。每個新聊天（含委派聊天）的第一則訊息會傳送一次給 OpenAI API 產生簡短標題，使用語音轉寫的金鑰。費用從你的 API 餘額扣除，無法限定只用贈金。",
+        "openAiDescription": "在本機取代下方的命名方式。每個新聊天的第一則訊息會傳送給 OpenAI API 產生簡短標題。委派聊天每接到一次派單，都會傳送一次該任務的內文。一般追問不會傳送，你手動命名的聊天也不會傳送任何內容。使用語音轉寫的金鑰。費用從你的 API 餘額扣除，無法限定只用贈金。",
         "openAiPaused": "OpenAI API 餘額已用完，已暫停。餘額恢復後可重新啟用。",
         "openAiResume": "恢復",
         "openAiKeyMissing": "需要語音轉寫使用的 OpenAI API 金鑰。",
@@ -6993,6 +6999,13 @@
             "dismiss": "關閉",
             "openSettings": "開啟設定",
             "gotIt": "知道了"
+          },
+          "AccountUsageComparison": {
+            "switch": "切換",
+            "switchTo": "切換到 {{account}}"
+          },
+          "UsageProviderMenu": {
+            "open": "查看 {{provider}} 使用詳情"
           },
           "UsageRosterPanel": {
             "wslUsageNotShown": "尚未顯示 WSL 用量",

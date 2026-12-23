@@ -375,6 +375,12 @@
       "offlineNotice": "Host ist offline. Aktionen sind erst nach Wiederverbindung verfügbar.",
       "offlineBot": "Offline-Bot"
     },
+    "outputRate": {
+      "liveHint": "Aktuelle Ausgabegeschwindigkeit",
+      "averageHint": "Durchschnittliche Ausgabegeschwindigkeit des letzten Durchgangs, ohne Pausen",
+      "unit": "t/s",
+      "estimateHint": "Aus dem gestreamten Text geschätzt; der Anbieter zählt möglicherweise anders"
+    },
     "tabWindow": {
       "deletedBotFallback": "Bot",
       "unavailableWorkspaceFallback": "Arbeitsbereich",
@@ -1113,7 +1119,7 @@
         "antigravityGoogle": "Sendet die erste Nachricht jedes Chats an Antigravity, um ihn zu benennen, und verbraucht dabei das Antigravity-Kontingent deines Google-Kontos.",
         "followsThisComputer": "{{host}} übernimmt die Einstellung dieses Computers. Wähle diesen Computer oben in den Einstellungen im Host-Menü aus, um sie zu ändern.",
         "openAi": "Chat-Titel mit OpenAI erzeugen",
-        "openAiDescription": "Ersetzt auf diesem Computer die Benennung unten. Die erste Nachricht jedes neuen Chats, auch delegierter Chats, wird einmal an die OpenAI-API gesendet, um einen kurzen Titel zu erzeugen. Verwendet den Schlüssel der Sprachtranskription. Abgerechnet über dein API-Guthaben; eine Beschränkung auf Gratisguthaben ist nicht möglich.",
+        "openAiDescription": "Ersetzt auf diesem Computer die Benennung unten. Die erste Nachricht jedes neuen Chats wird an die OpenAI-API gesendet, um einen kurzen Titel zu erzeugen. Bei delegierten Chats wird der Aufgabentext bei jeder neuen Aufgabe einmal gesendet. Folgenachrichten werden nicht gesendet, und selbst benannte Chats senden nichts. Verwendet den Schlüssel der Sprachtranskription. Abgerechnet über dein API-Guthaben; eine Beschränkung auf Gratisguthaben ist nicht möglich.",
         "openAiPaused": "Pausiert, weil dein OpenAI-API-Guthaben aufgebraucht ist. Sobald wieder Guthaben verfügbar ist, kannst du es erneut aktivieren.",
         "openAiResume": "Fortsetzen",
         "openAiKeyMissing": "Benötigt den OpenAI-API-Schlüssel der Sprachtranskription.",
@@ -6981,6 +6987,13 @@
             "dismiss": "Ausblenden",
             "openSettings": "Einstellungen öffnen",
             "gotIt": "Verstanden"
+          },
+          "AccountUsageComparison": {
+            "switch": "Wechseln",
+            "switchTo": "Zu {{account}} wechseln"
+          },
+          "UsageProviderMenu": {
+            "open": "Nutzungsdetails für {{provider}} öffnen"
           },
           "UsageRosterPanel": {
             "wslUsageNotShown": "WSL-Nutzung wird noch nicht angezeigt",

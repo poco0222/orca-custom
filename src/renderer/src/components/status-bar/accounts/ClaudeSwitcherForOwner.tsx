@@ -37,12 +37,16 @@ import {
 } from './status-bar-claude-accounts'
 import { handleRunningClaudeSessionsAfterSwitch } from '@/lib/provider-accounts/claude-account-switch-sessions'
 import { AccountRuntimeToggle } from '../composition/StatusBarAccountControls'
-import { InlineUsageSignInAction } from '../usage/InlineProviderUsage'
-import { isClaudeAccountNotChecked, renderClaudeRowUsage } from './AccountUsageGauge'
+import { claudeReadingSlot } from './AccountUsageGauge'
+import { readingForAccount, selectedAccountReading } from './account-reading-ownership'
 import { AccountSwitchSection, AccountSwitchSignedOutHeading } from './AccountSwitchList'
-import { AccountSwitchRowItem } from './AccountSwitchRowItem'
+import {
+  ClaudeAccountComparison,
+  ClaudeAccountSwitchRow,
+  claudeAccountRowKey,
+  type ClaudeAccountRow
+} from './claude-account-row-views'
 import { ProviderDetailsMenu } from '../usage/ProviderDetailsMenu'
-import { claudeInactiveUsageId } from '../../../../../shared/agent-accounts/claude/claude-system-default-usage'
 import { claudeSwitcherScope } from './claude-switcher-scope'
 import { getOwnerAccountRows } from './owner-account-rows'
 import {
@@ -53,6 +57,7 @@ import {
 } from './claude-account-card-sign-in'
 import { useClaudeResetSlots } from './claude-reset-slots'
 import { appStoreActions } from '@/store/actions'
+import { useLocalClaudeRoster } from '@/runtime/provider-accounts/observations/isolated-claude-usage'
 
 const EMPTY_CLAUDE_ACCOUNTS = emptyClaudeAccountsState()
 
@@ -62,6 +67,7 @@ export function ClaudeSwitcherForOwner({
   asSubmenu = false,
   triggerContent,
   renderTriggerContent,
+  trigger,
   chatAction,
   ownerUsage,
   owner
@@ -73,6 +79,9 @@ export function ClaudeSwitcherForOwner({
 }): React.JSX.Element | null {
   const t = useTranslate()
   const [open, setOpen] = useState(false)
+  // The status bar's button is always mounted, so it reads the roster and host only once opened.
+  const reads = open || trigger === undefined
+  const lastRoster = useLocalClaudeRoster()
   const [isSwitching, setIsSwitching] = useState(false)
   const fetchSettings = appStoreActions.fetchSettings
   const recordFeatureInteraction = appStoreActions.recordFeatureInteraction
@@ -90,7 +99,7 @@ export function ClaudeSwitcherForOwner({
     ? (ownHostName ?? t('auto.components.status.bar.StatusBar.remoteServerLabel', 'Remote server'))
     : undefined
   const windowsTerminalCapabilities = useWindowsTerminalCapabilities(
-    navigator.userAgent.includes('Windows') || hasActiveRuntimeEnvironment,
+    reads && (navigator.userAgent.includes('Windows') || hasActiveRuntimeEnvironment),
     false,
     getWindowsTerminalCapabilityOwnerKey(activeRuntimeEnvironmentId),
     runtimeTarget
@@ -100,8 +109,8 @@ export function ClaudeSwitcherForOwner({
       'claude',
       runtimeTarget,
       claudeAccountSyncKey,
-      EMPTY_CLAUDE_ACCOUNTS,
-      !ownerUsage.remoteOwner || wslHostDistro !== null
+      (hasActiveRuntimeEnvironment ? null : lastRoster) ?? EMPTY_CLAUDE_ACCOUNTS,
+      reads && (!ownerUsage.remoteOwner || wslHostDistro !== null)
     )
   const { signingInId, handleSignIn } = useClaudeAccountSignIn(loadAccounts, mountedRef)
   const {
@@ -282,73 +291,73 @@ export function ClaudeSwitcherForOwner({
   }))
   const signedOutRows = rows.filter((row) => row.target.needsSignIn && !row.target.usableAccountId)
   const signedOutRowSet = new Set(signedOutRows)
-  // Why not the hook: this runs after an early return, so it must stay a plain call.
-  const notCheckedDescription = t(
-    'auto.components.status.bar.tooltip.claude.waiting.label',
-    'Updates when Claude runs'
-  )
   // Why: `claude` and the rows come from the same owner snapshot, so its active row is the reading's account.
   // Why owner's: isolated mode keeps NY in it while the bar's `claude` may be Work's reading.
   const live = chatAction ? null : isolated ? ownerUsage.rateLimits.claude : claude
   const selectedUsage = rows.find((r) => r.target.active)?.inactiveUsage?.rateLimits ?? null
-  const remote = hasActiveRuntimeEnvironment
-  const renderRow = ({
-    target,
-    inactiveUsage,
-    signInId
-  }: (typeof rows)[number]): React.JSX.Element => (
-    <AccountSwitchRowItem
-      label={target.label}
-      detail={target.detail ?? target.hint}
-      active={target.active}
-      key={`${selectedGroup?.key}:${target.id ?? 'system'}`}
-      aria-description={
-        !signInId &&
-        claudeInactiveUsageId(target) &&
-        !hasActiveRuntimeEnvironment &&
-        !inactiveUsage?.isFetching &&
-        inactiveUsage?.rateLimits &&
-        isClaudeAccountNotChecked(inactiveUsage.rateLimits)
-          ? notCheckedDescription
-          : undefined
-      }
-      disabled={
-        isSwitching ||
-        signingInId !== null ||
-        target.active ||
-        (signInId === null && target.disabled)
-      }
-      onSelect={(event) => {
-        event.preventDefault()
-        if (target.active) {
-          return
+  // The chat popover picks an account for one chat, so it keeps its plain list.
+  const compares = !chatAction && rosterKnown && rows.length > 1
+  const activeSlot = activeTarget && !chatAction ? claudeReadingSlot(activeTarget) : null
+  const accountStatus =
+    claudeAccountCardSignIn({
+      claude: activeSlot ? readingForAccount(claude, activeSlot) : claude,
+      target: panelShowsActiveAccount && !isolated ? activeTarget : undefined,
+      signingInId,
+      disabled: isSwitching,
+      onSignIn: (accountId) => {
+        // Why: the hidden sign-in runs on this device; a server's login runs from its Settings section.
+        if (hasActiveRuntimeEnvironment) {
+          setOpen(false)
+          openAccountSettings()
+        } else {
+          void handleSignIn(accountId)
         }
-        if (signInId) {
-          void handleSignIn(signInId)
-        } else if (!target.active) {
-          void handleSelectAccount(target.id, target.runtimeTarget)
-        }
-      }}
-      action={
-        signInId ? (
-          <InlineUsageSignInAction
-            accountLabel={target.label}
-            isSigningIn={signingInId === signInId}
-            disabled={isSwitching || signingInId !== null}
-            onSignIn={() => void handleSignIn(signInId)}
-          />
-        ) : undefined
       }
-    >
-      {target.needsSignIn && !target.usableAccountId
-        ? null
-        : renderClaudeRowUsage(target, inactiveUsage, live, remote, isolated)}
-    </AccountSwitchRowItem>
+    }) ??
+    (activeTarget?.needsSignIn ? (
+      <div role="status" className="font-medium">
+        {t('auto.components.status.bar.StatusBar.signedOutAccounts', 'Signed out')}
+      </div>
+    ) : undefined)
+  const rowContext = {
+    isolated,
+    remote: hasActiveRuntimeEnvironment,
+    isSwitching,
+    signingInId,
+    live,
+    onSignIn: (accountId: string) => void handleSignIn(accountId),
+    onSelect: (target: ClaudeAccountRow['target']) =>
+      void handleSelectAccount(target.id, target.runtimeTarget)
+  }
+  const renderRow = (row: ClaudeAccountRow): React.JSX.Element => (
+    <ClaudeAccountSwitchRow key={claudeAccountRowKey(row.target)} row={row} {...rowContext} />
   )
+  const selectedReading = isolated && activeTarget?.id ? selectedUsage : claude
 
   return (
     <ProviderDetailsMenu
-      provider={isolated && activeTarget?.id ? selectedUsage : claude}
+      provider={
+        compares
+          ? (selectedReading ?? claude)
+          : selectedReading && activeSlot
+            ? selectedAccountReading(selectedReading, activeSlot, selectedUsage)
+            : selectedReading
+      }
+      comparison={
+        compares ? (
+          <ClaudeAccountComparison
+            {...rowContext}
+            rows={[...rows.filter((row) => !signedOutRowSet.has(row)), ...signedOutRows]}
+            accountStatus={accountStatus}
+            // Resets are the reading account's, so another account's row never offers them.
+            footer={
+              activeSlot && readingForAccount(claude, activeSlot)
+                ? resetSlots.panelFooter
+                : undefined
+            }
+          />
+        ) : undefined
+      }
       iconOnly={iconOnly}
       asSubmenu={asSubmenu}
       triggerContent={
@@ -356,34 +365,13 @@ export function ClaudeSwitcherForOwner({
       }
       dialog={resetSlots.dialog}
       panelFooter={resetSlots.panelFooter}
-      trigger={accountControl?.button}
+      trigger={accountControl?.button ?? trigger}
       ariaLabel={t(
         'auto.components.status.bar.StatusBar.3dd7ddfae1',
         'Open Claude details and account switcher'
       )}
       variant="account"
-      accountStatus={
-        claudeAccountCardSignIn({
-          claude,
-          target: panelShowsActiveAccount && !isolated ? activeTarget : undefined,
-          signingInId,
-          disabled: isSwitching,
-          onSignIn: (accountId) => {
-            // Why: the hidden sign-in runs on this device; a server's login runs from its Settings section.
-            if (hasActiveRuntimeEnvironment) {
-              setOpen(false)
-              openAccountSettings()
-            } else {
-              void handleSignIn(accountId)
-            }
-          }
-        }) ??
-        (activeTarget?.needsSignIn ? (
-          <div role="status" className="font-medium">
-            {t('auto.components.status.bar.StatusBar.signedOutAccounts', 'Signed out')}
-          </div>
-        ) : undefined)
-      }
+      accountStatus={accountStatus}
       accountLabel={panelShowsActiveAccount && rosterKnown ? activeTarget?.label : undefined}
       topContent={
         // Why: runtime selection refreshes this desktop's own usage, so a remote owner has none here.
@@ -405,10 +393,11 @@ export function ClaudeSwitcherForOwner({
           heading={t('auto.components.status.bar.AccountSwitchList.accounts', 'Accounts')}
           targets={selectedGroup?.targets ?? []}
           panelShowsActiveAccount={panelShowsActiveAccount}
+          compared={compares}
           onOpenSettings={openAccountSettings}
         >
-          {rows.filter((row) => !signedOutRowSet.has(row)).map(renderRow)}
-          {signedOutRows.length > 0 ? (
+          {compares ? null : rows.filter((row) => !signedOutRowSet.has(row)).map(renderRow)}
+          {!compares && signedOutRows.length > 0 ? (
             <>
               <AccountSwitchSignedOutHeading />
               {signedOutRows.map(renderRow)}

@@ -1,4 +1,4 @@
-/** Usage row forms, roomiest first: full chips, compact chips, one percentage each. "+N" joins the last. */
+/** Usage row forms, roomiest first: full chips, compact chips, one percentage each, then folded into "+N". */
 export const USAGE_ROW_LEVELS = [
   { compact: false, tightestOnly: false },
   { compact: true, tightestOnly: false },
@@ -13,7 +13,8 @@ export type UsageRowWidths = {
   available: number
   chipGap: number
   unitLabelWidth: number
-  moreChipWidth: number
+  /** The overview button, always in the row; it is as wide idle as it is reading "+N". */
+  overviewWidth: number
   /** Per provider, its chip width at each level. */
   chips: Record<string, readonly [number, number, number]>
 }
@@ -21,6 +22,8 @@ export type UsageRowWidths = {
 export type UsageChipFacts = {
   provider: string
   urgent: boolean
+  /** Its panel is open, so its button must stay under it. */
+  pinned?: boolean
   /** Per level: the chip renders a percentage, so the leading unit label covers it. */
   percentage: readonly [boolean, boolean, boolean]
 }
@@ -39,6 +42,7 @@ function rowWidth(
   if (chips.some((chip) => chip.percentage[level])) {
     items.push(widths.unitLabelWidth)
   }
+  items.push(widths.overviewWidth)
   return (
     items.reduce((sum, width) => sum + width, 0) + widths.chipGap * Math.max(0, items.length - 1)
   )
@@ -60,38 +64,41 @@ export function chooseUsageRowLayout(
       provider: chip.provider,
       width: widths.chips[chip.provider]?.[2] ?? 0,
       urgent: chip.urgent,
+      pinned: chip.pinned,
       percentage: chip.percentage[2]
     })),
     rowWidth(widths, chips, 2) - room,
-    widths.moreChipWidth,
     widths.chipGap,
     widths.unitLabelWidth
   )
   return { level: 2, collapsed }
 }
 
-/** Collapse calm chips from the roster’s end before urgent chips until the overflow and replacement chip fit. */
+/** Collapse calm chips from the roster’s end before urgent chips until the overflow fits; an open panel's chip never goes. */
 export function pickCollapsedUsageChips(
-  chips: readonly { provider: string; width: number; urgent: boolean; percentage: boolean }[],
+  chips: readonly {
+    provider: string
+    width: number
+    urgent: boolean
+    pinned?: boolean
+    percentage: boolean
+  }[],
   overflowPx: number,
-  moreChipWidth: number,
   chipGap: number,
   unitLabelWidth = 0
 ): string[] {
   if (overflowPx <= 0) {
     return []
   }
-  // The first collapsed chip brings the "+N" chip (and its gap) into the row.
-  const needed = overflowPx + moreChipWidth + chipGap
   const dropOrder = [
-    ...chips.filter((chip) => !chip.urgent).toReversed(),
-    ...chips.filter((chip) => chip.urgent).toReversed()
+    ...chips.filter((chip) => !chip.pinned && !chip.urgent).toReversed(),
+    ...chips.filter((chip) => !chip.pinned && chip.urgent).toReversed()
   ]
   const collapsed: string[] = []
   let freed = 0
   let remainingPercentageChips = chips.filter((chip) => chip.percentage).length
   for (const chip of dropOrder) {
-    if (freed >= needed) {
+    if (freed >= overflowPx) {
       break
     }
     collapsed.push(chip.provider)

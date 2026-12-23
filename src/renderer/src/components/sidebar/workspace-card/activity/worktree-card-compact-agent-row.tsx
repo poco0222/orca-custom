@@ -1,7 +1,8 @@
 import { navigateAgent, GlassLane } from './GlassLane'
+import { GlassTreeRowBody } from './GlassTreeRowBody'
 import { useLogoMotion, priorityState } from '@/components/agent/status/GlassStatus'
 import * as glassRow from './glass-row-interaction'
-import React, { useCallback, useState } from 'react'
+import React, { useCallback } from 'react'
 import {
   DashboardAgentChildDisclosure,
   SidebarInlineAgentCliIcon
@@ -30,13 +31,14 @@ import { forkMarkedNameText } from '@/components/native-chat/fork/fork-marked-na
 import { lastEnteredDoneAt } from '@/components/dashboard/rows/agent-finished-timestamp'
 import CacheTimer, { usePromptCacheCountdownForPane } from './CacheTimer'
 import { formatUiShortTimeAgo } from '@/i18n/short-time-ago'
-import { translate } from '@/i18n/i18n'
-import { compactAgentStatusLine } from '../../../../../../shared/agent-status/presentation/agent-compact-status'
+import { getCompactAgentFallbackLabel, useCompactAgentRowStatus } from './compact-agent-row-status'
+import { SessionOutputRate } from './SessionOutputRate'
 import { getCompactAgentLineOrder } from './worktree-card-compact-agent-line-order'
-import type { ProgramStatusPresentation } from '../../../../../../shared/program-status/presentation'
 import { resolveRowProgramStatus } from '@/lib/program-status/agent-row-presentation'
-import { useIntlLocale, useTranslate, type Translate } from '@/i18n/use-translate'
+import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { useAgentRowMenuTrigger } from '../../workspace-actions/context-menu/agent-row-menu-target'
+
+export { getCompactAgentStatus } from './compact-agent-row-status'
 
 function getCompactAgentPrimary(
   agent: DashboardAgentRowData,
@@ -44,48 +46,6 @@ function getCompactAgentPrimary(
 ): string {
   const prompt = conversationName ?? getAgentRowPrimaryText(agent.entry)
   return prompt || agentStateLabel(getAgentDotState(agent))
-}
-
-/** What the agent itself reported, or null when it has said nothing yet. */
-export function getCompactAgentStatus(
-  agent: DashboardAgentRowData,
-  now: number,
-  lastAssistantMessageOverride?: string,
-  presentation: ProgramStatusPresentation = resolveRowProgramStatus(agent).presentation,
-  t?: Translate
-): string | null {
-  const tr = t ?? translate
-  return compactAgentStatusLine({
-    entry: agent.entry,
-    state: agent.state,
-    presentation,
-    now,
-    labels: {
-      stopping: tr('components.native-chat.status.stopping', 'Stopping…'),
-      monitoring: agentStateLabel('monitoring', tr)
-    },
-    ...(lastAssistantMessageOverride !== undefined
-      ? { lastAssistantMessage: lastAssistantMessageOverride }
-      : {})
-  })
-}
-
-export function getCompactAgentSecondary(
-  agent: DashboardAgentRowData,
-  now: number,
-  lastAssistantMessageOverride?: string,
-  presentation: ProgramStatusPresentation = resolveRowProgramStatus(agent).presentation,
-  t?: Translate
-): string {
-  const status = getCompactAgentStatus(agent, now, lastAssistantMessageOverride, presentation, t)
-  if (status) {
-    return status
-  }
-  // Why: child rows without descriptions use their role as primary text; repeating its formatted label adds no information.
-  if (agent.rowSource === 'subagent' && agent.entry.prompt?.trim() === agent.agentType.trim()) {
-    return ''
-  }
-  return formatAgentTypeLabel(agent.agentType)
 }
 
 /** When the row's short age counts from: when it finished, else when it started. */
@@ -166,28 +126,21 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
   const primary = child?.lead ?? getCompactAgentPrimary(agent, conversationName)
   const forkNamed = forked && conversationName !== null
   const isLineageChild = agent.lineage?.depth === 1
-  // Hold assistant text per positive turn clock; derive during render so a discarded render cannot cache a message
-  // and the hold is never one commit behind the message it replaces.
-  const turn = agent.entry.stateStartedAt
-  const currentMessage = agent.entry.lastAssistantMessage?.trim() ?? ''
-  const turnHoldable = agent.state === 'working' && turn > 0
-  const [held, setHeld] = useState<{ turn: number; message: string } | null>(null)
-  if (turnHoldable && currentMessage) {
-    if (held?.turn !== turn || held.message !== currentMessage) {
-      setHeld({ turn, message: currentMessage })
-    }
-  } else if (!turnHoldable && held !== null) {
-    setHeld(null)
-  }
-  const stableMessage =
-    turnHoldable && !currentMessage && held?.turn === turn ? held.message : undefined
-  const statusSecondary = getCompactAgentStatus(agent, now, stableMessage, presentation, t)
-  // Native CLI icon already identifies the provider; drop redundant "- Claude / - Codex" text fallback.
-  const secondary = hideIcon
-    ? getCompactAgentSecondary(agent, now, stableMessage, presentation, t)
-    : (statusSecondary ?? '')
+  const status = useCompactAgentRowStatus(
+    agent,
+    now,
+    presentation,
+    t,
+    sendTargetStatus !== undefined
+  )
+  const separator = sendTargetStatus ? ' - ' : ' · '
+  // Native CLI icon already identifies the provider; only an icon-less row needs its name in text.
+  const secondary = status || (hideIcon ? getCompactAgentFallbackLabel(agent) : '')
+  // A child's tool step or message is live output; its other details are states or its role.
+  const childOutput =
+    !sendTargetStatus && ['operation', 'message'].includes(agent.childRow?.detail?.kind ?? '')
   const { leadingText, trailingText } = child
-    ? { leadingText: child.lead, trailingText: child.trail }
+    ? { leadingText: child.lead, trailingText: childOutput ? '' : child.trail }
     : getCompactAgentLineOrder(agent, primary, secondary, t)
   const details = (isLineageChild || child) && !sendTargetStatus
   const short = details
@@ -204,7 +157,12 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
   const shownNode = (text: string): React.ReactNode =>
     text === primary && short ? (
       <>
-        {short.name && <span className="font-medium text-foreground">{short.name} · </span>}
+        {short.name && (
+          <span className="font-medium text-foreground">
+            {short.name}
+            <span data-agent-model-separator=""> · </span>
+          </span>
+        )}
         {forkNamed ? <ForkMarkedName name={text} /> : short.title}
       </>
     ) : forkNamed && text === primary ? (
@@ -212,7 +170,7 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
     ) : (
       text
     )
-  const rowTitle = `${shownText(leadingText)}${trailingText ? ` - ${shownText(trailingText)}` : ''}`
+  const rowTitle = `${shownText(leadingText)}${trailingText ? `${separator}${shownText(trailingText)}` : ''}`
   const model = agent.entry.model?.trim() ?? ''
   // The model preference controls the CLI tooltip and child prefix.
   const cliTooltipLabel = [formatAgentTypeLabel(agent.agentType), showModel ? model : '']
@@ -248,6 +206,7 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
   const sendTargetRow = useAgentSendTargetRow(agent.paneKey, sendTargetStatus, onSendTargetClick)
   const timestamp = (
     <span
+      data-agent-row-time=""
       className={cn(
         'min-w-10 shrink-0 text-right text-3xs tabular-nums whitespace-nowrap',
         highlighted ? 'text-foreground/80' : 'text-muted-foreground/85'
@@ -271,16 +230,26 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
       <span className={leadClassName}>{shownNode(leadingText)}</span>
       {trailingText && (
         <span className={highlighted ? 'text-foreground/80' : 'text-muted-foreground'}>
-          {' '}
-          - {shownNode(trailingText)}
+          {separator}
+          {shownNode(trailingText)}
         </span>
       )}
     </span>
   )
 
-  // Count pill carries collapsed child count + priority dot; keep only cache timer here.
+  // Count pill carries collapsed child count + priority dot; keep only output rate and cache timer here.
+  // A provider subagent has no pane of its own, so its parent's rate is never repeated here.
+  const outputRate = !child && agent.rowSource !== 'subagent' && !sendTargetStatus && (
+    <SessionOutputRate paneKey={agent.paneKey} />
+  )
+  const cacheCountdown = cacheTimer && (
+    <CacheTimer startedAt={cacheTimer.startedAt} ttlMs={cacheTimer.ttlMs} />
+  )
   const rowBadges = (
-    <>{cacheTimer && <CacheTimer startedAt={cacheTimer.startedAt} ttlMs={cacheTimer.ttlMs} />}</>
+    <>
+      {outputRate}
+      {cacheCountdown}
+    </>
   )
 
   const stateDot = (
@@ -294,7 +263,8 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
     />
   )
   const statusState = agent.childRow?.displayState ?? dotState
-  const logoKey = glass ? `tree:${agent.paneKey}` : null
+  // The glass tree turns its own logos; elsewhere a glass row turns on hover.
+  const logoKey = glass && !inTree ? `tree:${agent.paneKey}` : null
   const logoTurn = useLogoMotion(logoKey, glass ? statusState : undefined, agent.agentType)
   const logoStatusLabel =
     isUnvisited && statusState === 'done'
@@ -306,67 +276,90 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
 
   const folded = hasChildDisclosure && !childAgentsExpanded
   const signal = folded ? priorityState(statusState, collapsedChildAgentsState) : statusState
-  const rowBody = glass ? (
-    <>
-      {!hideIcon && (
-        <span ref={logoTurn} className="inline-flex shrink-0">
-          <SidebarInlineAgentCliIcon
-            agentType={agent.agentType}
-            status={null}
-            tooltipLabel={cliTooltipLabel}
-          />
-        </span>
-      )}
-      {line}
-      {rowBadges}
-      <GlassLane
-        signal={signal}
-        completion={signal === 'done' && isUnvisited ? stateDot : null}
-        count={hasChildDisclosure ? (childAgentCount ?? 0) : 0}
-        folded={folded}
-        onToggleChildAgents={hasChildDisclosure ? onToggleChildAgents : undefined}
+  const rowBody =
+    glass && inTree ? (
+      <GlassTreeRowBody
+        agentType={agent.agentType}
+        hideIcon={hideIcon}
+        tooltipLabel={cliTooltipLabel}
+        state={statusState}
+        stateLabel={logoStatusLabel}
+        unread={isUnvisited}
         progress={presentation.progress}
-        timestamp={timestamp}
+        title={leadingText === primary && short ? short.title : leadingText}
+        forked={forkNamed && leadingText === primary}
+        titleClassName={leadClassName}
+        hoverTitle={details || sendTargetDisabledReason ? undefined : rowTitle}
+        notice={trailingText}
+        model={(short && short.name) || ''}
+        time={shortTime}
+        count={hasChildDisclosure ? childAgentCount : 0}
+        folded={folded}
+        hiddenState={collapsedChildAgentsState}
+        onUnfold={hasChildDisclosure ? onToggleChildAgents : undefined}
+        rate={outputRate}
+        cacheTimer={cacheCountdown}
       />
-    </>
-  ) : (
-    <>
-      {!isLineageChild && !child && (
-        <span aria-hidden="true" className="w-[13px] shrink-0" data-worktree-agent-lead-slot="" />
-      )}
-      {!hideIcon && <SidebarInlineAgentCliIcon {...logo.icon} tooltipLabel={cliTooltipLabel} />}
-      {line}
-      {rowBadges}
-      {logo.status ? (
-        <SidebarLogoProgress status={logo.status} />
-      ) : (
-        <span
-          data-sidebar-status=""
-          className="inline-flex w-[13px] shrink-0 items-center justify-center"
-        >
-          {(child || dotState !== 'done' || isUnvisited) && stateDot}
-        </span>
-      )}
-      {hasChildDisclosure ? (
-        <DashboardAgentChildDisclosure
-          childAgentCount={childAgentCount}
-          childAgentsExpanded={childAgentsExpanded}
-          onToggleChildAgents={onToggleChildAgents}
-          collapsedState={collapsedChildAgentsState}
-          variant="count-pill"
+    ) : glass ? (
+      <>
+        {!hideIcon && (
+          <span ref={logoTurn} className="inline-flex shrink-0">
+            <SidebarInlineAgentCliIcon
+              agentType={agent.agentType}
+              status={null}
+              tooltipLabel={cliTooltipLabel}
+            />
+          </span>
+        )}
+        {line}
+        {rowBadges}
+        <GlassLane
+          signal={signal}
+          count={hasChildDisclosure ? (childAgentCount ?? 0) : 0}
+          folded={folded}
+          onToggleChildAgents={hasChildDisclosure ? onToggleChildAgents : undefined}
+          progress={presentation.progress}
           timestamp={timestamp}
         />
-      ) : (
-        timestamp
-      )}
-    </>
-  )
+      </>
+    ) : (
+      <>
+        {!isLineageChild && !child && (
+          <span aria-hidden="true" className="w-[13px] shrink-0" data-worktree-agent-lead-slot="" />
+        )}
+        {!hideIcon && <SidebarInlineAgentCliIcon {...logo.icon} tooltipLabel={cliTooltipLabel} />}
+        {line}
+        {rowBadges}
+        {logo.status ? (
+          <SidebarLogoProgress status={logo.status} />
+        ) : (
+          <span
+            data-sidebar-status=""
+            className="inline-flex w-[13px] shrink-0 items-center justify-center"
+          >
+            {(child || dotState !== 'done' || isUnvisited) && stateDot}
+          </span>
+        )}
+        {hasChildDisclosure ? (
+          <DashboardAgentChildDisclosure
+            childAgentCount={childAgentCount}
+            childAgentsExpanded={childAgentsExpanded}
+            onToggleChildAgents={onToggleChildAgents}
+            collapsedState={collapsedChildAgentsState}
+            variant="count-pill"
+            timestamp={timestamp}
+          />
+        ) : (
+          timestamp
+        )}
+      </>
+    )
 
   const row = (
     <div
       draggable={false}
       className={cn(
-        'compact-agent-row agent-disclosure-row group/compact-agent-row min-w-0 cursor-pointer rounded-lg px-1.5 text-[12.5px] leading-tight',
+        'compact-agent-row agent-disclosure-row group/compact-agent-row @container/agent-row min-w-0 cursor-pointer rounded-lg px-1.5 text-[12.5px] leading-tight',
         'text-muted-foreground worktree-agent-row-hover',
         hasChildDisclosure && 'worktree-agent-lineage-parent-row',
         isLineageChild && 'worktree-agent-lineage-child-row',

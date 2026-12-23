@@ -33,7 +33,7 @@ import { usageAreaSurface } from '../../../../../shared/agent-usage/display/usag
 import { sortUsageRosterProviders } from '../usage/usage-headline-sections'
 import { useTranslate } from '@/i18n/use-translate'
 import { appStoreActions } from '@/store/actions'
-import { useSelectedClaudeUsage } from '@/runtime/provider-accounts/observations/isolated-claude-usage'
+import { useSelectedAccountReadings } from '../accounts/use-selected-account-readings'
 
 export function useStatusBarController(floatingTerminalOpen: boolean) {
   const t = useTranslate()
@@ -44,7 +44,7 @@ export function useStatusBarController(floatingTerminalOpen: boolean) {
   const ownerUsage = useOwnerUsageRateLimits(localRateLimits, usageMachine.pickedHostId)
   const { rateLimits, remoteOwner, refreshRemote } = ownerUsage
   const remoteOwned = remoteOwner !== null
-  const selectedClaude = useSelectedClaudeUsage(rateLimits, remoteOwned)
+  const selected = useSelectedAccountReadings(ownerUsage)
   const settings = useAppStoreKey('settings')
   const refreshRateLimits = appStoreActions.refreshRateLimits
   const refreshProviderUsage = appStoreActions.refreshProviderUsage
@@ -112,12 +112,12 @@ export function useStatusBarController(floatingTerminalOpen: boolean) {
     isWslOwner: remoteOwner?.wslDistro !== undefined,
     detectedAgentIds
   })
-  const visibleClaude = getVisibleUsageProvider('claude', selectedClaude, usageSettings)
-  const visibleCodex = getVisibleUsageProvider('codex', rateLimits.codex, usageSettings)
+  const visibleClaude = getVisibleUsageProvider('claude', selected.claude, usageSettings)
+  const visibleCodex = getVisibleUsageProvider('codex', selected.codex, usageSettings)
   const visibleGemini = getVisibleUsageProvider('gemini', rateLimits.gemini, usageSettings)
   const visibleAntigravity = getVisibleUsageProvider(
     'antigravity',
-    rateLimits.antigravity,
+    selected.antigravity,
     usageSettings
   )
   const visibleGrok = getVisibleUsageProvider('grok', rateLimits.grok, usageSettings)

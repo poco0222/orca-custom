@@ -1,3 +1,6 @@
+import { readJournalDomainSubmissionBody } from './journal-domain-submission-records'
+import { journalDomainSubmission } from './journal-domain-status-inputs'
+import { JournalSqlScope } from './journal-sql-scope'
 import { journalDomainPublicCursor } from './journal-domain-context-replacement'
 import { claimJournalSqlItemInputs } from './journal-sql-item-claims'
 import type { AgentJournalCursor } from '../../../shared/agent-session/journal/agent-session-journal-identity'
@@ -6,7 +9,11 @@ import { agentJournalItemForWire } from '../agent-session-wire/publication/histo
 import { journalPreviewSkeleton } from './journal-preview-item-projection'
 import type Database from '../../sqlite/sync-database'
 import type { JournalWriterCommand } from './journal-writer-command'
-import type { JournalWriterCommit, JournalWriterPublication } from './journal-writer-changes'
+import type {
+  AcceptedNamingTask,
+  JournalWriterCommit,
+  JournalWriterPublication
+} from './journal-writer-changes'
 import { applyJournalWriterEffect, type JournalWriterCoordinate } from './journal-writer-effects'
 import {
   readJournalDomainQueueRevision,
@@ -59,7 +66,12 @@ export function finishJournalSqlCommand(
       ? journalPreviewSkeleton(item)
       : agentJournalItemForWire(item).item
   )
+  const acceptedNamingTasks =
+    historyCatchUp || result.resetPrompts || command.operation.kind === 'epoch-replace'
+      ? []
+      : acceptedTasks(db, command.target, result)
   const publication: JournalWriterPublication = {
+    ...(acceptedNamingTasks.length ? { acceptedNamingTasks } : {}),
     ...(result.resetPrompts || command.operation.kind === 'epoch-replace'
       ? { resetPrompts: true as const }
       : {}),
@@ -117,6 +129,42 @@ export function finishJournalSqlCommand(
     effects,
     ...(receiptWritten && command.effects ? { receiptWritten: true as const } : {})
   }
+}
+
+// A provider echo can settle a send without an explicit dispatch row, and vice versa.
+function acceptedTasks(
+  db: Database.Database,
+  target: JournalWriterCommand['target'],
+  result: JournalWriterPublication
+) {
+  const tasks: AcceptedNamingTask[] = []
+  if (!result.receipts.length && !result.promptDispatches?.length) {
+    return tasks
+  }
+  const ids = new Set(result.receipts.map((receipt) => receipt.clientMessageId))
+  for (const row of result.promptDispatches ?? []) {
+    if (row.state === 'accepted') {
+      ids.add(row.clientMessageId)
+    }
+  }
+  const scope = new JournalSqlScope(db, target.sessionId, target.epoch)
+  for (const id of ids) {
+    const send = journalDomainSubmission(scope, id)
+    if (send?.dispatchState !== 'accepted' || send.recovered) {
+      continue
+    }
+    const body = readJournalDomainSubmissionBody(db, target, id)
+    const task = body?.from?.orchestration
+    if (body?.role === 'user' && !body.origin && task?.message === 'task') {
+      tasks.push({
+        dispatchId: task.dispatchId,
+        runId: task.runId,
+        taskId: task.taskId,
+        submittedAt: send.submittedAt
+      })
+    }
+  }
+  return tasks
 }
 
 function isHistoryCatchUp(command: JournalWriterCommand): boolean {

@@ -818,6 +818,127 @@ SOFTWARE.
   [data-usage-trigger][class~='gap-3'] {
   column-gap: 18px;
 }
+:root:is([data-glass-theme], [data-auto-iris]):not([data-theme-background], [data-window-material])
+  :is([data-usage-provider], [data-usage-overview]):is(:hover, [data-state='open'])::before {
+  background-color: var(--sg-state);
+}
+:root:is([data-glass-theme], [data-auto-iris]):not([data-theme-background], [data-window-material])
+  :is([data-usage-provider], [data-usage-overview])[data-state='open']:not(:focus-visible)::before {
+  box-shadow:
+    inset 0 1px var(--sg-state-rim),
+    inset 0 0 0 1px var(--sg-state-edge);
+}
+:root:is([data-glass-theme], [data-auto-iris]):not([data-theme-background], [data-window-material])
+  [data-usage-account][data-current='true'] {
+  background-color: var(--sg-state);
+  box-shadow:
+    inset 0 1px var(--sg-state-rim),
+    inset 0 0 0 1px var(--sg-state-edge);
+}
+/* The usage bar and its panels wear the message box's material. custom.css paints that box from
+   --write-surface and --write-accent; without them the panels keep the glass menu colors. */
+@media (forced-colors: none) and (prefers-contrast: no-preference) {
+  :root:is([data-glass-theme], [data-auto-iris]):not(
+      [data-theme-background],
+      [data-window-material]
+    ) {
+    /* Set on body, where custom.css sets its pair: beside the --primary below they would be a cycle. */
+    body {
+      --usage-surface: var(--write-surface, var(--sg-popover));
+      --usage-accent: var(--write-accent, var(--primary));
+    }
+    &.light body {
+      --usage-caption: 80%;
+    }
+    :is([data-usage-area], [data-usage-panel], [data-usage-options-menu]) {
+      --usage-rim: color-mix(in srgb, var(--usage-accent) 12%, transparent);
+      --usage-edge: color-mix(in srgb, var(--usage-accent) 16%, transparent);
+      --popover: var(--usage-surface);
+      --card: var(--usage-surface);
+      --primary: var(--usage-accent);
+      --ring: var(--usage-accent);
+      --muted-foreground: color-mix(
+        in srgb,
+        color-mix(in srgb, var(--foreground) 82%, var(--usage-accent)) var(--usage-caption, 70%),
+        var(--usage-surface)
+      );
+      --secondary: color-mix(in srgb, var(--usage-accent) 9%, transparent);
+      --accent: color-mix(in srgb, var(--usage-accent) 13%, transparent);
+      --muted: color-mix(in srgb, var(--foreground) 11%, transparent);
+      --border: color-mix(in srgb, var(--usage-accent) 14%, transparent);
+      --sg-state: var(--secondary);
+      --sg-state-rim: var(--usage-rim);
+      --sg-state-edge: var(--usage-edge);
+    }
+
+    /* The chosen segment is a --card on a --muted track; in the dark it has to be the lighter one. */
+    &.dark [data-usage-options-menu] {
+      --card: color-mix(in srgb, var(--usage-accent) 30%, var(--usage-surface));
+    }
+
+    /* Why !important: custom.css restyles every menu with selectors no plain rule here outranks. */
+    :is([data-usage-panel], [data-usage-options-menu]) {
+      background:
+        linear-gradient(
+          135deg,
+          color-mix(in srgb, var(--usage-accent) 5%, transparent),
+          transparent 62%
+        ),
+        color-mix(in srgb, var(--usage-surface) var(--usage-opacity, 92%), transparent) !important;
+      border: 1px solid color-mix(in srgb, var(--foreground) 13%, transparent) !important;
+      border-radius: 14px !important;
+      box-shadow:
+        inset 0 1px light-dark(#fff, #ffffff1a),
+        0 14px 32px -14px #0006,
+        0 4px 12px -8px #0004 !important;
+      backdrop-filter: var(--usage-blur, blur(26px) saturate(130%)) !important;
+    }
+    &[data-reduce-effects] :is([data-usage-panel], [data-usage-options-menu]) {
+      --usage-opacity: 100%;
+      --usage-blur: none;
+    }
+    @media (prefers-reduced-transparency: reduce) {
+      :is([data-usage-panel], [data-usage-options-menu]) {
+        --usage-opacity: 100%;
+        --usage-blur: none;
+      }
+    }
+
+    [data-usage-panel] [data-usage-account] {
+      &[data-current='true'] {
+        background: linear-gradient(
+          105deg,
+          color-mix(in srgb, var(--usage-accent) 11%, transparent),
+          color-mix(in srgb, var(--usage-accent) 5%, transparent)
+        );
+        border-radius: 10px;
+      }
+      button:not(:focus-visible) {
+        border-radius: 8px;
+        background: var(--secondary);
+        box-shadow: inset 0 1px var(--usage-rim);
+        &:enabled:is(:hover, [data-highlighted]) {
+          background: color-mix(in srgb, var(--usage-accent) 17%, transparent);
+        }
+      }
+    }
+
+    /* What an account switch reports shares the base, only while custom.css supplies one. Set on that
+       toast alone (account-switch-toasts.ts marks it): the toaster holds every feature's messages. */
+    &[data-studio-sheet]:is([data-glass-theme='orca:iris'], [data-glass-theme='orca:dusk'])
+      [data-sonner-toast].account-switch-toast {
+      --normal-bg: var(--usage-surface);
+      --normal-border: color-mix(in srgb, var(--popover-foreground) 13%, transparent);
+      --popover: var(--usage-surface);
+      --card: var(--usage-surface);
+      --background: var(--usage-surface);
+      --border: color-mix(in srgb, var(--usage-accent) 14%, transparent);
+      --secondary: color-mix(in srgb, var(--usage-accent) 9%, var(--usage-surface));
+      --muted: var(--secondary);
+      --accent: color-mix(in srgb, var(--usage-accent) 13%, var(--usage-surface));
+    }
+  }
+}
 @media (forced-colors: none) and (prefers-contrast: no-preference) {
   :root:is([data-glass-theme], [data-auto-iris]):not(
       [data-theme-background],

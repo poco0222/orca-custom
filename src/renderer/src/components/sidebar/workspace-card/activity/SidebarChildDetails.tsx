@@ -6,11 +6,13 @@ import { structuredAgentSessionOwnerForTab } from '@/runtime/native-chat/session
 import { structuredChatTabById } from '@/lib/agent-session/tab-identity/structured-chat-tab-index'
 import { useAppStore } from '@/store'
 import { useTranslate } from '@/i18n/use-translate'
+import { defaultAgentChatLabel } from '../../../../../../shared/agent-session/conversation-naming/agent-session-chat-label'
 import { chatPaneKey } from '../../../../../../shared/agent-session/view/structured-agent-session-projection'
 import { agentMessageDisplayText } from '../../../../../../shared/agent-session/view/messages/agent-message-display-text'
 import { isRootAgentJournalItem } from '../../../../../../shared/agent-session/journal/agent-session-journal-producer'
 import { isAgentSessionContextClear } from '../../../../../../shared/agent-session/conversation-context/agent-session-context-clear'
 import { getOrcaDispatchBriefPointerDispatchId } from '../../../../../../shared/orchestration/workers/orca-dispatch-status-prompt'
+import { buildOrchestrationTaskDisplayMetadata } from '../../../../../../shared/orchestration/orchestration-task-display'
 import { workerSelection } from '../../../../../../shared/orchestration/workers/worker-settings'
 import {
   getAgentRowPrimaryText,
@@ -57,6 +59,31 @@ export function sidebarMainTitle(agent: DashboardAgentRow, title: string, showMo
     : null
 }
 
+function localChatTab(agent: DashboardAgentRow) {
+  const state = useAppStore.getState()
+  const tab = structuredChatTabById(state.unifiedTabsByWorktree, agent.tab.worktreeId, agent.tab.id)
+  return tab &&
+    chatPaneKey(tab.entityId) === agent.paneKey &&
+    structuredAgentSessionOwnerForTab(state, tab) === 'local'
+    ? tab
+    : undefined
+}
+
+/** A local chat's name is kept current by its host, so its row reads the same as its tab. */
+function showsLocalChatName(agent: DashboardAgentRow, conversationName: string): boolean {
+  const tab = localChatTab(agent)
+  return (
+    tab !== undefined &&
+    conversationName !== defaultAgentChatLabel(tab.agentSessionAgent ?? agent.agentType)
+  )
+}
+
+function liveDispatchLabel({ entry }: DashboardAgentRow): string {
+  return orchestrationLabelsMatchLiveDispatch(entry)
+    ? entry.orchestration?.displayName?.trim() || entry.orchestration?.taskTitle?.trim() || ''
+    : ''
+}
+
 export function sidebarChildTitle(
   agent: DashboardAgentRow,
   conversationName: string,
@@ -65,19 +92,20 @@ export function sidebarChildTitle(
 ) {
   const model = (agent.childRow ? agent.childRow.model : agent.entry.model)?.trim()
   const name = showModel && model ? shortModel(model) : ''
-  const { prompt, orchestration } = agent.entry
-  // A reused chat can keep its first generated name. Replacing it requires a matching
-  // ID, even though the shared matcher also accepts truncated legacy prompts.
+  const { prompt } = agent.entry
+  // A reused terminal or remote chat can keep its first generated name. Replacing it requires a
+  // matching ID, even though the shared matcher also accepts truncated legacy prompts.
   if (
     !name ||
     userNamed ||
     agent.childRow ||
     !orchestrationLabelsMatchLiveDispatch(agent.entry) ||
-    (!getOrcaDispatchTaskId(prompt) && !getOrcaDispatchBriefPointerDispatchId(prompt))
+    (!getOrcaDispatchTaskId(prompt) && !getOrcaDispatchBriefPointerDispatchId(prompt)) ||
+    showsLocalChatName(agent, conversationName)
   ) {
     return { name, title: conversationName }
   }
-  const currentLabel = orchestration?.displayName?.trim() || orchestration?.taskTitle?.trim()
+  const currentLabel = liveDispatchLabel(agent)
   const title = currentLabel || conversationName
   // Drop only a matching salutation, never rewrite an unrelated task or an authored name.
   const lead = title.match(
@@ -112,13 +140,8 @@ function loadedTask(agent: DashboardAgentRow) {
   ) {
     return
   }
-  const state = useAppStore.getState()
-  const tab = structuredChatTabById(state.unifiedTabsByWorktree, agent.tab.worktreeId, agent.tab.id)
-  if (
-    !tab ||
-    chatPaneKey(tab.entityId) !== agent.paneKey ||
-    structuredAgentSessionOwnerForTab(state, tab) !== 'local'
-  ) {
+  const tab = localChatTab(agent)
+  if (!tab) {
     return
   }
   const items = findStructuredAgentSessionReadOwner(tab.entityId, { kind: 'local' })?.getSnapshot()
@@ -160,6 +183,15 @@ function loadedTask(agent: DashboardAgentRow) {
   return undefined
 }
 
+/** The current dispatch's name, unless the title or the task text already shows it. */
+function unshownDispatchLabel(agent: DashboardAgentRow, title: string, task: string): string {
+  const label = agent.childRow ? '' : liveDispatchLabel(agent)
+  const shown =
+    ` · ${title} · `.includes(` · ${label} · `) ||
+    label === buildOrchestrationTaskDisplayMetadata({ spec: task }).taskTitle
+  return shown ? '' : label
+}
+
 function TaskDetails({
   agent,
   showModel,
@@ -175,9 +207,16 @@ function TaskDetails({
   const summary = agent.childRow
     ? agent.childRow.name || title
     : getAgentRowPrimaryText({ prompt: agent.entry.prompt }) || title
+  const task = loaded?.task ?? summary
+  const dispatchLabel = unshownDispatchLabel(agent, title, task)
   return (
     <>
-      {title !== (loaded?.task ?? summary) && <div className="font-medium">{title}</div>}
+      {title !== task && <div className="font-medium">{title}</div>}
+      {dispatchLabel && (
+        <div>
+          {t('sidebar.childDetails.dispatchName', 'Current dispatch')} · {dispatchLabel}
+        </div>
+      )}
       {showModel && model && (
         <div>
           {t('components.native-chat.composer.model', 'Model')} · {model}
@@ -193,7 +232,7 @@ function TaskDetails({
           ? t('sidebar.childDetails.originalTask', 'Original task')
           : t('sidebar.childDetails.taskPreview', 'Task preview')}
       </div>
-      <div className="whitespace-pre-wrap">{loaded?.task ?? summary}</div>
+      <div className="whitespace-pre-wrap">{task}</div>
     </>
   )
 }

@@ -1,3 +1,4 @@
+import { observeAcpOutput, reportTextDrop } from './acp-session-output'
 // Preserve event order across journal backpressure; hold later events until the sink accepts.
 
 import { parseAgentJournalItemKey } from '../../../shared/agent-session/journal/agent-session-journal-item-key'
@@ -22,7 +23,6 @@ import {
   neverThrowingStructuredAgentSessionLogger,
   type StructuredAgentSessionLogger
 } from '../../native-chat/agent-session-wire/host/structured-agent-session-logger'
-import type { AcpTextDrop } from '../timeline/acp-turn-messages'
 import { AcpAgentTurnQuiet } from './acp-agent-turn-quiet'
 import { AcpLaneBackpressure } from './acp-lane-backpressure'
 import {
@@ -86,7 +86,7 @@ export class AcpStructuredLane {
       sessionId: deps.providerSessionId,
       dialect: deps.dialect,
       agentName: deps.agentName,
-      onTextDropped: (drop) => this.reportTextDrop(drop),
+      onTextDropped: (drop) => reportTextDrop(this.deps, this.logger, drop),
       numbersMessages: deps.requestGeneration !== undefined
     })
     this.assembler = createProviderTimelineAssembler({
@@ -238,7 +238,7 @@ export class AcpStructuredLane {
             : undefined
       )
       if (dropped === 'stream-mismatch' && event.type === 'text.delta') {
-        this.reportTextDrop({
+        reportTextDrop(this.deps, this.logger, {
           reason: dropped,
           itemId: 'id' in event.item ? event.item.id : undefined,
           channel: event.channel,
@@ -252,6 +252,9 @@ export class AcpStructuredLane {
         break
       }
       this.backlog.shift()
+      if (!dropped) {
+        observeAcpOutput(this.deps, this.openTurnId, event)
+      }
       if (dropped !== undefined && event.type === 'request.open') {
         event.onDropped?.()
       }
@@ -324,16 +327,5 @@ export class AcpStructuredLane {
 
   private publishSessionEnd(): void {
     this.publishEvidence([{ type: 'session-ended', observedAt: this.deps.now?.() ?? Date.now() }])
-  }
-
-  private reportTextDrop(drop: AcpTextDrop): void {
-    this.logger.warn('ACP text chunk rejected by its message stream', {
-      scope: `acp-text-${drop.reason}`,
-      sessionId: this.deps.sessionId,
-      providerSessionId: this.deps.providerSessionId,
-      agent: this.deps.agent,
-      generation: this.deps.generation,
-      ...drop
-    })
   }
 }

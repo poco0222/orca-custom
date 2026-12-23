@@ -4,6 +4,7 @@ import type { TuiAgent } from '../../../../../../../../shared/agent-launch/catal
 import { workerTabPerson } from '../../../../../../../bots/team-share/chat-tab-person'
 import type { AgentLaunchSurfaceFactory } from '../../../../../../../agent-launch/agent-launch-surface-factories'
 import type { OrcaRuntimeService } from '../../../../../../orca-runtime'
+import { hasWorkerNamingSource } from '../../../../../../orchestration/db/tasks/task-store'
 import type { OrchestrationDb } from '../../../../../../orchestration/db/orchestration-db'
 import type { CoordinatorChatPermission } from '../worker-chat-permission'
 import {
@@ -32,17 +33,10 @@ export function allowWorkerTaskNaming({
   taskId,
   params
 }: Pick<WorkerSurfaceFactoryArgs, 'db' | 'taskId' | 'params'>): boolean {
-  if (params.taskTitle?.trim() || params.adoptTaskId) {
+  if (params.adoptTaskId) {
     return false
   }
-  if (params.spec) {
-    return true
-  }
-  return (
-    params.task === taskId &&
-    db.db.prepare('SELECT task_title_source FROM tasks WHERE id = ?').get(taskId)
-      ?.task_title_source === 'derived'
-  )
+  return (!!params.spec || params.task === taskId) && hasWorkerNamingSource(db, taskId)
 }
 
 /** Create worker-specific background chat/redrive/mailbox or worker-task terminal without moving the sidebar. */

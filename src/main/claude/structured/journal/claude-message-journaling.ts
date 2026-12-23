@@ -51,6 +51,7 @@ import { writeClaudeUnseenToolResult } from './claude-unseen-tool-result'
 
 export type ClaudeMessageJournalContext = {
   sink: StructuredAgentSessionEventSink
+  replaying?: boolean
   tools: Map<string, ClaudeToolUse>
   streamedBlocks: ReturnType<typeof createClaudeStreamedBlockRegistry>
   streamedText: ReturnType<typeof createClaudeStreamedTextCheckpoints>
@@ -77,11 +78,17 @@ export function journalClaudeStream(
 ): boolean {
   const placed = ctx.streamedBlocks.placeAt(message)
   const delta = ctx.streamedBlocks.observe(message, observedAt)
-  const thinking = ctx.streamedThinking.observe(message, observedAt)
+  let rootText = delta?.parentToolUseId === null ? delta.text : null
+  const thinking = ctx.streamedThinking.observe(message, observedAt, (text) => {
+    rootText = text
+  })
   // Prefer message_start; use the first content delta for older streams that omit it.
   const source =
     delta || thinking ? claudeStreamTurnSource(message) : claudeStreamTurnStartSource(message)
   ctx.turn.ensureOpen(message, source, observedAt)
+  if (!ctx.replaying && rootText && ctx.turn.id) {
+    ctx.sink.observeOutput?.(ctx.turn.id, rootText)
+  }
   if (delta) {
     ctx.streamedText.append(delta.identity, delta.text, delta.parentToolUseId)
   }
@@ -207,6 +214,9 @@ export function journalClaudeMessage(
   }
   for (const tool of claudeToolUses(outputEnvelope)) {
     ctx.turn.ensureOpen(message, source, observedAt)
+    if (!ctx.replaying && !envelope.parentToolUseId && ctx.turn.id) {
+      ctx.sink.observeOutput?.(ctx.turn.id, '')
+    }
     ctx.tools.set(tool.id, tool)
     // Record child-owned calls here: grandchild frames name their tool IDs, absent from the root transcript.
     if (envelope.parentToolUseId) {

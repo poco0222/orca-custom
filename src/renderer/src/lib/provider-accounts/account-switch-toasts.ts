@@ -5,6 +5,9 @@ import { INLINE_ACTION_CLASS_NAMES } from '@/components/ui/sonner'
 import type { ClaudeHostRunningSessionsMove } from '../../../../shared/agent-accounts/managed-account-types'
 import type { AccountSwitchCopy } from './account-switch-copy'
 
+/** Marks what a switch did, for glass-themes.css; failures keep the ordinary toast look. */
+export const ACCOUNT_SWITCH_TOAST = { className: 'account-switch-toast' } as const
+
 /** Asks the server to restart the sessions it left running under Ask; resolves with what it did. */
 export type RestartHostSessions = () => Promise<ClaudeHostRunningSessionsMove | undefined>
 
@@ -58,6 +61,7 @@ function askHostRestart(
   toastId?: string
 ): void {
   toast.warning(copy.hostAsk(count, previous), {
+    ...ACCOUNT_SWITCH_TOAST,
     ...(toastId ? { id: toastId } : {}),
     description: translate(
       'accounts.claude.switchSessions.hostAskDescription',
@@ -95,10 +99,11 @@ export function announceAccountRestart(
           )
   ].filter((note): note is string => Boolean(note))
   if (notes.length === 0) {
-    toast.success(title)
+    toast.success(title, ACCOUNT_SWITCH_TOAST)
     return
   }
   toast.success(title, {
+    ...ACCOUNT_SWITCH_TOAST,
     description: joinSentences(notes),
     // A server's sessions have no rows here to review.
     ...(review && others > 0 ? reviewAction(review) : {})
@@ -122,7 +127,10 @@ export function warnStrandedAccountSessions(
   previous: string,
   review?: () => void
 ): void {
-  toast.warning(copy.stranded(count, previous), review ? reviewAction(review) : undefined)
+  toast.warning(copy.stranded(count, previous), {
+    ...ACCOUNT_SWITCH_TOAST,
+    ...(review ? reviewAction(review) : {})
+  })
 }
 
 /** Non-blocking toast for sessions left running because they are busy or can't resume. */
@@ -203,6 +211,7 @@ export function announceHeldAccountSessions(args: {
           count: heldCount
         })
   toast.success(title, {
+    ...ACCOUNT_SWITCH_TOAST,
     id: toastId,
     // Keep the action reachable until acted on, dismissed, or replaced by a later switch.
     duration: Number.POSITIVE_INFINITY,

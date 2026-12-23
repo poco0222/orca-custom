@@ -47,6 +47,8 @@ import {
   setAgentSessionRecordProviderConversationTitle,
   setAgentSessionRecordUserName,
   type AgentSessionUserNameExpectation,
+  type NamingGuard,
+  applyNameCommand,
   type AgentSessionUserNameWrite
 } from './agent-session-record-conversation-name'
 import {
@@ -73,6 +75,7 @@ export type AgentSessionRecordCommand =
     }
   | {
       kind: 'name-if-current'
+      guard?: NamingGuard
       consumeNamingBatch?: number
       name: string | null
       expected?: string | null
@@ -159,22 +162,7 @@ export function applyAgentSessionRecordCommand(
       return { record: result.record, result }
     }
     case 'name-if-current':
-      if (
-        record.conversationNameSource === 'user' ||
-        (command.consumeNamingBatch !== undefined &&
-          (record.openAiNaming?.batch !== command.consumeNamingBatch ||
-            record.openAiNaming.consumed)) ||
-        (command.expected !== undefined &&
-          (record.conversationName ?? null) !== command.expected) ||
-        (record.providerContextBoundary?.operationId ?? null) !== command.contextId
-      ) {
-        return { record, result: null }
-      }
-      next = setAgentSessionRecordConversationName(record, command.name, command.now)
-      if (command.consumeNamingBatch !== undefined && record.openAiNaming) {
-        next = { ...next, openAiNaming: { ...record.openAiNaming, consumed: true } }
-      }
-      break
+      return applyNameCommand(record, command)
     case 'launch-directory':
       next = pinAgentSessionRecordLaunchDirectory(record, command.launchDirectory, command.now)
       break
@@ -286,7 +274,8 @@ export function nameCommand(
   name: string | null,
   expected?: string | null,
   contextId: string | null = null,
-  consumeNamingBatch?: number
+  consumeNamingBatch?: number,
+  guard?: NamingGuard
 ) {
   return {
     kind: 'name-if-current' as const,
@@ -294,6 +283,7 @@ export function nameCommand(
     expected,
     contextId,
     consumeNamingBatch,
+    guard,
     now: Date.now()
   }
 }

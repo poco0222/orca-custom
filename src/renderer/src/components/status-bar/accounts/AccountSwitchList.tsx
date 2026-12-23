@@ -56,13 +56,16 @@ export function AccountSwitchSection({
   targets,
   panelShowsActiveAccount,
   onOpenSettings,
+  compared = false,
   children
 }: {
-  heading: string
+  heading?: string
   targets: readonly { active: boolean }[]
   panelShowsActiveAccount: boolean
   onOpenSettings: () => void
-  children: React.ReactNode
+  /** True when the comparison above already lists the accounts. With no rows either, only the settings link is left. */
+  compared?: boolean
+  children?: React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
   if (panelShowsActiveAccount && targets.length === 1 && targets[0].active) {
@@ -78,7 +81,9 @@ export function AccountSwitchSection({
   }
   return (
     <>
-      <AccountSwitchList heading={heading}>{children}</AccountSwitchList>
+      {compared || !children ? null : (
+        <AccountSwitchList heading={heading ?? ''}>{children}</AccountSwitchList>
+      )}
       <DropdownMenuSeparator />
       <DropdownMenuItem onSelect={onOpenSettings}>
         {t('auto.components.status.bar.StatusBar.75ded02687', 'Manage Accounts…')}

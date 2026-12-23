@@ -40,7 +40,7 @@ import type {
 } from '../../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
 import type { UsageLimitAccountScope } from '../recovery/structured-agent-session-usage-limit-account-scope'
 import type { AgentSessionStatusSummary } from '../../../../shared/agent-session/agent-session-wire'
-import type { JournalWriterCommit } from '../../agent-session-journal/journal-writer-changes'
+import type * as Journal from '../../agent-session-journal/journal-writer-changes'
 import type { AgentSessionWireRefusal } from '../../../../shared/agent-session/failures/agent-session-wire-refusals'
 import type { AgentSessionRecordStore } from '../../../runtime/agent-session/records/agent-session-record-store'
 import type { SetAgentSessionUserName } from '../../../runtime/agent-session/records/agent-session-record-conversation-name'
@@ -296,7 +296,7 @@ export type StructuredAgentSessionHostDeps = {
   observeCommittedRows?: (
     sessionId: string,
     journal: AgentSessionJournal,
-    rows: JournalWriterCommit | undefined
+    rows: Journal.JournalWriterCommit | undefined
   ) => void
   /** replay distinguishes restored/projected state from fresh journal events. */
   onSessionStatusChanged?: (
@@ -358,6 +358,7 @@ export type { StructuredChatNamingFailure } from '../../conversation-naming/stru
 import type { StructuredChatNamingFailure } from '../../conversation-naming/structured-chat-naming-types'
 
 export type StructuredAgentSessionConversationNaming = {
+  acceptedTask?: (id: string, task: Journal.AcceptedNamingTask) => void
   creationBatch?: (location: AgentSessionRecord['location']) => number | undefined
   publishName: (workspaceId: string, sessionId: string) => void
   activeSessionIds: () => string[]

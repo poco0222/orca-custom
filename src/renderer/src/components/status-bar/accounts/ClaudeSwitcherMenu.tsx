@@ -22,6 +22,8 @@ export type ClaudeSwitcherMenuProps = {
   asSubmenu?: boolean
   triggerContent?: React.ReactNode
   renderTriggerContent?: (rowAction: React.ReactNode) => React.ReactNode
+  /** The status bar's own button for this provider. */
+  trigger?: React.ReactElement
 } & (
   | { chatAction: ChatAccountAction; ownerUsage?: never }
   /** The status bar's owner observation: rows list that owner's accounts and readings. */
@@ -41,6 +43,7 @@ export function ClaudeSwitcherMenu(props: ClaudeSwitcherMenuProps): React.JSX.El
         iconOnly={props.iconOnly}
         asSubmenu={props.asSubmenu}
         triggerContent={props.triggerContent}
+        trigger={props.trigger}
         ariaLabel={t(
           'auto.components.status.bar.StatusBar.3dd7ddfae1',
           'Open Claude details and account switcher'

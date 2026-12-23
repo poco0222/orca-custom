@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { z } from 'zod'
+import { StatusEvent } from './bot-share-status.test-fixture'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Bot } from '../../../../shared/bot-types'
 import { OWNER_ACTS_FOR, type BotRequestAsker } from '../../../../shared/bots/bot-acts-for'
@@ -201,6 +201,7 @@ beforeEach(() => {
         })
         for (const { id } of SESSIONS) {
           emit({ type: 'status', session: summary(id) })
+          emit({ type: 'outputRate', sessionId: id, agent: 'claude', rate: null })
         }
         // Out of scope with its record kept, a chat this stream was sent still leaves it.
         workspaceOf.set(ids.alicesChat, folderWorkspaceKey(OTHER.folderWorkspaceId))
@@ -334,18 +335,6 @@ async function call(method: string, params: unknown) {
   )
 }
 
-const Session = z.object({ sessionId: z.string() })
-const StatusEvent = z.discriminatedUnion('type', [
-  z.object({
-    type: z.literal('snapshot'),
-    sessions: z.array(Session),
-    conversationNames: z.array(Session),
-    namingActiveSessionIds: z.array(z.string())
-  }),
-  z.object({ type: z.literal('status'), session: Session }),
-  z.object({ type: z.literal('removed'), sessionIds: z.array(z.string()) })
-])
-
 async function streamStatus(): Promise<string[]> {
   const streamed: string[] = []
   await dispatcher.dispatchStreamingObjects(
@@ -362,7 +351,9 @@ async function streamStatus(): Promise<string[]> {
               ]
             : event.type === 'status'
               ? [`status:${event.session.sessionId}`]
-              : event.sessionIds.map((sessionId) => `removed:${sessionId}`))
+              : event.type === 'outputRate'
+                ? [`outputRate:${event.sessionId}`]
+                : event.sessionIds.map((sessionId) => `removed:${sessionId}`))
         )
       }
     },
@@ -720,10 +711,16 @@ describe('the share guard', () => {
 
   it('streams a teammate the status and removals of every chat of the shared agent alone', async () => {
     const theirs = SESSIONS.filter((session) => session.bot === SHARED).map((session) => session.id)
-    const frames = ['removed', 'snapshot', 'name', 'naming', 'status', 'removed']
+    const frames = ['removed', 'snapshot', 'name', 'naming']
     const live = frames.flatMap((kind) => theirs.map((id) => `${kind}:${id}`))
     // A replayed removal hides another bot's closed chat but still clears a deleted chat's row.
-    expect(await streamStatus()).toEqual([`removed:${ids.deletedChat}`, ...live])
+    const updates = theirs.flatMap((id) => [`status:${id}`, `outputRate:${id}`])
+    expect(await streamStatus()).toEqual([
+      `removed:${ids.deletedChat}`,
+      ...live,
+      ...updates,
+      ...theirs.map((id) => `removed:${id}`)
+    ])
   })
 
   it('gives a teammate the shared bot’s roster line with where it is linked, without its SOUL.md', async () => {

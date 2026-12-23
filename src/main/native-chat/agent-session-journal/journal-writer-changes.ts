@@ -19,7 +19,14 @@ export type JournalPromptDispatch = {
   state: 'pending' | 'accepted' | 'rejected' | 'unknown'
 }
 
+export type AcceptedNamingTask = {
+  dispatchId: string
+  taskId: string
+  runId: string
+  submittedAt: number
+}
 export type JournalWriterPublication = {
+  acceptedNamingTasks?: AcceptedNamingTask[]
   resetPrompts?: true
   promptDispatches?: JournalPromptDispatch[]
   /** Whole in the writer; the copy posted to main is bounded (history catch-up messages are `journalPreviewSkeleton`s), so read bodies from the journal. */

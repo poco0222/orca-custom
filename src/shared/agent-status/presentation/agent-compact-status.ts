@@ -13,16 +13,16 @@ export type CompactAgentStatusEntry = Parameters<typeof agentVerdictStatusLine>[
   Pick<AgentStatusEntry, 'updatedAt'> &
   Partial<Pick<AgentStatusEntry, 'evidenceObservedAt' | 'mainAgent' | 'workingMode'>>
 
-/** What the agent itself reported, as every compact row reads it (a sidebar card's, a bot row's on
- *  either app); null when it has said nothing yet. */
-export function compactAgentStatusLine(args: {
+type CompactAgentNoticeArgs = {
   entry: CompactAgentStatusEntry
   state: AgentRowState
   presentation: ProgramStatusPresentation
   now: number
   labels: { stopping: string; monitoring: string }
-  lastAssistantMessage?: string
-}): string | null {
+}
+
+/** What a row must say about its state (a block, a verdict, silence, stopping, monitoring), never the agent's output. */
+export function compactAgentStatusNotice(args: CompactAgentNoticeArgs): string | null {
   const { entry, state, presentation } = args
   // Program-reported blocks need user attention before other row details.
   if (presentation.attention) {
@@ -46,6 +46,18 @@ export function compactAgentStatusLine(args: {
   // Why: the lead turn is over in monitoring, so its last tool line is stale; name the state instead.
   if (state === 'working' && entry.workingMode === 'monitoring') {
     return args.labels.monitoring
+  }
+  return null
+}
+
+/** What the agent itself reported, as a bot row reads it on either app; null when it has said nothing yet. */
+export function compactAgentStatusLine(
+  args: CompactAgentNoticeArgs & { lastAssistantMessage?: string }
+): string | null {
+  const { entry, state, presentation } = args
+  const notice = compactAgentStatusNotice(args)
+  if (notice !== null) {
+    return notice
   }
   const toolPreview = formatAgentToolPreview(entry, state)
   if (toolPreview) {

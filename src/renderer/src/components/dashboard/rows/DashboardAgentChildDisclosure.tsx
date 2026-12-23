@@ -142,10 +142,13 @@ export function DashboardAgentChildDisclosure({
 export function SidebarInlineAgentCliIcon({
   agentType,
   tooltipLabel,
+  tooltipDetail,
   status
 }: {
   agentType: AgentType
   tooltipLabel: string
+  /** A quieter second line. */
+  tooltipDetail?: string
   /** When set, the logo itself shows the row's state and the label names it. */
   status?: SidebarLogoStatus | null
 }) {
@@ -169,6 +172,7 @@ export function SidebarInlineAgentCliIcon({
       </TooltipTrigger>
       <TooltipContent side="top" sideOffset={4}>
         {label}
+        {tooltipDetail && <div className="opacity-70">{tooltipDetail}</div>}
       </TooltipContent>
     </Tooltip>
   )

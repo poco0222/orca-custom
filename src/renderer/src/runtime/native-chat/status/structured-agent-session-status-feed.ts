@@ -1,3 +1,4 @@
+import { createSessionOutputRateStore } from './session-output-rate-store'
 // Share one read-only host status stream per target. Retain latest summaries across disconnect and merge fresh snapshots; tab maps own visibility, so this feed retracts only deleted chats' summaries.
 
 import { AGENT_SESSION_WORKSPACE_SLEEP_MARK_RUNTIME_CAPABILITY } from '../../../../../shared/agent-session/lifecycle/stopping/agent-session-workspace-sleep'
@@ -29,6 +30,7 @@ import {
 } from './structured-agent-session-status-dispatch'
 
 export type StructuredAgentSessionStatusFeedOwner = {
+  outputRates?: Pick<ReturnType<typeof createSessionOutputRateStore>, 'read' | 'subscribeSession'>
   activate: () => () => void
   /** The live map, updated in place: read entries, never use its identity as a change signal. */
   getSnapshot: () => AgentSessionStatusSnapshot
@@ -58,6 +60,7 @@ export function structuredAgentSessionStatusFeedKey(target: RuntimeClientTarget)
 
 function createOwner(target: RuntimeClientTarget): OwnedStatusFeed {
   // Updated in place like a keyed entity store: one session's change must not copy every retained summary.
+  const outputRates = createSessionOutputRateStore()
   const snapshot = new Map<string, AgentSessionStatusSummary>()
   const names = new Map<string, AgentSessionConversationName>()
   let namingRevision = 0
@@ -77,6 +80,10 @@ function createOwner(target: RuntimeClientTarget): OwnedStatusFeed {
   let held: (() => void) | null = null
 
   const applyEvent = (event: AgentSessionStatusEvent): void => {
+    if (event.type === 'outputRate') {
+      outputRates.apply(event)
+      return
+    }
     const touched = new Set<string>()
     let wholeHost = false
     if (event.type === 'snapshot') {
@@ -108,6 +115,7 @@ function createOwner(target: RuntimeClientTarget): OwnedStatusFeed {
       knownSleep.set(event.session.sessionId, agentSessionStatusSleptAt(event.session))
     } else if (event.type === 'removed' && Array.isArray(event.sessionIds)) {
       for (const sessionId of event.sessionIds) {
+        outputRates.remove(sessionId)
         confirmedSessions.delete(sessionId)
         knownSleep.delete(sessionId)
       }
@@ -157,6 +165,7 @@ function createOwner(target: RuntimeClientTarget): OwnedStatusFeed {
       return
     }
     generation += 1
+    outputRates.clearRates()
     namingActiveSessionIds = null
     confirmedSessions.clear()
     revokeAgentSessionStatusLiveInPlace(snapshot)
@@ -247,6 +256,7 @@ function createOwner(target: RuntimeClientTarget): OwnedStatusFeed {
   }
   const stop = (): void => {
     generation += 1
+    outputRates.clearRates()
     clearReconnect()
     dropHandle()
     reconnectAttempt = 0
@@ -261,6 +271,7 @@ function createOwner(target: RuntimeClientTarget): OwnedStatusFeed {
   }
 
   return {
+    outputRates,
     activate: () => {
       const token = Symbol('status-feed')
       activations.add(token)

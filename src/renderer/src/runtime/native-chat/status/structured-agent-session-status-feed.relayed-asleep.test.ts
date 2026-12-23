@@ -1,13 +1,17 @@
 // QA: a Mac's status feed for a relayed WSL host retried every 5 s, forever, once its machine had
 // stopped the host idle, and the first retry relaunched it. The feed waits for the host to be listed
 // awake (a person's wake re-reads the list) and then follows it again.
+import type { AgentSessionStatusEvent } from '../../../../../shared/agent-session/agent-session-wire'
 import { afterEach, expect, it, vi } from 'vitest'
 import { toRelayedWslHostEnvironmentId } from '../../../../../shared/remote-runtime/relay/relayed-wsl-host-id'
 import { setRelayedWslHosts } from '../../../../../shared/remote-runtime/relay/relayed-wsl-hosts'
 import type { RelayedWslHostView } from '../../../../../shared/remote-runtime/relay/relayed-wsl-host-view'
 
 const mocks = vi.hoisted(() => ({
-  opened: new Array<{ onError: (error: unknown) => void }>()
+  opened: new Array<{
+    onEvent: (event: AgentSessionStatusEvent) => void
+    onError: (error: unknown) => void
+  }>()
 }))
 vi.mock('../../rpc/compatibility/runtime-capability-proof', () => ({
   runtimeEnvironmentSupportsCapability: async () => true
@@ -15,10 +19,10 @@ vi.mock('../../rpc/compatibility/runtime-capability-proof', () => ({
 vi.mock('../requests/structured-agent-session-subscriptions', () => ({
   subscribeStructuredAgentSessionStatus: async (
     _target: unknown,
-    _onEvent: unknown,
+    onEvent: (event: AgentSessionStatusEvent) => void,
     onError: (error: unknown) => void
   ) => {
-    mocks.opened.push({ onError })
+    mocks.opened.push({ onError, onEvent })
     return { unsubscribe: () => {} }
   }
 }))
@@ -73,4 +77,36 @@ it('never opens a feed for a host already listed asleep', async () => {
   getStructuredAgentSessionStatusFeed({ kind: 'environment', environmentId: RELAYED }).activate()
   await vi.advanceTimersByTimeAsync(60_000)
   expect(mocks.opened).toHaveLength(0)
+})
+
+it('isolates transient rates by host and session and rejects stale stream updates', async () => {
+  vi.useFakeTimers()
+  const local = getStructuredAgentSessionStatusFeed({ kind: 'local' })
+  const remote = getStructuredAgentSessionStatusFeed({ kind: 'environment', environmentId: 'host' })
+  local.activate()
+  remote.activate()
+  await flush()
+  let wakes = 0
+  local.subscribe(() => wakes++)
+  local.outputRates?.subscribeSession('other', () => wakes++)
+  const event: AgentSessionStatusEvent = {
+    type: 'outputRate',
+    sessionId: 's',
+    agent: 'claude',
+    rate: { approximate: true, phase: 'live', tokensPerSecond: 42 }
+  }
+  const first = mocks.opened[0]
+  first.onEvent(event)
+  expect(local.outputRates?.read('s')).toEqual(event.rate)
+  expect(remote.outputRates?.read('s')).toBeNull()
+  expect(wakes).toBe(0)
+  first.onError(new Error('offline'))
+  first.onEvent(event)
+  expect(local.outputRates?.read('s')).toBeNull()
+  await vi.advanceTimersByTimeAsync(1000)
+  const latest = mocks.opened[2]
+  latest.onEvent(event)
+  expect(local.outputRates?.read('s')).toEqual(event.rate)
+  latest.onEvent({ type: 'removed', sessionIds: ['s'] })
+  expect(local.outputRates?.read('s')).toBeNull()
 })

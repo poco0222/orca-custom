@@ -178,10 +178,77 @@ export async function compareAndSetAgentSessionRecordName(
   return matched ? record : null
 }
 
+export type NamingGuard = {
+  batch: number
+  dispatchId?: string
+  claim?: true
+}
+
 export type CompareAndSetConversationName = (
   sessionId: string,
   name: string | null,
   expected?: string | null,
   contextId?: string | null,
-  consumeNamingBatch?: number
+  consumeNamingBatch?: number,
+  guard?: NamingGuard
 ) => Promise<AgentSessionRecord | null>
+
+export function applyNameCommand(
+  record: AgentSessionRecord,
+  command: {
+    name: string | null
+    expected?: string | null
+    contextId: string | null
+    consumeNamingBatch?: number
+    guard?: NamingGuard
+    now: number
+  }
+) {
+  let next: AgentSessionRecord
+  const guard = command.guard
+  const ticket = record.openAiNaming
+  if (guard?.claim && guard.dispatchId) {
+    const dispatches =
+      record.namedWorkerDispatches ??
+      (ticket?.consumed && ticket.dispatchId ? [ticket.dispatchId] : [])
+    if (
+      record.conversationNameSource === 'user' ||
+      dispatches.includes(guard.dispatchId) ||
+      (record.providerContextBoundary?.operationId ?? null) !== command.contextId
+    ) {
+      return { record, result: null }
+    }
+    next = {
+      ...setAgentSessionRecordConversationName(
+        record,
+        record.conversationName ?? command.name,
+        command.now
+      ),
+      openAiNaming: {
+        batch: guard.batch,
+        dispatchId: guard.dispatchId,
+        consumed: true
+      },
+      namedWorkerDispatches: [...dispatches, guard.dispatchId]
+    }
+    return { record: next, result: next }
+  }
+  if (guard && (ticket?.batch !== guard.batch || ticket.dispatchId !== guard.dispatchId)) {
+    return { record, result: null }
+  }
+  if (
+    record.conversationNameSource === 'user' ||
+    (command.consumeNamingBatch !== undefined &&
+      (record.openAiNaming?.batch !== command.consumeNamingBatch ||
+        record.openAiNaming.consumed)) ||
+    (command.expected !== undefined && (record.conversationName ?? null) !== command.expected) ||
+    (record.providerContextBoundary?.operationId ?? null) !== command.contextId
+  ) {
+    return { record, result: null }
+  }
+  next = setAgentSessionRecordConversationName(record, command.name, command.now)
+  if (command.consumeNamingBatch !== undefined && record.openAiNaming) {
+    next = { ...next, openAiNaming: { ...record.openAiNaming, consumed: true } }
+  }
+  return { record: next, result: next }
+}

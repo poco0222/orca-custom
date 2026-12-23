@@ -289,6 +289,7 @@
     },
     "childDetails": {
       "configuredEffort": "Configured effort",
+      "dispatchName": "Current dispatch",
       "originalTask": "Original task",
       "taskPreview": "Task preview"
     },
@@ -410,6 +411,12 @@
       "botRemoved": "Bot deleted",
       "botUnavailable": "Unable to load bot",
       "workspaceRemoved": "Source workspace removed"
+    },
+    "outputRate": {
+      "liveHint": "Output speed right now",
+      "averageHint": "Average output speed of the last turn, pauses excluded",
+      "unit": "t/s",
+      "estimateHint": "Estimated from streamed text; the provider may count differently"
     }
   },
   "app": {
@@ -1141,7 +1148,7 @@
         "antigravityGoogle": "Sends each chat’s first message to Antigravity to name it, which uses your Antigravity quota on your Google account.",
         "followsThisComputer": "{{host}} follows this computer’s setting. Choose this computer in the Host menu at the top of Settings to change it.",
         "openAi": "Generate chat titles with OpenAI",
-        "openAiDescription": "Replaces the naming method below on this computer. The first message of each new chat, including delegated chats, is sent to the OpenAI API once for a short title, using the voice transcription key. Billed to your API balance, which can’t be limited to free credits.",
+        "openAiDescription": "Replaces the naming method below on this computer. Sends the first message of each new chat to the OpenAI API for a short title. For a chat run by another agent, sends the task text each time it is given a task. Follow-up messages are not sent, and chats you named yourself send nothing. Uses the voice transcription key. Billed to your API balance, which can’t be limited to free credits.",
         "openAiPaused": "Paused because your OpenAI API balance ran out. You can turn it back on once your balance is available again.",
         "openAiResume": "Resume",
         "openAiKeyMissing": "Needs the OpenAI API key used for voice transcription.",
@@ -7076,6 +7083,13 @@
             "dismiss": "Dismiss",
             "openSettings": "Open Settings",
             "gotIt": "Got it"
+          },
+          "AccountUsageComparison": {
+            "switch": "Switch",
+            "switchTo": "Switch to {{account}}"
+          },
+          "UsageProviderMenu": {
+            "open": "Open {{provider}} usage details"
           },
           "UsageRosterPanel": {
             "wslUsageNotShown": "WSL usage isn't shown yet",

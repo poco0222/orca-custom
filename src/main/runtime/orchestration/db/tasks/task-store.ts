@@ -12,6 +12,18 @@ import {
   listTaskIdsByStatus
 } from './task-status-queries'
 
+export function taskForWorkerNaming(db: OrchestrationDb, id: string) {
+  return hasWorkerNamingSource(db, id) ? db.getTask(id) : undefined
+}
+
+export function hasWorkerNamingSource(db: OrchestrationDb, id: string) {
+  return (
+    db.db
+      .prepare("SELECT 1 FROM tasks WHERE id = ? AND task_title_source IN ('derived','explicit')")
+      .get(id) !== undefined
+  )
+}
+
 export function createTask(
   this: OrchestrationDb,
   task: {

@@ -7,6 +7,7 @@ import type { CodexRateLimitAccountsState } from '../../../../../shared/agent-ac
 import type { ProviderRateLimits } from '../../../../../shared/agent-usage/rate-limits/rate-limit-types'
 import { isCodexUsageSignInRequired } from '../../../../../shared/agent-accounts/codex/codex-auth-errors'
 import { translate } from '@/i18n/i18n'
+import type { AccountReadingSlot } from './account-reading-ownership'
 import {
   getCodexAccountDisplayDetail,
   getCodexAccountDisplayLabel
@@ -17,8 +18,17 @@ import {
   getCodexStatusWslKey,
   type CodexStatusRuntimeTarget,
   type CodexStatusSwitchGroup,
+  type CodexStatusSwitchTarget,
   type StatusSwitchGroupOptions
 } from './status-bar-runtime-targets'
+
+export function codexReadingSlot(target: CodexStatusSwitchTarget): AccountReadingSlot {
+  return {
+    accountIds: [target.id],
+    runtime: target.runtimeTarget.runtime,
+    wslDistro: target.runtimeTarget.wslDistro
+  }
+}
 
 type CodexStatusAccount = CodexRateLimitAccountsState['accounts'][number]
 

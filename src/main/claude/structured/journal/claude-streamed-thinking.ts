@@ -92,7 +92,11 @@ export function createClaudeStreamedThinking(deps: {
   }
 
   return {
-    observe: (frame: Record<string, unknown>, observedAt: number): boolean => {
+    observe: (
+      frame: Record<string, unknown>,
+      observedAt: number,
+      onRootText?: (text: string) => void
+    ): boolean => {
       // A new message abandons unfinished blocks in the same stream.
       const restarted = streamScope(frame)
       if (restarted !== null) {
@@ -104,6 +108,9 @@ export function createClaudeStreamedThinking(deps: {
       const delta = blocks.observe(frame, observedAt)
       if (!delta) {
         return false
+      }
+      if (delta.parentToolUseId === null) {
+        onRootText?.(delta.text)
       }
       const identity = delta.identity
       if (identity.provider === 'claude') {

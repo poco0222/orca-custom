@@ -1,0 +1,252 @@
+/* A session on one line in the glass tree (GlassTreeRowBody.tsx): logo, title +N, time, model, speed.
+   Row geometry, connectors and the selection glass are glass-tree.css's; the id that never exists lifts these rules
+   to the level of its own row rules. */
+:root[data-glass-theme='orca:iris'].dark [data-glass-tree] {
+  --gt-iris: #a6baff;
+}
+:root[data-glass-theme='orca:dusk'].dark [data-glass-tree] {
+  --gt-iris: #e3abb8;
+}
+:root.dark
+  [data-glass-tree]
+  [data-glass-select]
+  > [data-glass-select-glass]:is([data-glass-select-glass], #glass-tree-wins) {
+  background: linear-gradient(
+    115deg,
+    color-mix(in srgb, var(--gt-iris) 21%, transparent),
+    color-mix(in srgb, var(--gt-iris) 11%, transparent)
+  );
+  box-shadow:
+    inset 0 1px #ffffff14,
+    inset 0 0 0 1px color-mix(in srgb, var(--gt-iris) 20%, transparent);
+}
+
+[data-glass-tree]
+  [data-worktree-card-surface]
+  [data-workspace-agent-row][data-glass-row-key]:is([data-workspace-agent-row], #glass-tree-wins) {
+  --tree-title: color-mix(in srgb, var(--gt-ink) 82%, transparent);
+  --tree-quiet: color-mix(in srgb, var(--gt-dim) 76%, transparent);
+  gap: 0;
+  padding-inline-end: 5px !important;
+  &:is(:hover, [data-focused-agent-pane='true']) {
+    --tree-title: var(--gt-ink);
+  }
+
+  /* ── Logo: turns while the session runs; its badge sits still in a notch, so it needs no backing colour ── */
+  > [data-tree-logo] {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    [data-glass-status] {
+      min-width: 0;
+    }
+  }
+  [data-tree-logo][data-tree-badge] > .worktree-agent-cli-icon {
+    mask: radial-gradient(
+      circle 7px at calc(100% - 1px) calc(100% - 2px),
+      transparent 6.6px,
+      #000 7.1px
+    );
+  }
+  [data-tree-logo-spinning] > .worktree-agent-cli-icon > * {
+    animation: tree-logo-turn 6s linear infinite;
+  }
+  [data-tree-logo-spinning][data-animation-offscreen] > .worktree-agent-cli-icon > * {
+    animation-play-state: paused;
+  }
+  [data-tree-logo-badge] {
+    position: absolute;
+    right: -5px;
+    bottom: -4px;
+    width: 12px;
+    height: 12px;
+    pointer-events: none;
+    > svg {
+      display: block;
+      width: 12px;
+      height: 12px;
+      overflow: visible;
+    }
+    &[data-tree-logo-badge='question'] path:first-child {
+      fill: var(--qt-q-fill);
+      stroke: var(--qt-q-fill);
+    }
+    &[data-tree-logo-badge='question'] path:not(:first-child) {
+      stroke: var(--qt-q-ink);
+      stroke-width: 2.5;
+    }
+    &[data-tree-logo-badge='alert'] circle {
+      fill: var(--qt-err-fill);
+      stroke: var(--qt-err-fill);
+    }
+    &[data-tree-logo-badge='alert'] :is(line, path) {
+      stroke: var(--qt-err-ink);
+      stroke-width: 2.5;
+    }
+    &[data-tree-logo-badge='check'] path:first-child {
+      fill: var(--color-emerald-500);
+      stroke: var(--color-emerald-500);
+    }
+    &[data-tree-logo-badge='check'] path:not(:first-child) {
+      stroke: var(--qt-q-ink);
+      stroke-width: 2.5;
+    }
+    &[data-tree-logo-badge='activity'] {
+      color: var(--agent-working-text);
+    }
+    &[data-tree-logo-badge='dashed'] {
+      color: var(--color-amber-500);
+    }
+  }
+
+  /* ── Title and what gives way for it. Its width comes from the row alone (use-tree-title-fit.ts) ── */
+  > [data-tree-title-area] {
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    min-width: 0;
+    margin-inline-start: 6px;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  [data-tree-title] {
+    position: relative;
+    flex: none;
+    max-width: 100%;
+    font-weight: 400;
+    color: var(--tree-title);
+    transition: color 160ms ease;
+    /* Unread keeps its meaning without the draft-foreign bold. */
+    &.font-semibold {
+      font-weight: 500;
+      color: var(--gt-ink);
+    }
+  }
+  [data-tree-notice] {
+    flex: 0 1 auto;
+    min-width: 0;
+    margin-inline-start: 6px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--tree-quiet);
+  }
+  [data-glass-kids] {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    height: 18px;
+    margin-inline-start: 2px;
+    padding: 0 3px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    font: inherit;
+    font-size: 10.5px;
+    font-weight: 500;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    color: color-mix(in srgb, var(--gt-dim) 92%, transparent);
+    cursor: pointer;
+    transition: color 160ms ease;
+    &[data-tree-hidden-state='pending'] {
+      color: var(--qt-q-fill);
+    }
+    &[data-tree-hidden-state='failed'] {
+      color: color-mix(in srgb, var(--qt-err-fill) 75%, var(--gt-ink));
+    }
+  }
+  &:is(:hover, [data-focused-agent-pane='true'], [data-glass-holds-arc])
+    [data-glass-kids]:not([data-tree-hidden-state]) {
+    color: color-mix(in srgb, var(--gt-ink) 86%, transparent);
+  }
+
+  /* ── Time, model, speed: bright while text streams, softer while a tool runs, quiet otherwise ── */
+  [data-tree-time],
+  > [data-tree-model],
+  > [data-session-output-rate] {
+    flex: none;
+    margin-inline: 6px 0;
+    font-size: 10.5px;
+    line-height: 1.25;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    color: var(--tree-quiet);
+  }
+  [data-tree-time] {
+    margin-inline-start: auto;
+    padding-inline-start: 6px;
+    &[hidden] {
+      display: none;
+    }
+  }
+  > [data-tree-model] {
+    max-width: 40%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: color-mix(in srgb, var(--gt-dim) 88%, transparent);
+  }
+  > :is([data-sidebar-logo-progress], .font-mono) {
+    flex: none;
+    margin-inline-start: 6px;
+  }
+  > [data-session-output-rate] {
+    text-align: end;
+    transition: color 300ms ease;
+    > span {
+      display: inline;
+      margin-inline-start: 2px;
+      font-size: 9.5px;
+      line-height: 0;
+      opacity: 0.72;
+    }
+  }
+  &[data-glass-state='working'] > [data-session-output-rate] {
+    color: color-mix(in srgb, var(--gt-iris) 40%, var(--gt-dim));
+    &[data-session-output-rate='live'] {
+      color: color-mix(in srgb, var(--gt-iris) 30%, var(--gt-ink));
+    }
+  }
+
+  /* Wide: model and speed line up as columns. */
+  @container agent-row (width >= 17rem) {
+    > [data-tree-model]:has(~ [data-session-output-rate]) {
+      min-width: 34px;
+      margin-inline-start: 12px;
+    }
+    > [data-session-output-rate] {
+      min-width: 40px;
+      margin-inline-start: 10px;
+    }
+  }
+  /* Narrow: the unit goes, and sub-agents sit a little closer to their line. */
+  @container agent-row (width < 10.5rem) {
+    > [data-session-output-rate] {
+      margin-inline-start: 5px;
+      > span {
+        display: none;
+      }
+    }
+    &:is(.worktree-agent-lineage-children *) > [data-tree-logo] {
+      margin-inline-start: -5px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-tree-logo-spinning] > .worktree-agent-cli-icon > * {
+      animation: none;
+    }
+  }
+}
+[data-reduce-effects]
+  [data-glass-tree]
+  [data-tree-logo-spinning]
+  > .worktree-agent-cli-icon:is(.worktree-agent-cli-icon, #glass-tree-wins#glass-tree-wins)
+  > * {
+  animation: none;
+}
+@keyframes tree-logo-turn {
+  to {
+    rotate: 360deg;
+  }
+}

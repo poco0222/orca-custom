@@ -158,6 +158,8 @@ export type AgentSessionRecord = AgentSessionProviderSwitchFields & {
    *  chose. */
   conversationNameSource?: 'user'
   openAiNaming?: { batch: number; dispatchId?: string; consumed?: true }
+  /** Independent of context resets: a dispatch may only be disclosed once. */
+  namedWorkerDispatches?: string[]
   /** Last title reported for the active provider session so restarts ignore unchanged snapshots. */
   providerConversationTitle?: AgentSessionProviderConversationTitle
   /** When the user's Sleep stopped this chat; the next admitted send clears it. */

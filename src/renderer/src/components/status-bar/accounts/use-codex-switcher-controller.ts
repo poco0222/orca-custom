@@ -44,10 +44,13 @@ export function useCodexSwitcherController(
   codex: ProviderRateLimits,
   ownerUsage: OwnerUsageRateLimits,
   owner: AccountOwner,
-  checkHostSupport = false
+  checkHostSupport = false,
+  /** The status bar's always-mounted button reads the roster and host only once opened. */
+  readsOnOpen = false
 ) {
   const t = useTranslate()
   const [open, setOpen] = useState(false)
+  const reads = open || !readsOnOpen
   const [isSwitching, setIsSwitching] = useState(false)
   const [reauthenticatingAccountId, setReauthenticatingAccountId] = useState<string | null>(null)
   // Why: pending-action flags outlive an owner change; the list hook's guard is per owner.
@@ -71,7 +74,7 @@ export function useCodexSwitcherController(
         ?.name ?? t('auto.components.status.bar.StatusBar.remoteServerLabel', 'Remote server'))
     : undefined
   const windowsTerminalCapabilities = useWindowsTerminalCapabilities(
-    navigator.userAgent.includes('Windows') || hasActiveRuntimeEnvironment,
+    reads && (navigator.userAgent.includes('Windows') || hasActiveRuntimeEnvironment),
     false,
     getWindowsTerminalCapabilityOwnerKey(activeRuntimeEnvironmentId),
     runtimeTarget
@@ -89,7 +92,7 @@ export function useCodexSwitcherController(
     runtimeTarget,
     codexAccountSyncKey,
     EMPTY_CODEX_ACCOUNTS,
-    !hasActiveRuntimeEnvironment
+    reads && !hasActiveRuntimeEnvironment
   )
   const {
     roster,

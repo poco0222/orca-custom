@@ -5,6 +5,7 @@ import { getClaudeAccountLabel } from './claude-account-label'
 import type { ClaudeAccountSnapshot } from './claude-account-switch-sessions'
 import { claudeAccountSwitchCopy } from './account-switch-copy'
 import {
+  ACCOUNT_SWITCH_TOAST,
   announceAccountRestart,
   announceHostAccountMove,
   warnStrandedAccountSessions,
@@ -54,7 +55,8 @@ export function warnUncheckedSessions(count: number, previous: string): void {
           'accounts.claude.switchSessions.uncheckedOther',
           "Couldn't check {{count}} terminals for Claude. Any Claude running there stays on {{previous}} until restarted.",
           { count, previous }
-        )
+        ),
+    ACCOUNT_SWITCH_TOAST
   )
 }
 
@@ -75,6 +77,7 @@ export function warnSharedSessions(count: number, previous: string): void {
           'accounts.claude.switchSessions.sharedOther',
           "{{count}} Claude sessions stay on {{previous}} because another pane has the same conversation open. Restarting could reopen the other pane's conversation.",
           { count, previous }
-        )
+        ),
+    ACCOUNT_SWITCH_TOAST
   )
 }

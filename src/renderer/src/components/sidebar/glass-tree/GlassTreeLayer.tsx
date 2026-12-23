@@ -15,6 +15,7 @@ import {
 import { syncGroupGlass, syncHeaderActions } from './glass-tree-groups'
 import { projectHeader } from './glass-tree-geometry'
 import { returnToCurrent } from './glass-tree-return'
+import { useOpenDispatchedBranches } from './open-dispatched-branches'
 import { foldOwner, onTreeKeyDown } from './glass-tree-keyboard'
 import './glass-tree.css'
 
@@ -42,6 +43,7 @@ function useGlassContext(): GlassContext {
 /** The tree's layers inside the virtual list: group glass and selection glass under the rows, the parent marker
  *  and its return lane above them. One driver places them every frame while anything moves. */
 export function GlassTreeLayer(): React.JSX.Element {
+  useOpenDispatchedBranches()
   const t = useTranslate()
   const context = useGlassContext()
   const contextRef = useRef(context)

@@ -1,3 +1,4 @@
+import { mintSessionEventSink, type SessionSignals } from './session-event-sink'
 import {
   sameProviderChild,
   heldProviderChildReader
@@ -8,10 +9,9 @@ import { createRestartReconciler } from '../recovery/structured-agent-session-re
 import { StructuredAgentSessionDeliveryOrder } from '../delivery/structured-agent-session-delivery-order'
 import type { AgentSessionOwnerProbe } from '../../../../shared/agent-session/lifecycle/leases/agent-session-lease-adjudication'
 import type { AgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-record'
-import {
-  createDeferredStructuredAgentSessionEventSink,
-  type DeferredStructuredAgentSessionEventSink,
-  type StructuredAgentSessionSinkBarrier
+import type {
+  DeferredStructuredAgentSessionEventSink,
+  StructuredAgentSessionSinkBarrier
 } from '../journal-ingress/structured-agent-session-event-sink'
 import type {
   StructuredAgentSessionHostSession,
@@ -25,7 +25,6 @@ import { recordAgentSessionStartup } from '../../../observability/agent-session-
 import { StructuredAgentSessionStartupAttempts } from '../startup/structured-agent-session-startup-attempt'
 
 import type { StructuredAgentSessionExpiredStartup } from '../startup/structured-agent-session-startup-tracking'
-import type { StructuredAgentSessionClientDelivery } from '../publication/subscribers/structured-agent-session-client-delivery'
 import {
   StructuredAgentSessionStartupContractError,
   StructuredAgentSessionStartupExpiredError
@@ -48,10 +47,7 @@ export class StructuredAgentSessionHostRuntimeState {
     /** Expire published starts; still-acquiring attempts abort here. */
     onStartupExpired?: (expired: StructuredAgentSessionExpiredStartup) => void,
     private readonly deliveryActive?: (sessionId: string) => boolean,
-    private readonly childWork?: Pick<
-      StructuredAgentSessionClientDelivery,
-      'childWorkOpen' | 'drainChildWork'
-    >
+    private readonly childWork?: SessionSignals
   ) {
     this.acquireAborts = new StructuredAgentSessionAcquireAborts((id) => this.refreshActivity(id))
     this.startFlights = new StructuredAgentSessionStartFlights((id) => this.refreshActivity(id))
@@ -228,19 +224,14 @@ export class StructuredAgentSessionHostRuntimeState {
 
   /** Cache only after adoption so failed attempts cannot leave queues for later attaches. */
   mintEventSink(sessionId: string): DeferredStructuredAgentSessionEventSink {
-    const minted: DeferredStructuredAgentSessionEventSink =
-      createDeferredStructuredAgentSessionEventSink({
-        sessionId,
-        logger: this.deps.logger,
-        onWorkChanged: () => this.refreshActivity(sessionId),
-        onFailed: (error) => {
-          // Attempt sinks cannot force down the session’s adopted provider.
-          if (this.eventSinks.get(sessionId) === minted) {
-            this.onEventSinkFailure?.(sessionId, error)
-          }
-        }
-      })
-    return minted
+    return mintSessionEventSink(
+      sessionId,
+      this.eventSinks,
+      this.deps.logger,
+      () => this.refreshActivity(sessionId),
+      this.onEventSinkFailure,
+      this.childWork?.observeOutput
+    )
   }
 
   adoptEventSink(sessionId: string, sink: DeferredStructuredAgentSessionEventSink): void {

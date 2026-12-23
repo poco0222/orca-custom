@@ -15,7 +15,9 @@ import {
 } from '../../../native-chat/agent-session-wire/host/structured-agent-session-logger'
 import { maybeAutoRenameWorkspaceOnFirstStructuredTurn } from '../../../agent-hooks/first-work/first-work-structured-session-rename'
 import { firstWorkRenameDeps } from '../../../agent-hooks/first-work/first-work-rename-runtime'
+import { taskForWorkerNaming } from '../../orchestration/db/tasks/task-store'
 import { workerTaskTitle } from '../../orchestration/workers/identity/worker-identity'
+import { createChatOrcaSessionIdResolver } from '../../orchestration/addressing/session-lineage/canonical-orca-session-id'
 import { structuredWorkerProcessIncarnation } from '../../orchestration/terminal-authority/structured-sessions/structured-worker-incarnation'
 import { createStructuredChatNamingHandler } from '../../../native-chat/structured-chat-naming'
 import { structuredChatNamingDeps } from '../naming/structured-chat-naming-runtime'
@@ -165,13 +167,27 @@ export async function ensureRuntimeStructuredAgentSessionHost(
               agent,
               context.requireStore().getSettings()
             ),
-          workerNamingTask: (sessionId, dispatchId) => {
+          workerNamingTask: (sessionId, dispatchId, runId) => {
             const db = context.getOrchestrationDbIfAvailable()
             const dispatch = db?.getDispatchContextById(dispatchId)
-            if (dispatch?.process_incarnation !== structuredWorkerProcessIncarnation(sessionId)) {
+            const root = createChatOrcaSessionIdResolver()(sessionId)
+            const worker = db?.getWorkerDispatch(dispatchId)
+            if (
+              !db ||
+              !worker ||
+              !dispatch ||
+              dispatch.run_id !== runId ||
+              dispatch.process_incarnation !== structuredWorkerProcessIncarnation(root) ||
+              (dispatch.starter_person != null && dispatch.starter_person !== 'owner') ||
+              (dispatch.assignee_orca_session_id != null &&
+                dispatch.assignee_orca_session_id !== root) ||
+              db.getFederatedDispatch(dispatchId) ||
+              db.getPeerRun(runId) ||
+              JSON.parse(worker.start_options).adoptTaskId
+            ) {
               return undefined
             }
-            const task = db?.getTask(dispatch.task_id)
+            const task = taskForWorkerNaming(db, dispatch.task_id)
             return task && { id: task.id, spec: task.spec, title: workerTaskTitle(task) }
           },
           workerTaskTitle: (record) =>

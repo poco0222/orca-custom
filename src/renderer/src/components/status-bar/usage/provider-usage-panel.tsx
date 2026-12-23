@@ -35,6 +35,7 @@ import {
 import type { UsagePercentageDisplay } from '../../../../../shared/agent-usage/display/usage-percentage-display'
 import { useResetCountdownClock } from '@/components/status-bar/usage/useResetCountdownClock'
 import { recomputeOn } from '@/lib/recompute-on'
+import { cn } from '@/lib/class-names'
 import { ProviderExtraUsageSection } from './provider-extra-usage-section'
 import { PrepaidBalanceDetails } from './PrepaidBalanceDetails'
 import { ProviderUsageErrorMessage } from './provider-usage-error-message'
@@ -229,6 +230,8 @@ export function ProviderPanel({
   showResetCredits = true,
   usagePercentageDisplay = 'used',
   embedded = false,
+  showWindows = true,
+  hostLabel,
   headerAction,
   refreshButton,
   usageSignInHint
@@ -240,6 +243,10 @@ export function ProviderPanel({
   usagePercentageDisplay?: UsagePercentageDisplay
   /** Inside an account card that already names the provider; tracks must contrast with the card. */
   embedded?: boolean
+  /** The machine this usage belongs to, when it is not this one. */
+  hostLabel?: string
+  /** False when the account comparison above already lists the windows. */
+  showWindows?: boolean
   /** Rendered at the right of the provider name line, e.g. the Used/Left column toggle. */
   headerAction?: React.ReactNode
   refreshButton?: React.ReactNode
@@ -247,7 +254,7 @@ export function ProviderPanel({
 }): React.JSX.Element {
   const t = useTranslate()
   const signInRequired = p?.status === 'error' && isCodexUsageSignInRequired(p)
-  const windowSections = p && !signInRequired ? getWindowSections(p, t) : []
+  const windowSections = p && showWindows && !signInRequired ? getWindowSections(p, t) : []
   const blocked = p ? getBlockedUsageWindows(p) : null
   const now = useResetCountdownClock(windowSections.map((section) => section.window?.resetsAt))
   const textClass = inverted ? 'text-background' : 'text-foreground'
@@ -264,17 +271,20 @@ export function ProviderPanel({
     )
   }
 
-  const name = getProviderDisplayName(p.provider)
+  const renderName = (size = ''): React.JSX.Element => (
+    <div className={cn('flex min-w-0 items-center gap-1.5 font-medium', size, textClass)}>
+      <ProviderIcon provider={p.provider} />
+      {getProviderDisplayName(p.provider)}
+      {hostLabel ? (
+        <span className={cn('min-w-0 truncate font-normal', mutedClass)}>· {hostLabel}</span>
+      ) : null}
+    </div>
+  )
 
   if (p.status === 'unavailable') {
     return (
       <div className={`text-xs ${className ?? 'w-full'}`}>
-        {embedded ? null : (
-          <div className={`flex items-center gap-1.5 font-medium ${textClass}`}>
-            <ProviderIcon provider={p.provider} />
-            {name}
-          </div>
-        )}
+        {embedded ? null : renderName()}
         <div className={mutedClass}>
           {antigravityChatBillingSource(p.usageMetadata?.chatBilledMethod, t)?.detail ||
             formatRateLimitUserFacingError(p.error, t) ||
@@ -289,10 +299,7 @@ export function ProviderPanel({
       <div className={`text-xs ${className ?? 'w-full'}`}>
         {embedded ? null : (
           <div className="flex items-center justify-between gap-2">
-            <div className={`flex items-center gap-1.5 font-medium ${textClass}`}>
-              <ProviderIcon provider={p.provider} />
-              {name}
-            </div>
+            {renderName()}
             {refreshButton}
           </div>
         )}
@@ -335,10 +342,7 @@ export function ProviderPanel({
       {!embedded ? (
         <div>
           <div className="flex items-center justify-between gap-2">
-            <div className={`flex items-center gap-1.5 text-[13px] font-medium ${textClass}`}>
-              <ProviderIcon provider={p.provider} />
-              {name}
-            </div>
+            {renderName('text-[13px]')}
             {headerAction}
           </div>
           <div className={`flex items-center gap-1 ${faintClass}`}>

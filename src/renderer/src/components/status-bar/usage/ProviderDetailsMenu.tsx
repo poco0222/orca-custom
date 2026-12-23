@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useRef } from 'react'
+import React, { createContext, useContext, useEffect, useRef } from 'react'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -17,7 +17,7 @@ import { getProviderDisplayName } from '../../../../../shared/agent-usage/displa
 import { ProviderIdentityCard } from '../accounts/ProviderIdentityCard'
 import { UsageDisplayToggle } from './usage-meter'
 import { ProviderLetterBadge, ProviderSegment } from './StatusBarProviderSegment'
-import { STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS } from '../composition/status-bar-context-menu-policy'
+import { USAGE_PANEL_PROPS } from '../composition/status-bar-context-menu-policy'
 import { canRefreshProviderUsage } from './usage-row-actions'
 import { appStoreActions } from '@/store/actions'
 
@@ -35,6 +35,23 @@ export type UsageProviderRefresh = {
 
 export const UsageProviderRefreshContext = createContext<UsageProviderRefresh | null>(null)
 
+/** Set around a provider's own status bar button; the drill-in menus have the roster's header instead. */
+export type ProviderPanelHost = {
+  hostLabel?: string
+  onPresenceChange: (present: boolean) => void
+}
+
+export const ProviderPanelHostContext = createContext<ProviderPanelHost | null>(null)
+
+/** Reports the panel from its own mount, which covers every way a switcher can close it. */
+function PanelPresence({ onChange }: { onChange: (present: boolean) => void }): null {
+  useEffect(() => {
+    onChange(true)
+    return () => onChange(false)
+  }, [onChange])
+  return null
+}
+
 export function ProviderDetailsMenu({
   provider,
   iconOnly = false,
@@ -51,6 +68,7 @@ export function ProviderDetailsMenu({
   usageSignInHint,
   accountStatus,
   dialog,
+  comparison,
   variant = 'default'
 }: {
   provider: ProviderRateLimits | null
@@ -70,6 +88,8 @@ export function ProviderDetailsMenu({
   usageSignInHint?: string
   /** Rendered outside the submenu content so a confirmation opened from the row stays mounted. */
   dialog?: React.ReactNode
+  /** Several accounts side by side, in place of the account card. */
+  comparison?: React.ReactNode
   variant?: 'default' | 'account'
 }): React.JSX.Element {
   const recordFeatureInteraction = appStoreActions.recordFeatureInteraction
@@ -78,6 +98,7 @@ export function ProviderDetailsMenu({
   )
   const menuFocusHandoff = useStatusBarMenuFocusHandoff()
   const refreshContext = useContext(UsageProviderRefreshContext)
+  const panelHost = useContext(ProviderPanelHostContext)
 
   const handleOpenChange = (nextOpen: boolean): void => {
     if (nextOpen) {
@@ -114,11 +135,14 @@ export function ProviderDetailsMenu({
               onRefresh={providerRefresh}
               isRefreshing={isRefreshing}
               inMenu
+              hostLabel={panelHost?.hostLabel}
+              comparison={comparison}
             />
           ) : (
             <ProviderPanel
               p={provider}
               usagePercentageDisplay={usagePercentageDisplay}
+              hostLabel={panelHost?.hostLabel}
               headerAction={<UsageDisplayToggle asMenuItem />}
               refreshButton={
                 providerRefresh ? (
@@ -126,6 +150,7 @@ export function ProviderDetailsMenu({
                     providerName={getProviderDisplayName(provider.provider)}
                     isRefreshing={isRefreshing}
                     onRefresh={providerRefresh}
+                    asMenuItem
                   />
                 ) : undefined
               }
@@ -150,7 +175,7 @@ export function ProviderDetailsMenu({
           {triggerContent}
         </DropdownMenuSubTrigger>
         <DropdownMenuSubContent
-          {...STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS}
+          {...USAGE_PANEL_PROPS}
           collisionPadding={{ top: 8, bottom: 32, left: 8, right: 8 }}
           scrollable
           className="w-[440px] max-w-[calc(100vw-1rem)]"
@@ -185,10 +210,12 @@ export function ProviderDetailsMenu({
         )}
       </DropdownMenuTrigger>
       <DropdownMenuContent
-        {...STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS}
+        {...USAGE_PANEL_PROPS}
         side="top"
         align="start"
         sideOffset={8}
+        // Same reserve as the overview, so a short window scrolls the panel above the status bar.
+        collisionPadding={{ top: 8, bottom: 32, left: 8, right: 8 }}
         className="w-[440px] max-w-[calc(100vw-1rem)]"
         onInteractOutside={(event) => {
           if (isUsageDialogTarget(event.target)) {
@@ -204,6 +231,7 @@ export function ProviderDetailsMenu({
         }}
         onCloseAutoFocus={menuFocusHandoff.onCloseAutoFocus}
       >
+        {panelHost ? <PanelPresence onChange={panelHost.onPresenceChange} /> : null}
         {panelBody}
       </DropdownMenuContent>
       {dialog}

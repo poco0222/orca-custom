@@ -24,7 +24,8 @@ export type StructuredChatNamingDeps = {
   isBotWorkspace?: (workspaceId: string) => boolean
   workerNamingTask?: (
     sessionId: string,
-    dispatchId: string
+    dispatchId: string,
+    runId: string
   ) => { id: string; spec: string; title: string | null } | undefined
   generateOpenAi?: (
     prompt: string,

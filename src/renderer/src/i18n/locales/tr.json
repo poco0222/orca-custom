@@ -375,6 +375,12 @@
       "offlineNotice": "Sunucu çevrimdışı. Yeniden bağlanana kadar işlemler kullanılamaz.",
       "offlineBot": "Çevrimdışı bot"
     },
+    "outputRate": {
+      "liveHint": "Şu anki çıktı hızı",
+      "averageHint": "Son turun ortalama çıktı hızı, duraklamalar hariç",
+      "unit": "t/s",
+      "estimateHint": "Akıştaki metinden tahmin edilir; sağlayıcı farklı sayabilir"
+    },
     "tabWindow": {
       "deletedBotFallback": "Bot",
       "unavailableWorkspaceFallback": "Çalışma alanı",
@@ -1113,7 +1119,7 @@
         "cliArgumentsPlaceholder": "Adlandırma için yapılandırılan CLI ajanına iletilecek isteğe bağlı bağımsız değişkenler",
         "followsThisComputer": "{{host}}, bu bilgisayarın ayarını izler. Değiştirmek için Ayarlar bölümünün üst kısmındaki Ana Makine menüsünden bu bilgisayarı seçin.",
         "openAi": "Sohbet başlıklarını OpenAI ile oluştur",
-        "openAiDescription": "Bu bilgisayarda aşağıdaki adlandırma yönteminin yerine geçer. Her yeni sohbetin, devredilen sohbetler dahil, ilk mesajı kısa bir başlık için OpenAI API'ye bir kez gönderilir ve ses yazıya dökme anahtarı kullanılır. Ücret API bakiyenizden düşülür; yalnızca ücretsiz kredilerle sınırlanamaz.",
+        "openAiDescription": "Bu bilgisayarda aşağıdaki adlandırma yönteminin yerine geçer. Her yeni sohbetin ilk mesajı kısa bir başlık için OpenAI API'ye gönderilir. Devredilen sohbetlerde görev metni, her yeni görevde bir kez gönderilir. Takip mesajları gönderilmez; kendiniz adlandırdığınız sohbetlerden hiçbir şey gönderilmez. Ses yazıya dökme anahtarını kullanır. Ücret API bakiyenizden düşülür; yalnızca ücretsiz kredilerle sınırlanamaz.",
         "openAiPaused": "OpenAI API bakiyeniz tükendiği için duraklatıldı. Bakiye yeniden kullanılabilir olduğunda tekrar açabilirsiniz.",
         "openAiResume": "Devam ettir",
         "openAiKeyMissing": "Ses yazıya dökmede kullanılan OpenAI API anahtarı gerekir.",
@@ -6984,6 +6990,13 @@
             "dismiss": "Kapat",
             "openSettings": "Ayarları Aç",
             "gotIt": "Anladım"
+          },
+          "AccountUsageComparison": {
+            "switch": "Geç",
+            "switchTo": "{{account}} hesabına geç"
+          },
+          "UsageProviderMenu": {
+            "open": "{{provider}} kullanım ayrıntılarını aç"
           },
           "UsageRosterPanel": {
             "title": "Kullanım",

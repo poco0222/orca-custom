@@ -71,7 +71,7 @@ export function OpenAiChatNamingSetting({
       label={t('settings.chat.names.openAi', 'Generate chat titles with OpenAI')}
       description={t(
         'settings.chat.names.openAiDescription',
-        'Replaces the naming method below on this computer. The first message of each new chat, including delegated chats, is sent to the OpenAI API once for a short title, using the voice transcription key. Billed to your API balance, which can’t be limited to free credits.'
+        'Replaces the naming method below on this computer. Sends the first message of each new chat to the OpenAI API for a short title. For a chat run by another agent, sends the task text each time it is given a task. Follow-up messages are not sent, and chats you named yourself send nothing. Uses the voice transcription key. Billed to your API balance, which can’t be limited to free credits.'
       )}
       note={note}
       checked={on}

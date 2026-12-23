@@ -34,13 +34,14 @@ export function createNamingPreparation(
     if (automatic && record.conversationName !== undefined) {
       return null
     }
-    const proof = request.inputKey
-      ? { key: request.inputKey, dispatchId: record.openAiNaming?.dispatchId }
-      : undefined
+    const proof = request.inputKey ? { key: request.inputKey } : undefined
     const workerTask =
       !proof && automatic && !record.providerContextBoundary ? deps.workerTaskTitle(record) : null
-    if (workerTask) {
-      if (workerTask.title) {
+    if (
+      workerTask ||
+      (automatic && record.openAiNaming?.dispatchId && !record.providerContextBoundary)
+    ) {
+      if (workerTask?.title) {
         await setName(store, record, workerTask.title)
       }
       return null
@@ -48,17 +49,9 @@ export function createNamingPreparation(
     let firstPrompt = await (automatic
       ? deps.readFirstPrompt(record.sessionId, hostStartedAt, proof)
       : deps.readJournalFirstPrompt(record.sessionId))
-    const dispatchTask = proof?.dispatchId
-      ? deps.workerNamingTask?.(record.sessionId, proof.dispatchId)
-      : undefined
-    if (proof?.dispatchId) {
-      // Only the verified task ID may unlock external use of its spec. Its title stays local.
-      firstPrompt = dispatchTask && dispatchTask.id === firstPrompt ? dispatchTask.spec : ''
-    }
     const localOnly =
       proof &&
-      ((proof.dispatchId && !hasStructuredChatPromptText(firstPrompt)) ||
-        isAgentSessionContinuationPrompt(firstPrompt.trim()) ||
+      (isAgentSessionContinuationPrompt(firstPrompt.trim()) ||
         firstPrompt.includes(
           'You are working inside Orca, a multi-agent IDE. You are a dispatched worker.'
         ))
@@ -71,9 +64,7 @@ export function createNamingPreparation(
     }
     const seeded = await store.compareAndSetConversationName(
       record.sessionId,
-      dispatchTask?.title ||
-        readAgentSessionContinuationSourceTitle(firstPrompt) ||
-        conversationNameSeed(firstPrompt),
+      readAgentSessionContinuationSourceTitle(firstPrompt) || conversationNameSeed(firstPrompt),
       null,
       record.providerContextBoundary?.operationId ?? null,
       proof ? record.openAiNaming?.batch : undefined

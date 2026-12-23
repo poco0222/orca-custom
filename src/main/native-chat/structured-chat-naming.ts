@@ -1,3 +1,4 @@
+import { workerNaming } from './conversation-naming/worker-naming'
 import type {
   StructuredChatNameGeneration,
   StructuredChatNamingDeps
@@ -177,7 +178,9 @@ export function createStructuredChatNamingHandler(deps: StructuredChatNamingDeps
       record.sessionId,
       name,
       record.conversationName ?? null,
-      contextId(record)
+      contextId(record),
+      undefined,
+      record.openAiNaming
     )
     if (named) {
       forget(record.sessionId)
@@ -189,10 +192,13 @@ export function createStructuredChatNamingHandler(deps: StructuredChatNamingDeps
     return (
       current !== null &&
       current.conversationNameSource !== 'user' &&
+      current.openAiNaming?.dispatchId === record.openAiNaming?.dispatchId &&
+      current.openAiNaming?.batch === record.openAiNaming?.batch &&
       current.conversationName === record.conversationName &&
       contextId(current) === contextId(record)
     )
   }
+  const workers = workerNaming(deps, generationStillCurrent, setName, refresh, warn)
   const observe = (
     summary: AgentSessionStatusSummary,
     options: StructuredAgentSessionStatusObserverOptions
@@ -212,19 +218,23 @@ export function createStructuredChatNamingHandler(deps: StructuredChatNamingDeps
         return
       }
       const ticket = record.openAiNaming
+
+      const batch = newChatNamingBatch(deps, record.location)
+      // Only ordinary chats use a first-input proof. A worker can still seed its title locally.
       if (
         ticket?.batch &&
-        !record.providerContextBoundary &&
-        ticket.batch === newChatNamingBatch(deps, record.location)
+        ticket.batch === batch &&
+        !ticket.dispatchId &&
+        !deps.isWorkerChat?.(record)
       ) {
         if (
+          record.providerContextBoundary ||
           !key ||
           ticket.consumed ||
           record.conversationName ||
           record.forkedFrom ||
           record.conversationNameSource === 'user' ||
-          deps.isBotHomeChat?.(record) ||
-          (!ticket.dispatchId && deps.isWorkerChat?.(record))
+          deps.isBotHomeChat?.(record)
         ) {
           return
         }
@@ -250,7 +260,8 @@ export function createStructuredChatNamingHandler(deps: StructuredChatNamingDeps
   const naming: StructuredAgentSessionConversationNaming = {
     creationBatch: (location) => newChatNamingBatch(deps, location),
     publishName: refresh,
-    activeSessionIds: work.activeSessionIds,
+    acceptedTask: workers.acceptedTask,
+    activeSessionIds: () => [...new Set([...work.activeSessionIds(), ...workers.active()])],
     failure,
     failureOutput: (sessionId) => {
       const output = failure(sessionId) ? failureOutputs.get(sessionId) : undefined

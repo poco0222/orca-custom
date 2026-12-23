@@ -1,8 +1,13 @@
-import type { AgentSessionStatusEvent } from '../../../../shared/agent-session/agent-session-wire'
-import type {
-  RemovedStatusSession,
-  StructuredAgentSessionStatusSubscriber
+import { SessionOutputRates } from './session-output-rates'
+import { retainedStructuredStatusSummaries } from './structured-agent-session-status-summary'
+import {
+  structuredAgentSessionNamingSnapshot,
+  type StructuredAgentSessionStatusFeedDeps,
+  type StatusPublication,
+  type RemovedStatusSession,
+  type StructuredAgentSessionStatusSubscriber
 } from './structured-agent-session-status-feed-deps'
+import type { AgentSessionStatusEvent } from '../../../../shared/agent-session/agent-session-wire'
 
 /** How many removed sessions a new reader is told of; older ones stay only on readers offline since. */
 const RECENTLY_REMOVED_STATUS_MAX = 256
@@ -12,6 +17,44 @@ export class StructuredAgentSessionStatusSubscriptions {
   // Snapshots merge into what a reader kept, so one offline at a removal learns of it on its return.
   // In memory only: a reader offline across a host restart keeps the stale row until it reloads.
   private readonly recentlyRemoved = new Map<string, RemovedStatusSession>()
+
+  readonly rates = new SessionOutputRates((event) => this.broadcast(event))
+  observe(
+    publication: StatusPublication | undefined,
+    id: string,
+    turn: string,
+    text: string
+  ): void {
+    if (!text) {
+      this.rates.pause(id)
+    } else if (publication) {
+      const { agent, model } = publication.summary
+      this.rates.observe(id, agent, model, turn, text)
+    }
+  }
+
+  subscribe(
+    subscriber: StructuredAgentSessionStatusSubscriber,
+    deps: StructuredAgentSessionStatusFeedDeps,
+    published: ReadonlyMap<string, StatusPublication>,
+    refresh: (id: string) => void
+  ): () => void {
+    // Naming completion must be observable even if a held journal cannot be read.
+    if (deps.namingActiveSessionIds || deps.listConversations) {
+      this.emit(subscriber, structuredAgentSessionNamingSnapshot(deps))
+    }
+    // Reproject before registering: existing readers get changes; the new reader gets one snapshot.
+    for (const [sessionId] of deps.sessions) {
+      refresh(sessionId)
+    }
+    const unsubscribe = this.add(subscriber)
+    this.emit(subscriber, {
+      type: 'snapshot',
+      sessions: retainedStructuredStatusSummaries(published.values(), deps)
+    })
+    this.rates.replay((event) => this.emit(subscriber, event))
+    return unsubscribe
+  }
 
   add(subscriber: StructuredAgentSessionStatusSubscriber): () => void {
     this.subscribers.set(subscriber.id, subscriber)
@@ -71,6 +114,9 @@ export class StructuredAgentSessionStatusSubscriptions {
 
   emit(subscriber: StructuredAgentSessionStatusSubscriber, event: AgentSessionStatusEvent): void {
     try {
+      if (event.type === 'outputRate' && subscriber.readsAgent?.(event.agent) === false) {
+        return
+      }
       subscriber.emit(event)
     } catch {
       this.subscribers.delete(subscriber.id)

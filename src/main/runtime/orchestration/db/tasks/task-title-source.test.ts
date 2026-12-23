@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it } from 'vitest'
+import { taskForWorkerNaming } from './task-store'
 import { OrchestrationDb } from '../orchestration-db'
 import { allowWorkerTaskNaming } from '../../../rpc/methods/orchestration/worker/start/placement/worker-surface-factory'
 
@@ -29,9 +30,15 @@ it('preserves task title provenance across reopen, including identical explicit 
     const eligible = (taskId: string, taskTitle?: string) =>
       allowWorkerTaskNaming({ db, taskId, params: { task: taskId, taskTitle } })
     expect(eligible(legacy.id)).toBe(false)
-    expect(eligible(explicit.id)).toBe(false)
+    expect(allowWorkerTaskNaming({ db, taskId: legacy.id, params: { spec: task.spec } })).toBe(
+      false
+    )
+    expect(taskForWorkerNaming(db, legacy.id)).toBeUndefined()
+    expect(taskForWorkerNaming(db, explicit.id)?.spec).toBe(task.spec)
+    expect(taskForWorkerNaming(db, derived.id)?.spec).toBe(task.spec)
+    expect(eligible(explicit.id)).toBe(true)
     expect(eligible(derived.id)).toBe(true)
-    expect(eligible(derived.id, 'User choice')).toBe(false)
+    expect(eligible(derived.id, 'User choice')).toBe(true)
     expect(allowWorkerTaskNaming({ db, taskId: derived.id, params: { spec: task.spec } })).toBe(
       true
     )
@@ -40,6 +47,13 @@ it('preserves task title provenance across reopen, including identical explicit 
         db,
         taskId: derived.id,
         params: { spec: task.spec, taskTitle: 'Fix login' }
+      })
+    ).toBe(true)
+    expect(
+      allowWorkerTaskNaming({
+        db,
+        taskId: derived.id,
+        params: { spec: task.spec, adoptTaskId: derived.id }
       })
     ).toBe(false)
     expect(db.getTask(derived.id)).not.toHaveProperty('task_title_source')

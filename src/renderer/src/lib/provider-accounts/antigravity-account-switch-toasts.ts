@@ -4,6 +4,7 @@
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 import { hostRpcErrorText } from '@/lib/host-copy/host-copy-text'
+import { ACCOUNT_SWITCH_TOAST } from './account-switch-toasts'
 import type { AntigravityAccountState } from '../../../../shared/agent-accounts/antigravity/antigravity-account-types'
 import { ANTIGRAVITY_NATIVE_ACCOUNT_CHANGED } from '../../../../shared/agent-accounts/antigravity/antigravity-launch-messages'
 import { getOptionalEmailAccountInlineLabel } from '../../../../shared/agent-accounts/managed-account-display-names'
@@ -25,14 +26,17 @@ export function announceAntigravityAccountSwitch(
           )
         : translate('accounts.antigravity.saved', 'Saved Google account')
     }),
-    chats
-      ? {
-          description: translate(
-            'accounts.antigravity.switchedDescription',
-            'New chats use it now. Chats running a turn switch at their next message.'
-          )
-        }
-      : undefined
+    {
+      ...ACCOUNT_SWITCH_TOAST,
+      ...(chats
+        ? {
+            description: translate(
+              'accounts.antigravity.switchedDescription',
+              'New chats use it now. Chats running a turn switch at their next message.'
+            )
+          }
+        : {})
+    }
   )
 }
 

@@ -100,7 +100,7 @@ export function getClaudeAccountSettings(
   return stable
 }
 
-type CodexSwitcherSettings = CodexStatusAccountSettings &
+export type CodexSwitcherSettings = CodexStatusAccountSettings &
   Pick<
     GlobalSettings,
     'localAccountRuntime' | 'localAccountWslDistro' | 'localWindowsRuntimeDefault'

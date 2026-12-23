@@ -18,7 +18,6 @@ import {
 import {
   renamedStructuredStatusSummary,
   releasedStructuredStatusSummary,
-  retainedStructuredStatusSummaries,
   structuredAgentSessionStatusSummary,
   heldStatusSummaries,
   withoutUsageLimitSwitch
@@ -64,22 +63,12 @@ export class StructuredAgentSessionStatusFeed {
   private logFailure = (scope: string, message: string, sessionId: string, error: unknown): void =>
     this.deps.logger.warn(message, { scope, sessionId, error })
 
-  subscribe(subscriber: StructuredAgentSessionStatusSubscriber): () => void {
-    // Naming completion must be observable even if a held journal cannot be read.
-    if (this.deps.namingActiveSessionIds || this.deps.listConversations) {
-      this.subscriptions.emit(subscriber, structuredAgentSessionNamingSnapshot(this.deps))
-    }
-    // Reproject before registering: existing readers get changes; the new reader gets one snapshot.
-    for (const [sessionId] of this.deps.sessions) {
-      this.publish(sessionId, undefined, { replay: true })
-    }
-    const unsubscribe = this.subscriptions.add(subscriber)
-    this.subscriptions.emit(subscriber, {
-      type: 'snapshot',
-      sessions: retainedStructuredStatusSummaries(this.published.values(), this.deps)
-    })
-    return unsubscribe
-  }
+  observeOutput = (id: string, turn: string, text: string) =>
+    this.subscriptions.observe(this.published.get(id), id, turn, text)
+  subscribe = (sub: StructuredAgentSessionStatusSubscriber) =>
+    this.subscriptions.subscribe(sub, this.deps, this.published, (id) =>
+      this.publish(id, undefined, { replay: true })
+    )
 
   /** Revoke live ownership and remove sink children; with no tab left, its row goes too. */
   close(sessionId: string): void {
@@ -97,6 +86,7 @@ export class StructuredAgentSessionStatusFeed {
 
   /** Drop sink roster membership; a live chat keeps its row with refreshed child projections. */
   forget(sessionId: string): void {
+    this.subscriptions.rates.clear(sessionId)
     this.acceptedSends.delete(sessionId)
     try {
       this.ownership.forget(sessionId)
@@ -126,6 +116,7 @@ export class StructuredAgentSessionStatusFeed {
 
   /** Retain history but clear live authority/Stopping; this host no longer ends that work. */
   revokeLive(sessionId: string): void {
+    this.subscriptions.rates.pause(sessionId)
     const publication = this.published.get(sessionId)
     const previous = publication?.summary
     if (!previous) {
@@ -225,6 +216,9 @@ export class StructuredAgentSessionStatusFeed {
     })
     const cut = projection.usageLimitCut
     const { held, summary } = heldStatusSummaries(rawSummary, switchHeld, switchHold, cut)
+    if (summary.status !== 'working' || summary.stopping) {
+      this.subscriptions.rates.pause(sessionId)
+    }
     notifyStructuredStatusPublication(this.deps, held)
     const publication = this.published.get(sessionId)
     const previous = publication?.summary

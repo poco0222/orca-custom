@@ -6,7 +6,7 @@ import {
 } from '../../../../../../shared/worktree/host-qualified-identity'
 
 export type WorktreeAgentExpansionState = {
-  // Child lists start collapsed so spawning subagents cannot grow the card and shift the sidebar.
+  // Child lists start collapsed so spawning subagents cannot grow the card; the glass tree opens one for a new dispatch.
   expandedLineageParents: ReadonlySet<string>
   expandedIdleChildGroups: ReadonlySet<string>
   compactRootListExpanded: boolean
@@ -120,6 +120,29 @@ export function expandWorktreeAgentList(
     return
   }
   persistExpansionState(key, { ...base, compactRootListExpanded: true })
+  notifyExpansion(key)
+}
+
+/** Open branches for new work below them. Already open ones publish nothing, and other branches keep their fold. */
+export function openWorktreeAgentBranches(
+  worktreeId: string,
+  executionHostId: ExecutionHostId | undefined,
+  parents: readonly string[],
+  idleGroups: readonly string[]
+): void {
+  const key = expansionKey(worktreeId, executionHostId)
+  const base = readPersistedExpansionState(key)
+  if (
+    parents.every((parent) => base.expandedLineageParents.has(parent)) &&
+    idleGroups.every((parent) => base.expandedIdleChildGroups.has(parent))
+  ) {
+    return
+  }
+  persistExpansionState(key, {
+    ...base,
+    expandedLineageParents: new Set([...base.expandedLineageParents, ...parents]),
+    expandedIdleChildGroups: new Set([...base.expandedIdleChildGroups, ...idleGroups])
+  })
   notifyExpansion(key)
 }
 
