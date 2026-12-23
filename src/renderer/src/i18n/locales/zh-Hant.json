@@ -385,12 +385,6 @@
       "summary": "{{agents}} · {{status}}"
     },
     "outputRate": {
-      "liveHint": "最近 3 秒的輸出速度估算，單位 token/s",
-      "averageHint": "本輪平均輸出速度，單位 token/s",
-      "averageScopeHint": "含首字等待，不含已知的工具和核准時間",
-      "liveEstimateHint": "依串流文字估算，不是模型回報的用量",
-      "estimateHint": "估算值：token 數或計時可能不精確",
-      "usageHint": "token 數來自模型回報的用量",
       "unit": "t/s",
       "treeUnit": "/s"
     },

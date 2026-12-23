@@ -413,12 +413,6 @@
       "workspaceRemoved": "Source workspace removed"
     },
     "outputRate": {
-      "liveHint": "Estimated output speed over the last 3 seconds, in tokens/s",
-      "averageHint": "Average output speed of this turn, in tokens/s",
-      "averageScopeHint": "Includes the wait for the first token; known tool and approval time is excluded",
-      "liveEstimateHint": "Estimated from streamed text, not model-reported usage",
-      "estimateHint": "Estimated: token count or timing may be inexact",
-      "usageHint": "Token count from model-reported usage",
       "unit": "t/s",
       "treeUnit": "/s"
     }

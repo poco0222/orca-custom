@@ -23341,12 +23341,6 @@
       "offlineBot": "离线 bot"
     },
     "outputRate": {
-      "liveHint": "最近 3 秒的输出速度估算，单位 token/s",
-      "averageHint": "本轮平均输出速度，单位 token/s",
-      "averageScopeHint": "含首字等待，不含已知的工具和审批时间",
-      "liveEstimateHint": "按流式文本估算，不是模型回报的用量",
-      "estimateHint": "估算值：token 数或计时可能不精确",
-      "usageHint": "token 数来自模型回报的用量",
       "unit": "t/s",
       "treeUnit": "/s"
     },

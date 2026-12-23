@@ -24440,12 +24440,6 @@
       "offlineBot": "Bot sin conexión"
     },
     "outputRate": {
-      "liveHint": "Velocidad de salida estimada de los últimos 3 segundos, en tokens/s",
-      "averageHint": "Velocidad media de salida de este turno, en tokens/s",
-      "averageScopeHint": "Incluye la espera del primer token; excluye el tiempo conocido de herramientas y aprobaciones",
-      "liveEstimateHint": "Estimado a partir del texto transmitido, no del uso informado por el modelo",
-      "estimateHint": "Estimado: el número de tokens o el tiempo pueden ser inexactos",
-      "usageHint": "Número de tokens según el uso informado por el modelo",
       "unit": "t/s",
       "treeUnit": "/s"
     },

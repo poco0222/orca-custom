@@ -376,12 +376,6 @@
       "offlineBot": "Çevrimdışı bot"
     },
     "outputRate": {
-      "liveHint": "Son 3 saniyenin tahmini çıktı hızı (token/s)",
-      "averageHint": "Bu turun ortalama çıktı hızı (token/s)",
-      "averageScopeHint": "İlk token bekleme süresi dahildir; bilinen araç ve onay süreleri hariçtir",
-      "liveEstimateHint": "Akıştaki metinden tahmin edilir, modelin bildirdiği kullanım değildir",
-      "estimateHint": "Tahmini: token sayısı veya süre kesin olmayabilir",
-      "usageHint": "Token sayısı modelin bildirdiği kullanımdan alınır",
       "unit": "t/s",
       "treeUnit": "/s"
     },
