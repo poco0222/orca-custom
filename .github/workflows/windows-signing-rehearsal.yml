@@ -1,4 +1,4 @@
-﻿# PAUSED (SignPath quota): SignPath's annual artifact-byte quota is nearly exhausted (each rehearsal
+# PAUSED (SignPath quota): SignPath's annual artifact-byte quota is nearly exhausted (each rehearsal
 # submits ~383 MB across inner binaries + installer). Require an explicit confirmation string before
 # running until Windows signing migrates off SignPath.
 # Rehearse #7785 inner-PE/uninstaller signing then rebuilt installer signing without publication.
