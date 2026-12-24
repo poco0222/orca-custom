@@ -3,6 +3,7 @@ import { forkProcess } from '@orca/process-host/fork-process'
 import type { ChildProcess } from 'node:child_process'
 import { access } from 'node:fs/promises'
 import { dirname } from 'node:path'
+import { CUSTOM_BUILD } from '../../../shared/custom-build'
 import { isBunStandaloneRuntime } from '../../../shared/runtime/bun-compiled-executable'
 import { deleteEnvKeys, nodeModeEnv } from '../../../shared/runtime/install-sibling-require'
 import { buildOrcaInternalChildArgs } from '../../../shared/runtime/orcad-internal-child'
@@ -163,11 +164,14 @@ export class ComputerSidecarProcess {
       }
     }
 
+    const isPackaged = hasAppEnvironment() ? getAppEnvironment().isPackaged() : undefined
+    // Electron otherwise forks the ad-hoc Helper, which fails the macOS agent's signature check.
+    const useSignedDesktop =
+      CUSTOM_BUILD && process.platform === 'darwin' && process.type === 'browser' && isPackaged
     const baseEnv = {
       ...process.env,
       ORCA_COMPUTER_SIDECAR: '1',
-      [COMPUTER_SIDECAR_DEV_BUILD_ENV]:
-        hasAppEnvironment() && !getAppEnvironment().isPackaged() ? '1' : '0'
+      [COMPUTER_SIDECAR_DEV_BUILD_ENV]: isPackaged === false ? '1' : '0'
     }
     const child = internalRuntimeExec
       ? spawnProcess({
@@ -190,6 +194,7 @@ export class ComputerSidecarProcess {
         })
       : forkProcess({
           modulePath: this.entryPath,
+          ...(useSignedDesktop ? { execPath: process.execPath } : {}),
           args: [],
           cwd: dirname(process.execPath),
           execArgv: isBunStandaloneRuntime() ? [] : ['--max-semi-space-size=4'],

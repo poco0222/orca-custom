@@ -863,6 +863,7 @@
   "src/main/computer/macos-native/macos-native-provider-transport.ts",
   "src/main/computer/macos-permissions/macos-computer-use-permission-status.ts",
   "src/main/computer/macos-permissions/macos-computer-use-permissions.ts",
+  "src/main/computer/sidecar-transport/computer-sidecar-process.ts",
   "src/main/connector-avatars/connector-avatar-cache.ts",
   "src/main/connector-cloud/bot-avatar-owed.ts",
   "src/main/connector-cloud/bot-avatar-sent.ts",
