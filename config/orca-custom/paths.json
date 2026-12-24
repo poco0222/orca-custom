@@ -5986,6 +5986,7 @@
   "src/main/native-chat/agent-session-wire/observations/structured-agent-session-status-ownership.ts",
   "src/main/native-chat/agent-session-wire/observations/structured-agent-session-status-publish-queue.ts",
   "src/main/native-chat/agent-session-wire/observations/structured-agent-session-status-subscriptions.ts",
+  "src/main/native-chat/agent-session-wire/observations/structured-agent-session-usage-limit-switch.test.ts",
   "src/main/native-chat/agent-session-wire/operations/structured-agent-session-command-admission.ts",
   "src/main/native-chat/agent-session-wire/operations/structured-agent-session-mutation-admission.ts",
   "src/main/native-chat/agent-session-wire/operations/structured-agent-session-mutation-refusals.ts",
