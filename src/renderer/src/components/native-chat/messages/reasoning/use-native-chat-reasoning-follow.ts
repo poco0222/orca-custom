@@ -35,7 +35,9 @@ export function useNativeChatReasoningFollow(
     let lastTop = 0
     const pin = (): void => {
       // Read here too: text can grow before selectionchange is delivered.
-      following &&= !selectionReaches(element)
+      if (following) {
+        following = !selectionReaches(element)
+      }
       if (following) {
         element.scrollTop = element.scrollHeight
         pinnedTop = lastTop = element.scrollTop

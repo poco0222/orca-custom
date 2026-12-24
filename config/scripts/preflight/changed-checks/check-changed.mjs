@@ -12,7 +12,7 @@ import {
   writePassHash
 } from './check-changed-pass-cache.mjs'
 import {
-  importerPattern,
+  importerPatterns,
   isUnitTestFile,
   selectImportingTests
 } from './check-changed-direct-tests.mjs'
@@ -160,8 +160,7 @@ function selectDirectTests(root, related, mobileOnly) {
       '-l',
       '-z',
       '-E',
-      '-e',
-      importerPattern(sources),
+      ...importerPatterns(sources).flatMap((pattern) => ['-e', pattern]),
       '--',
       ...(mobileOnly
         ? [':(glob)mobile/**/*.test.*']

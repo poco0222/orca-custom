@@ -98,6 +98,8 @@
   "config/scripts/orcad-distribution/server-bundle/orcad-entry-build.mjs",
   "config/scripts/performance/fleet-gate/fleet-gate-synthetic-seed.mjs",
   "config/scripts/performance/idle-cpu/run-idle-cpu-benchmark.mjs",
+  "config/scripts/preflight/changed-checks/check-changed-direct-tests.mjs",
+  "config/scripts/preflight/changed-checks/check-changed.mjs",
   "config/scripts/release/javascript-artifacts/release-javascript-artifact.mjs",
   "config/scripts/runtime-verification/codex-account/run-codex-real-account-validation.mjs",
   "config/scripts/runtime-verification/packaged-main/packaged-main-bare-imports.test.mjs",
