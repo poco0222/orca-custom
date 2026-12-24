@@ -40,9 +40,10 @@
         black calc(100% - var(--status-bar-end-fade)),
         transparent
       );
-      animation:
-        status-bar-start-fade linear both,
-        status-bar-end-fade linear both;
+      /* Longhands: the CSS minifier gives the shorthand a 0s duration, which skips the scroll easing. */
+      animation-name: status-bar-start-fade, status-bar-end-fade;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
       animation-timeline: scroll(self inline);
       animation-range:
         0% 14px,
