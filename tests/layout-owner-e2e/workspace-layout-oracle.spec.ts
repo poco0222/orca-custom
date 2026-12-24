@@ -4,6 +4,7 @@
 import { mkdtempSync, rmSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { createRuntimeDesktopPairingOffer } from './helpers/paired-electron-client'
 import type { Page } from '@stablyai/playwright-test'
 import { test, expect } from './helpers/orca-app'
 import {
@@ -69,12 +70,7 @@ async function reopenActiveWorktree(page: Page): Promise<void> {
 /** A client paired to the window's runtime over its WebSocket offer, with its own state directory. */
 // Both clients use the window's one runtime offer, as the headless corpus's two clients share one.
 async function pairWindowClient(run: OracleRun, stateDir: string): Promise<RuntimeClient> {
-  const offer = await run.page.evaluate(() =>
-    window.api.mobile.getRuntimePairingUrl({ address: '127.0.0.1' })
-  )
-  if (!offer.available || !offer.pairingUrl) {
-    throw new Error('The window runtime did not offer a pairing')
-  }
+  const offer = await createRuntimeDesktopPairingOffer(run.page)
   return new RuntimeClient(stateDir, 30_000, offer.pairingUrl, null)
 }
 
@@ -302,7 +298,7 @@ const SCENARIOS: Scenario[] = [
     }
   },
   {
-    // The CLI and a phone move the host window ('host' navigation); the layout must not change.
+    // The CLI and a paired client move the host window ('host' navigation); the layout must not change.
     id: 'host-navigation',
     // It ends on an editor tab, so its markers are checked while a terminal is shown.
     endMarkers: false,
@@ -328,7 +324,7 @@ const SCENARIOS: Scenario[] = [
     }
   },
   {
-    // A reloaded window republishes its graph, which is what the phone's tab list is built from.
+    // A reloaded window republishes its graph, which is what the paired client's tab list is built from.
     id: 'window-reload',
     journey: async (run, worktreeId) => {
       await splitActiveTerminalPane(run.page, 'vertical')
@@ -359,7 +355,7 @@ const SCENARIOS: Scenario[] = [
     }
   },
   {
-    // An older phone build sends a whole pane tree; a stale one must not drop a live pane.
+    // An older client sends a whole pane tree; a stale one must not drop a live pane.
     id: 'old-client-pane-tree',
     journey: async (run, worktreeId) => {
       const handle = await firstHandle(run, worktreeId)

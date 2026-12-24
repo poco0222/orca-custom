@@ -43,6 +43,11 @@ export default function WebConnect({
   const sessionGuidance = webSessionPairingGuidance(readWebDeviceKeySupport(), t)
   const replacedEnvironment = confirmReplacingSavedServer ? existingEnvironment : null
 
+  const limitedAccessError = t(
+    'auto.web.WebConnect.mobileScopeRejected',
+    "This link grants limited access that can't open the web app. Open the browser access link from Settings → Runtime Environments → Share this Orca server → New Link."
+  )
+
   const connect = async (): Promise<void> => {
     setError(null)
     if (!parsedOffer) {
@@ -54,13 +59,8 @@ export default function WebConnect({
       )
       return
     }
-    if (parsedOffer.scope === 'mobile') {
-      setError(
-        t(
-          'auto.web.WebConnect.mobileScopeRejected',
-          'This QR code grants limited (mobile) access. To use the full web app, open the browser access link from Settings → Runtime Environments → Share this Orca server → New Link.'
-        )
-      )
+    if (parsedOffer.unsupportedScope) {
+      setError(limitedAccessError)
       return
     }
     if (isMixedContentWebSocket(parsedOffer.endpoint)) {
@@ -84,15 +84,10 @@ export default function WebConnect({
       if (!response.ok) {
         throw new Error(response.error.message)
       }
-      // Why: older pairing offers may not carry scope metadata. The server
-      // stamps it onto status.get so those links still fail before app entry.
-      if ((response.result as RuntimeStatus | null)?.deviceScope === 'mobile') {
-        setError(
-          t(
-            'auto.web.WebConnect.mobileScopeRejected',
-            'This QR code grants limited (mobile) access. To use the full web app, open the browser access link from Settings → Runtime Environments → Share this Orca server → New Link.'
-          )
-        )
+      // Older links may lack scope, so also check the server's stamp; servers too old to stamp one stay reachable.
+      const serverScope = (response.result as RuntimeStatus | null)?.deviceScope
+      if (serverScope !== undefined && serverScope !== 'runtime') {
+        setError(limitedAccessError)
         return
       }
       saveStoredWebRuntimeEnvironment({
@@ -109,8 +104,7 @@ export default function WebConnect({
     }
   }
 
-  // Why: a deep-linked offer that reaches this screen either has mobile scope
-  // or unknown legacy scope; run the same connect path to reject/probe it.
+  // A deep-linked offer that reaches this screen has limited or unknown scope; connect() rejects or probes it.
   const autoConnect = useEffectEvent(() => void connect())
   useEffect(() => {
     if (

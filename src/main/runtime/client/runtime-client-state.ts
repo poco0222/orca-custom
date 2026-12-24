@@ -21,11 +21,7 @@ import { killAllProcessesForWorktree } from '../workspaces/removal/lazy-worktree
 import type { MemorySnapshot, StatsSummary } from '../../../shared/diagnostics/process-stats-types'
 import { collectMemorySnapshot } from '../../memory/collector'
 import type { PersistedUIState } from '../../../shared/orca-profiles/persisted-ui-state-types'
-import type {
-  AgentListPublication,
-  AgentListVerdictUpdate,
-  AgentPaneActivityChange
-} from '../../../shared/agent-status/presentation/agent-list-status'
+import type { AgentListPublication } from '../../../shared/agent-status/presentation/agent-list-status'
 import {
   AgentListVerdictMirror,
   type AgentListChangeListener,
@@ -285,10 +281,6 @@ export abstract class OrcaRuntimeWithPtyForegroundProcessReads extends OrcaRunti
     this.agentList.set(next)
   }
 
-  applyAgentListUpdate(update: AgentListVerdictUpdate | null): void {
-    this.agentList.apply(update)
-  }
-
   /** Hides the list while the window reloads; a cancelled reload restores it. */
   withholdAgentList(): void {
     this.agentList.withhold()
@@ -301,14 +293,6 @@ export abstract class OrcaRuntimeWithPtyForegroundProcessReads extends OrcaRunti
   /** In-process readers that re-project only the panes whose verdicts changed. */
   onAgentListChanged(listener: AgentListChangeListener): () => void {
     return this.agentList.subscribe(listener)
-  }
-
-  /** Applies through the window's own Activity actions and keeps the verdicts it answers with, so the next worktree.ps already shows them. */
-  async applyAgentPaneActivity(change: AgentPaneActivityChange): Promise<void> {
-    if (!this.notifier?.applyAgentPaneActivity) {
-      throw new Error('agent_activity_needs_desktop_window')
-    }
-    this.setAgentListPublication(await this.notifier.applyAgentPaneActivity(change))
   }
 
   recordFeatureInteraction(id: FeatureInteractionId): PersistedUIState {

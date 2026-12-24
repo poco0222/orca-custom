@@ -90,7 +90,11 @@ export async function listOrcadArtifactFilenames(directory: string): Promise<str
   )
   const filenames = orcadArtifactFilenames(
     target,
-    orcadMobileWebAssetFilenames(await readFile(join(directory, ORCAD_MOBILE_WEB_MANIFEST), 'utf8'))
+    (await pathExists(ORCAD_MOBILE_WEB_MANIFEST))
+      ? orcadMobileWebAssetFilenames(
+          await readFile(join(directory, ORCAD_MOBILE_WEB_MANIFEST), 'utf8')
+        )
+      : null
   )
   if (existsSync(join(directory, browser))) {
     filenames.push(browser)

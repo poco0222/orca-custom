@@ -18,13 +18,13 @@
 <h2 align="center">Bots inside your agent IDE.</h2>
 
 <p align="center">
-  Open source. Bring your own everything: your Claude Code or Codex, your local or remote machines, your tools. Ask from Slack or your phone. When it needs you, it's one tab away.
+  Open source. Bring your own everything: your Claude Code or Codex, your local or remote machines, your tools. Ask from Slack. When it needs you, it's one tab away.
 </p>
 
 <h3 align="center"><a href="https://orca.dev/download"><ins>Download Orca</ins></a> &nbsp;·&nbsp; <a href="https://orca.dev/bots"><ins>Explore bots →</ins></a></h3>
 
 <p align="center">
-  <img src="docs/assets/readme-hero.jpg" alt="Orca desktop app with a coordinator agent running worker agents in parallel workspaces, and the Orca mobile app in the corner" width="960" />
+  <img src="docs/assets/readme-hero.jpg" alt="Orca desktop app with a coordinator agent running worker agents in parallel workspaces" width="960" />
 </p>
 
 ## Features
@@ -84,20 +84,6 @@ Pair a Remote Orca Server, work on any SSH host, or give a worktree its own clou
 </td>
 <td width="50%">
   <a href="https://orca.dev/docs/ways-to-run"><picture><source srcset="docs/assets/readme-features/remote.webp" type="image/webp"><img src="docs/assets/readme-features/remote.poster.jpg" alt="Choosing which machine a new worktree runs on, from this computer to an SSH host or a per-workspace environment" width="100%" /></picture></a>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="middle">
-
-### Mobile App
-
-Pair Orca with the mobile app to get pinged when an agent needs you, reply in chat, and keep work moving on any of your machines when you are away from your desk.
-
-[iOS App Store](https://apps.apple.com/us/app/orca-ide/id6766130217) · [Google Play](https://play.google.com/store/apps/details?id=dev.orca.app) · [Android APK 0.0.78](https://github.com/stablyai/orca/releases/download/android-v0.0.78/app-release.apk) · [Docs →](https://orca.dev/docs/mobile)
-
-</td>
-<td width="50%">
-  <a href="https://orca.dev/docs/mobile"><picture><source srcset="docs/assets/readme-features/mobile-companion.webp" type="image/webp"><img src="docs/assets/readme-features/mobile-companion.poster.jpg" alt="The Orca mobile app getting a notification that Claude needs input, opening the session, and replying so the agent opens the PR" width="100%" /></picture></a>
 </td>
 </tr>
 <tr>
@@ -295,13 +281,6 @@ brew install --cask stablyai/orca/orca@rc
 # Arch Linux (AUR) — or stably-orca-git to build from source
 yay -S stably-orca-bin
 ```
-
-### Mobile App — iOS, Android
-
-Pair with your desktop app to monitor and steer your agents from your phone.
-
-- **iOS:** [Download on the App Store](https://apps.apple.com/us/app/orca-ide/id6766130217)
-- **Android:** [Google Play](https://play.google.com/store/apps/details?id=dev.orca.app) · [Download APK 0.0.78](https://github.com/stablyai/orca/releases/download/android-v0.0.78/app-release.apk) · [Install guide](https://orca.dev/docs/android-apk)
 
 ---
 

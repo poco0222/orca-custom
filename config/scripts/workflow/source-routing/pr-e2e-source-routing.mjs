@@ -84,11 +84,8 @@ export const PR_E2E_SOURCE_ROUTES = [
   },
   {
     id: 'workspace-layout.old-clients-on-new-server',
-    specs: [
-      'tests/layout-owner-e2e/layout-compat-old-desktop-on-new-server.spec.ts',
-      'tests/layout-owner-e2e/layout-compat-old-phone-on-new-server.spec.ts'
-    ],
-    // Covers released desktop/CLI and older phone compatibility against current serve and orcad.
+    specs: ['tests/layout-owner-e2e/layout-compat-old-desktop-on-new-server.spec.ts'],
+    // Covers released desktop/CLI compatibility against current serve and orcad.
     matches: (file) =>
       isProductSource(file) &&
       /^(?:src\/shared\/workspace-layout\/(?:old-client|published-layout)\/|src\/shared\/rpc-contract\/workspace-layout\/|src\/main\/runtime\/rpc\/methods\/(?:workspace-layout|session-tabs)\/|src\/main\/runtime\/session-lifecycle\/close\/close-mobile-session-tab\.ts$|src\/main\/runtime\/session-tabs\/(?:layout|publication)\/|src\/main\/runtime\/terminal\/surface\/mobile-session-|tests\/layout-owner-e2e\/(?:layout-compat-baselines\.json$|helpers\/(?:layout-compat-baseline|headless-layout-oracle-hosts)\.ts$))/.test(
@@ -122,7 +119,7 @@ export const PR_E2E_SOURCE_ROUTES = [
 ]
 
 const ORCAD_E2E_SPEC_PATTERN =
-  /^tests\/layout-owner-e2e\/layout-compat-(?:old-desktop-on-new-server|old-phone-on-new-server)\.spec\.ts$/
+  /^tests\/layout-owner-e2e\/layout-compat-old-desktop-on-new-server\.spec\.ts$/
 
 export const OLD_RELEASE_E2E_SPECS = new Set([
   'tests/layout-owner-e2e/empty-split-group-lifecycle.spec.ts',

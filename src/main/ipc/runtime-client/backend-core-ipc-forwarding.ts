@@ -29,7 +29,6 @@ import {
   appWindowByKey,
   appWindowOfKind,
   focusedFullWindow,
-  mainWindowWebContents,
   windowOfSender
 } from '../../window/app-window-registry'
 import { ownerOfTab, sendToAllFullWindows, sendToMainWindow } from '../../window/app-window-routing'
@@ -262,9 +261,6 @@ export function createBackendCoreIpcForwarder(
     args: unknown[]
   ): void => {
     if (!isCurrentRenderer(event)) {
-      return
-    }
-    if (channel === 'agentStatus:listVerdicts' && event.sender !== mainWindowWebContents()) {
       return
     }
     options.trackSender(event.sender)

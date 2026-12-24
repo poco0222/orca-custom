@@ -11,7 +11,7 @@ import {
 import { CHECKOUT_PROCESS_TIMEOUT_MS, runCheckoutProcess } from './release-checkout-process.ts'
 import { prepareReleaseSnapshotSource } from './release-checkout-prefetch.ts'
 
-// Extract runtime, renderer, codecs and the phone row reader; omit CLI to bound cold-CI extraction.
+// Extract runtime, renderer and codecs; omit CLI to bound cold-CI extraction.
 // Add source workspace packages from each release’s own policy.
 const ARCHIVE_PATHS = ['src/main', 'src/shared', 'src/preload', 'src/renderer', 'src/types']
 // Why optional: a release may have either or both, and `git archive` refuses a missing pathspec.
@@ -25,23 +25,7 @@ export const OPTIONAL_ARCHIVE_PATHS = [
   'cloud/packages/connector-contract/src/linear-issue-names.ts',
   'cloud/packages/connector-contract/src/webhook-matcher.ts',
   'cloud/packages/connector-contract/src/webhook-names.ts',
-  'cloud/packages/connector-contract/src/webhook-routes.ts',
-  // The phone row reader, before and after its move under agent-lineage/.
-  'mobile/src/worktree/agent-row-display.ts',
-  'mobile/src/worktree/agent-lineage/agent-row-display.ts',
-  'mobile/src/i18n',
-  // Released phone read operations and their runtime decoding dependencies.
-  'mobile/src/agent-history/agent-history-reply-schema.ts',
-  'mobile/src/agent-history/mobile-agent-history-operations.ts',
-  'mobile/src/session/mobile-session-read-operations.ts',
-  'mobile/src/session/session-read-reply-schema.ts',
-  'mobile/src/transport/mobile-runtime-client-capabilities.ts',
-  'mobile/src/transport/request-single-flight.ts',
-  'mobile/src/transport/rpc-acceptance-policies.ts',
-  'mobile/src/transport/rpc-incompatible-reply-error.ts',
-  'mobile/src/transport/rpc-operation-reply.ts',
-  'mobile/src/transport/rpc-operation-result-reader.ts',
-  'mobile/src/transport/rpc-operation.ts'
+  'cloud/packages/connector-contract/src/webhook-routes.ts'
 ]
 
 const WORKSPACE_POLICY = 'pnpm-workspace.yaml'
@@ -120,8 +104,7 @@ async function rewriteWorkspaceImports(
 async function prepareExtractedTree(
   root: string,
   workspacePaths: string[],
-  packageImports: PackageImports,
-  hasMobileSource: boolean
+  packageImports: PackageImports
 ): Promise<void> {
   const resolver = workspacePaths.length > 0 ? createWorkspaceSourceResolver(root) : null
   const rendererRoot = join(root, 'src', 'renderer', 'src')
@@ -150,9 +133,6 @@ async function prepareExtractedTree(
     }
   }
   await walk(join(root, 'src'))
-  if (hasMobileSource) {
-    await walk(join(root, 'mobile', 'src'))
-  }
   // Source packages outside src/ load from here too; native ones keep the current install.
   for (const path of workspacePaths) {
     if (path !== WORKSPACE_POLICY && !path.startsWith('src/') && !path.startsWith('native/')) {
@@ -260,12 +240,7 @@ export async function extractReleaseCheckoutTree(
     await rm(archive, { force: true })
   }
   const packageImports: PackageImports = new Map()
-  await prepareExtractedTree(
-    staging,
-    workspacePaths,
-    packageImports,
-    optionalPaths.some((path) => path.startsWith('mobile/src/'))
-  )
+  await prepareExtractedTree(staging, workspacePaths, packageImports)
   if (!sourceOnly) {
     await installMissingPackageStandIns(
       staging,

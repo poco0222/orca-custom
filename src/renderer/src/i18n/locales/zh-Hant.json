@@ -3472,7 +3472,7 @@
         "cb4d287238": "伺服器名稱",
         "3affe7de3a": "貼上來自該瀏覽器可以存取的 Orca 伺服器的配對 URL。",
         "e3bcd082ac": "連線到 Orca",
-        "mobileScopeRejected": "此 QR Code 僅授予受限（行動版）存取權限。若要使用完整網頁應用程式，請從設定 → 執行環境 → 分享此 Orca 伺服器 → 新連結開啟瀏覽器存取連結。",
+        "mobileScopeRejected": "此連結僅授予受限存取權限，無法開啟網頁應用程式。請從設定 → 執行環境 → 分享此 Orca 伺服器 → 新連結開啟瀏覽器存取連結。",
         "replaceSavedServer": "此連結會連線到與「{{name}}」({{endpoint}}) 不同的伺服器。只有在你信任下方端點時才連線。",
         "keepSavedServer": "保留已儲存的伺服器",
         "invalidPairingInput": "請輸入有效的 Orca 配對 URL 或配對碼。",
@@ -3610,8 +3610,8 @@
           "c6cf133786": "該工作區不再可用。",
           "5366d13eec": "工作區已刪除，分支已保留",
           "2e17f825d4": "工作樹已刪除，分支已保留",
-          "runtimeScopeForbiddenTitle": "此連線具有受限（行動版）存取權限",
-          "runtimeScopeForbiddenDescription": "行動版範圍的配對無法使用工作區。請透過設定 → 執行環境 → 分享此 Orca 伺服器中的瀏覽器存取連結重新連線。",
+          "runtimeScopeForbiddenTitle": "此連線的存取權限受限",
+          "runtimeScopeForbiddenDescription": "存取權限受限的配對無法使用工作區。請透過設定 → 執行環境 → 分享此 Orca 伺服器中的瀏覽器存取連結重新連線。",
           "a17f4d2e93": "無法更新此工作區。",
           "preservedBranchCleanupHostAmbiguous": "「{{value0}}」的多個保留分支清理正在等待；指定主機。",
           "metadata": {
@@ -3792,7 +3792,6 @@
       },
       "remotePairingCopy": {
         "invalidInput": "請輸入 Orca 存取連結或配對代碼。",
-        "mobileOnly": "此連結僅授予行動版存取權限。請為另一個 Orca 用戶端產生連結。",
         "invalidDestination": "此存取連結包含無效的目標位址。",
         "unsupportedDestination": "此存取連結包含不受支援的目標位址。",
         "nonConnectableDestination": "此存取連結包含無法連線的目標位址。",
@@ -6012,10 +6011,10 @@
           },
           "MobileDriverOverlay": {
             "c6460cf584": "收回",
-            "c44659e09f": "手機控制中",
-            "c7e4a2b8f1": "手機正在控制",
-            "4b7e1c9a20": "尺寸仍適合你的手機",
-            "9d2f6a3e58": "你的手機工作階段已結束。恢復大小以符合此視窗。",
+            "c44659e09f": "其他裝置控制中",
+            "c7e4a2b8f1": "另一台裝置正在控制",
+            "4b7e1c9a20": "仍維持另一台裝置的尺寸",
+            "9d2f6a3e58": "另一台裝置的工作階段已結束。還原後會符合此視窗大小。",
             "1e5c8b7d43": "恢復",
             "6a3d9f2c71": "全部恢復",
             "8c1a5e9f36": "桌面輸入已暫停。輸出仍會持續顯示。",
@@ -10250,12 +10249,8 @@
           "283bebb198": "MCP 設定檔"
         },
         "MobilePane": {
-          "3939fd062c": "撤銷裝置授權會立即中斷其連線。",
-          "254a6d09e4": "已配對",
           "870e1b5ca5": "撤銷裝置失敗",
-          "2e3dd0bc29": "裝置已撤銷",
-          "legacyEncryption": "使用舊版加密。請在此裝置上更新 Orca 應用程式。",
-          "5f539ff331": "配對裝置"
+          "2e3dd0bc29": "裝置已撤銷"
         },
         "NotificationsPane": {
           "2772d2f257": "當觸發工作樹已經可見時跳過通知。",
@@ -11339,7 +11334,7 @@
             "be3a748ebb": "Claude 帳戶",
             "deepseek": {
               "title": "DeepSeek API",
-              "description": "在狀態列和手機上追蹤你的 DeepSeek API 預付餘額。",
+              "description": "在狀態列中追蹤你的 DeepSeek API 預付餘額。",
               "kw": {
                 "deepseek": "deepseek",
                 "dsh": "dsh",
@@ -12939,7 +12934,7 @@
         },
         "agent-workspace-trust-copy": {
           "title": "Orca 啟動代理程式時信任該資料夾",
-          "description": "Orca 啟動的代理程式可以略過「是否信任此資料夾？」的詢問，因此專案的代理程式鉤子和設定會立即執行。你可以在某個存放庫的設定中為該存放庫關閉此項。關閉此項可讓代理程式一律自行詢問。在你沒有看著時執行的代理程式（例如編排工作行程、自動化以及從手機啟動的代理程式）若發出詢問，會一直等待，直到你在它的終端機中作答。已信任的資料夾仍保持信任。"
+          "description": "Orca 啟動的代理程式可以略過「是否信任此資料夾？」的詢問，因此專案的代理程式鉤子和設定會立即執行。你可以在某個存放庫的設定中為該存放庫關閉此項。關閉此項可讓代理程式一律自行詢問。在你沒有看著時執行的代理程式（例如編排工作行程和自動化）若發出詢問，會一直等待，直到你在它的終端機中作答。已信任的資料夾仍保持信任。"
         },
         "agent-generated-tab-title-copy": {
           "19ad21615a": "自動產生分頁標題",
@@ -13864,7 +13859,7 @@
             "retiredWorktreeName": "已停用工作樹名稱",
             "automation": "自動化",
             "automationRun": "自動化執行記錄",
-            "mobileTabSelection": "行動版分頁選擇",
+            "mobileTabSelection": "其他裝置上的分頁選擇",
             "uiRouting": "側邊欄和篩選設定"
           },
           "loadFailed": "Orca 無法載入 SSH 主機和未完成的遷移。請重新開啟設定以重試。",
@@ -14767,7 +14762,7 @@
           "usingEnvOnHostHelpNoName": "Orca 會讀取遠端伺服器環境中的 DEEPSEEK_API_KEY。在下方儲存金鑰即可改用該金鑰。",
           "notConfiguredOnHostHelpNoName": "在下方儲存 DeepSeek API 金鑰，或在遠端伺服器上設定 DEEPSEEK_API_KEY。",
           "keySaveFailed": "DeepSeek API 金鑰更新失敗。",
-          "subtitle": "在狀態列與行動裝置上追蹤你的 DeepSeek API 預付餘額。",
+          "subtitle": "在狀態列中追蹤你的 DeepSeek API 預付餘額。",
           "title": "DeepSeek API",
           "consoleLink": "取得 API 金鑰",
           "detailsUnavailable": "DeepSeek API 金鑰詳細資訊僅可在執行 Orca 的電腦上讀取。",
@@ -16629,9 +16624,7 @@
           "revokedTitle": "存取權已撤銷",
           "revokedOfferBody": "此配對連結已無法再使用。",
           "revokedDeviceBody": "{{deviceName}} 已中斷連線，且無法再連線。",
-          "cliMobileTitle": "已建立手機配對連結",
           "cliRuntimeTitle": "已建立遠端存取連結",
-          "pairedMobileTitle": "手機已配對",
           "pairedRuntimeTitle": "遠端用戶端已配對",
           "cliBadge": "CLI",
           "localBadge": "此電腦",
@@ -17928,10 +17921,10 @@
           },
           "BrowserMobileDriverOverlay": {
             "a6914ee43f": "收回",
-            "f4ecd61552": "此分頁目前由你的手機控制。按一下「收回控制權」，即可在桌面上使用。",
+            "f4ecd61552": "此分頁正由另一台裝置控制。取回控制後即可在此使用。",
             "d9768ec642": "瀏覽器輸入已暫停",
-            "20539eca03": "行動版正在控制此瀏覽器",
-            "7c31b0da94": "無法收回此分頁。檢查手機工作階段，然後再試一次。"
+            "20539eca03": "另一台裝置正在控制此瀏覽器",
+            "7c31b0da94": "無法取回此分頁。請檢查連線後再試一次。"
           },
           "BrowserPane": {
             "1ded0d3168": "複製截圖",
@@ -22905,7 +22898,7 @@
         "boldBrightDescription": "使用八種基本 ANSI 顏色的明亮變體繪製粗體文字。關閉後維持其一般顏色。"
       },
       "terminalThemes": {
-        "serverDescription": "{{host}} 用於手機與無頭終端機的終端機佈景主題。",
+        "serverDescription": "{{host}} 用於無頭終端機的終端機佈景主題。",
         "serverLoadFailed": "無法從 {{host}} 載入終端機佈景主題。",
         "retry": "重試"
       },
@@ -22945,6 +22938,13 @@
       "integrations": {
         "hostBadgeShowing": "正在顯示來自 {{value0}} 的整合。",
         "hostBadgeLocalUnchanged": "這台電腦上的登入狀態保持不變。"
+      },
+      "existingAccess": {
+        "oldDevices": {
+          "title": "舊裝置授權",
+          "paired": "配對於 {{value0}}",
+          "note": "這些裝置是在舊版本中配對的，現已無法連線。撤銷會移除它們儲存的授權。"
+        }
       }
     },
     "agentChildRow": {
@@ -23249,11 +23249,6 @@
     "integrations": {
       "statusUnavailable": "無法使用",
       "hostUnreachable": "無法連線到 {{host}}。"
-    },
-    "mobile": {
-      "web": {
-        "pairFromTerminal": "若要將手機與此伺服器配對，請開啟終端機並執行 `orca pair --mobile`。"
-      }
     }
   },
   "dashboardPopout": {

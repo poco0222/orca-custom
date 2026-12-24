@@ -23,26 +23,12 @@
 <h3 align="center"><a href="https://orca.dev/download"><ins>Baixar o Orca</ins></a></h3>
 
 <p align="center">
-  <img src="../assets/readme-hero.jpg" alt="App desktop do Orca executando agentes em worktrees paralelos, com o app companion móvel do Orca no canto" width="960" />
+  <img src="../assets/readme-hero.jpg" alt="App desktop do Orca executando agentes em worktrees paralelos" width="960" />
 </p>
 
 ## Recursos
 
 <table>
-<tr>
-<td width="50%" valign="middle">
-
-### Companion móvel
-
-Monitore e conduza seus agentes pelo celular — receba uma notificação quando um agente terminar e envie instruções de acompanhamento de qualquer lugar.
-
-[App Store para iOS](https://apps.apple.com/us/app/orca-ide/id6766130217) · [Google Play](https://play.google.com/store/apps/details?id=dev.orca.app) · [APK Android](https://orca.dev/download/android) · [Docs →](https://orca.dev/docs/mobile)
-
-</td>
-<td width="50%">
-  <a href="https://orca.dev/docs/mobile"><picture><source srcset="../assets/feature-wall/mobile-companion-app-showcase.gif" type="image/gif"><img src="../assets/feature-wall/mobile-companion-app-showcase.jpg" alt="Orca desktop com o app companion móvel" width="100%" /></picture></a>
-</td>
-</tr>
 <tr>
 <td width="50%" valign="middle">
 
@@ -230,13 +216,6 @@ brew upgrade --cask stablyai/orca/orca
 # Arch Linux (AUR) — ou stably-orca-git para compilar a partir do código-fonte
 yay -S stably-orca-bin
 ```
-
-### Companion móvel — iOS, Android
-
-Conecte ao app desktop para monitorar e conduzir seus agentes pelo celular.
-
-- **iOS:** [Baixar na App Store](https://apps.apple.com/us/app/orca-ide/id6766130217)
-- **Android:** [Google Play](https://play.google.com/store/apps/details?id=dev.orca.app) · [Baixar APK](https://orca.dev/download/android)
 
 ---
 

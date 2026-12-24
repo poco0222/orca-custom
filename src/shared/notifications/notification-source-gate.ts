@@ -1,9 +1,8 @@
-import { isAgentNeedsInputAlert } from './mobile-push-alert'
 import type { HostNotificationSettings, NotificationSettings } from './notification-settings-types'
 
 type SourceGateSettings = HostNotificationSettings
 
-/** The desktop's per-source preferences; paired phones receive an alert only when this allows it. */
+/** The desktop's per-source preferences. */
 export function isNotificationSourceEnabled(
   settings: SourceGateSettings,
   source: string,
@@ -18,7 +17,7 @@ export function isNotificationSourceEnabled(
   if (source !== 'agent-task-complete') {
     return true
   }
-  return isAgentNeedsInputAlert(source, agentState)
+  return agentState === 'blocked' || agentState === 'waiting' || agentState === 'needs-input'
     ? settings.agentNeedsInput
     : settings.agentTaskComplete
 }

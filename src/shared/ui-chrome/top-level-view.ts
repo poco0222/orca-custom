@@ -9,8 +9,7 @@ const TOP_LEVEL_VIEW_LOOKUP: Record<TopLevelView, true> = {
   automations: true,
   space: true,
   skills: true,
-  plugins: true,
-  mobile: true
+  plugins: true
 }
 
 export function isTopLevelView(value: unknown): value is TopLevelView {

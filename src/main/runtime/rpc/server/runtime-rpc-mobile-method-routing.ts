@@ -42,8 +42,6 @@ export const MOBILE_TASK_FILE_METHODS: ReadonlySet<string> = new Set(taskFileMet
 
 export const EXECUTION_HOST_METHODS = [
   ...MOBILE_ORCA_ACCOUNT_RPC_METHODS,
-  // A relayed phone asks the server itself for its own pairing; the server refuses any other caller.
-  'pairing.delegatedMobileDevice.createOffer',
   'ui.getJiraQuickFilters',
   // Saved agy accounts belong to the host whose chats run agy.
   'accounts.antigravityList',

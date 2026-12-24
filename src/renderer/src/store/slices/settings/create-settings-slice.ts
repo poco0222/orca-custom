@@ -28,10 +28,6 @@ import { normalizeUiLanguage } from '../../../../../shared/i18n/ui-language'
 import { normalizeDesktopTerminalScrollbackRows } from '../../../../../shared/terminal/replay/terminal-scrollback-policy'
 import { translate } from '@/i18n/i18n'
 import {
-  normalizeMobilePairingCustomAddress,
-  normalizeMobilePairingCustomAddresses
-} from '../../../../../shared/remote-runtime/pairing/mobile-pairing-custom-address'
-import {
   hydrateOwnerWorktreeVisibilityDefaults,
   loadWorktreeVisibilityDefaults,
   type WorktreeVisibilityDefaultsByHost
@@ -123,16 +119,6 @@ function normalizeSettingsUpdates(
   if ('terminalScrollbackRows' in updates) {
     sanitizedUpdates.terminalScrollbackRows = normalizeDesktopTerminalScrollbackRows(
       updates.terminalScrollbackRows
-    )
-  }
-  if ('mobilePairingCustomAddress' in updates) {
-    sanitizedUpdates.mobilePairingCustomAddress = normalizeMobilePairingCustomAddress(
-      updates.mobilePairingCustomAddress
-    )
-  }
-  if ('mobilePairingCustomAddresses' in updates) {
-    sanitizedUpdates.mobilePairingCustomAddresses = normalizeMobilePairingCustomAddresses(
-      updates.mobilePairingCustomAddresses
     )
   }
   return sanitizedUpdates

@@ -25,19 +25,12 @@ export const ANTIGRAVITY_LOGIN_CHANGES_RUNTIME_CAPABILITY =
 export const ANTIGRAVITY_RUNNING_TERMINALS_RUNTIME_CAPABILITY =
   'accounts.antigravity-running-terminals.v1' as const
 export const DATA_ACCOUNT_RUNTIME_CAPABILITY = 'accounts.managed-data-profiles.v1' as const
-// Why separate: hosts with these accounts may still refuse a phone's switch between them.
-export const PHONE_PROVIDER_ACCOUNT_SWITCH_RUNTIME_CAPABILITY =
-  'accounts.phone-provider-switch.v1' as const
 // Why: MiniMax and GLM Coding Plan keys saved on the host its usage poller reads.
 export const USAGE_CREDENTIALS_RUNTIME_CAPABILITY = 'accounts.usage-credentials.v1' as const
 // Why: a paired client adds a Claude/Codex account whose login runs on this host (#20009).
 export const HOST_ACCOUNT_SIGN_IN_RUNTIME_CAPABILITY = 'accounts.host-sign-in.v1' as const
 // Why: older hosts drop an unknown accountId and would add a second account instead of re-authenticating.
 export const HOST_ACCOUNT_REAUTH_RUNTIME_CAPABILITY = 'accounts.host-sign-in-reauth.v1' as const
-// Why separate: the two above shipped before phones could call the sign-in; Windows hosts never advertise it.
-export const MOBILE_HOST_ACCOUNT_SIGN_IN_RUNTIME_CAPABILITY =
-  'accounts.mobile-host-sign-in.v1' as const
-
 export const ACCOUNT_RUNTIME_CAPABILITIES = [
   ACCOUNT_IMPORT_RUNTIME_CAPABILITY,
   CLAUDE_SIGN_IN_RUNTIME_CAPABILITY,
@@ -51,13 +44,11 @@ export const ACCOUNT_RUNTIME_CAPABILITIES = [
   ANTIGRAVITY_LOGIN_CHANGES_RUNTIME_CAPABILITY,
   ANTIGRAVITY_RUNNING_TERMINALS_RUNTIME_CAPABILITY,
   DATA_ACCOUNT_RUNTIME_CAPABILITY,
-  PHONE_PROVIDER_ACCOUNT_SWITCH_RUNTIME_CAPABILITY,
   CODEX_RESET_CREDIT_RUNTIME_CAPABILITY,
   CLAUDE_RESET_GRANT_RUNTIME_CAPABILITY,
   USAGE_CREDENTIALS_RUNTIME_CAPABILITY,
   HOST_ACCOUNT_SIGN_IN_RUNTIME_CAPABILITY,
-  HOST_ACCOUNT_REAUTH_RUNTIME_CAPABILITY,
-  MOBILE_HOST_ACCOUNT_SIGN_IN_RUNTIME_CAPABILITY
+  HOST_ACCOUNT_REAUTH_RUNTIME_CAPABILITY
 ] as const
 
 export const USAGE_POLLER_REQUIRED_CAPABILITIES: ReadonlySet<string> = new Set([

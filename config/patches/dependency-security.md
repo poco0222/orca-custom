@@ -11,24 +11,20 @@ versions or suppress advisories.
 | sprintf-js 1.1.3                | GHSA-hp3w-g68c-fv3c | Clamp numeric precision to the ECMAScript range before formatting; protect both Node and browser entries.                                                        |
 | minimatch 9.0.9, 10.2.5, 10.2.6 | GHSA-g3hv-75wg-m249 | Backport minimatch 11.0.1: stop `**/..` splitting at `braceExpandMax` patterns and skip pairwise dedupe above 1000 patterns.                                     |
 | glob 13.0.6                     | GHSA-3g3m-2fjr-6pw4 | Backport glob 14.0.2: return after an abort instead of continuing the walk. Load the unbundled build so the patched walker and minimatch are used.               |
-| deepmerge 4.3.1                 | GHSA-gcqx-w48m-w2h4 | Define merged keys as own data properties so an own `__proto__` key cannot replace the result's prototype.                                                       |
 | picomatch 2.3.2, 4.0.4–4.0.7    | GHSA-fc5q-39xc-vjpf | Collapse redundant outer quantifiers on single-branch wildcard extglobs (`+(*)`, `+(*a)`) and bound repeated wildcard alternatives so nested stars cannot hang.  |
 
-The braces patch applies to mobile, docs tooling, and isolated audit tools.
+The braces patch applies to docs tooling and isolated audit tools.
 The minimatch and glob patches apply to every workspace that installs an affected copy;
 minimatch 3.1.5 and 5.1.9 predate the vulnerable optimizer and need no patch. Upstream fixes
 ship only in minimatch 11 and glob 14, which change matching semantics and are not yet
-accepted by eslint, electron-builder, Vercel, or Expo. The deepmerge patch applies to mobile.
+accepted by eslint, electron-builder or Vercel.
 Desktop no longer installs braces after removing the unused shadcn generator CLI.
-The formatting patch applies to desktop and mobile; mobile's older sprintf-js
-1.0.3 is first upgraded to 1.1.3.
-Mobile patch files stay inside its independent workspace for standalone builds.
+The formatting patch applies to desktop.
 
 `config/scripts/dependency-security-patches.test.mjs` exercises excessive numeric
 precision in both installed desktop formatting entries. The minimatch pattern-count
 and glob read-count examples were retired without replacement. The remaining test
-uses packages installed from the workspace lockfile without installs or registry access. The mobile dependency-only
-regression suite was retired; those package examples have no replacement here. Normal patterns and formatting
+uses packages installed from the workspace lockfile without installs or registry access. Normal patterns and formatting
 retain their previous behavior. Excessive brace patterns now fail explicitly;
 out-of-range numeric precision is clamped instead of throwing a RangeError.
 

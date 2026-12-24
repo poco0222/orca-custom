@@ -1,8 +1,3 @@
-import type {
-  DelegatedPhoneServerOfferParams,
-  DelegatedPhoneServerOfferResult
-} from '../../../shared/remote-runtime/pairing/delegated-phone-server-offer-contract'
-import type { PairedDesktopMobileOffersRpcContext } from '../../../shared/remote-runtime/pairing/paired-desktop-mobile-offer-contract'
 import type { DeclareOrcaAccountParams } from '../../../shared/remote-runtime/pairing/paired-desktop-account-contract'
 import type { RuntimeClientCapabilities } from './callers/runtime-client-capabilities'
 import type { ZodType } from 'zod'
@@ -181,8 +176,6 @@ export type RpcContext = {
   capabilitySource?: RuntimeClientCapabilities
   // Trust socket-negotiated capabilities, never destructive request assertions.
   clientCapabilities?: readonly RuntimeCapability[]
-  // Capability upgrades mutate only the authenticated socket after exact-key v2 auth.
-  updateClientCapabilities?: (capabilities: readonly RuntimeCapability[]) => void
   // Durable mutation acceptance may precede a long-lived waiter's settlement.
   recordMutationReceipt?: (receipt: unknown) => void
   // Only local worker_done can prove its atomic settlement transaction never committed.
@@ -213,8 +206,6 @@ export type RpcContext = {
   // Pin authenticated federation identity without exposing its token to handlers or storage.
   authenticatedCallerFingerprint?: string
   pairing?: PairingRpcContext
-  // Authenticated phones only: this host's current direct endpoints, so a moved address can be followed.
-  pairingDirectEndpoints?: () => Promise<string[]>
   pairingAdmin?: PairingAdminRpcContext
   deviceSelf?: DeviceSelfRpcContext
   // Available only on a desktop relay for its configured servers.
@@ -245,12 +236,6 @@ export type RpcContext = {
       clientInstanceId?: string
     ): DelegatedMobileDeviceSyncResult
   }
-  // A desktop-relayed phone row only: a pairing of the phone's own with this host, chained to that row.
-  delegatedPhoneServerOffers?: {
-    create(params: DelegatedPhoneServerOfferParams): Promise<DelegatedPhoneServerOfferResult>
-  }
-  // A top-level runtime-paired desktop only: mint phone offers on this host and manage phones it added.
-  pairedDesktopMobileOffers?: PairedDesktopMobileOffersRpcContext
   // Binary terminal transport is absent on Unix and non-E2EE WebSocket paths.
   sendBinary?: RpcBinarySender
   // Register only handler-owned stream ids; binary frames arrive outside JSON-RPC.

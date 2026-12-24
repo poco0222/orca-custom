@@ -110,7 +110,6 @@ export function parseArgs(argv: string[]): OrcadCommandArguments {
   const validationError = getServeOptionValidationError({
     bind: options.bind,
     noPairing: options.noPairing === true,
-    mobilePairing: false,
     grantDesktopControl: options.grantDesktopControl,
     allowPublic: options.allowPublic,
     refusePublic: options.refusePublic,

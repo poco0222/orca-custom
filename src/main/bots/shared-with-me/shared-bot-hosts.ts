@@ -80,13 +80,8 @@ export class SharedBotHosts {
     })
     this.phones = new SharedBotPhoneGrants({
       store: this.store,
-      listed: () => this.listed(),
       reach: (entry) => this.reach(entry),
-      request: (entry, method, params) => this.linkFor(entry).request(method, params),
-      account: () => deps.account(),
-      origin: () => deps.connectorOrigin?.() ?? null,
-      requests: () => sharedBotRequests(this.store, this.shares),
-      answer: (shareId, accept) => (accept ? this.accept(shareId) : this.decline(shareId))
+      request: (entry, method, params) => this.linkFor(entry).request(method, params)
     })
     this.pace = new SharedBotReadPace({
       ...deps,

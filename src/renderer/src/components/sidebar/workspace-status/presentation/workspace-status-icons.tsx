@@ -30,7 +30,7 @@ function StatusRing({
 export function ConductorDoneIcon({ className }: { className?: string }): React.JSX.Element {
   return (
     <StatusRing className={className} filled>
-      <path d="m8 12.5 2.5 2.5L16 9" stroke="currentColor" className="text-white" />
+      <path d="m8 12.5l2 2l5.5-5" stroke="currentColor" className="text-white" />
     </StatusRing>
   )
 }
@@ -38,7 +38,7 @@ export function ConductorDoneIcon({ className }: { className?: string }): React.
 export function ConductorReviewIcon({ className }: { className?: string }): React.JSX.Element {
   return (
     <StatusRing className={className}>
-      <path d="m8 12.5 2.5 2.5L16 9" />
+      <path d="m8 12.5l2 2l5.5-5" />
     </StatusRing>
   )
 }

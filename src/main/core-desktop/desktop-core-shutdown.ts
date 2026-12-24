@@ -160,7 +160,6 @@ export function beginDesktopCoreShutdown(
       return false
     }
   )
-  core.desktopPushService?.stop()
   core.rateLimits?.stop()
   native.afterPushStopped()
   const { pluginHostShutdown, codexBackfillRecoveryShutdown, structuredAgentSessionShutdown } =

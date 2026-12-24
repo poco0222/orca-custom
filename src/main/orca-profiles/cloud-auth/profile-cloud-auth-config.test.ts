@@ -4,7 +4,6 @@ import { hasAppEnvironment } from '../../../shared/app-lifecycle/app-environment
 import {
   allowsPlaintextOrcaCloudSession,
   getOrcaCloudAuthConfig,
-  getOrcaPushGatewayUrl,
   isOrcaCloudDevAuthEnabled
 } from './profile-cloud-auth-config'
 
@@ -27,9 +26,6 @@ describe('Orca cloud auth config read from the installed app environment', () =>
       configured: false,
       setupMessage: 'Orca Cloud sign-in is not configured for this build.'
     })
-    expect(getOrcaPushGatewayUrl({ ORCA_PUSH_GATEWAY_URL: 'http://127.0.0.1:9000' })).toBe(
-      'https://push.onorca.dev'
-    )
     expect(getOrcaCloudAuthConfig({})).toMatchObject({
       configured: true,
       config: { apiBaseUrl: 'https://login.onorca.dev', clientId: 'orca-desktop' }

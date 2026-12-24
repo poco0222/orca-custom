@@ -103,10 +103,6 @@ export const BOTS_AVATAR_REVISION_RUNTIME_CAPABILITY = 'bots.avatar-revision.v3'
 // phone keeps the read-only row.
 export const BOTS_SLACK_POST_AS_RUNTIME_CAPABILITY = 'bots.slack-post-as.v1' as const
 
-// Host lets a phone run Google's sign-in (google.signIn.start/wait/cancel), its page in Orca's browser there;
-// an older host refuses those calls, so the phone hands that step to the computer.
-export const BOTS_GOOGLE_PHONE_SIGN_IN_RUNTIME_CAPABILITY = 'bots.google-phone-sign-in.v1' as const
-
 // Host lets a teammate's Orca that advertises it work in a shared agent's workspaces (its home and its
 // workers' worktrees), each list scoped to them; an older host, or a teammate's older Orca, keeps chats and files.
 export const BOTS_SHARE_WORKSPACES_CAPABILITY = 'bots.share-workspaces.v1' as const
@@ -127,8 +123,7 @@ export const BOTS_SHARE_CONNECTOR_ACTIONS_CAPABILITY = 'bots.share-connector-act
 // owner's window there does (`teammateView` with `botId` on its auth); an older host refuses that auth.
 export const BOTS_SHARE_PAIRED_OWNER_VIEWS_CAPABILITY = 'bots.share-paired-owner-views.v1' as const
 
-// Host lets a phone finish a sign-in in its own browser when nothing can show the page: Linear's and GitHub's
-// trip ends at "Open Orca" (bots.connect.start `returnTo`), and Google's address is pasted (google.finishSignIn).
+// Paired desktop windows also require this wire capability for connector sign-in returns.
 export const CONNECTOR_SIGN_IN_ON_PHONE_RUNTIME_CAPABILITY =
   'connectors.sign-in-on-phone.v1' as const
 
@@ -192,7 +187,6 @@ export const BOT_RUNTIME_CAPABILITIES = [
   BOTS_ITEM_REASSIGN_CAPABILITY,
   BOTS_ITEM_CANCEL_NO_REASON_CAPABILITY,
   BOTS_AVATAR_REVISION_RUNTIME_CAPABILITY,
-  BOTS_GOOGLE_PHONE_SIGN_IN_RUNTIME_CAPABILITY,
   BOTS_SHARE_WORKSPACES_CAPABILITY,
   BOTS_SHARE_TEAMMATE_VIEWS_CAPABILITY,
   BOTS_SHARE_OWNER_VIEW_CAPABILITY,

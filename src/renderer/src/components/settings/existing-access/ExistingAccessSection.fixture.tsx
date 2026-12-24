@@ -5,12 +5,12 @@ import { ExistingAccessSection } from './ExistingAccessSection'
 const day = Date.UTC(2026, 10, 1)
 
 function sectionFixture({
-  phones = 0,
+  oldDevices = 0,
   links = 0,
   fails = false,
   width = 720
 }: {
-  phones?: number
+  oldDevices?: number
   links?: number
   fails?: boolean
   width?: number
@@ -18,9 +18,9 @@ function sectionFixture({
   return defineFixture({
     width,
     setup: () => {
-      let devices = Array.from({ length: phones }, (_, index) => ({
-        deviceId: `phone-${index}`,
-        name: `Phone ${index + 1}`,
+      let devices = Array.from({ length: oldDevices }, (_, index) => ({
+        deviceId: `old-device-${index}`,
+        name: `Device ${index + 1}`,
         pairedAt: day,
         lastSeenAt: day
       }))
@@ -74,8 +74,8 @@ function sectionFixture({
   })
 }
 
-export const phonesAndLinks = sectionFixture({ phones: 2, links: 2 })
-export const phonesOnly = sectionFixture({ phones: 1 })
+export const oldDevicesAndLinks = sectionFixture({ oldDevices: 2, links: 2 })
+export const oldDevicesOnly = sectionFixture({ oldDevices: 1 })
 export const nothingLeft = sectionFixture({})
 export const loadFailed = sectionFixture({ fails: true })
-export const narrow = sectionFixture({ phones: 2, links: 2, width: 276 })
+export const narrow = sectionFixture({ oldDevices: 2, links: 2, width: 276 })

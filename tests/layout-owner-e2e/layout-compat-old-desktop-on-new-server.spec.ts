@@ -1,5 +1,6 @@
 // P3 baseline: pinned released desktop/CLI split and close server panes, then reconnect to current serve after restart.
 // Requires ORCA_CROSS_VERSION_PACKAGED_EXECUTABLE (the switch-on lane's servers job downloads the pinned release).
+import { createRuntimeDesktopPairingOffer } from './helpers/paired-electron-client'
 import type { Page } from '@stablyai/playwright-test'
 import { expect, test } from './helpers/orca-app'
 import {
@@ -261,12 +262,7 @@ test.describe('layout compat: released desktop and CLI on the current server', (
     test.setTimeout(300_000)
     const worktreeId = await orcaPage.evaluate(() => window.__store!.getState().activeWorktreeId)
     expect(worktreeId).not.toBeNull()
-    const offer = await orcaPage.evaluate(() =>
-      window.api.mobile.getRuntimePairingUrl({ address: '127.0.0.1', reach: 'this-computer' })
-    )
-    if (!offer.available) {
-      throw new Error('the windowed server could not mint a pairing offer')
-    }
+    const offer = await createRuntimeDesktopPairingOffer(orcaPage, 'this-computer')
     const client = await launchPackagedPairedClient({
       executablePath: packagedExecutable!,
       offer: { pairingUrl: offer.pairingUrl },

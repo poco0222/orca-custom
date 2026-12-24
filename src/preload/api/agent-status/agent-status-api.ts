@@ -6,7 +6,6 @@ import type {
 import type { AgentInterruptInferenceRequest } from '../../../shared/agent-status/lifecycle/agent-interrupt-intent'
 import type { AgentQuestionAnsweredInferenceRequest } from '../../../shared/agent-status/lifecycle/agent-question-answered-intent'
 import type { ComputerAwakeStatus } from '../../../shared/app-lifecycle/computer-awake-mode'
-import type { AgentListVerdictUpdate } from '../../../shared/agent-status/presentation/agent-list-status'
 
 export type AgentStatusApi = {
   /** Listen for agent status updates forwarded from native hook receivers. */
@@ -46,8 +45,6 @@ export type AgentStatusApi = {
   /** Lift one pane's retirement fence when a live PTY re-attaches to it. Closed tabs stay retired. */
   restorePaneAuthority: (paneKey: string) => void
   transferPaneAuthority: (args: { fromPaneKey: string; toPaneKey: string; ptyId?: string }) => void
-  /** The Agents list's verdicts or their changes, for worktree.ps to show paired clients. Fire-and-forget. */
-  publishListVerdicts?: (update: AgentListVerdictUpdate | null) => void
   /** Emitted when a new desktop backend incarnation becomes ready so the renderer re-pulls status. */
   onBackendReady?: (callback: (incarnation: string) => void) => () => void
 }

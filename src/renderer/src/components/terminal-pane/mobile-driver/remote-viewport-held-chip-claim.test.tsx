@@ -1,8 +1,10 @@
 // @vitest-environment happy-dom
 
 import { useRef } from 'react'
-import { act, cleanup, render } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import { createCompatibleRuntimeStatusResponseIfNeeded } from '@/runtime/rpc/testing/runtime-compatibility-test-fixture'
+import { TooltipProvider } from '@/components/ui/tooltip'
 import { toRemoteRuntimePtyId } from '../../../../../shared/remote-runtime/remote-runtime-pty-id'
 import {
   TerminalStreamOpcode,
@@ -68,13 +70,25 @@ function claimFrameCount(): number {
 
 async function emitFitOverride(
   streamId: number,
-  mode: 'remote-desktop-fit' | 'desktop-fit',
+  mode: 'mobile-fit' | 'remote-desktop-fit' | 'desktop-fit',
   grid: { cols: number; rows: number }
 ): Promise<void> {
   await act(async () => {
     subscriptionCallbacks?.onResponse({
       ok: true,
       result: { type: 'fit-override-changed', streamId, mode, ...grid }
+    })
+  })
+}
+
+async function emitDriver(
+  streamId: number,
+  driver: { kind: 'idle' } | { kind: 'mobile'; clientId: string }
+): Promise<void> {
+  await act(async () => {
+    subscriptionCallbacks?.onResponse({
+      ok: true,
+      result: { type: 'driver-changed', streamId, driver }
     })
   })
 }
@@ -87,6 +101,8 @@ async function mountRemotePane({ visible }: { visible: boolean }) {
     await import('../pty-connection/geometry/pane-viewport-claim')
   const { TerminalPaneMobileDriverPortals } = await import('./TerminalPaneMobileDriverPortals')
   const { useMobileOverlayTicks } = await import('./use-mobile-overlay-ticks')
+  const { useMobileTerminalFitActions } =
+    await import('../viewport/use-mobile-terminal-fit-actions')
 
   const transport: PtyTransport = createRemoteRuntimePtyTransport('env-1', {
     worktreeId: 'wt-1',
@@ -125,7 +141,14 @@ async function mountRemotePane({ visible }: { visible: boolean }) {
   function Surface(): React.JSX.Element {
     const paneTransportsRef = useRef(new Map([[1, transport]]))
     const managerRef = useRef(null)
-    useMobileOverlayTicks({ managerRef, paneTransportsRef })
+    const { refreshMobileOverlays } = useMobileOverlayTicks({ managerRef, paneTransportsRef })
+    const fitActions = useMobileTerminalFitActions({
+      isVisibleRef: useRef(visible),
+      managerRef,
+      paneTransportsRef,
+      refreshMobileOverlays,
+      settingsRef: useRef(null)
+    })
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the portals read only these controller fields.
     const controller = {
       activePane: pane,
@@ -135,8 +158,7 @@ async function mountRemotePane({ visible }: { visible: boolean }) {
       isVisible: true,
       managedPanes: [pane],
       paneTransportsRef,
-      restoreAllTerminalFits: vi.fn(),
-      restorePaneTerminalFit: vi.fn(),
+      ...fitActions,
       searchOpen: false
     } as unknown as TerminalPaneController
     return <TerminalPaneMobileDriverPortals controller={controller} />
@@ -157,9 +179,10 @@ async function mountRemotePane({ visible }: { visible: boolean }) {
   })
   emitSnapshot(streamId, 'prompt$ ')
   await vi.waitFor(() => expect(transport.isConnected()).toBe(true))
-  render(<Surface />)
+  render(<Surface />, { wrapper: TooltipProvider })
   return {
     streamId,
+    overlay: within(container),
     chipShown: () => container.textContent?.includes(CHIP_TEXT) ?? false,
     chipEverShown: () => chipEverShown
   }
@@ -199,5 +222,42 @@ describe('held-size chip around a fresh remote pane claim', () => {
     await emitFitOverride(pane.streamId, 'remote-desktop-fit', HOST_GRID)
     expect(claimFrameCount()).toBe(0)
     expect(pane.chipShown()).toBe(true)
+  })
+})
+
+const expectRestoreFitCall = (): Promise<void> =>
+  vi.waitFor(() =>
+    expect(runtimeCall).toHaveBeenCalledWith(
+      expect.objectContaining({ method: 'terminal.restoreFit', params: { terminal: 'terminal-1' } })
+    )
+  )
+
+describe('control held by a device on an older host', () => {
+  beforeEach(() => {
+    const answer = runtimeCall.getMockImplementation()
+    runtimeCall.mockImplementation(
+      async (request) => createCompatibleRuntimeStatusResponseIfNeeded(request) ?? answer?.(request)
+    )
+  })
+
+  it('names no phone and takes control back through the host', async () => {
+    const pane = await mountRemotePane({ visible: true })
+    await emitDriver(pane.streamId, { kind: 'mobile', clientId: 'old-device' })
+    expect(pane.overlay.getByText('Another device is in control')).toBeTruthy()
+    expect(pane.overlay.queryByText(/phone|mobile/i)).toBeNull()
+
+    fireEvent.click(pane.overlay.getByRole('button', { name: 'Take back' }))
+    await expectRestoreFitCall()
+    await emitDriver(pane.streamId, { kind: 'idle' })
+    expect(pane.overlay.queryByText('Another device is in control')).toBeNull()
+  })
+
+  it('offers Restore when the device left its size behind', async () => {
+    const pane = await mountRemotePane({ visible: true })
+    await emitFitOverride(pane.streamId, 'mobile-fit', { cols: 45, rows: 20 })
+    expect(pane.overlay.getByText('Still sized for another device')).toBeTruthy()
+
+    fireEvent.click(pane.overlay.getByRole('button', { name: 'Restore' }))
+    await expectRestoreFitCall()
   })
 })

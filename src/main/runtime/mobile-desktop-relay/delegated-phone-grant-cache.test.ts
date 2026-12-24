@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { removeTreeSync } from '../../../shared/file-write/windows-transient-lock-removal'
 import {
   DELEGATED_MOBILE_DEVICE_SYNC_METHOD,
+  DELEGATED_RUNTIME_DEVICES_RUNTIME_CAPABILITY,
   DELEGATED_MOBILE_DEVICES_RUNTIME_CAPABILITY,
   DelegatedMobileDeviceSyncParamsSchema,
   type DelegatedPhone
@@ -31,8 +32,8 @@ const host: MobileDesktopRelayHost = {
     publicKeyB64: 'k'
   }
 }
-const kept = { phoneKey: 'kept', name: 'Kept' }
-const unpaired = { phoneKey: 'unpaired', name: 'Unpaired' }
+const kept = { scope: 'runtime' as const, phoneKey: 'kept', name: 'Kept' }
+const unpaired = { scope: 'runtime' as const, phoneKey: 'unpaired', name: 'Unpaired' }
 const answer = (result: unknown): RuntimeRpcResponse<unknown> => ({
   id: 'reply',
   ok: true,
@@ -59,7 +60,12 @@ function relayingDesktop() {
       resolve: async () => host,
       call: async (_host, method, params) => {
         if (method === 'status.get') {
-          return answer({ capabilities: [DELEGATED_MOBILE_DEVICES_RUNTIME_CAPABILITY] })
+          return answer({
+            capabilities: [
+              DELEGATED_MOBILE_DEVICES_RUNTIME_CAPABILITY,
+              DELEGATED_RUNTIME_DEVICES_RUNTIME_CAPABILITY
+            ]
+          })
         }
         expect(method).toBe(DELEGATED_MOBILE_DEVICE_SYNC_METHOD)
         const sent = DelegatedMobileDeviceSyncParamsSchema.parse(params).phones
@@ -124,7 +130,7 @@ describe('DelegatedPhoneGrantCache revocation reach', () => {
     // Contact flaps and added phones send nothing; the next drop is the next sync.
     second.contact(false)
     second.contact(true)
-    desktop.setPhones([kept, { phoneKey: 'added', name: 'Added' }])
+    desktop.setPhones([kept, { scope: 'runtime' as const, phoneKey: 'added', name: 'Added' }])
     second.cache.phonesChanged()
     desktop.setPhones([])
     second.cache.phonesChanged()
@@ -135,7 +141,11 @@ describe('DelegatedPhoneGrantCache revocation reach', () => {
     const desktop = relayingDesktop()
     const first = desktop.launch()
     first.contact(true)
-    desktop.setPhones([kept, unpaired, { phoneKey: 'third', name: 'Third' }])
+    desktop.setPhones([
+      kept,
+      unpaired,
+      { scope: 'runtime' as const, phoneKey: 'third', name: 'Third' }
+    ])
     await first.cache.get(host, 'kept')
     const release = desktop.holdSyncs()
     desktop.setPhones([kept, unpaired])

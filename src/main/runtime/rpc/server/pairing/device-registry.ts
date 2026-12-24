@@ -36,10 +36,8 @@ import {
   type DeviceOrcaAccount,
   type DeviceKeyLookup,
   type PendingOfferOptions,
-  type TokenDeviceEntry,
-  withPushRegistration
+  type TokenDeviceEntry
 } from './device-entry'
-import type { MobilePushRegistration } from '../../../../../shared/notifications/mobile-push-contract'
 
 export class DeviceRegistry extends DeviceRegistrySightings {
   addDevice(
@@ -197,13 +195,6 @@ export class DeviceRegistry extends DeviceRegistrySightings {
     return (
       binding.relayDeviceId === deviceId &&
       this.replaceRow(deviceId, (device) => ({ ...device, relayBinding: binding }))
-    )
-  }
-
-  setPushRegistration(deviceId: string, registration: MobilePushRegistration | null): boolean {
-    return (
-      this.getDevice(deviceId)?.scope === 'mobile' &&
-      this.replaceRow(deviceId, (device) => withPushRegistration(device, registration))
     )
   }
 

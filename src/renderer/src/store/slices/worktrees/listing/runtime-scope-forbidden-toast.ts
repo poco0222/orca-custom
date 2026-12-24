@@ -10,13 +10,13 @@ export function notifyRuntimeScopeForbiddenIfNeeded(error: unknown): boolean {
   toast.error(
     translate(
       'auto.store.slices.worktrees.runtimeScopeForbiddenTitle',
-      'This connection has limited (mobile) access'
+      'This connection has limited access'
     ),
     {
       id: RUNTIME_SCOPE_FORBIDDEN_TOAST_ID,
       description: translate(
         'auto.store.slices.worktrees.runtimeScopeForbiddenDescription',
-        'Workspaces are unavailable on a mobile-scope pairing. Reconnect using the browser access link from Settings → Runtime Environments → Share this Orca server.'
+        'Workspaces are unavailable on a limited-access pairing. Reconnect using the browser access link from Settings → Runtime Environments → Share this Orca server.'
       )
     }
   )

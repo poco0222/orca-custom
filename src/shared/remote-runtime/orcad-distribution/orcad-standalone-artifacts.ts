@@ -96,7 +96,7 @@ const STANDALONE_MOBILE_WEB_MANIFEST = 'out/mobile-web/manifest.json'
 /** Standalone Bun slot files in hash order for `<os>-<arch>[-<libc>]`. Pass `null` when mobile-web is absent. */
 export function orcadStandaloneArtifactFilenames(
   target: string,
-  mobileWebAssets: readonly string[] | null
+  mobileWebAssets: readonly string[] | null = null
 ): string[] {
   const commonFiles =
     mobileWebAssets === null
@@ -114,9 +114,11 @@ export function orcadStandaloneArtifactFilenames(
 
 /** Files shared by every standalone Bun template target; the rest live under `targets/<target>/`. */
 export function orcadStandaloneTemplateCommonFilenames(
-  mobileWebAssets: readonly string[]
+  mobileWebAssets: readonly string[] | null = null
 ): string[] {
-  return [...STANDALONE_COMMON_FILES, ...mobileWebAssets]
+  return mobileWebAssets
+    ? [...STANDALONE_COMMON_FILES, ...mobileWebAssets]
+    : STANDALONE_COMMON_FILES.filter((file) => file !== STANDALONE_MOBILE_WEB_MANIFEST)
 }
 
 /** Files stored under a standalone Bun template's `targets/<target>/`. */

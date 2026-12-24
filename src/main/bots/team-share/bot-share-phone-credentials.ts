@@ -6,13 +6,10 @@ import { join } from 'node:path'
 import * as z from 'zod'
 import { shareDevicePath, UNKNOWN_SHARE_REFUSAL } from '../../../shared/connector-share-contract'
 import { writeSecureFileAsync } from '../../../shared/secure-storage/secure-file-async-write'
-import type { ConnectorCloud } from '../../connector-cloud/connector-cloud'
 import type { ConnectorResult } from '../../connector-cloud/connector-cloud-request'
 import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
 
 export type BotSharePhoneCredential = { botId: string; shareId: string; deviceId: string }
-
-type Cloud = Pick<ConnectorCloud, 'call'>
 
 /** The one call the outbox makes: a DELETE that answers nothing. */
 export type CredentialRemovalCloud = {
@@ -22,23 +19,6 @@ export type CredentialRemovalCloud = {
     schema: z.ZodUndefined,
     options: { method: 'DELETE' }
   ) => Promise<ConnectorResult<undefined>>
-}
-
-/** Installs (or replaces) the phone's credential hash; the phone may hold messages once this is true. */
-export async function installBotSharePhoneCredential(
-  cloud: Cloud | null,
-  phone: BotSharePhoneCredential,
-  credentialHash: string
-): Promise<boolean> {
-  const sent = cloud
-    ? await cloud.call(
-        shareDevicePath(phone.botId, phone.shareId, phone.deviceId),
-        { v: 1, credentialHash },
-        z.undefined(),
-        { method: 'PUT' }
-      )
-    : null
-  return sent?.ok === true
 }
 
 const OUTBOX_FILENAME = 'bot-share-phone-credential-outbox.json'

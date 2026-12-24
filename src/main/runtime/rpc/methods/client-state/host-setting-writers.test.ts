@@ -99,7 +99,10 @@ it('lets only a person at a paired desktop app change the settings that limit ag
       await expect(
         update(options, { [key]: value }),
         `${who} writing ${key}`
-      ).resolves.toMatchObject({ ok: false, error: { code: 'invalid_argument' } })
+      ).resolves.toMatchObject({
+        ok: false,
+        error: { code: options.callerScope?.kind === 'mobile' ? 'forbidden' : 'invalid_argument' }
+      })
     }
   }
   expect(persisted()).toEqual(before)
@@ -134,7 +137,7 @@ it('lets an agent approve worker prompts only after a person at a paired desktop
   for (const [who, options] of Object.entries(refused)) {
     await expect(update(options), who).resolves.toMatchObject({
       ok: false,
-      error: { code: 'invalid_argument' }
+      error: { code: options.callerScope?.kind === 'mobile' ? 'forbidden' : 'invalid_argument' }
     })
   }
   expect(runtime.coordinatorApprovalsEnabled()).toBe(false)

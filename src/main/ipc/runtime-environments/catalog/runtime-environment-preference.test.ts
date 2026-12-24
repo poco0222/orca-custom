@@ -16,7 +16,7 @@ function settingsStore(): Pick<Store, 'getSettings' | 'updateSettings'> {
   let settings: GlobalSettings = {
     ...getDefaultSettings('/home'),
     activeRuntimeEnvironmentId: 'server-a',
-    showMobileButton: false
+    showSkillsButton: false
   }
   return {
     getSettings: () => settings,
@@ -40,9 +40,9 @@ describe('reading the settings under a registry lookup that fails', () => {
 
     const read = readSettingsWithRuntimeEnvironmentPreference(store, '/user-data')
     // A change that lands while the lookup waits, as a menu toggle in another window does.
-    store.updateSettings({ showMobileButton: true })
+    store.updateSettings({ showSkillsButton: true })
     failLookup(new Error('registry unavailable'))
 
-    await expect(read).resolves.toMatchObject({ showMobileButton: true })
+    await expect(read).resolves.toMatchObject({ showSkillsButton: true })
   })
 })

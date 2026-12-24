@@ -35,6 +35,7 @@ const launch: Extract<WslOrcadLaunch, { outcome: 'ready' }> = {
 
 const paired: PairingOffer = {
   v: PAIRING_OFFER_VERSION,
+  scope: 'runtime' as const,
   endpoint: 'ws://127.0.0.1:6800',
   deviceToken: 'token',
   publicKeyB64: 'RRRR'

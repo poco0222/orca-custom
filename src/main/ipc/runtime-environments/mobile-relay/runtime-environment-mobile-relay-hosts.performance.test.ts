@@ -220,6 +220,7 @@ import { createRuntimeEnvironmentMobileRelayHosts } from './runtime-environment-
 function createPairingCode(seed: string): string {
   return encodePairingOffer({
     v: 2,
+    scope: 'runtime' as const,
     endpoint: `wss://${seed}.example/runtime`,
     publicKeyB64: Buffer.alloc(32, seed).toString('base64'),
     deviceToken: `token-${seed}`

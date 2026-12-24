@@ -6,7 +6,7 @@ import { ORCHESTRATION_PERSON_APPROVALS_CLIENT_CAPABILITY } from '../../../../..
 import type { OrchestrationAccessRuleInput } from './orchestration-method-access'
 import type { RpcContext } from '../../../core'
 
-/** A person, proven by the transport: the desktop app's own IPC, a phone's pairing, or a paired
+/** A person, proven by the transport: the desktop app's own IPC, or a paired
  *  window that says so; never the orca CLI, an agent session, or a paired Orca's forwarded call. */
 export function isPersonCaller(
   ctx: Pick<RpcContext, 'caller' | 'orchestrationCaller' | 'clientKind' | 'clientCapabilities'>
@@ -16,10 +16,8 @@ export function isPersonCaller(
     (ctx.caller?.kind === 'paired-device' &&
       !isAgentRpcCaller(ctx.caller) &&
       ctx.orchestrationCaller === undefined &&
-      // Only the phone app holds a phone's pairing; a paired window says it is one.
-      (ctx.clientKind === 'mobile' ||
-        ctx.clientCapabilities?.includes(ORCHESTRATION_PERSON_APPROVALS_CLIENT_CAPABILITY) ===
-          true))
+      ctx.clientKind !== 'mobile' &&
+      ctx.clientCapabilities?.includes(ORCHESTRATION_PERSON_APPROVALS_CLIENT_CAPABILITY) === true)
   )
 }
 
@@ -27,7 +25,7 @@ export type WorkerApprovalAccess = { answeredBy: 'person' | 'coordinator'; reaso
 
 /** Approve requires a person, or an agent caller when the user's setting is on (here, or on the
  *  paired computer coordinating this Run); deny allows an agent or a person. A person is proven by
- *  the transport: the desktop app's own IPC, a phone's pairing, or a paired window that says so;
+ *  the transport: the desktop app's own IPC, or a paired window that says so;
  *  the orca CLI never does, so an older CLI fails closed. An agent session and a paired Orca's
  *  forwarded call are agents. */
 export function workerApprovalAccess({

@@ -24,6 +24,7 @@ async function addAccessLinkServer(): Promise<{ userDataPath: string; key: strin
     name: 'Desk',
     pairingCode: encodePairingOffer({
       v: 2,
+      scope: 'runtime' as const,
       endpoint: 'ws://127.0.0.1:9',
       publicKeyB64: Buffer.alloc(32, 7).toString('base64'),
       deviceToken: 'token-current'

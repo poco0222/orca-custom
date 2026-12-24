@@ -138,10 +138,6 @@ jobs:
           retry_wait_seconds: 30
           command: pnpm install --frozen-lockfile --cpu=current,${{ matrix.arch }}
 
-      # Build required out/mobile-web only when shared release JavaScript is not restored.
-      - uses: ./.github/actions/install-mobile-dependencies
-        if: inputs.javascript_source_sha == ''
-
       - name: Verify macOS signing environment
         run: node config/scripts/desktop-distribution/macos/verify-macos-release-env.mjs
         env:

@@ -43,7 +43,7 @@ export function callerScopeOf(device: DeviceEntry, hasUpgradeOrigin = false): Rp
     }
   }
   // WebSocket browsers send an Origin on upgrade, and the host marks session-only browser keys.
-  return device.scope === 'mobile'
+  return device.scope !== 'runtime'
     ? { kind: 'mobile', delegated: device.parentDeviceId !== undefined }
     : {
         kind: 'runtime-paired',

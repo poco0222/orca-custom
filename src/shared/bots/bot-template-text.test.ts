@@ -11,7 +11,7 @@ import {
   botTemplateTextKeys
 } from './bot-template-text'
 
-// Why: en.json's value is what English renders, so a template edit must land in both catalogs too.
+// Why: en.json's value is what English renders, so a template edit must land in the desktop catalog too.
 describe('template words in the English catalogs', () => {
   const expected = Object.fromEntries([
     ...BOT_TEMPLATES.flatMap(botTemplateTextKeys).map(([key, english]) => [
@@ -46,7 +46,7 @@ describe('template words in the English catalogs', () => {
     return words
   }
 
-  it.each(['src/renderer/src/i18n/locales/en.json', 'mobile/src/i18n/locales/en.json'])(
+  it.each(['src/renderer/src/i18n/locales/en.json'])(
     '%s holds exactly the templates’ English',
     (catalog) => {
       expect(catalogWords(catalog)).toEqual(expected)

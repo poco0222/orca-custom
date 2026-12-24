@@ -190,7 +190,7 @@ export async function assembleOrcadArtifact(args: {
 }
 
 /** Read asset names from the verified template manifest without extra WSL-wake file reads. */
-function templateMobileWebAssets(manifest: OrcadTemplateManifest): string[] {
+function templateMobileWebAssets(manifest: OrcadTemplateManifest): string[] | null {
   const prefix = `${ORCAD_MOBILE_WEB_DIR}/`
   const assets = Object.keys(manifest.commonSha256).filter(
     (filename) => filename.startsWith(prefix) && filename !== ORCAD_MOBILE_WEB_MANIFEST
@@ -202,7 +202,9 @@ function templateMobileWebAssets(manifest: OrcadTemplateManifest): string[] {
   if (unsafe) {
     throw new Error(`Packaged orcad template names an unsafe page asset: ${unsafe}`)
   }
-  return assets.sort(compareCodeUnits)
+  return Object.hasOwn(manifest.commonSha256, ORCAD_MOBILE_WEB_MANIFEST)
+    ? assets.sort(compareCodeUnits)
+    : null
 }
 
 async function readTemplateManifest(templateDir: string): Promise<OrcadTemplateManifest> {

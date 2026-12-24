@@ -10,7 +10,6 @@ import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import type { RateLimitService } from '../rate-limits/service/rate-limit-service'
 import type { OrcaRuntimeRpcServer } from '../runtime/rpc/server/runtime-rpc'
 import type { RelayHost } from '../runtime/mobile-cloud-relay/relay-host-install'
-import type { DesktopPushService } from '../runtime/push/desktop-push-service'
 import type { AutomationService } from '../automations/automation-service'
 import type { PluginService } from '../plugins/plugin-service'
 import type { PluginKillListService } from '../plugins/catalog/plugin-kill-list-service'
@@ -21,7 +20,6 @@ import type { PluginMarketplaceService } from '../plugins/catalog/plugin-marketp
 import type { PluginMarketplaceInstaller } from '../plugins/catalog/plugin-marketplace-installer'
 import type { KeybindingService } from '../keybindings/keybinding-service'
 import type { DesktopPairingNotification } from '../../shared/remote-runtime/pairing/desktop-pairing-notification'
-import type { MobileRelayStatusDetail } from '../../shared/remote-runtime/relay/mobile-relay-status'
 import type { createCodexSessionMigrationScheduler } from '../codex/history/backfill/codex-session-migration-scheduler'
 import type { Store } from '../persistence/loading-store/store'
 import type { RendererShutdownCheckpointService } from './renderer-shutdown-checkpoint-service'
@@ -47,9 +45,6 @@ export class DesktopCore {
   installRemoteManagedAgentHooks?: () => void
   readonly serveReadinessPublisher = new ServeReadinessPublisher()
   relayHost: RelayHost | null = null
-  desktopPushService: DesktopPushService | null = null
-  desktopRelayStatus: MobileRelayStatusDetail = { status: 'offline' }
-  pendingUnpairedDeviceAuthFailure = false
   pendingDesktopPairingNotifications: DesktopPairingNotification[] = []
   uninstallRepoMaintenanceIdleGate: (() => Promise<void>) | null = null
   uninstallHookStatusRepublish: (() => void) | null = null

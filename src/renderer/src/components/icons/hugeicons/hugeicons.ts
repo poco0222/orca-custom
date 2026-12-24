@@ -24,8 +24,8 @@
  * SOFTWARE.
  */
 // What `lucide-react` resolves to in the renderer (config/build-plugins/hugeicons-alias.ts).
-// To add an icon: name it after its lucide export in the file for its first letter, with the outline
-// from mobile/node_modules/@hugeicons/core-free-icons.
+// To add an icon: name it after its lucide export in the file for its first letter, with its outline from
+// @hugeicons/core-free-icons 4.5.0 (not a dependency; see docs/styleguide/components.md, Icons).
 export type { LucideIcon, LucideProps } from './create-hugeicon'
 
 export * from './hugeicons-a-b'

@@ -51,7 +51,6 @@ const RENDERED_PAGE_CONTROLS = [
   BROWSER_SITE_FIT_WIDTH_RUNTIME_CAPABILITY,
   BROWSER_STOP_HARD_RELOAD_RUNTIME_CAPABILITY,
   BROWSER_FIND_IN_PAGE_RUNTIME_CAPABILITY,
-  BROWSER_MOBILE_STOP_RUNTIME_CAPABILITY,
   BROWSER_GRAB_RUNTIME_CAPABILITY,
   BROWSER_GRAB_NAVIGATE_RUNTIME_CAPABILITY,
   BROWSER_AUDIO_MUTE_RUNTIME_CAPABILITY
@@ -188,6 +187,7 @@ describe('RelayedPhoneReplies', () => {
     relay.noteForwarded('elsewhere', { method: 'status.get', browserScreencast: () => false })
     const rendered = capabilitiesOf(relay.text(hostStatus('rendered')))
     expect(rendered).toEqual(['host.own', ...RENDERED_PAGE_CONTROLS].sort())
+    expect(rendered).not.toContain(BROWSER_MOBILE_STOP_RUNTIME_CAPABILITY)
     // A prompt answer names no page (so it reaches the host), and dropped files land as Linux paths.
     expect(rendered).not.toContain(BROWSER_PAGE_PROMPTS_RUNTIME_CAPABILITY)
     expect(rendered).not.toContain(BROWSER_DROP_FILES_RUNTIME_CAPABILITY)

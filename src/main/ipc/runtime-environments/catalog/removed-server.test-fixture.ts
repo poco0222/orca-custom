@@ -27,6 +27,7 @@ export async function startRemovedServerFixture(userDataPath: string) {
   const port = typeof address === 'object' && address ? address.port : 0
   const offer = {
     v: 2 as const,
+    scope: 'runtime' as const,
     endpoint: `ws://127.0.0.1:${port}`,
     deviceToken: 'device-token',
     publicKeyB64: Buffer.alloc(32, 3).toString('base64')

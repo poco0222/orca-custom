@@ -47,8 +47,6 @@ import {
   DesktopBrowserBridgeResultChunkParams,
   DesktopBrowserBridgeResultParams
 } from '../browser/client-hosting/desktop-browser-bridge-protocol'
-import { MobileWebBundleChunkParamsSchema } from '../mobile-web-bundle/bundle-rpc-contract'
-import { MobileWebBundleLocaleCatalogParamsSchema } from '../mobile-web-bundle/locale-catalog-contract'
 import { OrcadMigrationBlobChunkRequestSchema } from '../orcad-migration/orcad-migration-blob-transfer'
 import { OrcadMigrationSnapshotChunkRequestSchema } from '../orcad-migration/orcad-migration-scrollback'
 import {
@@ -69,23 +67,15 @@ import {
 } from '../remote-runtime/orcad-lifecycle/orcad-peer-desktops-contract'
 import { OrcadTerminalCensusParamsSchema } from '../remote-runtime/orcad-lifecycle/orcad-terminal-census'
 import { DelegatedMobileDeviceSyncParamsSchema } from '../remote-runtime/pairing/delegated-mobile-device-contract'
-import { DelegatedPhoneServerOfferParamsSchema } from '../remote-runtime/pairing/delegated-phone-server-offer-contract'
 import { RegisterDeviceKeyParamsSchema } from '../remote-runtime/pairing/device-key-registration-contract'
 import { DeclareOrcaAccountParamsSchema } from '../remote-runtime/pairing/paired-desktop-account-contract'
-import {
-  DesktopOpenMobilePairingParamsSchema,
-  PairedDesktopCreateMobileOfferParamsSchema,
-  PairedDesktopRevokeMobileParamsSchema
-} from '../remote-runtime/pairing/paired-desktop-mobile-offer-contract'
 import { PairingCreateOfferParamsSchema } from '../remote-runtime/pairing/pairing-create-offer-contract'
 import { PairingRevokeDeviceParamsSchema } from '../remote-runtime/pairing/pairing-device-admin-contract'
-import { PairingGetDirectEndpointsParamsSchema } from '../remote-runtime/pairing/pairing-direct-endpoints-contract'
 import { ExchangePairingTicketParamsSchema } from '../remote-runtime/pairing/ticket-exchange-contract'
 import {
   PairingGetEndpointsParamsSchema,
   PairingProvisionRelayParamsSchema
 } from '../remote-runtime/relay/mobile-relay-credential-contract'
-import { MobileRelayHostWorktreesParamsSchema } from '../remote-runtime/relay/mobile-relay-hosts-contract'
 import {
   AccountsUnsubscribeParams,
   AddClaudeFromConfigDirParams,
@@ -523,7 +513,6 @@ import {
   OrcadMigrationCommitCatalogParams
 } from './host-management/orcad-migration-params'
 import { RecipeVmWakeParams } from './host-management/recipe-vm-wake-params'
-import { ClientCapabilitiesUpdate } from './host-management/runtime-client-capabilities-params'
 import { StatusGetParams } from './host-management/status-params'
 import { LinkPreviewGetParams } from './link-preview/link-preview-params'
 import {
@@ -551,8 +540,6 @@ import {
 import { NativeChatSession, NativeChatUnsubscribe } from './native-chat/native-chat-params'
 import {
   NotificationGetMissedSinceParams,
-  NotificationPushCoverageParams,
-  NotificationRegisterPushParams,
   NotificationReportDesktopPresenceParams,
   NotificationUnsubscribeParams,
   NotificationsSubscribeParams
@@ -1480,7 +1467,6 @@ export const RPC_PARAMS_BY_METHOD = {
   'connector.act': ConnectorAct,
   'connector.react': ConnectorReact,
   'connector.reply': ConnectorReply,
-  'desktop.openMobilePairing': DesktopOpenMobilePairingParamsSchema,
   'desktop.openWindowInBackground': null,
   'desktopBrowserBridge.attach': DesktopBrowserBridgeAttachParams,
   'desktopBrowserBridge.downloadAbort': DesktopBrowserBridgeDownloadAbortParams,
@@ -1710,26 +1696,14 @@ export const RPC_PARAMS_BY_METHOD = {
   'mcpServers.signOut': McpServerTarget,
   'mcpServers.update': McpServerUpdate,
   'mobileRelay.hosts.list': null,
-  'mobileRelay.hosts.unwatchRows': null,
-  'mobileRelay.hosts.worktrees': MobileRelayHostWorktreesParamsSchema,
-  'mobileRelay.projectSections': null,
-  'mobileWeb.bundle.brotliRange': MobileWebBundleChunkParamsSchema,
-  'mobileWeb.bundle.chunk': MobileWebBundleChunkParamsSchema,
-  'mobileWeb.bundle.localeCatalog': MobileWebBundleLocaleCatalogParamsSchema,
-  'mobileWeb.bundle.manifest': null,
-  'mobileWeb.bundle.range': MobileWebBundleChunkParamsSchema,
   'nativeChat.readSession': NativeChatSession,
   'nativeChat.subscribe': NativeChatSession,
   'nativeChat.unsubscribe': NativeChatUnsubscribe,
   'network.browserTunnel': BrowserNetworkTunnelAttachParams,
   'network.portForward': NetworkPortForwardAttachParams,
   'notifications.getMissedSince': NotificationGetMissedSinceParams,
-  'notifications.pushCoverage': NotificationPushCoverageParams,
-  'notifications.registerPush': NotificationRegisterPushParams,
   'notifications.reportDesktopPresence': NotificationReportDesktopPresenceParams,
   'notifications.subscribe': NotificationsSubscribeParams,
-  'notifications.testPush': null,
-  'notifications.unregisterPush': null,
   'notifications.unsubscribe': NotificationUnsubscribeParams,
   'orcaAccount.selectOrg': OrcaAccountSelectOrgParams,
   'orcaAccount.signIn.cancel': OrcaAccountSignInFlowParams,
@@ -1816,15 +1790,10 @@ export const RPC_PARAMS_BY_METHOD = {
   'pairedServerAsks.servers': PairedServerServersParams,
   'pairedServerAsks.setServerAccess': PairedServerSetAccessParams,
   'pairing.createOffer': PairingCreateOfferParamsSchema,
-  'pairing.delegatedMobileDevice.createOffer': DelegatedPhoneServerOfferParamsSchema,
   'pairing.delegatedMobileDevice.sync': DelegatedMobileDeviceSyncParamsSchema,
   'pairing.exchangeTicket': ExchangePairingTicketParamsSchema,
-  'pairing.getDirectEndpoints': PairingGetDirectEndpointsParamsSchema,
   'pairing.getEndpoints': PairingGetEndpointsParamsSchema,
   'pairing.listDevices': null,
-  'pairing.pairedDesktop.createMobileOffer': PairedDesktopCreateMobileOfferParamsSchema,
-  'pairing.pairedDesktop.listMobile': null,
-  'pairing.pairedDesktop.revokeMobile': PairedDesktopRevokeMobileParamsSchema,
   'pairing.provisionRelay': PairingProvisionRelayParamsSchema,
   'pairing.registerDeviceKey': RegisterDeviceKeyParamsSchema,
   'pairing.revokeDevice': PairingRevokeDeviceParamsSchema,
@@ -1915,7 +1884,6 @@ export const RPC_PARAMS_BY_METHOD = {
   'repo.update': RepoUpdate,
   'runtime.automaticWork.resume': null,
   'runtime.automaticWork.status': null,
-  'runtime.clientCapabilities.update': ClientCapabilitiesUpdate,
   'runtime.clientEvents.claimLegacyJournalRetirement': ClaimLegacyJournalRetirementParams,
   'runtime.clientEvents.subscribe': ClientEventsSubscribeParams,
   'runtime.clientEvents.unsubscribe': ClientEventsUnsubscribeParams,

@@ -75,7 +75,10 @@ Tooltips exist to _name_ a control whose meaning isn't obvious from its appearan
 
 Icons are **Hugeicons Stroke Rounded**, imported by their Lucide names from `lucide-react`. The renderer build resolves that specifier to [`hugeicons.ts`](../../src/renderer/src/components/icons/hugeicons/hugeicons.ts). Don't import a second icon library.
 
-- **Missing name:** typecheck and build fail. Add the icon to the file for its first letter beside `hugeicons.ts`, with its outline from `@hugeicons/core-free-icons`. Never fall back to Lucide art.
+- **Missing name:** typecheck and build fail. Add the icon to the file for its first letter beside `hugeicons.ts`, with its outline from `@hugeicons/core-free-icons` 4.5.0. Never fall back to Lucide art.
+- **Getting an outline:** the package is about 150 MB and never runs in the app, so it is not a dependency. In a temporary directory outside the repo, run `npm pack @hugeicons/core-free-icons@4.5.0`, unpack it, and copy the `d` values from `dist/esm/<Name>Icon.js`. Keep strokes only: a part the package ships as a filled shape gets stroked again and looks bold, so redraw it along its centre line. When joining several paths into one `d`, capitalize each later path's opening `m`: mid-string, a lowercase one is relative and draws the rest in the wrong place.
+- **Icons the browser or Monaco draws:** `assets/native-icons.css` swaps the picture and nothing else (Monaco's find, fold and diff buttons, the search field's clear button, the date field's calendar button). Keep Monaco's class names and DOM.
+- **Left as they are:** Monaco's completion, lightbulb and `+`/`−` diff marks, its right-click menu (a shadow root), native media players, native checkboxes, the number field's stepper arrows (restyling them loses the pressed-arrow feedback), macOS system symbols, brand marks, window controls, and key-cap glyphs such as `↵`.
 - **Default size:** `size-4`. `Button` auto-applies this to any `<svg>` it contains via `[&_svg:not([class*='size-'])]:size-4`, so most call sites don't need to set a size on the icon.
 - **`size-3` / `size-3.5`:** for metadata, captions, and dense list rows where `size-4` is too loud.
 - **`size-7`+:** for featured/empty-state hero icons only.

@@ -23,26 +23,12 @@
 <h3 align="center"><a href="https://orca.dev/download"><ins>Скачать Orca</ins></a></h3>
 
 <p align="center">
-  <img src="../assets/readme-hero.jpg" alt="Настольное приложение Orca с агентами в параллельных рабочих деревьях и мобильным приложением Orca в углу" width="960" />
+  <img src="../assets/readme-hero.jpg" alt="Настольное приложение Orca с агентами в параллельных рабочих деревьях" width="960" />
 </p>
 
 ## Возможности
 
 <table>
-<tr>
-<td width="50%" valign="middle">
-
-### Мобильное приложение
-
-Следите за агентами и направляйте их работу с телефона — получайте уведомления о завершении задач и отправляйте дополнительные указания откуда угодно.
-
-[App Store для iOS](https://apps.apple.com/us/app/orca-ide/id6766130217) · [Google Play](https://play.google.com/store/apps/details?id=dev.orca.app) · [APK для Android](https://orca.dev/download/android) · [Документация →](https://orca.dev/docs/mobile)
-
-</td>
-<td width="50%">
-  <a href="https://orca.dev/docs/mobile"><picture><source srcset="../assets/feature-wall/mobile-companion-app-showcase.gif" type="image/gif"><img src="../assets/feature-wall/mobile-companion-app-showcase.jpg" alt="Настольное и мобильное приложения Orca" width="100%" /></picture></a>
-</td>
-</tr>
 <tr>
 <td width="50%" valign="middle">
 
@@ -231,13 +217,6 @@ brew upgrade --cask stablyai/orca/orca
 # Arch Linux (AUR) — or stably-orca-git to build from source
 yay -S stably-orca-bin
 ```
-
-### Мобильное приложение — iOS, Android
-
-Подключите его к настольному приложению, чтобы следить за агентами и направлять их работу с телефона.
-
-- **iOS:** [Скачать в App Store](https://apps.apple.com/us/app/orca-ide/id6766130217)
-- **Android:** [Google Play](https://play.google.com/store/apps/details?id=dev.orca.app) · [Скачать APK](https://orca.dev/download/android) · [Руководство по установке](https://orca.dev/docs/android-apk)
 
 ---
 

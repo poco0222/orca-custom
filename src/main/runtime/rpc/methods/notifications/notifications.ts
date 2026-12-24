@@ -1,11 +1,8 @@
-import type { z } from 'zod'
 import { createNotificationStreamFilter } from './notification-stream-policy'
 import { defineStreamingMethod, defineMethod, type RpcContext } from '../../core'
 import type { OrcaRuntimeService } from '../../../orca-runtime'
 import {
   NotificationGetMissedSinceParams,
-  NotificationPushCoverageParams,
-  NotificationRegisterPushParams,
   NotificationReportDesktopPresenceParams,
   NotificationUnsubscribeParams,
   NotificationsSubscribeParams
@@ -31,21 +28,6 @@ export function reportDesktopPresence(
     runtime.registerSubscriptionCleanup(`desktop-presence-${connectionId}`, forget, connectionId)
   )
   return { recorded: true }
-}
-
-type PushCoverageContext = Pick<RpcContext, 'clientKind'> & {
-  runtime: Pick<OrcaRuntimeService, 'coveredMobilePushTokenDigests'>
-}
-
-/** A mirroring desktop skips the phones this host already pushed; a phone of its own still gets the alert. */
-export async function pushCoverage(
-  params: z.infer<typeof NotificationPushCoverageParams>,
-  { runtime, clientKind }: PushCoverageContext
-): Promise<{ coveredTokenDigests: string[] }> {
-  return {
-    coveredTokenDigests:
-      clientKind === 'runtime' ? await runtime.coveredMobilePushTokenDigests(params) : []
-  }
 }
 
 // Legacy callers retain filtered socket alerts; push clients opt into the full event stream.
@@ -117,51 +99,5 @@ export const NOTIFICATION_METHODS = [
     share: 'not-shared',
     params: NotificationReportDesktopPresenceParams,
     handler: async (params, context) => reportDesktopPresence(params, context)
-  }),
-  defineMethod({
-    name: 'notifications.pushCoverage',
-    permission: 'workspace',
-    share: 'not-shared',
-    params: NotificationPushCoverageParams,
-    handler: async (params, context) => pushCoverage(params, context)
-  }),
-  defineMethod({
-    name: 'notifications.registerPush',
-    permission: 'pairing-admin',
-    share: 'not-shared',
-    params: NotificationRegisterPushParams,
-    // Register only the transport-proven revocable mobile device; CLI/in-process callers have no device identity.
-    handler: async (params, { runtime, clientKind, pairedDeviceId }) => {
-      if (clientKind !== 'mobile' || !pairedDeviceId) {
-        return { registered: false, reason: 'not_mobile' }
-      }
-      // The paired identity is spread last so no parameter can ever override it.
-      return await runtime.registerMobilePushDevice({ ...params, deviceId: pairedDeviceId })
-    }
-  }),
-  defineMethod({
-    name: 'notifications.testPush',
-    permission: 'pairing-admin',
-    share: 'not-shared',
-    params: null,
-    handler: async (_params, { runtime, clientKind, pairedDeviceId }) => {
-      if (clientKind !== 'mobile' || !pairedDeviceId) {
-        return { accepted: false, reason: 'not_registered' }
-      }
-      return await runtime.testMobilePushDevice(pairedDeviceId)
-    }
-  }),
-  defineMethod({
-    name: 'notifications.unregisterPush',
-    permission: 'pairing-admin',
-    share: 'not-shared',
-    params: null,
-    // Durable gateway deletion lets unregister succeed even while the gateway is offline.
-    handler: async (_params, { runtime, clientKind, pairedDeviceId }) => {
-      if (clientKind !== 'mobile' || !pairedDeviceId) {
-        return { unregistered: false }
-      }
-      return await runtime.unregisterMobilePushDevice(pairedDeviceId)
-    }
   })
 ]

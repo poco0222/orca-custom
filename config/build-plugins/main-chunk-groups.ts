@@ -149,7 +149,7 @@ export function createMainChunkGrouping(): MainChunkGrouping {
         mainBackendReadyStaticIds: staticClosureForSuffixes(BACKEND_READY_BOOT_ROOT_SUFFIXES),
         // Normal desktop post-whenReady boot static closure; dynamic imports stay in lazy domain chunks.
         mainBootStaticIds: staticClosureForSuffixes(DESKTOP_BOOT_ROOT_SUFFIXES),
-        // Post-first-paint startup maintenance, diagnostics, and push helpers stay off heavy lazy domains.
+        // Post-first-paint startup maintenance and diagnostics stay off heavy lazy domains.
         mainDeferredStartupStaticIds: staticClosureForSuffixes(
           DESKTOP_DEFERRED_STARTUP_ROOT_SUFFIXES
         ),

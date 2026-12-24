@@ -9,7 +9,7 @@ import type { BotItemStatus } from '../../../../../shared/bots/bot-items'
 // Every glyph shares one 10 px box and 2 px stroke, so a group's rows read at one weight.
 const BOX = 'size-2.5 shrink-0'
 const RING = `${BOX} rounded-full border-2`
-const LUCIDE = { size: 10, strokeWidth: 2, absoluteStrokeWidth: true } as const
+const RING_ICON = { size: 10, strokeWidth: 2, absoluteStrokeWidth: true } as const
 
 export function BotItemStatusIcon({
   status,
@@ -50,7 +50,7 @@ export function BotItemStatusIcon({
       )
     case 'waiting':
       return (
-        // Lucide's ring at the same 10 px and 2 px stroke as Done and Canceled.
+        // The icon set's ring at the same 10 px and 2 px stroke as Done and Canceled.
         <svg
           aria-hidden
           viewBox="0 0 24 24"
@@ -74,7 +74,7 @@ export function BotItemStatusIcon({
       return (
         <CircleCheck
           aria-hidden
-          {...LUCIDE}
+          {...RING_ICON}
           className={cn(BOX, 'text-status-success', className)}
         />
       )
@@ -82,7 +82,7 @@ export function BotItemStatusIcon({
       return (
         <CircleSlash
           aria-hidden
-          {...LUCIDE}
+          {...RING_ICON}
           className={cn(BOX, 'text-muted-foreground', className)}
         />
       )

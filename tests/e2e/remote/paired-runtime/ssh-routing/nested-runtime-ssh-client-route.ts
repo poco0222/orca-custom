@@ -1,7 +1,7 @@
 import '../../../desktop/electron-fixtures/orca-app'
 import { expect } from '@stablyai/playwright-test'
 import type {
-  createRuntimeDesktopPairingOffer,
+  RuntimeDesktopPairingOffer,
   PairedElectronClient
 } from '../client-hosts/paired-electron-client'
 import { focusActiveTerminalInput, waitForActivePanePtyId } from '../../../terminal/input/terminal'
@@ -278,7 +278,7 @@ export async function assertInteractiveTerminal(
 
 export async function addPairedRuntimeEnvironment(
   client: PairedElectronClient,
-  offer: Awaited<ReturnType<typeof createRuntimeDesktopPairingOffer>>,
+  offer: RuntimeDesktopPairingOffer,
   name: string
 ): Promise<string> {
   return client.page.evaluate(

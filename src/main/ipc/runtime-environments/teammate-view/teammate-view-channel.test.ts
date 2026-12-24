@@ -63,10 +63,6 @@ import {
   markItemsSeen,
   ownerActor
 } from '../../../runtime/rpc/methods/bots-items-owner-person'
-import {
-  BOT_SHARE_PROVISION_PHONE_METHOD,
-  BOT_SHARE_REVOKE_PHONE_METHOD
-} from '../../../../shared/bots/bot-share-phone'
 import { BOT_ITEM_OWNER_VIEWER } from '../../../bots/bot-item-author'
 import type { RpcContext } from '../../../runtime/rpc/core'
 import { withTeamSharingOn } from '../../../bots/team-share/team-sharing-switch.test-fixture'
@@ -743,14 +739,7 @@ it('treats the owner’s view as the owner for dispatch starters, items actor/se
   expect(agentRow().itemsSeenBy?.[TEAMMATE.accountId]).toBe(5)
 
   // Phone provisioning and revocation are refused over a view even when share devices are installed.
-  const provisioned: string[] = []
   const revoked: string[] = []
-  vi.spyOn(r.runtime.botShareDevices!, 'provisionBotSharePhone').mockImplementation(
-    async (parentDeviceId: string) => {
-      provisioned.push(parentDeviceId)
-      return { deviceId: 'phone-1', sealedOffer: 'sealed' }
-    }
-  )
   vi.spyOn(r.runtime.botShareDevices!, 'revokeBotSharePhone').mockImplementation(
     async (parentDeviceId: string, deviceId: string) => {
       revoked.push(`${parentDeviceId}:${deviceId}`)
@@ -765,14 +754,13 @@ it('treats the owner’s view as the owner for dispatch starters, items actor/se
   const view = openView(r)
   // Neither the owner's view nor a teammate's paired desktop can use the retired phone RPCs.
   for (const [method, params] of [
-    [BOT_SHARE_PROVISION_PHONE_METHOD, phoneParams],
-    [BOT_SHARE_REVOKE_PHONE_METHOD, { deviceId: 'phone-1' }]
+    ['botShare.provisionPhone', phoneParams],
+    ['botShare.revokePhone', { deviceId: 'phone-1' }]
   ] as const) {
     const denied = { ok: false, error: { code: 'forbidden' } }
     expect(await view.call(method, params)).toMatchObject(denied)
     expect(await r.send('mate-desk', method, params)).toMatchObject(denied)
   }
-  expect(provisioned).toEqual([])
   expect(revoked).toEqual([])
 })
 

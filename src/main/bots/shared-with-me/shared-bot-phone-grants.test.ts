@@ -1,9 +1,7 @@
-// A phone's key to a shared agent is asked for over this computer's link, and ended on the host when
-// the phone is unpaired here, retried until the host has taken it.
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import type { RuntimeRpcResponse } from '../../../shared/remote-runtime/rpc/runtime-rpc-envelope'
 import { SharedBotHostStore, type SharedBotHostEntry } from './shared-bot-host-store'
 import { SharedBotPhoneGrants } from './shared-bot-phone-grants'
@@ -38,85 +36,40 @@ const entry: SharedBotHostEntry = {
     botId: 'bot-1'
   },
   held: [],
-  phones: []
+  phones: [{ phoneDeviceId: 'phone-a', hostDeviceId: 'phone-key-2' }]
 }
 
-function grants() {
+function grants(revoked = true) {
   const dir = mkdtempSync(join(tmpdir(), 'shared-bot-phones-'))
   dirs.push(dir)
   const store = new SharedBotHostStore(dir)
   store.put(entry)
   let link: SharedBotLink = 'live'
-  let devices = 0
   const asked: [string, unknown][] = []
   const phones = new SharedBotPhoneGrants({
     store,
-    listed: () => store.list(),
     reach: async () => link,
     request: async (_entry, method, params): Promise<RuntimeRpcResponse<unknown>> => {
       asked.push([method, params])
-      return method === 'botShare.provisionPhone'
-        ? {
-            id: method,
-            ok: true,
-            result: { deviceId: `phone-key-${++devices}`, sealedOffer: 'sealed' },
-            _meta: { runtimeId: 'host' }
-          }
-        : { id: method, ok: true, result: { revoked: true }, _meta: { runtimeId: 'host' } }
-    },
-    account: () => 'acct-teammate',
-    origin: () => 'https://cloud.example',
-    requests: () => [],
-    answer: async () => false
+      return { id: method, ok: true, result: { revoked }, _meta: { runtimeId: 'host' } }
+    }
   })
   return { store, phones, asked, setLink: (next: SharedBotLink) => (link = next) }
 }
 
-const ask = { shareId: 'share-1', devicePublicKey: 'k', sealKey: 's', credentialHash: 'h' }
-
-describe('a phone’s key to a shared agent', () => {
-  it('lists each share with the account it is shared with, whose the phone’s messages are', () => {
-    expect(
-      grants()
-        .phones.phoneShares()
-        .shares.map((share) => share.accountId)
-    ).toEqual(['acct-teammate'])
-  })
-
-  it('carries the pinned host key and where to hold messages', async () => {
-    const { phones, asked, store } = grants()
-    expect(await phones.provisionPhone('phone-a', ask)).toEqual({
-      v: 1,
-      shareId: 'share-1',
-      botId: 'bot-1',
-      botName: 'Ivy',
-      ownerName: 'Jinwoo Hong',
-      environmentId: 'env-1',
-      accountId: 'acct-teammate',
-      connectorOrigin: 'https://cloud.example',
-      hostKey: HOST_KEY,
-      sealedOffer: 'sealed'
-    })
-    await store.flushed()
-    expect(asked).toEqual([
-      ['botShare.provisionPhone', { devicePublicKey: 'k', sealKey: 's', credentialHash: 'h' }]
+describe('legacy shared bot phone keys', () => {
+  it('keeps an unconfirmed revocation queued after a successful RPC response', async () => {
+    const { phones, store } = grants(false)
+    await phones.forgetPhone('phone-a')
+    expect(store.get('share-1')?.phones).toEqual([
+      { phoneDeviceId: 'phone-a', hostDeviceId: 'phone-key-2', removed: true }
     ])
+    await store.flushed()
   })
 
-  it('is refused while the host is away, and ends on the host once reached after an unpair', async () => {
+  it('retries revocation when the host comes back online', async () => {
     const { phones, store, asked, setLink } = grants()
-    await phones.provisionPhone('phone-a', ask)
-    // A new key from the same phone ends its earlier one there.
-    await phones.provisionPhone('phone-a', ask)
-    await vi.waitFor(() =>
-      expect(store.get('share-1')?.phones).toEqual([
-        { phoneDeviceId: 'phone-a', hostDeviceId: 'phone-key-2' }
-      ])
-    )
-    expect(asked.at(-1)).toEqual(['botShare.revokePhone', { deviceId: 'phone-key-1' }])
-
     setLink('offline')
-    await expect(phones.provisionPhone('phone-b', ask)).rejects.toThrow('shared_bot_host_offline')
     await phones.forgetPhone('phone-a')
     expect(store.get('share-1')?.phones).toEqual([
       { phoneDeviceId: 'phone-a', hostDeviceId: 'phone-key-2', removed: true }

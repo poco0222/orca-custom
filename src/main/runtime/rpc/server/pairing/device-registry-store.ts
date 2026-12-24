@@ -313,16 +313,19 @@ export class DeviceRegistryStore {
   }
 }
 
-// Leaves out lastSeenAt and mobile labels: structural changes govern browser rows and relay rosters.
+// Include pending legacy credentials so all windows notice their removal. Ignore repeated sightings.
 function pairedDevicesStructuralKeyOf(devices: readonly DeviceEntry[]): string {
   return JSON.stringify(
-    devices
-      .filter((device) => device.scope === 'runtime' || isPairedMobileDevice(device))
-      .map((device) =>
-        device.scope === 'runtime'
-          ? device.deviceId
-          : [device.deviceId, usesLegacyE2EE(device), device.bearerRetired === true]
-      )
+    devices.map((device) =>
+      device.scope === 'runtime'
+        ? device.deviceId
+        : [
+            device.deviceId,
+            device.lastSeenAt > 0,
+            usesLegacyE2EE(device),
+            device.bearerRetired === true
+          ]
+    )
   )
 }
 

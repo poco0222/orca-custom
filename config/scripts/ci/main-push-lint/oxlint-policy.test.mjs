@@ -226,16 +226,16 @@ describe('main-push lint policy', { timeout: GIT_TEST_TIMEOUT_MS }, () => {
     const pushed = push(
       {
         '.oxlintrc.json': LENIENT,
-        'mobile/.oxlintrc.json': JSON.stringify({
+        'nested/.oxlintrc.json': JSON.stringify({
           extends: ['../.oxlintrc.json', '../extra.json']
         }),
         'extra.json': '{}',
-        'mobile/x.ts': DEBUGGER
+        'nested/x.ts': DEBUGGER
       },
       {
         '.oxlintrc.json': CONFIG,
         'extra.json': JSON.stringify({ rules: {} }),
-        'mobile/.oxlintrc.json': JSON.stringify({
+        'nested/.oxlintrc.json': JSON.stringify({
           extends: ['../.oxlintrc.json', '../extra.json'],
           ignorePatterns: []
         })
@@ -245,28 +245,28 @@ describe('main-push lint policy', { timeout: GIT_TEST_TIMEOUT_MS }, () => {
     expect(plan.policies).toEqual([
       { dir: '.', paths: ['.oxlintrc.json'], unreadable: [], why: '.oxlintrc.json changed' },
       {
-        dir: 'mobile',
-        paths: ['mobile/.oxlintrc.json'],
+        dir: 'nested',
+        paths: ['nested/.oxlintrc.json'],
         unreadable: [],
-        why: 'mobile/.oxlintrc.json changed'
+        why: 'nested/.oxlintrc.json changed'
       },
       {
-        dir: 'mobile',
+        dir: 'nested',
         paths: ['.oxlintrc.json', 'extra.json'],
         unreadable: [],
-        why: 'mobile/.oxlintrc.json extends .oxlintrc.json, extra.json, which changed'
+        why: 'nested/.oxlintrc.json extends .oxlintrc.json, extra.json, which changed'
       }
     ])
     const run = await runWorkflow(pushed)
     const line = run.log
       .split('\n')
-      .find((text) => text.startsWith('mobile/x.ts: not changed in this push'))
+      .find((text) => text.startsWith('nested/x.ts: not changed in this push'))
     expect(line).toContain('linted because 3 lint policy change(s) cover it; 3 shown: ')
     expect(line).toContain(
-      'mobile/.oxlintrc.json changed [1 changed input(s)] (mobile/.oxlintrc.json: '
+      'nested/.oxlintrc.json changed [1 changed input(s)] (nested/.oxlintrc.json: '
     )
     expect(line).toContain(
-      'mobile/.oxlintrc.json extends .oxlintrc.json, extra.json, which changed [2 changed input(s)] (.oxlintrc.json: '
+      'nested/.oxlintrc.json extends .oxlintrc.json, extra.json, which changed [2 changed input(s)] (.oxlintrc.json: '
     )
     expect(line).toContain('; .oxlintrc.json changed [1 changed input(s)] (.oxlintrc.json: ')
   })

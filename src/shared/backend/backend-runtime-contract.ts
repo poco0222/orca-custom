@@ -104,8 +104,7 @@ export const BACKEND_CORE_IPC_NOTIFY_CHANNELS = [
   'agentStatus:dropByTabPrefix',
   'agentStatus:retirePaneAuthority',
   'agentStatus:restorePaneAuthority',
-  'agentStatus:transferPaneAuthority',
-  'agentStatus:listVerdicts'
+  'agentStatus:transferPaneAuthority'
 ] as const
 
 export type BackendCoreIpcNotifyChannel = (typeof BACKEND_CORE_IPC_NOTIFY_CHANNELS)[number]

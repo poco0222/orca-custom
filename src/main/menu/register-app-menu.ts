@@ -15,7 +15,6 @@ import { CUSTOM_BUILD } from '../../shared/custom-build'
 export type AppearanceMenuState = {
   showTasksButton: boolean
   showAutomationsButton: boolean
-  showMobileButton: boolean
   showTitlebarAppName: boolean
   statusBarVisible: boolean
 }

@@ -87,38 +87,39 @@ async function removeProfile(userDataDir: string): Promise<void> {
   }
 }
 
+// Only desktop builds with the legacy window pairing bridge can host these compatibility journeys.
 export async function createRuntimeDesktopPairingOffer(
-  hubPage: Page
+  hubPage: Page,
+  reach?: 'this-computer'
 ): Promise<RuntimeDesktopPairingOffer> {
-  return hubPage.evaluate(async () => {
-    const offer = await window.api.mobile.getRuntimePairingUrl({
-      address: '127.0.0.1',
-      rotate: true
-    })
-    if (!offer.available || !offer.pairingUrl) {
+  return hubPage.evaluate(async (reach) => {
+    const bridge = window.api.mobile
+    if (
+      !bridge ||
+      !('getRuntimePairingUrl' in bridge) ||
+      typeof bridge.getRuntimePairingUrl !== 'function'
+    ) {
+      throw new Error('This desktop build cannot issue a windowed runtime pairing offer')
+    }
+    const offer: unknown = await bridge.getRuntimePairingUrl({ address: '127.0.0.1', reach })
+    if (
+      !offer ||
+      typeof offer !== 'object' ||
+      !('available' in offer) ||
+      !offer.available ||
+      !('pairingUrl' in offer) ||
+      typeof offer.pairingUrl !== 'string' ||
+      !offer.pairingUrl
+    ) {
       throw new Error('HUB runtime did not provide a desktop pairing URL')
     }
     return {
       pairingUrl: offer.pairingUrl,
-      ...(offer.webClientUrl ? { webClientUrl: offer.webClientUrl } : {})
+      ...('webClientUrl' in offer && typeof offer.webClientUrl === 'string'
+        ? { webClientUrl: offer.webClientUrl }
+        : {})
     }
-  })
-}
-
-/** The phone QR a desktop shows in Settings, minted LAN-only so no Relay is involved. */
-export async function createDesktopMobilePairingOffer(
-  desktopPage: Page
-): Promise<RuntimeDesktopPairingOffer> {
-  return desktopPage.evaluate(async () => {
-    const offer = await window.api.mobile.getPairingQR({
-      address: '127.0.0.1',
-      connectionMode: 'local-only'
-    })
-    if (!offer.available) {
-      throw new Error(`Desktop did not mint a mobile pairing offer: ${JSON.stringify(offer)}`)
-    }
-    return { pairingUrl: offer.pairingUrl }
-  })
+  }, reach)
 }
 
 export async function launchPairedWebClient(

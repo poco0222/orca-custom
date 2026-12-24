@@ -11,7 +11,6 @@ import { isOrcadSidecarLaunch } from '../../window/activation/foreground-activat
 import type { MainWindowOpenOptions } from '../../window/main-window/main-window-contracts'
 import { registerLazyMobileHandlers } from '../../ipc/register-lazy-mobile-handlers'
 import { createRuntimeEnvironmentMobileRelayHosts } from '../../ipc/runtime-environments/mobile-relay/runtime-environment-mobile-relay-hosts'
-import { getDesktopRelayStatus } from '../cloud-startup/main-process-relay-status'
 import { startMainProcessRelayService } from '../cloud-startup/main-process-relay-startup'
 import type { ServeOptions } from '../serve-launch/serve-options'
 import {
@@ -20,7 +19,6 @@ import {
 } from '../pty-startup/main-process-pty-startup'
 import { installCloudSessionShutdownFlush } from '../cloud-startup/cloud-session-shutdown-flush'
 import { triggerStartupNotificationRegistration } from '../../ipc/notifications/startup-notification-registration'
-import { startDesktopPushService } from '../cloud-startup/main-process-push-startup'
 import {
   connectMainProcessConnectorCloud,
   installMainProcessConnectorCloud
@@ -107,17 +105,6 @@ function installRuntimeRpc(
     createRuntimeEnvironmentMobileRelayHosts(() => state.nativeSettings ?? state.store)
   )
   registerLazyMobileHandlers(runtimeRpc, {
-    getRelayStatus: getDesktopRelayStatus,
-    consumePendingUnpairedDeviceAuthFailure: (webContentsId) => {
-      if (
-        mainWindowWebContents()?.id !== webContentsId ||
-        !state.core.pendingUnpairedDeviceAuthFailure
-      ) {
-        return false
-      }
-      state.core.pendingUnpairedDeviceAuthFailure = false
-      return true
-    },
     consumePendingPairingNotifications: (webContentsId) => {
       if (
         mainWindowWebContents()?.id !== webContentsId ||
@@ -147,12 +134,6 @@ function installRuntimeRpc(
       sendToMainWindow('mobile:pairingNotification')
     })
   }
-  // Repeated direct-auth failures need a re-pairing explanation rather than silent nonconnection.
-  runtimeRpc.setOnUnpairedDeviceAuthFailure(() => {
-    // Retain the one-shot across the runtime-start/renderer-mount race.
-    state.core.pendingUnpairedDeviceAuthFailure = true
-    sendToMainWindow('mobile:unpairedDeviceAuthFailure')
-  })
   return runtimeRpc
 }
 
@@ -210,10 +191,6 @@ async function launchDesktopMode(
   connectMainProcessConnectorCloud()
   // Create the window before awaiting proxy readiness; the request guard already fences fetches.
   await state.initialProxyApplicationReady
-  // Apply persisted proxy before the push gateway's first request.
-  if (!CUSTOM_BUILD) {
-    startDesktopPushService(runtimeRpc)
-  }
   // Request macOS notification permission after reveal or the maximized window can hide it.
   const registerNotifications = (): void => {
     // Await i18n so the one-time prompt is not stuck in the English fallback.

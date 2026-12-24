@@ -217,6 +217,7 @@ export function getPreferredPairingOffer(environment: PreferredEndpointSource): 
   const endpoint = preferredEndpoint(environment)
   return {
     v: PAIRING_OFFER_VERSION,
+    scope: 'runtime',
     endpoint: endpoint.endpoint,
     deviceToken: endpoint.deviceToken,
     publicKeyB64: endpoint.publicKeyB64,

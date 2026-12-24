@@ -15,7 +15,7 @@ const DEPENDENCY_WORDS: Record<OrcadMigrationDependencyKind, string> = {
   'retired-worktree-name': 'retired workspace names',
   automation: 'automations',
   'automation-run': 'automation runs',
-  'mobile-tab-selection': 'mobile tab selections',
+  'mobile-tab-selection': 'tab selections on other devices',
   'ui-routing': 'sidebar settings'
 }
 

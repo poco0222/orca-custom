@@ -171,7 +171,6 @@ export async function startDesktopBackendRuntimeHost(args: {
     .catch(() => {})
   terminalIpcHost.attachRuntime(runtime)
   const hasLiveDesktopRenderer = (): boolean => coreIpcHost.syntheticSenderCount() > 0
-  let onCoreIpcSenderCleanup: ((senderId: number) => void) | undefined
   registerBackendCoreIpcHandlers({
     registrar: coreIpcHost.registrar,
     userDataPath: config.paths.userData,
@@ -182,9 +181,6 @@ export async function startDesktopBackendRuntimeHost(args: {
     hostSend,
     hostTrash: async (path) => {
       await control.call(BACKEND_RUNTIME_CORE_IPC_HOST_METHOD, { op: 'trash', path }, abortSignal)
-    },
-    onSenderCleanupRegistered: (cb) => {
-      onCoreIpcSenderCleanup = cb
     }
   })
   registerBackendIntegrationIpcHandlers({
@@ -206,7 +202,6 @@ export async function startDesktopBackendRuntimeHost(args: {
         if (senderId !== undefined) {
           terminalIpcHost.cleanupSender(senderId)
           coreIpcHost.cleanupSender(senderId)
-          onCoreIpcSenderCleanup?.(senderId)
         }
         return null
       }

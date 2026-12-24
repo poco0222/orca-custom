@@ -41,11 +41,6 @@ import type {
   RuntimeTerminalDriverState
 } from '../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import type { RuntimeTerminalPresentation } from '../../../../shared/terminal/runtime/runtime-terminal-contracts'
-import type {
-  AgentListPublication,
-  AgentPaneActivityChange
-} from '../../../../shared/agent-status/presentation/agent-list-status'
-
 export type ActivateWorktreeContext = {
   hostId?: ExecutionHostId
   fromCreate?: true
@@ -211,8 +206,6 @@ export type RuntimeNotifier = {
     prepareOnly?: boolean,
     launchToken?: string
   ): void | Promise<boolean>
-  /** The window applies a client's Agents-list change with its own actions and answers with the verdicts it leaves. */
-  applyAgentPaneActivity?(change: AgentPaneActivityChange): Promise<AgentListPublication>
   terminalFitOverrideChanged(
     ptyId: string,
     mode: 'mobile-fit' | 'remote-desktop-fit' | 'desktop-fit',

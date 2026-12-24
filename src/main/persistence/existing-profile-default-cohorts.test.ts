@@ -62,12 +62,11 @@ describe('existing-profile default cohorts', () => {
     expect(createStore().getUI().statusBarItems).toEqual(['claude', 'ssh'])
   })
 
-  it('starts App rail and Activity Center on and the sidebar Mobile item off for a new profile, and keeps turning them off across restart', async () => {
+  it('starts App rail and Activity Center on for a new profile, and keeps turning them off across restart', async () => {
     const store = createStore()
     expect(store.getSettings()).toMatchObject({
       experimentalAppRail: true,
-      experimentalActivityCenter: true,
-      showMobileButton: false
+      experimentalActivityCenter: true
     })
     await store.flushAsync()
     await closeTestStores()
@@ -75,8 +74,7 @@ describe('existing-profile default cohorts', () => {
     const reopened = createStore()
     expect(reopened.getSettings()).toMatchObject({
       experimentalAppRail: true,
-      experimentalActivityCenter: true,
-      showMobileButton: false
+      experimentalActivityCenter: true
     })
     reopened.updateSettings({ experimentalActivityCenter: false })
     await reopened.flushAsync()
@@ -190,36 +188,6 @@ describe('existing-profile default cohorts', () => {
       }
     })
     expect(railAndActivity(createStore())).toEqual([true, true])
-  })
-
-  it('keeps the sidebar Mobile item shown for an existing profile without a choice and keeps a saved choice', async () => {
-    writeDataFile(legacyProfile({ theme: 'dark' }))
-    const existing = createStore()
-    expect(existing.getSettings().showMobileButton).toBe(true)
-    await existing.flushAsync()
-    await closeTestStores()
-    expect(readPersistedState().settings.showMobileButton).toBe(true)
-    expect(createStore().getSettings().showMobileButton).toBe(true)
-    await closeTestStores()
-
-    writeDataFile(legacyProfile({ showMobileButton: false }))
-    expect(createStore().getSettings().showMobileButton).toBe(false)
-    await closeTestStores()
-
-    writeDataFile(legacyProfile({ showMobileButton: true }))
-    expect(createStore().getSettings().showMobileButton).toBe(true)
-    await closeTestStores()
-
-    writeDataFile({
-      settings: {
-        telemetry: {
-          optedIn: true,
-          existedBeforeTelemetryRelease: true,
-          installId: 'install-1'
-        }
-      }
-    })
-    expect(createStore().getSettings().showMobileButton).toBe(false)
   })
 
   it('marks the Agent Dashboard as enabled before only for profiles that turned it on', async () => {
@@ -771,20 +739,6 @@ describe('existing-profile default cohorts', () => {
     expect(nativeChatMarksNewMessages(createStore().getSettings())).toBe(false)
   })
 
-  it('keeps the sidebar Mobile item shown for an existing profile after an offline write that spreads defaults', () => {
-    writePersistedStateJson(dataFile(), JSON.stringify(legacyProfile({ theme: 'dark' })))
-    updateAgentHookSettingsInProfileState(
-      {
-        dataFile: dataFile(),
-        databaseFile: profileStateDatabaseFile(testState.dir),
-        profileId: 'persistence-test'
-      },
-      true
-    )
-    expect(Object.hasOwn(readPersistedState().settings, 'showMobileButton')).toBe(false)
-    expect(createStore().getSettings().showMobileButton).toBe(true)
-  })
-
   it('keeps App rail and Activity Center off for an existing profile after an offline write that spreads defaults', () => {
     writePersistedStateJson(dataFile(), JSON.stringify(legacyProfile({ theme: 'dark' })))
     updateAgentHookSettingsInProfileState(
@@ -814,24 +768,6 @@ describe('existing-profile default cohorts', () => {
       experimentalAppRail: true,
       experimentalActivityCenter: true
     })
-  })
-
-  it('keeps the sidebar Mobile item hidden for a telemetry-only profile written offline before its first load', () => {
-    writeDataFile({
-      settings: {
-        telemetry: { optedIn: true, existedBeforeTelemetryRelease: true, installId: 'install-1' }
-      }
-    })
-    updateAgentHookSettingsFromProfileState(
-      {
-        dataFile: dataFile(),
-        databaseFile: profileStateDatabaseFile(testState.dir),
-        profileId: 'persistence-test'
-      },
-      true
-    )
-    expect(readPersistedState().settings.showMobileButton).toBe(false)
-    expect(createStore().getSettings().showMobileButton).toBe(false)
   })
 
   it('gates the large chat history tip to existing profiles whose deletion switch is off', async () => {

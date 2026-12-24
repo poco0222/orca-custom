@@ -38,6 +38,7 @@ function markUsedWhileOtherProcessAdds(times: number) {
     name: 'Alpha',
     pairingCode: encodePairingOffer({
       v: 2,
+      scope: 'runtime' as const,
       endpoint: 'wss://server.example/runtime',
       publicKeyB64: Buffer.alloc(32, 1).toString('base64'),
       deviceToken: 'device-token'

@@ -19,7 +19,6 @@ export type HostAccessLinkErrorKind =
   | 'expired-link'
   | 'unsupported-version'
   | 'incompatible-payload'
-  | 'mobile-only'
   | 'invalid-destination'
   | 'unsupported-destination'
   | 'non-connectable-destination'
@@ -113,12 +112,6 @@ function mapPairingCodeFailure(reason: PairingCodeParseFailureReason): ParseHost
         kind: 'incomplete-code',
         message: 'This pairing code looks incomplete or cut off. Copy the full link and try again.'
       }
-    case 'mobile-only':
-      return {
-        ok: false,
-        kind: 'mobile-only',
-        message: 'This link grants mobile-only access. Generate a link for another Orca client.'
-      }
     case 'expired-link':
       return {
         ok: false,
@@ -155,13 +148,6 @@ export function parseHostAccessLink(input: string): ParseHostAccessLinkResult {
     return mapPairingCodeFailure(parsed.reason)
   }
   const pairing = parsed.offer
-  if (pairing.scope === 'mobile') {
-    return {
-      ok: false,
-      kind: 'mobile-only',
-      message: 'This link grants mobile-only access. Generate a link for another Orca client.'
-    }
-  }
   let endpoint: URL
   try {
     endpoint = new URL(pairing.endpoint)

@@ -11,12 +11,12 @@ This page is the map. Deep dives live on the linked pages.
 
 ## At a glance
 
-| Mode                                     | Where files and agents live                    | Who owns the machine              | Best for                                      |
-| ---------------------------------------- | ---------------------------------------------- | --------------------------------- | --------------------------------------------- |
-| **Local**                                | Your desktop                                   | You                               | Day-to-day coding, fast iteration             |
-| **SSH target**                           | A remote host you connect to over SSH          | You (or your team)                | Dev boxes, GPU hosts, always-on VPS           |
-| **Remote Orca Server**                   | A machine running Orca desktop or `orca serve` | You (or your team)                | Persistent shared runtime, mobile, automation |
-| **Cloud VM / per-workspace environment** | A disposable VM/sandbox per workspace          | Your cloud account (BYO provider) | Isolated, ephemeral agent compute             |
+| Mode                                     | Where files and agents live                    | Who owns the machine              | Best for                                 |
+| ---------------------------------------- | ---------------------------------------------- | --------------------------------- | ---------------------------------------- |
+| **Local**                                | Your desktop                                   | You                               | Day-to-day coding, fast iteration        |
+| **SSH target**                           | A remote host you connect to over SSH          | You (or your team)                | Dev boxes, GPU hosts, always-on VPS      |
+| **Remote Orca Server**                   | A machine running Orca desktop or `orca serve` | You (or your team)                | Persistent shared runtime and automation |
+| **Cloud VM / per-workspace environment** | A disposable VM/sandbox per workspace          | Your cloud account (BYO provider) | Isolated, ephemeral agent compute        |
 
 Orca does **not** sell managed VPS hosting. Remote modes always use machines and cloud accounts you control.
 
@@ -52,13 +52,12 @@ SSH worktrees can open in VS Code, Cursor, or Zed over Remote SSH, download remo
 
 ## 3. Remote Orca Servers
 
-Keep Orca running on a machine you control—an old laptop, Mac mini, home server, cloud VPS, or team box. Pair your laptop, browser client, or phone to that runtime. The **server** owns projects, worktrees, terminals, and agent processes; clients are the UI.
+Keep Orca running on a machine you control—an old laptop, Mac mini, home server, cloud VPS, or team box. Pair your laptop or browser client to that runtime. The **server** owns projects, worktrees, terminals, and agent processes; clients are the UI.
 
 **Good fit when:**
 
 - The other machine is a computer you already use with the Orca desktop app, such as a Windows PC or a Mac mini. It needs no SSH server and no extra user account.
 - You want agents to keep running after your laptop sleeps
-- Mobile should reconnect to the same sessions
 - Automation or a backend should start sessions on a stable host
 
 **Easiest setup:** install Orca and Tailscale on both computers. On the server, open **Settings → Remote Orca Servers → Share this computer**, choose **Another device** and its Tailscale address, and click **Create link**. On the client, choose **Add server** and paste that access link.
@@ -77,7 +76,7 @@ Full detail: [Remote Orca Servers](/docs/remote-servers).
 | ------------- | -------------------------------------------------- | -------------------------------------------------------------- |
 | Runtime owner | Laptop Orca                                        | Remote machine (Orca desktop or `orca serve`)                  |
 | Disconnect    | Agents keep running on the host; laptop reattaches | Full session state lives on the server                         |
-| Multi-client  | One laptop drives the host                         | Laptop, web, mobile, and automation can share the same runtime |
+| Multi-client  | One laptop drives the host                         | Laptop, web, and automation can share the same runtime         |
 | Typical setup | Import SSH config, pick **Run on**                 | Share the server app or run `orca serve`, then pair with a URL |
 | Other machine | An SSH server and a login Orca can use             | Orca running there; no SSH server or extra user                |
 
@@ -123,7 +122,7 @@ Recipes only show up for workspace create once the `environmentRecipes` entry is
 
 - **Stay local** if the laptop is fast enough and agents are short-lived.
 - **SSH** if the machine already runs an SSH server, such as a Linux VPS or dev box. Orca sets itself up there over SSH, so you don't install the Orca app on it.
-- **Remote Orca Server** if the other machine is a computer you already use with Orca, or if you want one always-on Orca runtime for mobile, browser, and automation. Share it from its Orca app and paste the link on this computer; no SSH server or extra user account is needed.
+- **Remote Orca Server** if the other machine is a computer you already use with Orca, or if you want one always-on Orca runtime for browser access and automation. Share it from its Orca app and paste the link on this computer; no SSH server or extra user account is needed.
 - **Cloud VM / per-workspace environments** if each task should get a fresh, recipe-defined sandbox that dies with the worktree.
 
 You can mix modes in one install: local worktrees for quick edits, SSH for a GPU box, and a recipe for CI-like isolation.
@@ -133,5 +132,4 @@ You can mix modes in one install: local worktrees for quick edits, SSH for a GPU
 - [SSH worktrees](/docs/ssh)
 - [Remote Orca Servers](/docs/remote-servers)
 - [Worktrees](/docs/model/worktrees)
-- [Mobile](/docs/mobile)
 - [Settings reference](/docs/settings)

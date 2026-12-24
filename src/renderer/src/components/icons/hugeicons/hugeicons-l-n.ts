@@ -193,36 +193,18 @@ export const MousePointerClick = /* @__PURE__ */ createHugeicon('mouse-pointer-c
   'M8.992 4V2m-4 3l-1.5-1.5m.5 5.5h-2m3 4l-1.5 1.5m11-11l-1.5 1.5'
 ])
 export const MoveDown = /* @__PURE__ */ createHugeicon('move-down', [
-  [
-    'path',
-    {
-      fill: 'currentColor',
-      d: 'M12.742 4a.75.75 0 0 0-1.5 0zm-1.5 15.5a.75.75 0 0 0 1.5 0zm.75-15.5h-.75v15.5h1.5V4z'
-    }
-  ],
+  'M11.992 4v15.5',
   'M6.992 15c.983 1.011 3.6 5 5 5s4.017-3.989 5-5'
 ])
 export const MoveHorizontal = /* @__PURE__ */ createHugeicon('move-horizontal', [
-  [
-    'path',
-    {
-      fill: 'currentColor',
-      d: 'M20.492 12.75a.75.75 0 0 0 0-1.5zm-17-1.5a.75.75 0 0 0 0 1.5zm17 .75v-.75h-17v1.5h17z'
-    }
-  ],
+  'M20.492 12h-17',
   'M6.992 16c-.809-.786-4-2.88-4-4s3.191-3.214 4-4m10 8c.81-.786 4-2.88 4-4s-3.19-3.214-4-4'
 ])
 export const MoveRight = /* @__PURE__ */ createHugeicon('move-right', [
   'M18.5 12H5m8 6s6-4.419 6-6s-6-6-6-6'
 ])
 export const MoveUp = /* @__PURE__ */ createHugeicon('move-up', [
-  [
-    'path',
-    {
-      fill: 'currentColor',
-      d: 'M12.742 20a.75.75 0 0 1-1.5 0zm-1.5-15.5a.75.75 0 0 1 1.5 0zm.75 15.5h-.75V4.5h1.5V20z'
-    }
-  ],
+  'M11.992 20V4.5',
   'M6.992 9c.983-1.011 3.6-5 5-5s4.017 3.989 5 5'
 ])
 export const Network = /* @__PURE__ */ createHugeicon('network', [

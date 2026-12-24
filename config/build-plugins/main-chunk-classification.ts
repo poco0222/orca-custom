@@ -31,7 +31,7 @@ export const DESKTOP_BOOT_ROOT_SUFFIXES = [
   '/src/main/ipc/browser/desktop-browser-bridge-reconcile.ts'
 ] as const
 
-// Post-first-paint startup maintenance, recovery, and push helpers stay isolated from heavy lazy domains.
+// Post-first-paint startup maintenance and recovery helpers stay isolated from heavy lazy domains.
 export const DESKTOP_DEFERRED_STARTUP_ROOT_SUFFIXES = [
   '/src/main/startup/profile-startup/dev-education-suppression.ts',
   '/src/main/startup/quit/installed-bundle-replaced-prompt.ts',
@@ -47,8 +47,6 @@ export const DESKTOP_DEFERRED_STARTUP_ROOT_SUFFIXES = [
   '/src/main/window/clipboard/clipboard-remote-file-copy.ts',
   '/src/main/computer/macos-permissions/macos-permission-status-leftover-reap.ts',
   '/src/main/cli/appimage/appimage-copy-pre-extraction.ts',
-  '/src/main/runtime/push/desktop-push-service.ts',
-  '/src/main/notifications/execution-host-push-coverage.ts',
   '/src/main/plugins/installation/plugin-git-temp-sweep.ts',
   '/src/main/workspaces/cleanup/workspace-cleanup-runner-startup.ts',
   '/src/main/workspaces/removal/worktree-trash.ts',

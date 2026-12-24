@@ -49,13 +49,11 @@ function stampGenerationFrame(
     JSON.stringify({ id, method: 'git.generateCommitMessage', params: { worktree } }),
     'git.generateCommitMessage',
     'env-1',
-    'phone-1',
     {
       nativeChatDefault: () => false,
       sourceControlAiSettings: () => ({
         sourceControlAi: { ...getDefaultSourceControlAiSettings(), agentId }
-      }),
-      phoneConnectionMode: () => 'automatic'
+      })
     }
   )
 }

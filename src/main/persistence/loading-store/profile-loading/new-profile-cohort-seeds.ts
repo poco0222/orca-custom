@@ -23,7 +23,6 @@ export const NEW_PROFILE_COHORT_SEEDS = {
   worktreeCardStyleInSettings: false,
   experimentalAppRail: DEFAULT_EXPERIMENTAL_SETTINGS.experimentalAppRail,
   experimentalActivityCenter: DEFAULT_EXPERIMENTAL_SETTINGS.experimentalActivityCenter,
-  showMobileButton: false,
   deleteOrcaChatsWithWorkspace: true,
   deleteAgentTranscriptsWithWorkspace: false,
   orcaChatHistoryNoticeEligible: false

@@ -248,14 +248,11 @@ export class LoadedStateParsingOperations {
     const migrated = {
       ...this.cohorts.carryChatUiChoices(
         this.cohorts.seedDeleteOrcaChatsWithWorkspace(
-          this.cohorts.keepMobileButtonForExistingProfiles(
-            this.cohorts.keepAppRailAndActivityCenterOffForExistingProfiles(
-              this.cohorts.seedWorktreeCardStyle(
-                this.cohorts.keepResumeOnRestartOffForExistingProfiles(
-                  this.cohorts.migrateTelemetry(current, fileExistedOnLoad),
-                  parsed
-                ),
-                rawSavedProfile
+          this.cohorts.keepAppRailAndActivityCenterOffForExistingProfiles(
+            this.cohorts.seedWorktreeCardStyle(
+              this.cohorts.keepResumeOnRestartOffForExistingProfiles(
+                this.cohorts.migrateTelemetry(current, fileExistedOnLoad),
+                parsed
               ),
               rawSavedProfile
             ),

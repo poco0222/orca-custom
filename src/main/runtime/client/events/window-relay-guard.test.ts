@@ -42,8 +42,7 @@ const HOST = [
   'workspaceCleanupRunFinished',
   'restartOffersChanged',
   'sleepingMailChanged',
-  'accountSelectedElsewhere',
-  'applyAgentPaneActivity'
+  'accountSelectedElsewhere'
 ]
 const NOTICES: Record<string, Census> = {
   agentLaunchPaneVerdict: {

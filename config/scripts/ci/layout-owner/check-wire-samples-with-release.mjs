@@ -1,6 +1,5 @@
 // The last shipped release's readers must read every recorded wire sample and today's live samples
 // (layout frames folded and compared field by field, layout.apply requests parsed).
-// session.tabs is read by store-bound client code, so its release check stays the old-phone e2e spec.
 // Usage: node config/scripts/ci/layout-owner/check-wire-samples-with-release.mjs [release-tag]
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'

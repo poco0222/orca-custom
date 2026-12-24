@@ -3552,7 +3552,7 @@
         "cb4d287238": "Server name",
         "3affe7de3a": "Paste a pairing URL from an Orca server that this browser can reach.",
         "e3bcd082ac": "Connect to Orca",
-        "mobileScopeRejected": "This QR code grants limited (mobile) access. To use the full web app, open the browser access link from Settings → Runtime Environments → Share this Orca server → New Link.",
+        "mobileScopeRejected": "This link grants limited access that can't open the web app. Open the browser access link from Settings → Runtime Environments → Share this Orca server → New Link.",
         "replaceSavedServer": "This link connects to a different server than \"{{name}}\" ({{endpoint}}). Connect only if you trust the endpoint below.",
         "keepSavedServer": "Keep saved server",
         "invalidPairingInput": "Enter a valid Orca pairing URL or pairing code.",
@@ -3686,8 +3686,8 @@
           "c6cf133786": "This workspace is no longer available.",
           "5366d13eec": "Workspace deleted, branch kept",
           "2e17f825d4": "Worktree deleted, branch kept",
-          "runtimeScopeForbiddenTitle": "This connection has limited (mobile) access",
-          "runtimeScopeForbiddenDescription": "Workspaces are unavailable on a mobile-scope pairing. Reconnect using the browser access link from Settings → Runtime Environments → Share this Orca server.",
+          "runtimeScopeForbiddenTitle": "This connection has limited access",
+          "runtimeScopeForbiddenDescription": "Workspaces are unavailable on a limited-access pairing. Reconnect using the browser access link from Settings → Runtime Environments → Share this Orca server.",
           "a17f4d2e93": "Could not update this workspace.",
           "preservedBranchCleanupHostAmbiguous": "Multiple preserved branch cleanups are pending for \"{{value0}}\"; specify the host.",
           "metadata": {
@@ -3878,7 +3878,6 @@
         "expiredLink": "This access link has expired. Generate a new link on the other host.",
         "unsupportedVersion": "This access link uses an unsupported version. Update Orca on both devices and generate a new link.",
         "incompatiblePayload": "This access link is invalid or incompatible with this version of Orca. Generate a new link on the other host.",
-        "mobileOnly": "This link grants mobile-only access. Generate a link for another Orca client.",
         "invalidDestination": "This access link contains an invalid destination.",
         "unsupportedDestination": "This access link contains an unsupported destination.",
         "nonConnectableDestination": "This access link contains a non-connectable destination.",
@@ -6092,10 +6091,10 @@
           },
           "MobileDriverOverlay": {
             "c6460cf584": "Take back",
-            "c44659e09f": "Phone driving",
-            "c7e4a2b8f1": "Your phone is in control",
-            "4b7e1c9a20": "Still sized for your phone",
-            "9d2f6a3e58": "Your phone session ended. Restore to fit this window.",
+            "c44659e09f": "Controlled elsewhere",
+            "c7e4a2b8f1": "Another device is in control",
+            "4b7e1c9a20": "Still sized for another device",
+            "9d2f6a3e58": "The other device's session ended. Restore to fit this window.",
             "1e5c8b7d43": "Restore",
             "6a3d9f2c71": "Restore all",
             "8c1a5e9f36": "Desktop typing is paused. Output keeps streaming.",
@@ -10334,12 +10333,8 @@
           "283bebb198": "MCP configs"
         },
         "MobilePane": {
-          "3939fd062c": "Revoking a device disconnects it immediately.",
-          "254a6d09e4": "Paired",
           "870e1b5ca5": "Failed to revoke device",
-          "2e3dd0bc29": "Device revoked",
-          "legacyEncryption": "Uses older encryption. Update the Orca app on this device.",
-          "5f539ff331": "Paired devices"
+          "2e3dd0bc29": "Device revoked"
         },
         "NotificationsPane": {
           "2772d2f257": "Skip notifications when the triggering worktree is already visible.",
@@ -11424,7 +11419,7 @@
             "be3a748ebb": "Claude accounts",
             "deepseek": {
               "title": "DeepSeek API",
-              "description": "Track your DeepSeek API prepaid balance in the status bar and on mobile.",
+              "description": "Track your DeepSeek API prepaid balance in the status bar.",
               "kw": {
                 "deepseek": "deepseek",
                 "dsh": "dsh",
@@ -13024,7 +13019,7 @@
         },
         "agent-workspace-trust-copy": {
           "title": "Trust the folder when Orca starts an agent",
-          "description": "Agents Orca starts can skip their \"Do you trust this folder?\" prompt, so the project's agent hooks and settings run right away. You can turn this off for one repository in that repository's settings. Turn this off to let agents always ask. An agent that asks while running without you watching, such as an orchestration worker, an automation or an agent started from your phone, waits until you answer in its terminal. Folders already trusted stay trusted."
+          "description": "Agents Orca starts can skip their \"Do you trust this folder?\" prompt, so the project's agent hooks and settings run right away. You can turn this off for one repository in that repository's settings. Turn this off to let agents always ask. An agent that asks while running without you watching, such as an orchestration worker or an automation, waits until you answer in its terminal. Folders already trusted stay trusted."
         },
         "agent-generated-tab-title-copy": {
           "19ad21615a": "Auto-generate tab titles",
@@ -13949,7 +13944,7 @@
             "retiredWorktreeName": "retired worktree names",
             "automation": "automations",
             "automationRun": "automation runs",
-            "mobileTabSelection": "mobile tab selections",
+            "mobileTabSelection": "tab selections on other devices",
             "uiRouting": "sidebar and filter settings"
           },
           "loadFailed": "Orca couldn’t load SSH hosts and unfinished moves. Reopen Settings to try again.",
@@ -14848,7 +14843,7 @@
         },
         "DeepSeekAccountsSection": {
           "title": "DeepSeek API",
-          "subtitle": "Track your DeepSeek API prepaid balance in the status bar and on mobile.",
+          "subtitle": "Track your DeepSeek API prepaid balance in the status bar.",
           "consoleLink": "Get API key",
           "detailsUnavailable": "DeepSeek API key details are only readable on the computer running Orca.",
           "keyStored": "API key saved",
@@ -16716,9 +16711,7 @@
           "revokedTitle": "Access revoked",
           "revokedOfferBody": "This pairing link can no longer be used.",
           "revokedDeviceBody": "{{deviceName}} has been disconnected and can no longer connect.",
-          "cliMobileTitle": "Mobile pairing link created",
           "cliRuntimeTitle": "Remote access link created",
-          "pairedMobileTitle": "Phone paired",
           "pairedRuntimeTitle": "Remote client paired",
           "cliBadge": "CLI",
           "localBadge": "This computer",
@@ -18015,10 +18008,10 @@
           },
           "BrowserMobileDriverOverlay": {
             "a6914ee43f": "Take back",
-            "f4ecd61552": "This tab is being controlled from your phone. Take back to use it on desktop.",
+            "f4ecd61552": "This tab is being controlled from another device. Take back to use it here.",
             "d9768ec642": "Browser input is paused",
-            "20539eca03": "Mobile is driving this browser",
-            "7c31b0da94": "Couldn't take back this tab. Check the phone session, then try again."
+            "20539eca03": "Another device is controlling this browser",
+            "7c31b0da94": "Couldn't take back this tab. Check the connection, then try again."
           },
           "BrowserPane": {
             "1ded0d3168": "Copy Screenshot",
@@ -23029,7 +23022,7 @@
         "branchPrefixHostGitUsername": "Git username on {{host}}"
       },
       "terminalThemes": {
-        "serverDescription": "Terminal themes used by {{host}} for phones and headless terminals.",
+        "serverDescription": "Terminal themes used by {{host}} for headless terminals.",
         "serverLoadFailed": "Couldn't load terminal themes from {{host}}.",
         "retry": "Try again"
       },
@@ -23069,6 +23062,13 @@
       "integrations": {
         "hostBadgeShowing": "Showing integrations from {{value0}}.",
         "hostBadgeLocalUnchanged": "Sign-ins on this computer are unchanged."
+      },
+      "existingAccess": {
+        "oldDevices": {
+          "title": "Old device access",
+          "paired": "Paired {{value0}}",
+          "note": "These devices were paired with an earlier version and can no longer connect. Revoking removes their saved access."
+        }
       }
     },
     "agentChildRow": {
@@ -23380,11 +23380,6 @@
     "paneResize": {
       "resizeSplit": "Resize split",
       "resizeSidebar": "Resize sidebar"
-    },
-    "mobile": {
-      "web": {
-        "pairFromTerminal": "To pair a phone with this server, open a terminal and run `orca pair --mobile`."
-      }
     }
   },
   "dashboardPopout": {

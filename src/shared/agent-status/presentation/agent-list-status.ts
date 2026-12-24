@@ -71,17 +71,3 @@ export type AgentListVerdictUpdate =
       changed: Record<string, AgentListVerdict>
       removed: string[]
     }
-
-/** A paired client's Agents-list change; the desktop window applies it with its own Activity actions. */
-export type AgentPaneActivityChange = {
-  kind: 'read' | 'unread' | 'clear'
-  paneKeys: string[]
-  /** When set on a `read`, skip panes that already received a newer turn than this timestamp. */
-  upToTimestamp?: number
-}
-
-export type AgentPaneActivityRequest = AgentPaneActivityChange & { requestId: string }
-
-export type AgentPaneActivityReply =
-  | { requestId: string; publication: AgentListPublication }
-  | { requestId: string; error: string }

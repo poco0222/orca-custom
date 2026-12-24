@@ -18,11 +18,7 @@ import type { OrcaRuntimeRpcServer } from '../rpc/server/runtime-rpc'
 export const TARGET = 'runtime:env-1'
 export type Frame = Record<string, unknown>
 
-export function pair(
-  server: OrcaRuntimeRpcServer,
-  scope: 'mobile' | 'runtime',
-  name: string
-): PairingOffer {
+export function pair(server: OrcaRuntimeRpcServer, scope: 'runtime', name: string): PairingOffer {
   const offer = server.createPairingOffer({ address: '127.0.0.1', name, scope })
   if (!offer.available) {
     throw new Error('pairing unavailable')
@@ -35,9 +31,9 @@ export async function connectPhone(
   name: string,
   cleanups: (() => Promise<void> | void)[],
   // A paired desktop/web client signs in as `runtime` and declares its capabilities.
-  client: { scope?: 'mobile' | 'runtime'; clientCapabilities?: readonly string[] } = {}
+  client: { scope?: 'runtime'; clientCapabilities?: readonly string[] } = {}
 ) {
-  const pairing = pair(desktop, client.scope ?? 'mobile', name)
+  const pairing = pair(desktop, client.scope ?? 'runtime', name)
   const keys = generateKeyPair()
   const sharedKey = deriveSharedKey(keys.secretKey, publicKeyFromBase64(pairing.publicKeyB64))
   const ws = new WebSocket(pairing.endpoint)

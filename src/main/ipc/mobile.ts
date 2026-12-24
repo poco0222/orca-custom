@@ -1,15 +1,13 @@
 import { formatDeviceKeyFingerprint } from '../runtime/rpc/server/pairing/device-key-fingerprint'
 import { usesLegacyE2EE } from '../runtime/rpc/server/pairing/device-sighting'
-import { ipcMain, type IpcMainInvokeEvent } from 'electron'
+import { ipcMain } from 'electron'
 import type { IpcHandleRegistrar } from './lazy-ipc-handle-group'
 import type { RuntimeAccessGrant } from '../../shared/remote-runtime/host-catalog/runtime-access-grants'
 import {
-  isPairedMobileDevice,
   isSupersededMobileTokenRow,
   type DeviceEntry
 } from '../runtime/rpc/server/pairing/device-entry'
 import type { OrcaRuntimeRpcServer } from '../runtime/rpc/server/runtime-rpc'
-import type { MobileRelayStatusDetail } from '../../shared/remote-runtime/relay/mobile-relay-status'
 import { usesOlderPairingMethod } from '../runtime/rpc/server/pairing/pairing-ticket-exchange'
 
 function toRuntimeAccessGrant(
@@ -26,14 +24,8 @@ function toRuntimeAccessGrant(
   }
 }
 
-export type MobileHandlerDependencies = {
-  getRelayStatus?: () => MobileRelayStatusDetail
-  consumePendingUnpairedDeviceAuthFailure?: (webContentsId: number) => boolean
-}
-
 export function registerMobileHandlers(
   rpcServer: OrcaRuntimeRpcServer,
-  dependencies: MobileHandlerDependencies = {},
   ipc: IpcHandleRegistrar = ipcMain
 ): void {
   ipc.handle('mobile:listDevices', () => {
@@ -41,10 +33,10 @@ export function registerMobileHandlers(
     if (!registry) {
       return { devices: [] }
     }
-    const all = registry.listDevices()
+    const all = registry.listDevices({ fresh: true })
     return {
       devices: all
-        .filter((d) => isPairedMobileDevice(d) && !isSupersededMobileTokenRow(d, all))
+        .filter((d) => d.scope === 'mobile' && !isSupersededMobileTokenRow(d, all))
         .map((d) => {
           const keyFingerprint = formatDeviceKeyFingerprint(d.devicePublicKeyB64)
           return {
@@ -84,8 +76,8 @@ export function registerMobileHandlers(
     const revoked = await rpcServer.revokeMobileDevice(args.deviceId)
     if (
       !revoked &&
-      registry.isReadable() &&
-      !registry.listDevices({ fresh: true }).some((device) => device.deviceId === args.deviceId)
+      !registry.listDevices({ fresh: true }).some((device) => device.deviceId === args.deviceId) &&
+      registry.isReadable()
     ) {
       return { revoked: false, alreadyRevoked: true }
     }
@@ -100,29 +92,11 @@ export function registerMobileHandlers(
     const revoked = rpcServer.revokeRuntimeAccess(args.deviceId)
     if (
       !revoked &&
-      registry.isReadable() &&
-      !registry.listDevices({ fresh: true }).some((device) => device.deviceId === args.deviceId)
+      !registry.listDevices({ fresh: true }).some((device) => device.deviceId === args.deviceId) &&
+      registry.isReadable()
     ) {
       return { revoked: false, alreadyRevoked: true }
     }
     return { revoked }
   })
-
-  ipc.handle(
-    'mobile:getRelayStatus',
-    (): MobileRelayStatusDetail => dependencies.getRelayStatus?.() ?? { status: 'offline' }
-  )
-
-  if (ipc === ipcMain) {
-    ipc.handle('mobile:consumePendingUnpairedDeviceAuthFailure', (event) => {
-      if (!isWindowRenderer(event)) {
-        return false
-      }
-      return dependencies.consumePendingUnpairedDeviceAuthFailure?.(event.sender.id) ?? false
-    })
-  }
-}
-
-function isWindowRenderer(event: IpcMainInvokeEvent): boolean {
-  return !event.sender.isDestroyed() && event.sender.getType() === 'window'
 }

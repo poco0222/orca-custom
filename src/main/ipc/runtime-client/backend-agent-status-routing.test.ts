@@ -132,10 +132,7 @@ describe('backend agentStatus IPC & hook intake routing', () => {
       endpointNamespace: 'dev-test-ns',
       statusHooksEnabled: true
     })
-    const applyAgentListUpdate = vi.fn()
-    const setAgentListPublication = vi.fn()
     const ingestSyntheticTitleFrame = vi.fn()
-    let cleanupSenderCb: ((id: number) => void) | undefined
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: runtime stub implements only the members agentStatus handlers call.
     const runtime = {
       getAgentStatusTerminalHandleForPaneKey: () => undefined,
@@ -144,8 +141,6 @@ describe('backend agentStatus IPC & hook intake routing', () => {
       getLaunchStatementForPaneKey: () => undefined,
       ptyOfStatusPane: () => null,
       terminalWorkerRestartOffers: { list: () => [] },
-      applyAgentListUpdate,
-      setAgentListPublication,
       ingestSyntheticTitleFrame,
       getTrackedPtyTitle: () => null
     } as unknown as OrcaRuntimeService
@@ -208,10 +203,7 @@ describe('backend agentStatus IPC & hook intake routing', () => {
       },
       hasLiveDesktopRenderer: () => true,
       hostSend,
-      hostTrash: async () => {},
-      onSenderCleanupRegistered: (cb) => {
-        cleanupSenderCb = cb
-      }
+      hostTrash: async () => {}
     })
     coreForwarder.register()
 
@@ -308,16 +300,6 @@ describe('backend agentStatus IPC & hook intake routing', () => {
     ipcListeners.get('agentStatus:dropByTabPrefix')?.forEach((fn) => fn(popoutWin.event, 'tab-2'))
     expect(await liveKeys(popoutWin.event)).toEqual([])
     windows.set(mainWin.webContentsId, mainWin)
-    ipcListeners
-      .get('agentStatus:listVerdicts')
-      ?.forEach(
-        (fn) => (
-          fn(popoutWin.event, { kind: 'reset', publication: { publishedAt: 1, verdicts: {} } }),
-          fn(mainWin.event, { kind: 'reset', publication: { publishedAt: 1, verdicts: {} } })
-        )
-      )
-    expect(applyAgentListUpdate).toHaveBeenCalledTimes(1)
-    cleanupSenderCb?.(mainWin.sender.id)
-    expect(setAgentListPublication).toHaveBeenCalledWith(null)
+    expect(ipcListeners.has('agentStatus:listVerdicts')).toBe(false)
   })
 })

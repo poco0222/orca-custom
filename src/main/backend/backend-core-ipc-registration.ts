@@ -2,7 +2,6 @@ import {
   BACKEND_CORE_IPC_INVOKE_CHANNELS,
   type BackendCoreIpcHostSendChannel
 } from '../../shared/backend/backend-runtime-contract'
-import type { AgentListVerdictUpdate } from '../../shared/agent-status/presentation/agent-list-status'
 import {
   getSyntheticAgentTitleProfile,
   shouldDriveSyntheticAgentTitleFromHook
@@ -47,7 +46,6 @@ export type RegisterBackendCoreIpcOptions = {
     args: unknown[]
   ) => Promise<void> | void
   hostTrash: (path: string) => Promise<void>
-  onSenderCleanupRegistered?: (cb: (senderId: number) => void) => void
 }
 
 function syncBackendSyntheticTitle(
@@ -160,23 +158,10 @@ export function registerBackendCoreIpcHandlers(opts: RegisterBackendCoreIpcOptio
     services,
     hasLiveDesktopRenderer,
     hostSend,
-    hostTrash,
-    onSenderCleanupRegistered
+    hostTrash
   } = opts
   registrar.handle('stats:summary', () => services.stats.getSummary())
   registerAgentHookHandlers(registrar, runtime, { getPtyIdForPaneKey })
-  let listVerdictsSenderId: number | null = null
-  registrar.removeAllListeners?.('agentStatus:listVerdicts')
-  registrar.on('agentStatus:listVerdicts', (event, update: AgentListVerdictUpdate | null) => {
-    listVerdictsSenderId = update === null ? null : (event?.sender?.id ?? listVerdictsSenderId)
-    runtime.applyAgentListUpdate(update)
-  })
-  onSenderCleanupRegistered?.((senderId) => {
-    if (listVerdictsSenderId === senderId) {
-      listVerdictsSenderId = null
-      runtime.setAgentListPublication(null)
-    }
-  })
   registerLazyBackendIpcGroup(registrar, channelsByPrefix('automations:'), async (ipc) => {
     const { registerAutomationHandlers } = await import('../ipc/automations')
     registerAutomationHandlers(store, services.automations, ipc)

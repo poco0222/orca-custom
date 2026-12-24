@@ -32,11 +32,6 @@ import { normalizePRBotAuthorOverrides } from '../../../shared/source-control/re
 import { normalizeMachineName } from '../../../shared/remote-runtime/host-metadata/machine-name'
 import { mergeWorkspaceCleanupRulesInput } from '../../../shared/workspace-cleanup/workspace-cleanup-policy'
 import type { PersistedState } from '../../../shared/orca-profiles/persisted-state-types'
-import {
-  addMobilePairingCustomAddress,
-  normalizeMobilePairingCustomAddress,
-  normalizeMobilePairingCustomAddresses
-} from '../../../shared/remote-runtime/pairing/mobile-pairing-custom-address'
 import type { ProtectedSecretPersistence } from '../../credentials/protected-secret-persistence'
 import { normalizeNotificationSettings } from './settings-normalization'
 import { reconcileSourceControlSettingsUpdate } from './source-control-settings'
@@ -251,33 +246,6 @@ export function updateSettings(
   }
   if ('machineName' in updates) {
     sanitizedUpdates.machineName = normalizeMachineName(updates.machineName)
-  }
-  if ('mobilePairingCustomAddress' in updates) {
-    sanitizedUpdates.mobilePairingCustomAddress = normalizeMobilePairingCustomAddress(
-      updates.mobilePairingCustomAddress
-    )
-  }
-  if ('mobilePairingCustomAddresses' in updates) {
-    sanitizedUpdates.mobilePairingCustomAddresses = normalizeMobilePairingCustomAddresses(
-      updates.mobilePairingCustomAddresses
-    )
-  }
-  if (
-    'mobilePairingCustomAddress' in sanitizedUpdates ||
-    'mobilePairingCustomAddresses' in sanitizedUpdates
-  ) {
-    const mobilePairingCustomAddress =
-      'mobilePairingCustomAddress' in sanitizedUpdates
-        ? sanitizedUpdates.mobilePairingCustomAddress
-        : operations.state.settings.mobilePairingCustomAddress
-    if (mobilePairingCustomAddress) {
-      sanitizedUpdates.mobilePairingCustomAddresses = addMobilePairingCustomAddress(
-        sanitizedUpdates.mobilePairingCustomAddresses ??
-          operations.state.settings.mobilePairingCustomAddresses ??
-          [],
-        mobilePairingCustomAddress
-      )
-    }
   }
   const historyWithPreviousLayout = buildWorkspaceDirHistoryForUpdate(
     operations.state.settings,

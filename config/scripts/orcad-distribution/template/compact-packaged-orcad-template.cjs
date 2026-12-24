@@ -60,7 +60,7 @@ function candidateResourcesRelPath(commonFilename) {
   if (!NON_SIGNABLE_COMMON_EXTENSIONS.has(extname(commonFilename).toLowerCase())) {
     return null
   }
-  if (commonFilename.startsWith('out/mobile-web/') || commonFilename.startsWith('out/cli/')) {
+  if (commonFilename.startsWith('out/cli/')) {
     return `app.asar.unpacked/${commonFilename}`
   }
   if (commonFilename.startsWith('node_modules/')) {
@@ -81,7 +81,7 @@ function pruneEmptyDirs(dir, rootDir) {
 }
 
 /**
- * Deduplicates byte-identical common files (`out/mobile-web/**`, `out/cli/**`, `node_modules/**`)
+ * Deduplicates byte-identical common files (`out/cli/**`, `node_modules/**`)
  * in the desktop's copy of `orcad-template` against `Resources/`. Only regular, non-symlink files
  * whose SHA-256 matches the template manifest are shared.
  */

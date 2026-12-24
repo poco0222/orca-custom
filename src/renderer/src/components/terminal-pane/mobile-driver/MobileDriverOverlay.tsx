@@ -1,6 +1,6 @@
 import type { RuntimeTerminalDriverState } from '../../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import { useCallback, useEffect, useId, useRef, useState, type ReactElement } from 'react'
-import { Minimize2, Smartphone } from 'lucide-react'
+import { Minimize2, Monitor } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/class-names'
@@ -46,7 +46,7 @@ export function MobileDriverOverlay({
 }: Props): ReactElement | null {
   const t = useTranslate()
   const isMobileDriving = driver.kind === 'mobile'
-  const isHeldAtPhoneFit = !isMobileDriving && hasFitOverride
+  const isHeldAtRemoteFit = !isMobileDriving && hasFitOverride
   const driverClientId = driver.kind === 'mobile' ? driver.clientId : null
 
   const [collapseState, setCollapseState] = useState(() =>
@@ -59,20 +59,20 @@ export function MobileDriverOverlay({
   const setOverlayRootRef = useCallback((node: HTMLDivElement | null): void => {
     mountedRef.current = node !== null
     if (node) {
-      // Reset pending state after take-back/restore so a later mobile session cannot inherit disabled actions.
+      // Reset pending state after take-back/restore so a later remote session cannot inherit disabled actions.
       setActionPending(false)
       setAllActionPending(false)
     }
   }, [])
 
   const currentCollapseState = getMobileDriverOverlayCollapseState(collapseState, driverClientId)
-  // Why: a new mobile actor must be loud even if the prior driver was collapsed.
+  // Why: a new remote actor must be loud even if the prior driver was collapsed.
   if (currentCollapseState !== collapseState) {
     setCollapseState(currentCollapseState)
   }
   const collapsed = currentCollapseState.collapsed
 
-  if (!isMobileDriving && !isHeldAtPhoneFit) {
+  if (!isMobileDriving && !isHeldAtRemoteFit) {
     return null
   }
 
@@ -90,16 +90,16 @@ export function MobileDriverOverlay({
     await runOverlayAction(onAllAction, setAllActionPending, mountedRef)
   }
 
-  if (isHeldAtPhoneFit) {
+  if (isHeldAtRemoteFit) {
     return (
       <LoudOverlay
         title={t(
           'auto.components.terminal.pane.MobileDriverOverlay.4b7e1c9a20',
-          'Still sized for your phone'
+          'Still sized for another device'
         )}
         body={t(
           'auto.components.terminal.pane.MobileDriverOverlay.9d2f6a3e58',
-          'Your phone session ended. Restore to fit this window.'
+          "The other device's session ended. Restore to fit this window."
         )}
         actionLabel={t('auto.components.terminal.pane.MobileDriverOverlay.1e5c8b7d43', 'Restore')}
         actionPending={actionPending}
@@ -133,7 +133,7 @@ export function MobileDriverOverlay({
     <LoudOverlay
       title={t(
         'auto.components.terminal.pane.MobileDriverOverlay.c7e4a2b8f1',
-        'Your phone is in control'
+        'Another device is in control'
       )}
       body={t(
         'auto.components.terminal.pane.MobileDriverOverlay.8c1a5e9f36',
@@ -208,7 +208,7 @@ function LoudOverlay({
       actionRef.current?.focus()
     }
   }, [])
-  // Keep live output readable while mobile owns input; omit pane-wide scrims and blur.
+  // Keep live output readable while another device owns input; omit pane-wide scrims and blur.
   return (
     <div
       ref={setRootRef}
@@ -224,7 +224,7 @@ function LoudOverlay({
     >
       <div className="pointer-events-auto relative flex w-full max-w-sm gap-3 rounded-lg border border-border bg-card p-4 text-card-foreground shadow-floating">
         <div className="relative mt-0.5 shrink-0">
-          <Smartphone className="size-4 text-muted-foreground" aria-hidden="true" />
+          <Monitor className="size-4 text-muted-foreground" aria-hidden="true" />
           {tone === 'driving' ? (
             <span
               aria-hidden="true"
@@ -311,7 +311,7 @@ function LockChip({
         rootClassName
       )}
     >
-      <Smartphone className="size-3 text-foreground" aria-hidden="true" />
+      <Monitor className="size-3 text-foreground" aria-hidden="true" />
       <Button
         type="button"
         variant="ghost"
@@ -319,7 +319,7 @@ function LockChip({
         className="px-1 font-medium"
         onClick={onExpand}
       >
-        {t('auto.components.terminal.pane.MobileDriverOverlay.c44659e09f', 'Phone driving')}
+        {t('auto.components.terminal.pane.MobileDriverOverlay.c44659e09f', 'Controlled elsewhere')}
       </Button>
       <Button type="button" variant="default" size="xs" onClick={onAction} disabled={actionPending}>
         {t('auto.components.terminal.pane.MobileDriverOverlay.c6460cf584', 'Take back')}

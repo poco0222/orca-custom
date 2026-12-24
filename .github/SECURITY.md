@@ -13,7 +13,7 @@ Reserve private reports for exploitable trust-boundary vulnerabilities where pub
 
 Every report should be concise and include:
 
-- The affected component (desktop app, CLI, `orca serve`, SSH relay, mobile app/pairing, runtime RPC, browser pane, agent hooks, or Orca Cloud relay)
+- The affected component (desktop app, CLI, `orca serve`, SSH relay, runtime RPC, browser pane, agent hooks, or Orca Cloud relay)
 - The exact Orca release version or `main` commit hash, and operating system
 - A complete, self-contained, end-to-end reproducer verified on the latest release or `main`
 - The trust boundary crossed: who the attacker is, what access they start with, and what capability they gain

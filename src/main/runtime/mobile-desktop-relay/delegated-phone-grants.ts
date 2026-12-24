@@ -36,7 +36,7 @@ export type DelegatedPhoneGrants =
       asked: ReadonlySet<string>
       // Host-revoked tokens remain refused until the next sync.
       refused: Set<string>
-      // Whether the host mints runtime children; an older one was sent phones only.
+      // Whether the host mints runtime children; an older one receives an empty roster.
       runtimeDevices: boolean
     }
 
@@ -55,9 +55,9 @@ export async function syncDelegatedPhoneGrants(
   if (!capabilities.includes(DELEGATED_MOBILE_DEVICES_RUNTIME_CAPABILITY)) {
     return { kind: 'update-needed', fence: host.fence }
   }
-  // An older host's strict params refuse `scope`: send it phones only, never a runtime child.
+  // An empty roster lets older hosts revoke stale grants without seeing an unknown scope.
   const runtimeDevices = capabilities.includes(DELEGATED_RUNTIME_DEVICES_RUNTIME_CAPABILITY)
-  const sent = runtimeDevices ? phones : phones.filter((phone) => phone.scope !== 'runtime')
+  const sent = runtimeDevices ? phones.filter((phone) => phone.scope === 'runtime') : []
   await beforeSync()
   const response = await hosts.call(
     host,
@@ -106,21 +106,18 @@ export function relayedGrantOf(
   phone: Pick<RelayedPhone, 'deviceId' | 'phoneKey' | 'delegatedScope'>
 ): { grant: DelegatedPhoneGrant; refused: Set<string> } {
   const runtimeClient = phone.delegatedScope === 'runtime'
-  if (grants.kind === 'update-needed' || (runtimeClient && !grants.runtimeDevices)) {
+  if (!runtimeClient) {
+    throw unavailable('The server does not accept this device.')
+  }
+  if (grants.kind === 'update-needed' || !grants.runtimeDevices) {
     throw unavailable(
-      runtimeClient
-        ? 'The WSL host needs an Orca update to open its workspaces from another computer.'
-        : 'The server needs an Orca update to open its workspaces from a phone.'
+      'The WSL host needs an Orca update to open its workspaces from another computer.'
     )
   }
   const key = relayedPhoneKey(phone)
   const grant = grants.grants.get(key)
   if (!grant || grants.refused.has(key)) {
-    throw unavailable(
-      runtimeClient
-        ? 'The server does not accept this computer.'
-        : 'The server does not accept this phone.'
-    )
+    throw unavailable('The server does not accept this computer.')
   }
   return { grant, refused: grants.refused }
 }

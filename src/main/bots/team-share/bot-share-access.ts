@@ -9,10 +9,6 @@ import {
   type BotHomeOf
 } from '../../../shared/bots/bot-home-of'
 import type { Automation } from '../../../shared/automations/automation-definition'
-import type {
-  BotShareProvisionedPhone,
-  BotShareProvisionPhoneParams
-} from '../../../shared/bots/bot-share-phone'
 import type { BotHostUpdates } from '../../../shared/rpc-contract/bots-params'
 import type { BotShareCallerScope } from '../../runtime/rpc/callers/rpc-caller-scope'
 import type { BotShareOfferMint } from '../bot-team-share-deliveries'
@@ -26,11 +22,6 @@ export type BotShareDevices = {
   mintBotShareOffer: BotShareOfferMint
   /** One teammate's devices with `accountId`, else every device on the bot; false if not all ended. */
   revokeBotShareDevices: (botId: string, accountId?: string) => Promise<boolean>
-  /** A key for a teammate's phone, asked for by their computer's share device `parentDeviceId`. */
-  provisionBotSharePhone: (
-    parentDeviceId: string,
-    params: BotShareProvisionPhoneParams
-  ) => Promise<BotShareProvisionedPhone>
   /** Ends a phone `parentDeviceId` asked for; false when it isn't one of that computer's. */
   revokeBotSharePhone: (parentDeviceId: string, deviceId: string) => Promise<boolean>
   /** The key teammates seal held messages to: this host's pairing E2EE key, null without one. */

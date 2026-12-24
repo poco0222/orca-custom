@@ -2,7 +2,6 @@ import { EAGER_CORE_RPC_METHODS, EAGER_SERVICE_RPC_METHODS } from './eager-rpc-m
 import { DESKTOP_WINDOW_METHODS } from './host-management/desktop-window'
 import { AGENT_HOOK_METHODS } from './agent-hooks/agent-hooks'
 import { HOST_CAPABILITY_METHODS } from './host-management/host-capabilities'
-import { RUNTIME_CLIENT_CAPABILITY_METHODS } from './client-events/runtime-client-capabilities'
 import { SIDEBAR_REPO_ICON_METHODS } from './sidebar-inputs/sidebar-repo-icons'
 import { REPO_METHODS } from './projects/repo'
 import { WORKTREE_METHODS } from './workspaces/worktree'
@@ -35,8 +34,6 @@ import { RECIPE_VM_WAKE_METHODS } from './host-management/recipe-vm-wake'
 import { ENVIRONMENT_DOCTOR_METHODS } from './host-management/environment-doctor'
 import { PAIRING_METHODS } from './pairing/pairing'
 import { MOBILE_RELAY_HOSTS_METHODS } from './pairing/mobile-relay-hosts'
-import { MOBILE_PROJECT_SECTIONS_METHODS } from './mobile-delivery/mobile-project-sections'
-import { MOBILE_WEB_BUNDLE_METHODS } from './mobile-delivery/mobile-web-bundle'
 import { ORCHESTRATION_METHODS } from './orchestration/orchestration'
 import { PAIRED_SERVER_ASKS_METHODS } from './paired-server-asks/paired-server-asks-methods'
 import { REFERENCE_METHODS } from './reference/reference'
@@ -116,7 +113,6 @@ const CORE_RPC_METHODS = [
 const SERVICE_RPC_METHODS = [
   ...EAGER_SERVICE_RPC_METHODS,
   ...HOST_CAPABILITY_METHODS,
-  ...RUNTIME_CLIENT_CAPABILITY_METHODS,
   ...SIDEBAR_REPO_ICON_METHODS,
   ...SESSION_TAB_METHODS,
   ...SPEECH_METHODS,
@@ -141,8 +137,6 @@ const SERVICE_RPC_METHODS = [
   ...ENVIRONMENT_DOCTOR_METHODS,
   ...PAIRING_METHODS,
   ...MOBILE_RELAY_HOSTS_METHODS,
-  ...MOBILE_PROJECT_SECTIONS_METHODS,
-  ...MOBILE_WEB_BUNDLE_METHODS,
   ...ORCHESTRATION_METHODS,
   ...BROWSER_CORE_METHODS,
   ...BROWSER_IDENTITY_METHODS,

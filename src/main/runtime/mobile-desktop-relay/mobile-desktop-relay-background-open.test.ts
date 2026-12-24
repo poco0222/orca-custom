@@ -42,8 +42,7 @@ function relayWithResolve(resolveImpl?: MobileDesktopRelayHosts['resolve']) {
     relayedPhoneServers: new RelayedPhoneServers(dir),
     allocateStreamId: () => 1,
     nativeChatDefault: () => false,
-    sourceControlAiSettings: () => ({ sourceControlAi: undefined }),
-    phoneConnectionMode: () => 'automatic'
+    sourceControlAiSettings: () => ({ sourceControlAi: undefined })
   })
   const replies: string[] = []
   const client: RelayedPhone = {

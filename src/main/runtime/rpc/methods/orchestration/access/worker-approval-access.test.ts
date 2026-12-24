@@ -26,16 +26,14 @@ const allow = (
   })
 
 describe('worker approval access', () => {
-  it('lets a person on a paired window or phone allow a worker prompt', () => {
+  it('lets a person on a paired window allow a worker prompt', () => {
     expect(allow({ kind: 'paired-device', deviceId: 'laptop-1' })).toEqual({
       answeredBy: 'person',
       reason: null
     })
-    // A phone app that predates the window's claim is still the person.
-    expect(allow({ kind: 'paired-device', deviceId: 'phone-1' }, [], undefined, 'mobile')).toEqual({
-      answeredBy: 'person',
-      reason: null
-    })
+    expect(() =>
+      allow({ kind: 'paired-device', deviceId: 'phone-1' }, PERSON_CLIENT, undefined, 'mobile')
+    ).toThrow(/Only a person can allow apr_1/)
   })
 
   it("refuses an agent's allow that arrives over a pairing", () => {

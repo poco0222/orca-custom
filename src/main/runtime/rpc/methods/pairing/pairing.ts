@@ -9,17 +9,6 @@ import {
   DelegatedMobileDeviceSyncParamsSchema
 } from '../../../../../shared/remote-runtime/pairing/delegated-mobile-device-contract'
 import {
-  DELEGATED_PHONE_SERVER_OFFER_METHOD,
-  DelegatedPhoneServerOfferParamsSchema
-} from '../../../../../shared/remote-runtime/pairing/delegated-phone-server-offer-contract'
-import {
-  PAIRED_DESKTOP_CREATE_MOBILE_OFFER_METHOD,
-  PAIRED_DESKTOP_LIST_MOBILE_METHOD,
-  PAIRED_DESKTOP_REVOKE_MOBILE_METHOD,
-  PairedDesktopCreateMobileOfferParamsSchema,
-  PairedDesktopRevokeMobileParamsSchema
-} from '../../../../../shared/remote-runtime/pairing/paired-desktop-mobile-offer-contract'
-import {
   ORCAD_DECLARE_CLIENT_METHOD,
   ORCAD_PEER_DESKTOPS_METHOD,
   OrcadDeclareClientParamsSchema,
@@ -34,10 +23,6 @@ import {
   PairingProvisionRelayParamsSchema
 } from '../../../../../shared/remote-runtime/relay/mobile-relay-credential-contract'
 import {
-  PAIRING_GET_DIRECT_ENDPOINTS_METHOD,
-  PairingGetDirectEndpointsParamsSchema
-} from '../../../../../shared/remote-runtime/pairing/pairing-direct-endpoints-contract'
-import {
   PAIRING_CREATE_OFFER_METHOD,
   PairingCreateOfferParamsSchema
 } from '../../../../../shared/remote-runtime/pairing/pairing-create-offer-contract'
@@ -47,14 +32,6 @@ import {
   PairingRevokeDeviceParamsSchema
 } from '../../../../../shared/remote-runtime/pairing/pairing-device-admin-contract'
 
-function mobilePairingUnavailable() {
-  return {
-    available: false,
-    reason: 'mobile_pairing_disabled',
-    guidance: 'Mobile pairing is unavailable.'
-  } as const
-}
-
 export const PAIRING_METHODS = [
   defineMethod({
     name: PAIRING_CREATE_OFFER_METHOD,
@@ -62,12 +39,9 @@ export const PAIRING_METHODS = [
     permission: 'pairing-admin',
     share: 'not-shared',
     params: PairingCreateOfferParamsSchema,
-    handler: (params, ctx) => {
+    handler: (_params, ctx) => {
       if (!ctx.pairingAdmin) {
         throw new Error('pairing_context_unavailable')
-      }
-      if (params.scope === 'mobile') {
-        return mobilePairingUnavailable()
       }
       return {
         available: false,
@@ -110,18 +84,6 @@ export const PAIRING_METHODS = [
         throw new Error('pairing_context_unavailable')
       }
       return await ctx.pairing.getEndpoints(params)
-    }
-  }),
-  defineMethod({
-    name: PAIRING_GET_DIRECT_ENDPOINTS_METHOD,
-    permission: 'pairing-admin',
-    share: 'not-shared',
-    params: PairingGetDirectEndpointsParamsSchema,
-    handler: async (_params, ctx) => {
-      if (!ctx.pairingDirectEndpoints) {
-        throw new Error('pairing_context_unavailable')
-      }
-      return { v: 1, endpoints: await ctx.pairingDirectEndpoints() }
     }
   }),
   defineMethod({
@@ -207,56 +169,6 @@ export const PAIRING_METHODS = [
         throw new Error('runtime_device_required')
       }
       return ctx.delegatedMobileDevices.sync(params.phones, params.clientInstanceId)
-    }
-  }),
-  defineMethod({
-    name: DELEGATED_PHONE_SERVER_OFFER_METHOD,
-    // A relayed phone can already run terminals here; this grants nothing new, and never pairing-admin.
-    permission: 'workspace',
-    share: 'not-shared',
-    params: DelegatedPhoneServerOfferParamsSchema,
-    handler: (_params, ctx) => {
-      if (!ctx.delegatedPhoneServerOffers) {
-        throw new Error('delegated_phone_required')
-      }
-      return mobilePairingUnavailable()
-    }
-  }),
-  defineMethod({
-    name: PAIRED_DESKTOP_CREATE_MOBILE_OFFER_METHOD,
-    // A paired desktop can already run terminals here; this grants no runtime links or pairing-admin.
-    permission: 'workspace',
-    share: 'not-shared',
-    params: PairedDesktopCreateMobileOfferParamsSchema,
-    handler: (_params, ctx) => {
-      if (!ctx.pairedDesktopMobileOffers) {
-        throw new Error('runtime_device_required')
-      }
-      return mobilePairingUnavailable()
-    }
-  }),
-  defineMethod({
-    name: PAIRED_DESKTOP_LIST_MOBILE_METHOD,
-    permission: 'workspace',
-    share: 'not-shared',
-    params: null,
-    handler: (_params, ctx) => {
-      if (!ctx.pairedDesktopMobileOffers) {
-        throw new Error('runtime_device_required')
-      }
-      return ctx.pairedDesktopMobileOffers.listMobile()
-    }
-  }),
-  defineMethod({
-    name: PAIRED_DESKTOP_REVOKE_MOBILE_METHOD,
-    permission: 'workspace',
-    share: 'not-shared',
-    params: PairedDesktopRevokeMobileParamsSchema,
-    handler: ({ deviceId }, ctx) => {
-      if (!ctx.pairedDesktopMobileOffers) {
-        throw new Error('runtime_device_required')
-      }
-      return ctx.pairedDesktopMobileOffers.revokeMobile(deviceId)
     }
   })
 ]

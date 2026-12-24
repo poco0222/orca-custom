@@ -10,7 +10,7 @@ import { flushSync } from 'react-dom'
 import type { Editor } from '@tiptap/core'
 import { NodeViewContent, NodeViewWrapper } from '@tiptap/react'
 import type { NodeViewProps } from '@tiptap/react'
-import { Copy, Check } from 'lucide-react'
+import { Check, ChevronDown, Copy } from 'lucide-react'
 import MermaidBlock from '../../diagrams/MermaidBlock'
 import { useMermaidDiagramExpand } from '../../diagrams/use-mermaid-diagram-expand'
 import { DocumentMarkdownImageCarousel } from '../../document-images/MarkdownImageCarousel'
@@ -153,32 +153,35 @@ export function RichMarkdownCodeBlock({
 
   return (
     <NodeViewWrapper className="rich-markdown-code-block-wrapper">
-      <select
-        className="rich-markdown-code-block-lang"
-        contentEditable={false}
-        aria-label={t('components.native-chat.composer.codeLanguagePick', 'Code block language')}
-        value={language}
-        onChange={onChange}
-        onMouseDown={mountLanguageList}
-        onFocus={mountLanguageList}
-      >
-        {languageListMounted ? (
-          getCodeBlockLanguages().map((lang) => (
-            <option key={lang.value} value={lang.value}>
-              {lang.label}
+      <span className="rich-markdown-code-block-lang-field" contentEditable={false}>
+        <select
+          className="rich-markdown-code-block-lang"
+          contentEditable={false}
+          aria-label={t('components.native-chat.composer.codeLanguagePick', 'Code block language')}
+          value={language}
+          onChange={onChange}
+          onMouseDown={mountLanguageList}
+          onFocus={mountLanguageList}
+        >
+          {languageListMounted ? (
+            getCodeBlockLanguages().map((lang) => (
+              <option key={lang.value} value={lang.value}>
+                {lang.label}
+              </option>
+            ))
+          ) : (
+            // Closed selects need only their selected option until the user requests the list.
+            <option value={language}>{getCodeBlockLanguageLabel(language)}</option>
+          )}
+          {/* Preserve document languages absent from the built-in list. */}
+          {languageListMounted && language && !isKnownCodeBlockLanguage(language) ? (
+            <option key={language} value={language}>
+              {language}
             </option>
-          ))
-        ) : (
-          // Closed selects need only their selected option until the user requests the list.
-          <option value={language}>{getCodeBlockLanguageLabel(language)}</option>
-        )}
-        {/* Preserve document languages absent from the built-in list. */}
-        {languageListMounted && language && !isKnownCodeBlockLanguage(language) ? (
-          <option key={language} value={language}>
-            {language}
-          </option>
-        ) : null}
-      </select>
+          ) : null}
+        </select>
+        <ChevronDown className="pointer-events-none absolute top-1/2 right-1.5 size-3 -translate-y-1/2" />
+      </span>
       <button
         ref={setCopyButtonRef}
         type="button"

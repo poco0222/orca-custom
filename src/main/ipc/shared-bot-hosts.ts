@@ -37,12 +37,9 @@ export function registerSharedBotHostsHandlers(args: {
   cloud: () => ConnectorCloud | null
   isFenced: () => boolean
   homes: Pick<SharedBotHomeCleanupDeps, 'folderWorkspaceIds' | 'deleteFolderWorkspace'>
-  /** The list this computer's phones read (sharedBots.phone.list) changed. */
-  phoneSharesChanged: () => void
 }): SharedBotHosts {
   const failures = new SharedBotHostFailures()
   const send = (state: SharedBotHostsState): void => {
-    hosts.phones.noteListed(args.phoneSharesChanged)
     for (const window of BrowserWindow.getAllWindows()) {
       if (!window.webContents.isDestroyed()) {
         window.webContents.send('sharedBotHosts:changed', state)

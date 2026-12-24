@@ -2473,7 +2473,7 @@
         "cb4d287238": "服务器名称",
         "3affe7de3a": "粘贴来自该浏览器可以访问的 Orca 服务器的配对 URL",
         "e3bcd082ac": "连接到 Orca",
-        "mobileScopeRejected": "此二维码仅授予受限(移动端)访问权限，若要使用完整 Web 应用，请从设置 → 远程 Orca 服务器 → 分享此 Orca 服务器 → 新链接打开浏览器访问链接",
+        "mobileScopeRejected": "此链接仅授予受限访问权限，无法打开 Web 应用。请从设置 → 远程 Orca 服务器 → 分享此 Orca 服务器 → 新链接打开浏览器访问链接",
         "replaceSavedServer": "此链接会连接到与“{{name}}”({{endpoint}}) 不同的服务器。只有在你信任下方端点时才连接",
         "keepSavedServer": "保留已保存的服务器",
         "invalidPairingInput": "请输入有效的 Orca 配对 URL 或配对码。",
@@ -2610,8 +2610,8 @@
           "localBaseRefRefreshTurnOffFailed": "无法关闭 {{value0}}",
           "5366d13eec": "工作区已删除，分支已保留",
           "2e17f825d4": "工作树已删除，分支已保留",
-          "runtimeScopeForbiddenTitle": "此连接具有受限(移动端)访问权限",
-          "runtimeScopeForbiddenDescription": "移动端范围的配对无法使用工作区，请通过设置 → 远程 Orca 服务器 → 分享此 Orca 服务器中的浏览器访问链接重新连接",
+          "runtimeScopeForbiddenTitle": "此连接的访问权限受限",
+          "runtimeScopeForbiddenDescription": "访问权限受限的配对无法使用工作区，请通过设置 → 远程 Orca 服务器 → 分享此 Orca 服务器中的浏览器访问链接重新连接",
           "createdWithoutParentNesting": "已创建，但未嵌套在“{{value0}}”下",
           "createdWithoutParentNestingUnnamed": "已创建，但未嵌套在所选父工作树下",
           "createdWithoutParentNestingDetail": "父工作树已不可用，你可以从工作区菜单中重新设置",
@@ -2793,7 +2793,6 @@
       },
       "remotePairingCopy": {
         "invalidInput": "请输入 Orca 访问链接或配对代码",
-        "mobileOnly": "此链接仅授予移动端访问权限，请为另一个 Orca 客户端生成链接",
         "invalidDestination": "此访问链接包含无效的目标地址",
         "unsupportedDestination": "此访问链接包含不受支持的目标地址",
         "nonConnectableDestination": "此访问链接包含无法连接的目标地址",
@@ -4998,10 +4997,10 @@
           },
           "MobileDriverOverlay": {
             "c6460cf584": "收回",
-            "c44659e09f": "手机控制中",
-            "c7e4a2b8f1": "手机正在控制",
-            "4b7e1c9a20": "尺寸仍适合你的手机",
-            "9d2f6a3e58": "你的手机会话结束了，恢复以适合此窗口",
+            "c44659e09f": "其他设备控制中",
+            "c7e4a2b8f1": "另一台设备正在控制",
+            "4b7e1c9a20": "仍保持另一台设备的尺寸",
+            "9d2f6a3e58": "另一台设备的会话已结束。恢复后将适配此窗口",
             "1e5c8b7d43": "恢复",
             "6a3d9f2c71": "全部恢复",
             "8c1a5e9f36": "桌面打字已暂停，输出持续流动",
@@ -9186,12 +9185,8 @@
           "283bebb198": "MCP 配置"
         },
         "MobilePane": {
-          "3939fd062c": "撤销设备会立即断开连接",
-          "254a6d09e4": "配对",
           "870e1b5ca5": "撤销设备失败",
-          "2e3dd0bc29": "设备已撤销",
-          "legacyEncryption": "使用旧版加密。请在此设备上更新 Orca 应用",
-          "5f539ff331": "配对设备"
+          "2e3dd0bc29": "设备已撤销"
         },
         "NotificationsPane": {
           "2772d2f257": "当触发工作树已经可见时跳过通知",
@@ -10265,7 +10260,7 @@
             "4518496456": "活跃 Codex 账户",
             "be3a748ebb": "Claude 账户",
             "deepseek": {
-              "description": "在状态栏和手机上查看你的 DeepSeek API 预付余额",
+              "description": "在状态栏中查看你的 DeepSeek API 预付余额",
               "kw": {
                 "balance": "余额",
                 "deepseek": "deepseek",
@@ -11885,7 +11880,7 @@
         },
         "agent-workspace-trust-copy": {
           "title": "Orca 启动智能体时信任该文件夹",
-          "description": "Orca 启动的智能体可以跳过“Do you trust this folder?”提示，因此项目的智能体钩子和设置会立即运行。你可以在某个仓库的设置中为该仓库关闭此项。关闭此项可让智能体始终自行询问。在你没有看着时运行的智能体（例如编排工作进程、自动化以及从手机启动的智能体）如果发出询问，会一直等待，直到你在它的终端中作答。已信任的文件夹仍保持信任"
+          "description": "Orca 启动的智能体可以跳过“Do you trust this folder?”提示，因此项目的智能体钩子和设置会立即运行。你可以在某个仓库的设置中为该仓库关闭此项。关闭此项可让智能体始终自行询问。在你没有看着时运行的智能体（例如编排工作进程和自动化）如果发出询问，会一直等待，直到你在它的终端中作答。已信任的文件夹仍保持信任"
         },
         "agent-generated-tab-title-copy": {
           "19ad21615a": "自动生成标签页标题",
@@ -12913,7 +12908,7 @@
             "retiredWorktreeName": "已停用工作树名称",
             "automation": "自动化",
             "automationRun": "自动化运行记录",
-            "mobileTabSelection": "移动端选项卡选择",
+            "mobileTabSelection": "其他设备上的选项卡选择",
             "uiRouting": "侧边栏和筛选设置"
           },
           "loadFailed": "Orca 无法加载 SSH 主机和未完成的迁移，请重新打开设置以重试",
@@ -13753,7 +13748,7 @@
           "terminalWarning_one": "此项目中已打开的 {{count}} 个终端将被关闭。"
         },
         "DeepSeekAccountsSection": {
-          "subtitle": "在状态栏和手机上查看你的 DeepSeek API 预付余额",
+          "subtitle": "在状态栏中查看你的 DeepSeek API 预付余额",
           "consoleLink": "获取 API 密钥",
           "detailsUnavailable": "DeepSeek API 密钥详情仅可在运行 Orca 的电脑上读取",
           "keyStored": "API 密钥已保存",
@@ -15622,9 +15617,7 @@
           "revokedTitle": "已撤销访问权限",
           "revokedOfferBody": "此配对链接已失效。",
           "revokedDeviceBody": "已断开与 {{deviceName}} 的连接，该设备无法再连接。",
-          "cliMobileTitle": "已创建手机配对链接",
           "cliRuntimeTitle": "已创建远程访问链接",
-          "pairedMobileTitle": "手机已配对",
           "pairedRuntimeTitle": "远程客户端已配对",
           "cliBadge": "CLI",
           "localBadge": "本机",
@@ -16921,10 +16914,10 @@
           },
           "BrowserMobileDriverOverlay": {
             "a6914ee43f": "收回",
-            "f4ecd61552": "该选项卡由你的手机控制，收回来在桌面上使用它",
+            "f4ecd61552": "此标签页正由另一台设备控制。收回控制后即可在此使用",
             "d9768ec642": "浏览器输入已暂停",
-            "20539eca03": "移动端正在控制此浏览器",
-            "7c31b0da94": "无法收回此标签页，请检查手机会话后重试"
+            "20539eca03": "另一台设备正在控制此浏览器",
+            "7c31b0da94": "无法收回此标签页。请检查连接后重试"
           },
           "BrowserPane": {
             "1ded0d3168": "复制截图",
@@ -21950,7 +21943,7 @@
         "boldBrightDescription": "使用八种基础 ANSI 颜色的明亮变体绘制粗体文本。关闭后保持其常规颜色。"
       },
       "terminalThemes": {
-        "serverDescription": "{{host}} 用于手机和无头终端的终端主题。",
+        "serverDescription": "{{host}} 用于无头终端的终端主题。",
         "serverLoadFailed": "无法从 {{host}} 加载终端主题。",
         "retry": "重试"
       },
@@ -21990,6 +21983,13 @@
       "integrations": {
         "hostBadgeShowing": "正在显示来自 {{value0}} 的集成。",
         "hostBadgeLocalUnchanged": "此计算机上的登录状态保持不变。"
+      },
+      "existingAccess": {
+        "oldDevices": {
+          "title": "旧设备授权",
+          "paired": "配对于 {{value0}}",
+          "note": "这些设备是在旧版本中配对的，现已无法连接。撤销会移除它们保存的授权"
+        }
       }
     },
     "agentChildRow": {
@@ -22301,11 +22301,6 @@
     "integrations": {
       "statusUnavailable": "不可用",
       "hostUnreachable": "无法连接到 {{host}}。"
-    },
-    "mobile": {
-      "web": {
-        "pairFromTerminal": "要将手机与此服务器配对，请打开终端并运行 `orca pair --mobile`。"
-      }
     }
   },
   "dashboardPopout": {

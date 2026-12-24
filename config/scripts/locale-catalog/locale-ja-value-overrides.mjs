@@ -208,9 +208,8 @@ const JA_AUDIT_OVERRIDES = {
   Gone: '削除済み',
   Ding: 'ディン',
   'Take back': '操作を取り戻す',
-  'Mobile driving': 'モバイルで操作中',
-  'Phone driving': 'スマホ操作中',
-  'Mobile is driving this browser': 'モバイルがこのブラウザを操作しています',
+  'Controlled elsewhere': '別のデバイスで操作中',
+  'Another device is controlling this browser': '別のデバイスがこのブラウザを操作しています',
   'Wants to run': '実行をリクエスト中',
   'No states found': 'ステータスが見つかりません',
   'Loading states': 'ステータスを読み込み中',
@@ -294,8 +293,8 @@ const JA_AUDIT_OVERRIDES = {
     '{{host}} は保存済みの SSH ホストではなくなったため、このワークスペースは稼働中のホストに接続されていません。Orca から削除することのみ可能です。リモート上のファイルとブランチはそのまま残ります。',
   'The app shell could not finish rendering. Retry to remount it, or relaunch Orca if the error persists.':
     'アプリシェルのレンダリングを完了できませんでした。再マウントを試すか、エラーが解決しない場合は Orca を再起動してください。',
-  'Workspaces are unavailable on a mobile-scope pairing. Reconnect using the browser access link from Settings → Runtime Environments → Share this Orca server.':
-    'モバイル向けペアリングではワークスペースを使用できません。[設定] → [リモート Orca サーバー] → [この Orca サーバーを共有する] から、ブラウザ用リンクで再接続してください。',
+  'Workspaces are unavailable on a limited-access pairing. Reconnect using the browser access link from Settings → Runtime Environments → Share this Orca server.':
+    '制限付きアクセスのペアリングではワークスペースを使用できません。[設定] → [リモート Orca サーバー] → [この Orca サーバーを共有する] から、ブラウザ用リンクで再接続してください。',
   'Change this later in Settings → Browser.': '後で [設定] → [ブラウザ] から変更できます。',
   'Orca Cloud sign-in is not configured': 'Orca Cloud へのサインインが設定されていません',
   '{{provider}} could not authenticate the credentials available in this environment. Check the {{provider}} login or environment token, then retry.':
@@ -365,8 +364,8 @@ const JA_AUDIT_OVERRIDES = {
   'Failed to register the recipe-created project root on the runtime.':
     'レシピによって作成されたプロジェクトルートをランタイムに登録できませんでした。',
   'Update all {{value0}} servers': '{{value0}} 台のサーバーをすべて更新',
-  'This QR code grants limited (mobile) access. To use the full web app, open the browser access link from Settings → Runtime Environments → Share this Orca server → New Link.':
-    'この QR コードでは、モバイル向けの制限付きアクセスのみ利用できます。完全版の Web アプリを使用するには、[設定] → [リモート Orca サーバー] → [この Orca サーバーを共有する] → [新規リンク] から、ブラウザ用アクセスリンクを開いてください。',
+  "This link grants limited access that can't open the web app. Open the browser access link from Settings → Runtime Environments → Share this Orca server → New Link.":
+    'このリンクは制限付きアクセスのため、Web アプリを開けません。[設定] → [リモート Orca サーバー] → [この Orca サーバーを共有する] → [新規リンク] から、ブラウザ用アクセスリンクを開いてください。',
   'Loading skills...': 'スキルを読み込み中…',
   'Start agents on your tasks without leaving Orca': 'Orca から離れずに、タスクから Agent を開始',
   'Workspace created from {{value0}}, but Orca could not fast-forward local {{value1}} because {{value2}}':

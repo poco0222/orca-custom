@@ -177,7 +177,6 @@ export const CORE_HANDLERS: Record<string, CommandHandler> = {
     const validationError = getServeOptionValidationError({
       bind,
       noPairing,
-      mobilePairing: false,
       grantDesktopControl,
       allowPublic,
       refusePublic,
@@ -196,7 +195,6 @@ export const CORE_HANDLERS: Record<string, CommandHandler> = {
       bind,
       pairingAddress: typeof pairingAddressValue === 'string' ? pairingAddressValue : null,
       noPairing,
-      mobilePairing: false,
       grantDesktopControl,
       recipeJson,
       projectRoot,

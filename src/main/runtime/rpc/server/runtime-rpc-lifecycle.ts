@@ -17,7 +17,6 @@ import {
 } from '../transports/websocket/ws-fallback-port-store'
 import type { DeviceRegistry } from './pairing/device-registry'
 import type { E2EEKeypair } from './pairing/e2ee-keypair'
-import { UnpairedDeviceAuthThrottle } from '../mobile/unpaired-device-auth-throttle'
 import { MobileSocketWiring } from '../mobile/mobile-socket-wiring'
 import { createServeNetworkSourceGuard } from './serve-network-source-policy'
 import { RuntimeRpcWebSocketDispatch } from './runtime-rpc-websocket-dispatch'
@@ -171,7 +170,10 @@ export class RuntimeRpcLifecycle extends RuntimeRpcWebSocketDispatch {
     const hasConnectedNetworkDevice =
       this.deviceRegistry
         ?.listDevices()
-        .some((device) => device.lastSeenAt > 0 && device.pairingReach === 'network') ?? false
+        .some(
+          (device) =>
+            device.scope === 'runtime' && device.lastSeenAt > 0 && device.pairingReach === 'network'
+        ) ?? false
     return hasConnectedNetworkDevice ? WS_BIND_HOST_ALL_INTERFACES : WS_BIND_HOST_LOOPBACK
   }
 
@@ -226,10 +228,6 @@ export class RuntimeRpcLifecycle extends RuntimeRpcWebSocketDispatch {
     if (this.mobileSocketWiring) {
       return this.mobileSocketWiring
     }
-    // Allow one re-pair notification per session, including across rebinds.
-    this.unpairedDeviceAuthThrottle = new UnpairedDeviceAuthThrottle({
-      onTrigger: () => this.onUnpairedDeviceAuthFailure?.()
-    })
     const connectionLog = this.startClientConnectionLog()
     const mobileSocketWiring = new MobileSocketWiring({
       deviceRegistry,
@@ -256,7 +254,7 @@ export class RuntimeRpcLifecycle extends RuntimeRpcWebSocketDispatch {
         if (socket.transport.transport === 'direct') {
           this.authenticatedSourceRecorder.note(socket.transport.sourceClass)
         }
-        if (firstPairedDevice) {
+        if (firstPairedDevice?.scope === 'runtime') {
           this.emitDesktopPairingNotification({
             kind: 'device-paired',
             deviceId: firstPairedDevice.deviceId,
@@ -277,7 +275,7 @@ export class RuntimeRpcLifecycle extends RuntimeRpcWebSocketDispatch {
 
         void placeUnshownLiveTerminalsBestEffort(this.runtime)
 
-        // Update capabilities once per socket; only phones send their own later update. A
+        // Update capabilities once per socket; a
         // teammate's window never changes how this host raises its own unread flags.
         if (socket.device.scope === 'runtime' && !socket.device.botShare) {
           this.noteRemoteRuntimeClientReady(socket)
@@ -308,12 +306,6 @@ export class RuntimeRpcLifecycle extends RuntimeRpcWebSocketDispatch {
           if (socket.device.clientId !== socket.device.deviceId) {
             this.runtime.onClientDisconnected(socket.device.clientId)
           }
-        }
-      },
-      // Relay handles authorization upstream; only direct failures prompt local re-pairing.
-      onUnpairedDeviceAuthFailure: (metadata) => {
-        if (metadata.transport === 'direct') {
-          this.unpairedDeviceAuthThrottle?.recordFailure()
         }
       }
     })

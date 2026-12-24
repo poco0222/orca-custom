@@ -239,26 +239,10 @@ Renderer, Electron main, web, SSH, WSL, and packaged execution continue to
 consume the same logical runtime bundles. The compiler and build paths must use
 cross-platform path handling and deterministic line endings.
 
-Two additional surfaces are in scope:
-
-- **Mobile.** The mobile app is acquiring its own catalog tree with its own
-  key scheme. Mobile must adopt the same canonical contract, ID policy, and
-  compiler — with its own PO files — rather than a second bespoke pipeline.
-  Mobile keys must not be folded into the desktop catalogs, and in-flight
-  mobile catalog JSON is a bridge the migration replaces, not a canonical
-  source. Mobile requires **two deterministic projections** from the same PO
-  source: the mobile i18next JSON bundle, and the native metadata resources
-  (iOS `InfoPlist.strings`, Android resources) that render before the JS
-  runtime exists. i18next fallback cannot cover pre-JS surfaces, so for a
-  missing, stale, or pending-approval native entry the compiler must either
-  omit the locale-specific native key with proven OS/base-locale fallback on
-  both platforms, or emit current English under a documented platform rule.
-  The intentional locale-ID mapping (JS `zh` vs native `zh-Hans`) is part of
-  the projection contract. The migration covers both projections.
-- **Plugin language packs.** Language packs remain external overrides
-  validated against compiled core keys. They are consumers of the contract,
-  not another canonical source, and the compiler must leave their runtime
-  path intact.
+Plugin language packs remain external overrides
+validated against compiled core keys. They are consumers of the contract,
+not another canonical source, and the compiler must leave their runtime
+path intact.
 
 ## Translation automation
 
@@ -326,10 +310,7 @@ PR B must remain a small architecture and implementation proof. It should add:
 2. extraction into the current English source;
 3. sparse source/target parsing via maintained PO tooling;
 4. deterministic, read-only i18next bundle compilation, omitting entries
-   whose stored source mismatches current English or that are fuzzy — with a
-   compiler shape that admits additional per-locale projections (the mobile
-   native-resource output) even though PR B implements only the i18next
-   bundle;
+   whose stored source mismatches current English or that are fuzzy;
 5. a separate reconciliation command owning all PO mutations (`msgid`
    update, `#| msgid` preservation, `#, fuzzy`);
 6. state-dependent placeholder validation;

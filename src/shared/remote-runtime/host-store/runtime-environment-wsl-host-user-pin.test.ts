@@ -12,6 +12,7 @@ import {
 
 const pairingCode = encodePairingOffer({
   v: 2,
+  scope: 'runtime' as const,
   endpoint: 'ws://127.0.0.1:41000',
   publicKeyB64: Buffer.alloc(32, 1).toString('base64'),
   deviceToken: 'device-token',

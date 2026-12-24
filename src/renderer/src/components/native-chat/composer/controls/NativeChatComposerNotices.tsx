@@ -1,4 +1,4 @@
-import { AlertCircle, EyeOff, Paperclip, ServerOff, Smartphone, X } from 'lucide-react'
+import { AlertCircle, EyeOff, Monitor, Paperclip, ServerOff, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -97,7 +97,7 @@ function NoticeRow({ notice }: { notice: NativeChatComposerNotice }): React.JSX.
     notice.kind === 'host'
       ? ServerOff
       : notice.kind === 'device'
-        ? Smartphone
+        ? Monitor
         : notice.kind === 'hidden-characters'
           ? EyeOff
           : isError

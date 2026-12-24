@@ -226,7 +226,12 @@ describe('relayed binary lanes: client -> desktop -> WSL host', () => {
     laptop.send('bare', 'terminal.multiplex', {})
     expect(await laptop.next('bare')).toMatchObject({ ok: false, error: { code: 'forbidden' } })
 
-    const phone = pair(desktop, 'mobile', 'Pixel')
+    expect(desktop.createPairingOffer({ address: '127.0.0.1', scope: 'mobile' })).toMatchObject({
+      available: false
+    })
+    // Simulate a pre-upgrade credential without creating a new phone invitation.
+    const legacy = desktop.getDeviceRegistry()!.addDevice('Pixel', 'mobile')
+    const phone = { ...pair(desktop, 'runtime', 'Endpoint'), deviceToken: legacy.token }
     await expect(
       sendRemoteRuntimeRequestOnOwnSocket(
         pairedRuntimeConnectionFromOffer(phone),

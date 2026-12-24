@@ -16,9 +16,6 @@ const REVOKED_TOAST_DURATION_MS = 4_500
 export type DesktopPairingNotificationDeps = {
   openSettingsPage: AppState['openSettingsPage']
   openSettingsTarget: AppState['openSettingsTarget']
-  revokeDevice: (args: {
-    deviceId: string
-  }) => Promise<{ revoked: boolean; alreadyRevoked?: boolean }>
   revokeRuntimeAccess: (args: {
     deviceId: string
   }) => Promise<{ revoked: boolean; alreadyRevoked?: boolean }>
@@ -109,24 +106,14 @@ export function DesktopPairingNotificationCard({
 
   const title =
     notification.kind === 'cli-offer-created'
-      ? notification.scope === 'mobile'
-        ? t(
-            'auto.components.mobile.DesktopPairingNotificationToast.cliMobileTitle',
-            'Mobile pairing link created'
-          )
-        : t(
-            'auto.components.mobile.DesktopPairingNotificationToast.cliRuntimeTitle',
-            'Remote access link created'
-          )
-      : notification.scope === 'mobile'
-        ? t(
-            'auto.components.mobile.DesktopPairingNotificationToast.pairedMobileTitle',
-            'Phone paired'
-          )
-        : t(
-            'auto.components.mobile.DesktopPairingNotificationToast.pairedRuntimeTitle',
-            'Remote client paired'
-          )
+      ? t(
+          'auto.components.mobile.DesktopPairingNotificationToast.cliRuntimeTitle',
+          'Remote access link created'
+        )
+      : t(
+          'auto.components.mobile.DesktopPairingNotificationToast.pairedRuntimeTitle',
+          'Remote client paired'
+        )
 
   const badgeLabel =
     notification.kind === 'cli-offer-created'
@@ -293,10 +280,7 @@ export function showDesktopPairingNotificationToast(
   }
 
   const revoke = async (): Promise<boolean> => {
-    const result =
-      notification.scope === 'mobile'
-        ? await deps.revokeDevice({ deviceId: notification.deviceId })
-        : await deps.revokeRuntimeAccess({ deviceId: notification.deviceId })
+    const result = await deps.revokeRuntimeAccess({ deviceId: notification.deviceId })
     const revokedOrAlreadyGone = result.revoked || result.alreadyRevoked === true
     if (revokedOrAlreadyGone) {
       toast.custom(

@@ -3,7 +3,7 @@
 Measures how long a phone takes to reach a usable connection with a desktop over the production
 relay, without building or instrumenting the mobile app.
 
-`relay-phone-connect-bench.mjs` replays the shipped mobile wire sequence: the relay auth frame,
+`relay-phone-connect-bench.mjs` replays the legacy mobile wire sequence: the relay auth frame,
 the E2EE v2 handshake with the same transcript encoding and HKDF key schedule the app uses, then
 the RPCs the phone issues before it publishes `connected`. Because it is the real sequence against
 a real desktop, the per-phase numbers attribute latency to a specific hop rather than to "connect".
@@ -59,33 +59,9 @@ for f in tests/tools/relay-bench/*.mjs; do node --check "$f"; done
 npx vitest run --config config/vitest.config.ts tests/tools/relay-bench
 ```
 
-## Getting a pairing link
-
-Start a relay-enabled dev app hidden, with remote debugging on:
-
-```bash
-ORCA_BACKGROUND_LAUNCH=1 \
-REMOTE_DEBUGGING_PORT=9222 \
-ORCA_CLOUD_API_URL=https://login.onorca.dev \
-ORCA_CLOUD_CLIENT_ID=orca-desktop \
-ORCA_DEV_USER_DATA_PATH=/tmp/orca-relay-bench-profile \
-ORCA_RELAY_REGION_OVERRIDE=us-central1 \
-pnpm run dev
-```
-
-`ORCA_DEV_USER_DATA_PATH` keeps the bench pairing out of your real profile.
-`ORCA_RELAY_REGION_OVERRIDE` pins the cell region, which is what you want when comparing a change
-rather than comparing regions. Both are optional.
-
-Sign in, then read the pairing offer out of the hidden renderer:
-
-```bash
-node tests/tools/relay-bench/cdp-eval.mjs 9222 'window.api.mobile.getPairingQR({})'
-```
-
-The `orca://pair?code=...` value in that output is the pairing link.
-
 ## Commands
+
+Use an isolated legacy test host that supports relay invites. This desktop build cannot issue them.
 
 ```bash
 export ORCA_RELAY_BENCH_LIVE=1
@@ -186,17 +162,6 @@ the desktop would see.
 
 ## Cleaning up
 
-Revoke the bench device from the desktop that granted it:
-
-```bash
-node tests/tools/relay-bench/cdp-eval.mjs 9222 'window.api.mobile.revokeDevice({ deviceId: "<id>" })'
-```
-
-If you do not know the id, list the paired devices first:
-
-```bash
-node tests/tools/relay-bench/cdp-eval.mjs 9222 'window.api.mobile.listDevices()'
-```
-
-Then delete `state.json`. If you used
-`ORCA_DEV_USER_DATA_PATH`, removing that directory drops the pairing with it.
+On the isolated host that granted access, run `orca pair devices --environment local` to find
+the bench device, then `orca pair revoke <id> --environment local` to revoke it.
+Delete the bench's `state.json` once the grant has been revoked.

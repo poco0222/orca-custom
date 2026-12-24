@@ -3463,7 +3463,7 @@
         "cb4d287238": "Servername",
         "3affe7de3a": "Eine Kopplungs-URL von einem Orca-Server einfügen, den dieser Browser erreichen kann.",
         "e3bcd082ac": "Mit Orca verbinden",
-        "mobileScopeRejected": "Dieser QR-Code gewährt eingeschränkten (mobilen) Zugriff. Für die vollständige Web-App den Browser-Zugriffslink unter Einstellungen → Laufzeitumgebungen → Diesen Orca-Server freigeben → Neuer Link öffnen.",
+        "mobileScopeRejected": "Dieser Link gewährt nur eingeschränkten Zugriff und kann die Web-App nicht öffnen. Den Browser-Zugriffslink unter Einstellungen → Laufzeitumgebungen → Diesen Orca-Server freigeben → Neuer Link öffnen.",
         "replaceSavedServer": "Dieser Link verbindet mit einem anderen Server als „{{name}}“ ({{endpoint}}). Verbinde dich nur, wenn du dem Endpunkt unten vertraust.",
         "keepSavedServer": "Gespeicherten Server behalten",
         "invalidPairingInput": "Gib eine gültige Orca-Kopplungs-URL oder einen Kopplungscode ein.",
@@ -3601,8 +3601,8 @@
           "c6cf133786": "Dieser Arbeitsbereich ist nicht mehr verfügbar.",
           "5366d13eec": "Arbeitsbereich gelöscht, Branch beibehalten",
           "2e17f825d4": "Worktree gelöscht, Branch beibehalten",
-          "runtimeScopeForbiddenTitle": "Diese Verbindung bietet eingeschränkten (mobilen) Zugriff",
-          "runtimeScopeForbiddenDescription": "Arbeitsbereiche sind bei einer Kopplung mit mobilem Zugriff nicht verfügbar. Über den Browser-Zugriffslink unter Einstellungen → Laufzeitumgebungen → Diesen Orca-Server freigeben erneut verbinden.",
+          "runtimeScopeForbiddenTitle": "Diese Verbindung bietet eingeschränkten Zugriff",
+          "runtimeScopeForbiddenDescription": "Arbeitsbereiche sind bei einer Kopplung mit eingeschränktem Zugriff nicht verfügbar. Über den Browser-Zugriffslink unter Einstellungen → Laufzeitumgebungen → Diesen Orca-Server freigeben erneut verbinden.",
           "a17f4d2e93": "Dieser Arbeitsbereich konnte nicht aktualisiert werden.",
           "preservedBranchCleanupHostAmbiguous": "Für „{{value0}}“ stehen mehrere Bereinigungen beibehaltener Branches aus; den Host angeben.",
           "metadata": {
@@ -3783,7 +3783,6 @@
       },
       "remotePairingCopy": {
         "invalidInput": "Einen Orca-Zugriffslink oder einen reinen Kopplungscode eingeben.",
-        "mobileOnly": "Dieser Link gewährt nur mobilen Zugriff. Einen Link für einen anderen Orca-Client erstellen.",
         "invalidDestination": "Dieser Zugriffslink enthält ein ungültiges Ziel.",
         "unsupportedDestination": "Dieser Zugriffslink enthält ein nicht unterstütztes Ziel.",
         "nonConnectableDestination": "Dieser Zugriffslink enthält ein Ziel, zu dem keine Verbindung hergestellt werden kann.",
@@ -6003,10 +6002,10 @@
           },
           "MobileDriverOverlay": {
             "c6460cf584": "Steuerung zurückholen",
-            "c44659e09f": "Steuerung per Smartphone",
-            "c7e4a2b8f1": "Das Smartphone hat die Steuerung",
-            "4b7e1c9a20": "Noch an die Smartphone-Größe angepasst",
-            "9d2f6a3e58": "Die Smartphone-Sitzung wurde beendet. Größe wiederherstellen, um das Terminal an dieses Fenster anzupassen.",
+            "c44659e09f": "Extern gesteuert",
+            "c7e4a2b8f1": "Ein anderes Gerät hat die Steuerung",
+            "4b7e1c9a20": "Größe noch für ein anderes Gerät angepasst",
+            "9d2f6a3e58": "Die Sitzung auf dem anderen Gerät ist beendet. Wiederherstellen, um die Größe an dieses Fenster anzupassen.",
             "1e5c8b7d43": "Wiederherstellen",
             "6a3d9f2c71": "Alle wiederherstellen",
             "8c1a5e9f36": "Die Tastatureingabe am Desktop ist pausiert. Die Ausgabe wird weiter übertragen.",
@@ -10238,12 +10237,8 @@
           "283bebb198": "MCP-Konfigurationen"
         },
         "MobilePane": {
-          "3939fd062c": "Beim Widerrufen des Gerätezugriffs wird die Verbindung sofort getrennt.",
-          "254a6d09e4": "Gekoppelt",
           "870e1b5ca5": "Gerätezugriff konnte nicht widerrufen werden",
-          "2e3dd0bc29": "Gerätezugriff widerrufen",
-          "legacyEncryption": "Verwendet ältere Verschlüsselung. Aktualisiere die Orca-App auf diesem Gerät.",
-          "5f539ff331": "Gekoppelte Geräte"
+          "2e3dd0bc29": "Gerätezugriff widerrufen"
         },
         "NotificationsPane": {
           "2772d2f257": "Benachrichtigungen überspringen, wenn der auslösende Worktree bereits sichtbar ist.",
@@ -11327,7 +11322,7 @@
             "be3a748ebb": "Claude-Konten",
             "deepseek": {
               "title": "DeepSeek-API",
-              "description": "Zeige dein DeepSeek-API-Prepaid-Guthaben in der Statusleiste und auf Mobilgeräten an.",
+              "description": "Zeige dein DeepSeek-API-Prepaid-Guthaben in der Statusleiste an.",
               "kw": {
                 "deepseek": "deepseek",
                 "dsh": "dsh",
@@ -12927,7 +12922,7 @@
         },
         "agent-workspace-trust-copy": {
           "title": "Dem Ordner vertrauen, wenn Orca einen Agenten startet",
-          "description": "Von Orca gestartete Agenten können die Abfrage „Do you trust this folder?“ überspringen, sodass die Agenten-Hooks und Einstellungen des Projekts sofort ausgeführt werden. In den Einstellungen eines Repositorys lässt sich das für dieses Repository ausschalten. Ausgeschaltet fragen Agenten immer selbst nach. Ein Agent, der unbeaufsichtigt läuft und nachfragt, etwa ein Orchestrierungs-Worker, eine Automatisierung oder ein vom Smartphone gestarteter Agent, wartet, bis die Frage in seinem Terminal beantwortet wird. Bereits als vertrauenswürdig eingestufte Ordner bleiben vertrauenswürdig."
+          "description": "Von Orca gestartete Agenten können die Abfrage „Do you trust this folder?“ überspringen, sodass die Agenten-Hooks und Einstellungen des Projekts sofort ausgeführt werden. In den Einstellungen eines Repositorys lässt sich das für dieses Repository ausschalten. Ausgeschaltet fragen Agenten immer selbst nach. Ein Agent, der unbeaufsichtigt läuft und nachfragt, etwa ein Orchestrierungs-Worker oder eine Automatisierung, wartet, bis die Frage in seinem Terminal beantwortet wird. Bereits als vertrauenswürdig eingestufte Ordner bleiben vertrauenswürdig."
         },
         "agent-generated-tab-title-copy": {
           "19ad21615a": "Tab-Titel automatisch generieren",
@@ -13852,7 +13847,7 @@
             "retiredWorktreeName": "ausgemusterte Worktree-Namen",
             "automation": "Automatisierungen",
             "automationRun": "Automatisierungsdurchläufe",
-            "mobileTabSelection": "Tab-Auswahl auf Mobilgeräten",
+            "mobileTabSelection": "Tab-Auswahl auf anderen Geräten",
             "uiRouting": "Seitenleisten- und Filtereinstellungen"
           },
           "loadFailed": "Orca konnte SSH-Hosts und unvollständige Verschiebungen nicht laden. Die Einstellungen erneut öffnen, um es noch einmal zu versuchen.",
@@ -14759,7 +14754,7 @@
           "notConfiguredHelp": "Speichere unten einen DeepSeek-API-Schlüssel oder setze DEEPSEEK_API_KEY in deiner Umgebung.",
           "usingEnvHelp": "Orca liest DEEPSEEK_API_KEY aus der Umgebung dieses Computers. Speichere unten einen Schlüssel, damit Orca diesen stattdessen verwendet.",
           "keySaveFailed": "Der DeepSeek-API-Schlüssel konnte nicht aktualisiert werden.",
-          "subtitle": "Das vorausbezahlte Guthaben für die DeepSeek API in der Statusleiste und auf Mobilgeräten im Blick behalten.",
+          "subtitle": "Das vorausbezahlte Guthaben für die DeepSeek API in der Statusleiste im Blick behalten.",
           "title": "DeepSeek-API",
           "consoleLink": "API-Schlüssel abrufen",
           "detailsUnavailable": "Details zum DeepSeek-API-Schlüssel können nur auf dem Computer gelesen werden, auf dem Orca läuft.",
@@ -16617,9 +16612,7 @@
           "revokedTitle": "Zugriff widerrufen",
           "revokedOfferBody": "Dieser Kopplungslink kann nicht mehr verwendet werden.",
           "revokedDeviceBody": "{{deviceName}} wurde getrennt und kann sich nicht mehr verbinden.",
-          "cliMobileTitle": "Mobil-Kopplungslink erstellt",
           "cliRuntimeTitle": "Remote-Zugriffslink erstellt",
-          "pairedMobileTitle": "Smartphone gekoppelt",
           "pairedRuntimeTitle": "Remote-Client gekoppelt",
           "cliBadge": "CLI",
           "localBadge": "Dieser Computer",
@@ -17916,10 +17909,10 @@
           },
           "BrowserMobileDriverOverlay": {
             "a6914ee43f": "Steuerung zurückholen",
-            "f4ecd61552": "Dieser Tab wird vom Smartphone aus gesteuert. Zur Verwendung auf dem Desktop die Steuerung zurückholen.",
+            "f4ecd61552": "Dieser Tab wird von einem anderen Gerät gesteuert. Steuerung zurückholen, um ihn hier zu verwenden.",
             "d9768ec642": "Browser-Eingabe ist pausiert",
-            "20539eca03": "Mobilgerät steuert diesen Browser",
-            "7c31b0da94": "Steuerung dieses Tabs konnte nicht zurückgeholt werden. Sitzung auf dem Smartphone prüfen und erneut versuchen."
+            "20539eca03": "Ein anderes Gerät steuert diesen Browser",
+            "7c31b0da94": "Dieser Tab konnte nicht zurückgeholt werden. Prüfe die Verbindung und versuche es erneut."
           },
           "BrowserPane": {
             "1ded0d3168": "Screenshot kopieren",
@@ -22893,7 +22886,7 @@
         "boldBrightDescription": "Fetten Text in der hellen Variante der acht ANSI-Grundfarben darstellen. Deaktiviere dies, um die normalen Farben beizubehalten."
       },
       "terminalThemes": {
-        "serverDescription": "Terminal-Designs, die {{host}} für Smartphones und Headless-Terminals verwendet.",
+        "serverDescription": "Terminal-Designs, die {{host}} für Headless-Terminals verwendet.",
         "serverLoadFailed": "Terminal-Designs konnten nicht von {{host}} geladen werden.",
         "retry": "Erneut versuchen"
       },
@@ -22933,6 +22926,13 @@
       "integrations": {
         "hostBadgeShowing": "Integrationen von {{value0}} werden angezeigt.",
         "hostBadgeLocalUnchanged": "Anmeldungen auf diesem Computer bleiben unverändert."
+      },
+      "existingAccess": {
+        "oldDevices": {
+          "title": "Zugriff früherer Geräte",
+          "paired": "Gekoppelt {{value0}}",
+          "note": "Diese Geräte wurden mit einer früheren Version gekoppelt und können sich nicht mehr verbinden. Beim Widerrufen wird ihr gespeicherter Zugriff entfernt."
+        }
       }
     },
     "agentChildRow": {
@@ -23237,11 +23237,6 @@
     "integrations": {
       "statusUnavailable": "Nicht verfügbar",
       "hostUnreachable": "{{host}} ist nicht erreichbar."
-    },
-    "mobile": {
-      "web": {
-        "pairFromTerminal": "Um ein Smartphone mit diesem Server zu koppeln, öffne ein Terminal und führe `orca pair --mobile` aus."
-      }
     }
   },
   "dashboardPopout": {

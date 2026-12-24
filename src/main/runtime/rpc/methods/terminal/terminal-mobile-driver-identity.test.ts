@@ -7,7 +7,7 @@ import { TERMINAL_VIEWPORT_METHODS_BEFORE_STREAMS } from './terminal-viewport-me
 const SECRET_BEARER_TOKEN = 'secret-bearer-token-do-not-leak-0123456789abcdef'
 
 describe('mobile terminal driver identity boundary', () => {
-  it('replaces mobile bearer-token client.id with pairedDeviceId before publishing driver state', async () => {
+  it('refuses legacy credentials without publishing a bearer token or taking control', async () => {
     const runtime = new OrcaRuntimeService()
     runtime.setPtyController({
       write: () => true,
@@ -33,6 +33,7 @@ describe('mobile terminal driver identity boundary', () => {
 
     try {
       await runtime.handleMobileSubscribe('pty-1', 'dev-mobile-1', { cols: 80, rows: 24 })
+      const before = runtime.getDriver('pty-1')
       const response = await dispatcher.dispatch(
         {
           id: 'req-1',
@@ -52,10 +53,9 @@ describe('mobile terminal driver identity boundary', () => {
           caller: { kind: 'paired-device', deviceId: 'dev-mobile-1' }
         }
       )
-      expect(response.ok).toBe(true)
-      expect(runtime.getDriver('pty-1')).toEqual({ kind: 'mobile', clientId: 'dev-mobile-1' })
+      expect(response).toMatchObject({ ok: false, error: { code: 'forbidden' } })
+      expect(runtime.getDriver('pty-1')).toEqual(before)
       expect(JSON.stringify(observedDrivers)).not.toContain(SECRET_BEARER_TOKEN)
-      expect(observedDrivers).toContainEqual({ kind: 'mobile', clientId: 'dev-mobile-1' })
 
       runtime.onClientDisconnected('dev-mobile-1')
       expect(runtime.getDriver('pty-1')).toEqual({ kind: 'idle' })

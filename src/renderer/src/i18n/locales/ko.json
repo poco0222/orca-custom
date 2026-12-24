@@ -2451,7 +2451,7 @@
         "cb4d287238": "서버 이름",
         "3affe7de3a": "이 브라우저가 연결할 수 있는 Orca 서버의 페어링 URL을 붙여넣습니다.",
         "e3bcd082ac": "Orca에 연결",
-        "mobileScopeRejected": "이 QR 코드는 제한된(모바일) 액세스 권한만 제공합니다. 전체 웹 앱을 사용하려면 설정 → 원격 Orca 서버 → 이 Orca 서버 공유 → 새 링크에서 브라우저 액세스 링크를 여세요.",
+        "mobileScopeRejected": "이 링크는 제한된 액세스 권한만 제공하므로 웹 앱을 열 수 없습니다. 설정 → 원격 Orca 서버 → 이 Orca 서버 공유 → 새 링크에서 브라우저 액세스 링크를 여세요.",
         "replaceSavedServer": "이 링크는 \"{{name}}\"({{endpoint}})과(와) 다른 서버에 연결합니다. 아래 엔드포인트를 신뢰하는 경우에만 연결하세요.",
         "keepSavedServer": "저장된 서버 유지",
         "invalidPairingInput": "유효한 Orca 페어링 URL 또는 페어링 코드를 입력하세요.",
@@ -2573,8 +2573,8 @@
           "localBaseRefNotUpdatedError": "Git 오류입니다.",
           "5366d13eec": "워크스페이스가 삭제되었고 브랜치는 유지되었습니다",
           "2e17f825d4": "워크트리가 삭제되었고 브랜치는 유지되었습니다",
-          "runtimeScopeForbiddenTitle": "이 연결은 제한된(모바일) 액세스입니다",
-          "runtimeScopeForbiddenDescription": "모바일 범위 페어링에서는 워크스페이스를 사용할 수 없습니다. 설정 → 원격 Orca 서버 → 이 Orca 서버 공유에서 브라우저 액세스 링크로 다시 연결하세요.",
+          "runtimeScopeForbiddenTitle": "이 연결은 제한된 액세스입니다",
+          "runtimeScopeForbiddenDescription": "제한된 액세스 페어링에서는 워크스페이스를 사용할 수 없습니다. 설정 → 원격 Orca 서버 → 이 Orca 서버 공유에서 브라우저 액세스 링크로 다시 연결하세요.",
           "createdWithoutParentNesting": "\"{{value0}}\" 아래에 중첩하지 않고 생성했습니다",
           "createdWithoutParentNestingUnnamed": "선택한 상위 워크트리 아래에 중첩하지 않고 생성했습니다",
           "createdWithoutParentNestingDetail": "상위 워크스페이스를 더 이상 사용할 수 없습니다. 워크스페이스 메뉴에서 설정할 수 있습니다.",
@@ -2771,7 +2771,6 @@
       },
       "remotePairingCopy": {
         "invalidInput": "Orca 액세스 링크 또는 페어링 코드를 입력하세요.",
-        "mobileOnly": "이 링크는 모바일 전용 액세스를 허용합니다. 다른 Orca 클라이언트용 링크를 생성하세요.",
         "invalidDestination": "이 액세스 링크에 잘못된 대상이 포함되어 있습니다.",
         "unsupportedDestination": "이 액세스 링크에 지원되지 않는 대상이 포함되어 있습니다.",
         "nonConnectableDestination": "이 액세스 링크에 연결할 수 없는 대상이 포함되어 있습니다.",
@@ -4976,10 +4975,10 @@
           },
           "MobileDriverOverlay": {
             "c6460cf584": "제어권 가져오기",
-            "c44659e09f": "휴대폰 조작 중",
-            "c7e4a2b8f1": "휴대폰이 제어 중",
-            "4b7e1c9a20": "아직 휴대폰 화면 크기에 맞춰져 있습니다",
-            "9d2f6a3e58": "휴대폰 세션이 종료되었습니다. 이 창에 맞게 복원하세요.",
+            "c44659e09f": "다른 기기에서 제어 중",
+            "c7e4a2b8f1": "다른 기기가 제어 중입니다",
+            "4b7e1c9a20": "아직 다른 기기 크기에 맞춰져 있습니다",
+            "9d2f6a3e58": "다른 기기의 세션이 종료되었습니다. 복원하면 이 창에 맞게 조정됩니다.",
             "1e5c8b7d43": "복원",
             "6a3d9f2c71": "모두 복원",
             "8c1a5e9f36": "데스크톱 타이핑이 일시 중지되었습니다. 출력은 계속 스트리밍됩니다.",
@@ -9160,12 +9159,8 @@
           "283bebb198": "MCP 구성"
         },
         "MobilePane": {
-          "3939fd062c": "기기의 연결 권한을 해제하면 즉시 연결이 끊어집니다.",
-          "254a6d09e4": "페어링됨",
           "870e1b5ca5": "기기의 연결 권한을 해제하지 못했습니다.",
-          "2e3dd0bc29": "기기의 연결 권한을 해제했습니다.",
-          "legacyEncryption": "이전 암호화 방식을 사용합니다. 이 기기에서 Orca 앱을 업데이트하세요.",
-          "5f539ff331": "페어링된 기기"
+          "2e3dd0bc29": "기기의 연결 권한을 해제했습니다."
         },
         "NotificationsPane": {
           "2772d2f257": "알림을 발생시킨 워크트리가 이미 화면에 보이면 알림을 건너뜁니다.",
@@ -10239,7 +10234,7 @@
             "be3a748ebb": "Claude 계정",
             "deepseek": {
               "title": "DeepSeek API",
-              "description": "상태 표시줄과 모바일에서 DeepSeek API 선불 잔액을 추적합니다.",
+              "description": "상태 표시줄에서 DeepSeek API 선불 잔액을 추적합니다.",
               "kw": {
                 "deepseek": "deepseek",
                 "dsh": "dsh",
@@ -11858,7 +11853,7 @@
         },
         "agent-workspace-trust-copy": {
           "title": "Orca가 에이전트를 시작할 때 폴더 신뢰",
-          "description": "Orca가 시작한 에이전트는 \"Do you trust this folder?\" 확인을 건너뛸 수 있으므로, 프로젝트의 에이전트 훅과 설정이 바로 실행됩니다. 저장소별로 해당 저장소 설정에서 끌 수 있습니다. 이 설정을 끄면 에이전트가 항상 확인을 요청합니다. 오케스트레이션 워커, 자동화, 휴대폰에서 시작한 에이전트처럼 사용자가 지켜보지 않는 동안 실행되는 에이전트가 확인을 요청하면 해당 터미널에서 응답할 때까지 기다립니다. 이미 신뢰한 폴더는 계속 신뢰됩니다."
+          "description": "Orca가 시작한 에이전트는 \"Do you trust this folder?\" 확인을 건너뛸 수 있으므로, 프로젝트의 에이전트 훅과 설정이 바로 실행됩니다. 저장소별로 해당 저장소 설정에서 끌 수 있습니다. 이 설정을 끄면 에이전트가 항상 확인을 요청합니다. 오케스트레이션 워커나 자동화처럼 사용자가 지켜보지 않는 동안 실행되는 에이전트가 확인을 요청하면 해당 터미널에서 응답할 때까지 기다립니다. 이미 신뢰한 폴더는 계속 신뢰됩니다."
         },
         "agent-generated-tab-title-copy": {
           "19ad21615a": "탭 제목 자동 생성",
@@ -12886,7 +12881,7 @@
             "retiredWorktreeName": "종료된 워크트리 이름",
             "automation": "자동화",
             "automationRun": "자동화 실행",
-            "mobileTabSelection": "모바일 탭 선택",
+            "mobileTabSelection": "다른 기기의 탭 선택",
             "uiRouting": "사이드바 및 필터 설정"
           },
           "loadFailed": "Orca가 SSH 호스트와 미완료 이동을 불러오지 못했습니다. 설정을 다시 열어 시도하세요.",
@@ -13735,7 +13730,7 @@
           "notConfiguredHelp": "아래에서 DeepSeek API 키를 저장하거나 환경 변수 DEEPSEEK_API_KEY를 설정하세요.",
           "usingEnvHelp": "Orca는 이 컴퓨터의 환경 변수 DEEPSEEK_API_KEY를 읽습니다. 아래에서 키를 저장하면 해당 키를 대신 사용합니다.",
           "keySaveFailed": "DeepSeek API 키를 업데이트하지 못했습니다.",
-          "subtitle": "상태 표시줄과 모바일에서 DeepSeek API 선불 잔액을 확인하세요.",
+          "subtitle": "상태 표시줄에서 DeepSeek API 선불 잔액을 확인하세요.",
           "title": "DeepSeek API",
           "consoleLink": "API 키 받기",
           "detailsUnavailable": "DeepSeek API 키 세부 정보는 Orca를 실행 중인 컴퓨터에서만 읽을 수 있습니다.",
@@ -15593,9 +15588,7 @@
           "revokedTitle": "액세스 취소됨",
           "revokedOfferBody": "이 페어링 링크는 더 이상 사용할 수 없습니다.",
           "revokedDeviceBody": "{{deviceName}}의 연결이 해제되었으며 더 이상 연결할 수 없습니다.",
-          "cliMobileTitle": "모바일 페어링 링크 생성됨",
           "cliRuntimeTitle": "원격 액세스 링크 생성됨",
-          "pairedMobileTitle": "휴대폰 페어링됨",
           "pairedRuntimeTitle": "원격 클라이언트 페어링됨",
           "cliBadge": "CLI",
           "localBadge": "이 컴퓨터",
@@ -16892,10 +16885,10 @@
           },
           "BrowserMobileDriverOverlay": {
             "a6914ee43f": "제어권 가져오기",
-            "f4ecd61552": "이 탭은 휴대폰에서 제어되고 있습니다. 데스크톱에서 사용하려면 제어권을 가져오세요.",
+            "f4ecd61552": "이 탭은 다른 기기에서 제어 중입니다. 여기에서 사용하려면 제어권을 되찾으세요.",
             "d9768ec642": "브라우저 입력이 일시 중지되었습니다.",
-            "20539eca03": "휴대폰에서 이 브라우저를 제어 중입니다.",
-            "7c31b0da94": "이 탭의 제어권을 가져올 수 없습니다. 휴대폰 세션을 확인한 후 다시 시도하세요."
+            "20539eca03": "다른 기기가 이 브라우저를 제어하고 있습니다",
+            "7c31b0da94": "이 탭의 제어권을 되찾지 못했습니다. 연결을 확인한 후 다시 시도하세요."
           },
           "BrowserPane": {
             "1ded0d3168": "스크린샷 복사",
@@ -21884,7 +21877,7 @@
         "boldBrightDescription": "굵은 텍스트를 기본 ANSI 색상 8가지의 밝은 변형으로 그립니다. 끄면 일반 색상을 유지합니다."
       },
       "terminalThemes": {
-        "serverDescription": "휴대폰과 헤드리스 터미널에서 {{host}}가 사용하는 터미널 테마입니다.",
+        "serverDescription": "헤드리스 터미널에서 {{host}}가 사용하는 터미널 테마입니다.",
         "serverLoadFailed": "{{host}}에서 터미널 테마를 불러올 수 없습니다.",
         "retry": "다시 시도"
       },
@@ -21924,6 +21917,13 @@
       "integrations": {
         "hostBadgeShowing": "{{value0}}의 연동을 표시하는 중입니다.",
         "hostBadgeLocalUnchanged": "이 컴퓨터의 로그인 상태는 변경되지 않습니다."
+      },
+      "existingAccess": {
+        "oldDevices": {
+          "title": "이전 기기 액세스",
+          "paired": "페어링 {{value0}}",
+          "note": "이 기기들은 이전 버전에서 페어링되어 더 이상 연결할 수 없습니다. 무효화하면 저장된 액세스 권한이 제거됩니다."
+        }
       }
     },
     "agentChildRow": {
@@ -22228,11 +22228,6 @@
     "integrations": {
       "statusUnavailable": "사용할 수 없음",
       "hostUnreachable": "{{host}}에 연결할 수 없습니다."
-    },
-    "mobile": {
-      "web": {
-        "pairFromTerminal": "이 서버에 휴대폰을 페어링하려면 터미널을 열고 `orca pair --mobile`을 실행하세요."
-      }
     }
   },
   "dashboardPopout": {

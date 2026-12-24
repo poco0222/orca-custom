@@ -1,3 +1,4 @@
+import { parseRuntimeRelayEndpoint } from '../../../../../shared/remote-runtime/pairing/runtime-relay-endpoint'
 import { afterEach, expect, it, vi } from 'vitest'
 import {
   encodePairingOffer,
@@ -63,9 +64,10 @@ it('adds a bound Relay invite, and says so when minting or binding it fails', as
     offer,
     host(() => Promise.resolve({ relay, binding }))
   )
-  expect('pairingUrl' in added && parsePairingCode(added.pairingUrl)?.relay?.relayHostId).toBe(
-    relay.relayHostId
-  )
+  expect(
+    'pairingUrl' in added &&
+      parseRuntimeRelayEndpoint(parsePairingCode(added.pairingUrl)?.endpoint ?? '')?.relayHostId
+  ).toBe(relay.relayHostId)
 
   const failedMint = await withTestRelayInvite(
     offer,

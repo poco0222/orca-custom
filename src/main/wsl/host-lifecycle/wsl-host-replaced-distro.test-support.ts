@@ -23,6 +23,7 @@ export const OLD_KEY = Buffer.alloc(32, 1).toString('base64')
 export const NEW_KEY = Buffer.alloc(32, 2).toString('base64')
 export const offer = (publicKeyB64: string, port: number, deviceToken: string): PairingOffer => ({
   v: 2,
+  scope: 'runtime' as const,
   endpoint: `ws://127.0.0.1:${port}`,
   publicKeyB64,
   deviceToken
@@ -49,8 +50,7 @@ export function serverLaunch(
             endpoint: 'ws://127.0.0.1:6800',
             deviceId: 'device',
             webClientUrl: null,
-            scope: 'runtime',
-            qr: null
+            scope: 'runtime'
           }
   }
   return {

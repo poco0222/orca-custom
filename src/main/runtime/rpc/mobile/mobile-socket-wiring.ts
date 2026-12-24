@@ -76,7 +76,6 @@ type MobileSocketWiringOptions = {
   onClose: (socket: AuthenticatedMobileSocket | null, hasOtherConnections: boolean) => void
   onReady?: (socket: AuthenticatedMobileSocket, firstPairedDevice?: DeviceEntry) => void
   // Why: stale keys and missing registry entries both fail before RPC can explain the re-pair action.
-  onUnpairedDeviceAuthFailure?: (metadata: MobileSocketTransportMetadata) => void
 }
 
 export class MobileSocketWiring {
@@ -262,18 +261,9 @@ export class MobileSocketWiring {
         this.options.onReady?.(socket, firstPairedDevice ?? undefined)
       },
       onError: (code, reason) => {
-        const reportUnpairedDevice = code === 4001 && reason === 'Unauthorized'
         this.channels.get(ws)?.destroy()
         this.channels.delete(ws)
         ws.close(code, reason)
-        if (reportUnpairedDevice) {
-          try {
-            this.options.onUnpairedDeviceAuthFailure?.(metadata)
-          } catch (error) {
-            // Renderer delivery can throw during teardown; auth cleanup must still win.
-            console.error('[mobile] Failed to report unpaired-device auth failure:', error)
-          }
-        }
       }
     })
     channel.onMessage((plaintext, reply, sendBinary) => {

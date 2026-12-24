@@ -4,7 +4,7 @@ import { DesktopPairingNotificationCard } from './DesktopPairingNotificationToas
 const noop = (): void => {}
 const resolveTrue = (): Promise<boolean> => Promise.resolve(true)
 
-export const cliOfferMobile = defineFixture({
+export const cliOffer = defineFixture({
   width: 416,
   render: () => (
     <div className="notification-card-stack p-4">
@@ -12,7 +12,7 @@ export const cliOfferMobile = defineFixture({
         notification={{
           kind: 'cli-offer-created',
           deviceId: 'dev-cli-1',
-          scope: 'mobile',
+          scope: 'runtime',
           createdAt: 1_760_000_000_000
         }}
         onManage={noop}
@@ -23,16 +23,16 @@ export const cliOfferMobile = defineFixture({
   )
 })
 
-export const devicePairedMobileLocal = defineFixture({
+export const devicePairedLocal = defineFixture({
   width: 416,
   render: () => (
     <div className="notification-card-stack p-4">
       <DesktopPairingNotificationCard
         notification={{
           kind: 'device-paired',
-          deviceId: 'dev-phone-1',
-          deviceName: "Neil's iPhone",
-          scope: 'mobile',
+          deviceId: 'dev-laptop-1',
+          deviceName: 'Work laptop',
+          scope: 'runtime',
           source: 'private',
           pairedAt: 1_760_000_000_000
         }}

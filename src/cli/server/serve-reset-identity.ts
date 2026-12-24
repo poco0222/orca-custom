@@ -5,7 +5,7 @@ import { pluginDevWatchConfirmFor } from '../plugins/dev-watch/plugin-dev-watch-
 
 const RESET_WARNING =
   "This gives this machine's Orca server a new pairing key and installation id and removes every " +
-  'paired device. Desktops and phones paired with it must pair again.'
+  'paired device. Computers paired with it must pair again.'
 
 export async function resetServeHostIdentity(userDataPath: string): Promise<void> {
   // Lazy: only this command needs orcad's lock code.

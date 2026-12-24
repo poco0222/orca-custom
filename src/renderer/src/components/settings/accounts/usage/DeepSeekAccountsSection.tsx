@@ -90,7 +90,7 @@ export function DeepSeekAccountsSection({
       }
       description={t(
         'auto.components.settings.DeepSeekAccountsSection.subtitle',
-        'Track your DeepSeek API prepaid balance in the status bar and on mobile.'
+        'Track your DeepSeek API prepaid balance in the status bar.'
       )}
       action={
         <a

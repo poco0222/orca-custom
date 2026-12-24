@@ -3,7 +3,6 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import type { Translate } from '@/i18n/use-translate'
 import { HOST_COPY, skillSourceLabel } from '../../../../shared/host-copy/host-copy'
-import { ANTIGRAVITY_HOST_COPY } from '../../../../shared/host-copy/antigravity-host-copy'
 import { GOOGLE_HOST_COPY } from '../../../../shared/host-copy/google-host-copy'
 import { HostCopyError } from '../../../../shared/host-copy/host-copy-error'
 import { RuntimeRpcCallError } from '@/runtime/rpc/calls/runtime-rpc-result'
@@ -50,25 +49,12 @@ function source(fields: Partial<SkillDiscoverySource>): SkillDiscoverySource {
 }
 
 describe('host copy readers', () => {
-  it('keeps the catalogs English equal to the host English', () => {
-    // The desktop has no Google connector; only the phone still words an older host's codes.
+  it('keeps the catalog English equal to the host English', () => {
+    // The desktop has no Google connector, so its catalog leaves those codes out.
     const desktopHostCopy = Object.fromEntries(
       Object.entries(HOST_COPY).filter(([code]) => !Object.hasOwn(GOOGLE_HOST_COPY, code))
     )
     expect(englishHostCopy('src/renderer/src/i18n/locales/en.json')).toEqual(desktopHostCopy)
-    expect(englishHostCopy('mobile/src/i18n/locales/en.json')).toEqual({
-      transcriptUnavailable: HOST_COPY.transcriptUnavailable,
-      mcpServerRemoved: HOST_COPY.mcpServerRemoved,
-      claudeUnrenderableContent: HOST_COPY.claudeUnrenderableContent,
-      commandNotStarted: HOST_COPY.commandNotStarted,
-      piDialogTooLarge: HOST_COPY.piDialogTooLarge,
-      gitAmInProgress: HOST_COPY.gitAmInProgress,
-      noMergeInProgress: HOST_COPY.noMergeInProgress,
-      ...ANTIGRAVITY_HOST_COPY,
-      orcaAccountOrgPolicyInvalid: HOST_COPY.orcaAccountOrgPolicyInvalid,
-      orcaAccountOrgNotApproved: HOST_COPY.orcaAccountOrgNotApproved,
-      ...GOOGLE_HOST_COPY
-    })
   })
 
   it('translates a known host sentence and passes any other text through', () => {

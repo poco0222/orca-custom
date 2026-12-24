@@ -104,7 +104,7 @@ You can also add it from the sidebar: in the add-project menu, open the project 
   caption="On the client: name the server, paste its access link, and add it. The pairing code is redacted in this example."
 />
 
-Adding a server saves it without forcing every new project onto it. Change **New projects open on** in **Settings → Remote Orca Servers** only when you want server-routed projects, terminals, provider checks, and browser or mobile handoff to use that server by default.
+Adding a server saves it without forcing every new project onto it. Change **New projects open on** in **Settings → Remote Orca Servers** only when you want server-routed projects, terminals, provider checks, and browser handoff to use that server by default.
 
 ## Use the remote server
 
@@ -118,7 +118,7 @@ That means:
 - the server needs the repository, tools, and credentials used by those agents;
 - the server must stay awake and connected to the tailnet;
 - reconnecting the client or reopening Orca returns you to the server-owned workspace, tab, and visible-pane state without duplicating paired tabs; paired-server tabs persist across desktop restarts, while tabs you closed stay closed;
-- a paired terminal accepts input again after the host app relaunches, remote browser tabs come back after a network drop, and the phone keeps its terminals after `orca serve` restarts;
+- a paired terminal accepts input again after the host app relaunches, and remote browser tabs come back after a network drop;
 - creating a workspace on a remote host does not pull other connected desktops to it;
 - projects you delete on the server disappear from every paired client's sidebar (no permanent ghost rows).
 
@@ -155,8 +155,7 @@ orca-ide serve --pairing-address <server-tailscale-ip-or-hostname>
 Use `--bind <literal-ip>` to choose the interface that accepts runtime connections. For a
 server reached through an SSH tunnel or reverse proxy, bind locally; use a Tailscale or LAN IP
 when the client should connect directly. `--pairing-address` still controls only the address
-embedded in pairing links. `--mobile-pairing` needs all interfaces, so use it without `--bind` or with
-`--bind 0.0.0.0`.
+embedded in pairing links.
 
 ```bash
 orca-ide serve --bind 127.0.0.1 --pairing-address 127.0.0.1
@@ -217,7 +216,7 @@ sudo tar -xzf "orca-server-linux-$arch.tar.gz" -C /opt/orca-server --strip-compo
 
 To pin a release, replace `latest/download` with `download/v<version>`, and keep that release's checksum in your script rather than downloading it next to the archive. The server needs glibc 2.28 or newer (Ubuntu 20.04, Debian 10, RHEL 8 and later).
 
-`orca-ide serve` takes the same flags as above, including `--supervise` under a service manager and `--recipe-json`. Paired desktops (and phones connected through a paired desktop) can update a Linux x64 server installed from the Node server tarball and run with `--supervise` (for example via `orca-ide serve service install`) when its data directory is writable; servers without `--supervise`, system packages (`.deb`/`.rpm`), Bun packages and arm64 tarballs still update by hand. Servers on an older build need one manual upgrade first: stop the server, replace `/opt/orca-server` with a newer release, and start it again, after which paired clients can update it. After a remote update, the server runs from a copy under its data directory rather than `/opt/orca-server`; replacing `/opt/orca-server` later with a newer tarball boots that newer release and keeps remote updates working, while an older or equal tarball is ignored (logged at startup). If a new version fails its startup check, the server goes back to the previous version on its own; if an updated server later crashes repeatedly (6 failures in 15 minutes), the supervisor stops restarting it and it stays stopped until someone logs in to that machine and starts it (for example with `orca-ide serve service install`, or `orca-ide serve --supervise --force` outside a service). For `orca-ide serve service install`, pass `--command /opt/orca-server/bin/orca-ide` or put `/opt/orca-server/bin` on `PATH`. A server-only install has no browser panes, dictation or paired web client, because those come with the desktop app.
+`orca-ide serve` takes the same flags as above, including `--supervise` under a service manager and `--recipe-json`. Paired desktops can update a Linux x64 server installed from the Node server tarball and run with `--supervise` (for example via `orca-ide serve service install`) when its data directory is writable; servers without `--supervise`, system packages (`.deb`/`.rpm`), Bun packages and arm64 tarballs still update by hand. Servers on an older build need one manual upgrade first: stop the server, replace `/opt/orca-server` with a newer release, and start it again, after which paired clients can update it. After a remote update, the server runs from a copy under its data directory rather than `/opt/orca-server`; replacing `/opt/orca-server` later with a newer tarball boots that newer release and keeps remote updates working, while an older or equal tarball is ignored (logged at startup). If a new version fails its startup check, the server goes back to the previous version on its own; if an updated server later crashes repeatedly (6 failures in 15 minutes), the supervisor stops restarting it and it stays stopped until someone logs in to that machine and starts it (for example with `orca-ide serve service install`, or `orca-ide serve --supervise --force` outside a service). For `orca-ide serve service install`, pass `--command /opt/orca-server/bin/orca-ide` or put `/opt/orca-server/bin` on `PATH`. A server-only install has no browser panes, dictation or paired web client, because those come with the desktop app.
 
 ### `orca serve` as a service
 
@@ -229,7 +228,7 @@ orca serve service status
 orca serve service uninstall
 ```
 
-`install` writes a LaunchAgent on macOS or a systemd user unit on Linux that runs `orca serve --supervise --no-pairing` for this profile. The supervisor restarts the server with growing delays instead of looping on repeated failures, and waits while an update replaces the app. The service never prints a pairing link to its log — create pairings with [`orca pair`](#pair-without-restarting-the-server) or from the desktop app, or run `orca serve` in a terminal while the service is stopped. On Linux the service stops at logout unless lingering is on (`loginctl enable-linger`), which `install` reports. `status` says whether it is running, and `uninstall` stops it and removes the unit while leaving the terminal daemon and its sessions running. These service commands are not available on Windows yet.
+`install` writes a LaunchAgent on macOS or a systemd user unit on Linux that runs `orca serve --supervise --no-pairing` for this profile. The supervisor restarts the server with growing delays instead of looping on repeated failures, and waits while an update replaces the app. The service never prints a pairing link to its log. To get a link, run `orca serve` in a terminal while the service is stopped. On Linux the service stops at logout unless lingering is on (`loginctl enable-linger`), which `install` reports. `status` says whether it is running, and `uninstall` stops it and removes the unit while leaving the terminal daemon and its sessions running. These service commands are not available on Windows yet.
 
 Use `orca serve --supervise` directly when another service manager or a container already restarts the process.
 
@@ -272,35 +271,6 @@ Copies of a machine image share the server identity: the pairing key, the paired
 - `orca serve reset-identity` does the same reset on demand. Stop Orca on that machine first; the command asks for confirmation, or pass `--yes`.
 - Each reset moves the replaced files into a new folder under `orca-identity-backups` in the Orca data directory (the five most recent are kept). To undo an unwanted reset, stop Orca and copy the files from that folder back into the data directory.
 
-### Mobile from a headless server
-
-For the Orca mobile app, request a mobile-scoped QR code and link:
-
-```bash
-orca serve --pairing-address 100.64.1.20 --mobile-pairing
-# Linux
-orca-ide serve --pairing-address 100.64.1.20 --mobile-pairing
-```
-
-Keep the phone on the same tailnet, open Orca Mobile, choose **Pair**, and scan the terminal QR code or paste the printed link.
-
-### Pair without restarting the server
-
-`orca pair` asks the Orca already running on this machine for a new pairing, so you do not have to stop a service or restart `orca serve`. Run it on the server, as the user Orca runs as:
-
-```bash
-orca pair --mobile --address 100.64.1.20   # QR code and link for Orca Mobile
-orca pair --address 100.64.1.20            # access link for another Orca
-# Linux
-orca-ide pair --mobile --address 100.64.1.20
-```
-
-It works the same against the desktop app, a foreground `orca serve`, or `orca serve service install`. Only the machine's own user can run it; paired clients and phones cannot create pairings.
-
-A browser paired with the server can show the phone QR code itself: turn on **Orca Mobile** in the rail's **Customize** menu and open it. The server advertises the address it listens on, so use `orca pair --mobile --address` when the phone needs a different one.
-
-A server bound to loopback, such as one Orca manages over SSH or `--bind 127.0.0.1`, stays on loopback. Pair a phone with it through Orca Relay: sign the server in with `orca auth login`, then run `orca pair --mobile --relay`. Or pass `--address` for a tunnel that forwards to it.
-
 ### A Mac reached only over SSH
 
 On a packaged macOS app, `orca serve` uses the desktop app's server, which needs a desktop login: started from an SSH session with nobody logged in, it aborts at startup. To serve such a Mac, ask for Orca's Node server instead. It has no in-app updater, so update the app yourself (for example with `brew upgrade --cask stablyai/orca/orca`) and restart the server:
@@ -323,7 +293,7 @@ ORCA_SERVE_RUNTIME=orcad orca serve --pairing-address 100.64.1.20
 
 Use [SSH worktrees](/docs/ssh) when Orca on your laptop should own the runtime and use another machine only to run selected worktrees and terminals.
 
-Use a Remote Orca Server when the other machine should own the full Orca runtime and preserve shared sessions for desktop, browser, mobile, or automation clients.
+Use a Remote Orca Server when the other machine should own the full Orca runtime and preserve shared sessions for desktop, browser, or automation clients.
 
 If the other machine is a computer you already use with the Orca desktop app, such as a Windows PC or a Mac mini, a Remote Orca Server is usually the simpler choice. It runs as the user already signed in there, so it needs no SSH server and no extra user account. Both options still need a network path between the two computers, such as Tailscale or the same network.
 

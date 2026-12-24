@@ -59,7 +59,11 @@ export class DesktopRelayService {
     this.revokeOutbox = options.runtimeRpc.getRelayRevokeOutbox()
     this.demandLedger = new RelayDemandLedger({
       deviceRegistry: options.runtimeRpc.getDeviceRegistry()!,
-      botShareDevices: () => options.runtimeRpc.getBotShareDevices()?.list() ?? [],
+      botShareDevices: () =>
+        options.runtimeRpc
+          .getBotShareDevices()
+          ?.list()
+          .filter((device) => device.scope === 'runtime') ?? [],
       revokeOutbox: this.revokeOutbox,
       relayHostId: deriveRelayHostId(keypair.publicKey)
     })

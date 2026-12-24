@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { encodePairingOffer } from './pairing'
+import { encodePairingOffer, parsePairingCode } from './pairing'
 import { classifyRemotePairingHostname, parseHostAccessLink } from './remote-pairing-address'
 
 function toBase64Url(payload: Record<string, unknown>): string {
@@ -38,6 +38,18 @@ describe('classifyRemotePairingHostname', () => {
 })
 
 describe('parseHostAccessLink', () => {
+  it.each(['mobile', undefined])('rejects a non-runtime link with scope %s', (scope) => {
+    const code = toBase64Url({
+      v: 2,
+      endpoint: 'ws://localhost:41000/runtime',
+      deviceToken: 'tok',
+      publicKeyB64: VALID_PUBLIC_KEY,
+      scope
+    })
+    expect(parsePairingCode(code)).toBeNull()
+    expect(parseHostAccessLink(code)).toMatchObject({ ok: false, kind: 'incompatible-payload' })
+  })
+
   const validLink = encodePairingOffer({
     v: 2,
     endpoint: 'ws://192.168.1.25:41000/runtime',
@@ -94,7 +106,7 @@ describe('parseHostAccessLink', () => {
     })}`
     expect(parseHostAccessLink(expiredMobileLink)).toMatchObject({
       ok: false,
-      kind: 'mobile-only'
+      kind: 'incompatible-payload'
     })
 
     const expiredRelayLink = `orca://pair?code=${toBase64Url({

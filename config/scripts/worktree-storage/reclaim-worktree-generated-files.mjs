@@ -11,7 +11,6 @@ export const DEFAULT_GENERATED_MIN_AGE_DAYS = 30
 export const DEFAULT_BUILD_OUTPUT_MIN_AGE_DAYS = 7
 const PACKAGE_ROOTS = [
   [],
-  ['mobile'],
   ['native', '*'],
   ['src', 'packages', '*'],
   ['cloud', 'apps', '*'],

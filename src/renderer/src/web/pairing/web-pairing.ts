@@ -24,6 +24,8 @@ export type WebPairingOffer = {
   publicKeyB64: string
   pairedDeviceId?: string
   scope?: DeviceScope
+  /** The link names a scope other than `runtime`; one with no scope at all comes from an older server. */
+  unsupportedScope?: true
   hostDescriptor?: RuntimeHostDescriptor
 }
 
@@ -147,7 +149,8 @@ function decodePairingPayload(base64url: string): WebPairingOffer | null {
   ) {
     return null
   }
-  const scope = parseWebPairingScope(parsed.scope)
+  const hasScope = Object.hasOwn(parsed, 'scope')
+  const isRuntimeScope = parsed.scope === 'runtime'
   const pairedDeviceId =
     typeof parsed.pairedDeviceId === 'string' && parsed.pairedDeviceId.length > 0
       ? parsed.pairedDeviceId
@@ -160,13 +163,10 @@ function decodePairingPayload(base64url: string): WebPairingOffer | null {
     deviceToken: parsed.deviceToken,
     publicKeyB64: parsed.publicKeyB64,
     ...(pairedDeviceId ? { pairedDeviceId } : {}),
-    ...(scope ? { scope } : {}),
+    ...(isRuntimeScope ? { scope: 'runtime' as const } : {}),
+    ...(hasScope && !isRuntimeScope ? { unsupportedScope: true as const } : {}),
     ...(hostDescriptor ? { hostDescriptor } : {})
   }
-}
-
-function parseWebPairingScope(value: unknown): DeviceScope | null {
-  return value === 'mobile' || value === 'runtime' ? value : null
 }
 
 function extractPairingCodeFromUrl(url: string): string | null {

@@ -82,13 +82,12 @@ function parseOrcadReadiness(stdout: string): { pairingUrl: string; daemon: stri
 
 type StartedHost = Omit<HeadlessOracleHost, 'cleanups'>
 
-/** `mobilePairing`: the host's only offer is mobile-scoped, for a phone client. */
-type HostOptions = { extraEnv?: Record<string, string>; mobilePairing?: boolean }
+type HostOptions = { extraEnv?: Record<string, string> }
 
 async function startOrcadHost(
   scratch: string,
   node: string,
-  { extraEnv = {}, mobilePairing }: HostOptions
+  { extraEnv = {} }: HostOptions
 ): Promise<StartedHost> {
   const profile = cliServeProfile(scratch)
   const port = await reserveLoopbackPort()
@@ -99,10 +98,8 @@ async function startOrcadHost(
       program: node,
       args: [
         path.join(ORCAD_SLOT, 'orcad.js'),
-        // A mobile offer needs every interface; the offer still names loopback for this machine's client.
-        ...(mobilePairing
-          ? ['--mobile-pairing', '--pairing-address', '127.0.0.1']
-          : ['--bind', '127.0.0.1']),
+        '--bind',
+        '127.0.0.1',
         '--port',
         String(port),
         '--json'
@@ -143,11 +140,10 @@ async function startOrcadHost(
 
 async function startElectronHost(
   scratch: string,
-  { extraEnv = {}, mobilePairing }: HostOptions
+  { extraEnv = {} }: HostOptions
 ): Promise<StartedHost> {
   const host = await launchHeadlessPairedRuntimeHost({
     extraEnv,
-    ...(mobilePairing ? { pairingScope: 'mobile' as const } : {}),
     pinnedServePort: true,
     userDataParent: scratch
   })

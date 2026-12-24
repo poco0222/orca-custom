@@ -79,12 +79,12 @@ export function Bad({ dynamicKey, id, i18n }: { dynamicKey: string; id: string; 
     expect(violations.every((v) => v.line > 0 && v.column > 0)).toBe(true)
   })
 
-  it('catches direct and import-aliased useMobileTranslation hooks and lexically-earlier closure sinks', () => {
-    const mobileSource = `
-import { useMobileTranslation, useMobileTranslation as useM } from '../i18n/use-mobile-translation'
+  it('catches direct and import-aliased useTranslate hooks and lexically-earlier closure sinks', () => {
+    const desktopSource = `
+import { useTranslate, useTranslate as useM } from '../i18n/use-translate'
 
-export function MobileBad() {
-  const trDirect = useMobileTranslation()
+export function DesktopBad() {
+  const trDirect = useTranslate()
   const trAliased = useM()
   return (
     <div>
@@ -96,7 +96,9 @@ export function MobileBad() {
   )
 }
 `
-    expect(scanTsx(mobileSource, '/repo/mobile/src/MobileBad.tsx').map((v) => v.context)).toEqual([
+    expect(
+      scanTsx(desktopSource, '/repo/src/renderer/src/DesktopBad.tsx').map((v) => v.context)
+    ).toEqual([
       '<style>',
       '<script>',
       '<div dangerouslySetInnerHTML>',

@@ -1,6 +1,5 @@
 import type { DeviceScope } from '../../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import type { MobilePairingConnectionMode } from '../../../../../shared/remote-runtime/pairing/mobile-pairing-connection-mode'
-import type { MobilePushRegistration } from '../../../../../shared/notifications/mobile-push-contract'
 import type { RuntimePairingReach } from '../../../../../shared/remote-runtime/pairing/runtime-pairing-reach'
 import type { RelayDeviceBinding } from '../../../mobile-cloud-relay/pairing/relay-revoke-outbox'
 import type { RuntimeDeviceGrant } from '../../callers/rpc-method-permission'
@@ -33,10 +32,6 @@ export type DeviceEntry = {
   mobilePairingConnectionMode?: MobilePairingConnectionMode
   // STA-2370: local-only grants prove no off-host reach for listener binding.
   pairingReach?: RuntimePairingReach
-  // Persist push across desktop restart; older registries have none.
-  pushRegistration?: MobilePushRegistration
-  // True once a forked mobile row stored its own push registration; stops repeated opt-outs from clearing a distinct-token anchor.
-  hasRegisteredOwnPush?: true
   // Relayed phones lose access with their parent desktop grant.
   parentDeviceId?: string
   // The Orca account a paired desktop says it is signed in to (a plain claim, set on each connect);
@@ -239,18 +234,4 @@ export function mobilePairingConnectionModeOf(
   }
   // Legacy pairings used automatic direct-first Relay fallback.
   return device.mobilePairingConnectionMode === 'local-only' ? 'local-only' : 'automatic'
-}
-
-export function withPushRegistration(
-  device: DeviceEntry,
-  registration: MobilePushRegistration | null
-): DeviceEntry {
-  const { pushRegistration: _dropped, ...rest } = device
-  return registration
-    ? {
-        ...rest,
-        pushRegistration: registration,
-        ...(device.forkedFrom !== undefined ? { hasRegisteredOwnPush: true as const } : {})
-      }
-    : rest
 }

@@ -107,8 +107,6 @@ export async function launchHeadlessPairedRuntimeHost(
     executablePath?: string
     /** Host-only env seams (e.g. a forced-unavailable snapshot) the paired client must not inherit. */
     extraEnv?: Record<string, string>
-    // Mobile scope creates the host’s only offer; desktop plus direct-phone pairing is unsupported.
-    pairingScope?: 'runtime' | 'mobile'
     /** Bind a stable loopback port so `restartServeProcess` can reclaim it. */
     pinnedServePort?: boolean
     userDataParent?: string
@@ -160,8 +158,7 @@ export async function launchHeadlessPairedRuntimeHost(
             '--serve-port',
             String(servePort),
             '--serve-pairing-address',
-            '127.0.0.1',
-            ...(options.pairingScope === 'mobile' ? ['--serve-mobile-pairing'] : [])
+            '127.0.0.1'
           ],
           env: launchEnv
         })

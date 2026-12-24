@@ -138,8 +138,6 @@ export function updateAgentHookSettingsInProfileState(
       agentLaunchChoices: _launchChoices,
       floatingTerminalEnabled: _floatingTerminalEnabled,
       floatingTerminalDefaultedForAllUsers: _floatingTerminalDefaulted,
-      // A missing choice must stay missing so the loader keeps an existing profile's Mobile item shown.
-      showMobileButton: _showMobileButton,
       // Same for App rail and Activity Center: the loader keeps them off for an existing profile without a choice.
       experimentalAppRail: _experimentalAppRail,
       experimentalActivityCenter: _experimentalActivityCenter,

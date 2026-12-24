@@ -2,7 +2,6 @@ import * as z from 'zod'
 import { unshippedTestSwitchOn } from '../../app-lifecycle/unshipped-test-switch'
 import { RemoteRuntimeClientError } from '../remote-runtime-client-error'
 import { PAIRING_RELAY_OFFER_FIELDS, type PairingRelay } from './mobile-relay-pairing-offer'
-import { encodePairingOffer, parsePairingCode } from './pairing'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 
 /**
@@ -96,14 +95,4 @@ export function redactRuntimeRelayEndpoint(endpoint: string): string {
   }
   const reach = parseRuntimeRelayEndpoint(endpoint)
   return `${RELAY_ENDPOINT_PREFIX}${reach?.relayHostId ?? 'invalid'}`
-}
-
-/** Under the test switch, a pairing code with a Relay invite pairs over Relay only. */
-export function withTestRelayReach(pairingCode: string): string {
-  const offer = runtimeRelayPairingTestSwitchOn() ? parsePairingCode(pairingCode) : null
-  if (!offer?.relay) {
-    return pairingCode
-  }
-  const { relay, ...direct } = offer
-  return encodePairingOffer({ ...direct, endpoint: runtimeRelayEndpoint(relay) })
 }

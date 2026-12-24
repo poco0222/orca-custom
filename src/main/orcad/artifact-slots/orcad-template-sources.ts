@@ -25,7 +25,7 @@ export function resolveTemplateArtifactSources(
   templateDir: string,
   target: NodeRuntimeTarget,
   manifest: OrcadTemplateManifest,
-  mobileWebAssets: readonly string[]
+  mobileWebAssets: readonly string[] | null
 ): ArtifactSource[] {
   const resolvedTarget = resolveManifestTarget(manifest, target)
   const targetDir = join(templateDir, ORCAD_TEMPLATE_TARGETS_DIR, resolvedTarget)
@@ -86,7 +86,7 @@ export function resolveTemplateArtifactSources(
 export function resolveExpectedTemplateSha256(
   target: NodeRuntimeTarget,
   manifest: OrcadTemplateManifest,
-  mobileWebAssets: readonly string[]
+  mobileWebAssets: readonly string[] | null
 ): Map<string, ExpectedSha256> {
   const resolvedTarget = resolveManifestTarget(manifest, target)
   const targetManifest = manifest.targets[resolvedTarget]

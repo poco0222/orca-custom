@@ -32,7 +32,6 @@ import { delegatedDevicesContext } from './pairing/delegated-devices-context'
 import { classifyRuntimeLongPoll } from './runtime-rpc-long-poll'
 import { RuntimeRpcBotShareDevices } from './runtime-rpc-bot-share-devices'
 import { exchangeSocketPairingTicket } from './runtime-rpc-pairing-ticket-exchange'
-import { createPairingDirectEndpointsReader } from './pairing/network/pairing-direct-endpoints'
 import { socketPairingRpcContext } from './runtime-rpc-socket-pairing-context'
 import { limitRuntimeRpcReplySize } from './runtime-rpc-reply-size-limit'
 import {
@@ -49,64 +48,26 @@ import {
 
 type PairedDeviceContext = Pick<
   RpcDispatchStreamingOptions,
-  | 'updateClientCapabilities'
-  | 'deviceSelf'
-  | 'mobileRelayHosts'
-  | 'peerDesktops'
-  | 'delegatedMobileDevices'
-  | 'delegatedPhoneServerOffers'
-  | 'pairedDesktopMobileOffers'
-  | 'pairingDirectEndpoints'
+  'deviceSelf' | 'mobileRelayHosts' | 'peerDesktops' | 'delegatedMobileDevices'
 >
 
 export class RuntimeRpcDeviceDispatch extends RuntimeRpcBotShareDevices {
   protected readonly stagedReplies = new RuntimeRpcStagedReplies(() => this.runtime.getRuntimeId())
-  private readonly readPairingDirectEndpoints = createPairingDirectEndpointsReader(
-    () => this.transports.find((transport) => transport.kind === 'websocket')?.endpoint ?? null
-  )
-
-  protected delegatedPhoneServerOffers(
-    _device: DeviceEntry
-  ): RpcDispatchStreamingOptions['delegatedPhoneServerOffers'] {
-    return undefined
-  }
-
-  protected pairedDesktopMobileOffers(
-    _device: DeviceEntry,
-    _authenticatedSocket: AuthenticatedMobileSocket | undefined
-  ): RpcDispatchStreamingOptions['pairedDesktopMobileOffers'] {
-    return undefined
-  }
-
-  /** What only a full pairing gets: its own credential and account, its phones, its peers. */
   protected pairedDeviceContext(
     device: DeviceEntry,
     authenticatedSocket: AuthenticatedMobileSocket | undefined,
     ws: WebSocket | undefined
   ): PairedDeviceContext {
     return {
-      updateClientCapabilities:
-        authenticatedSocket && device.scope === 'mobile'
-          ? (next) => {
-              authenticatedSocket.clientCapabilities =
-                effectiveStagedReplyCapabilities(next, device.parentDeviceId !== undefined) ?? next
-            }
-          : undefined,
       deviceSelf:
         authenticatedSocket && this.deviceRegistry
           ? {
               registerDeviceKey: (params) =>
-                registerSocketDeviceKey(this.deviceRegistry!, authenticatedSocket, params, () =>
-                  this.announcePairedDevicesChanged()
-                ),
+                registerSocketDeviceKey(this.deviceRegistry!, authenticatedSocket, params),
               exchangePairingTicket: (params) =>
                 exchangeSocketPairingTicket(this.deviceRegistry!, authenticatedSocket, params),
               ...this.desktopAccountSelf(device, authenticatedSocket.connectionId)
             }
-          : undefined,
-      pairingDirectEndpoints:
-        authenticatedSocket && device.scope === 'mobile'
-          ? this.readPairingDirectEndpoints
           : undefined,
       mobileRelayHosts: this.mobileRelayHostCatalog ?? undefined,
       // Only an authenticated desktop socket can say which installation it is.
@@ -131,9 +92,7 @@ export class RuntimeRpcDeviceDispatch extends RuntimeRpcBotShareDevices {
           connectionId: ws ? this.mobileSocketWiring?.getConnectionId(ws) : undefined,
           clientInstanceId: id
         })
-      ),
-      delegatedPhoneServerOffers: this.delegatedPhoneServerOffers(device),
-      pairedDesktopMobileOffers: this.pairedDesktopMobileOffers(device, authenticatedSocket)
+      )
     }
   }
 
@@ -229,7 +188,6 @@ export class RuntimeRpcDeviceDispatch extends RuntimeRpcBotShareDevices {
         clientId: principal.clientId,
         pairedDeviceId: device.deviceId,
         pairedDeviceParentId: device.parentDeviceId,
-        // Diet only mobile payloads; retain full web/desktop replies.
         clientKind: device.scope,
         callerScope,
         // A stream on a channel reads by what its own socket would have declared.

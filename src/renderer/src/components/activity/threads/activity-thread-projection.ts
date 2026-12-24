@@ -16,7 +16,6 @@ import {
 import { standaloneActivityWorktreeScope } from '../events/activity-standalone-worktree'
 import { buildAgentPaneThreads, createAgentPaneThreadReuseCache } from './activity-thread-builder'
 import type { AgentPaneThread } from './activity-thread-types'
-import { publishActivityThreadChanges } from './activity-thread-change-feed'
 import {
   releaseInboxOverflowThreads,
   withInboxOverflowThreads
@@ -70,7 +69,7 @@ function createThreadProjection(): ThreadProjection {
   }
 }
 
-// One owner per window: Activity, the sidebar and the phone publisher read the same build.
+// One owner per window: Activity and the sidebar read the same build.
 const listeners: Record<ActivityThreadMode, Set<() => void>> = { all: new Set(), live: new Set() }
 const threadProjections: Record<ActivityThreadMode, ThreadProjection> = {
   all: createThreadProjection(),
@@ -117,7 +116,6 @@ function releaseAll(): void {
   for (const mode of MODES) {
     threadProjections[mode] = createThreadProjection()
     snapshots[mode] = null
-    publishActivityThreadChanges(mode, null)
   }
   releaseInboxOverflowThreads()
   currentInputs = null
@@ -150,7 +148,6 @@ function releaseMode(mode: ActivityThreadMode): void {
   if (mode === 'all') {
     releaseInboxOverflowThreads()
   }
-  publishActivityThreadChanges(mode, null)
   if (listenerCount() === 0) {
     releaseAll()
     return
@@ -245,7 +242,6 @@ function projectThreads(inputs: ActivityThreadInputs, mode: ActivityThreadMode):
   ) {
     if (threadProjections.live.build !== null) {
       threadProjections.live = createThreadProjection()
-      publishActivityThreadChanges('live', null)
     }
     // An empty badge alone keeps nothing; with a full reader mounted the shared build stays warm.
     if (listeners.all.size === 0) {
@@ -259,7 +255,6 @@ function projectThreads(inputs: ActivityThreadInputs, mode: ActivityThreadMode):
   if (projection.build === build && projection.generatedTitlesEnabled === generatedTitlesEnabled) {
     return projection.threads
   }
-  const fresh = projection.build === null
   projection.threads = buildAgentPaneThreads(
     {
       events:
@@ -274,7 +269,6 @@ function projectThreads(inputs: ActivityThreadInputs, mode: ActivityThreadMode):
   )
   projection.build = build
   projection.generatedTitlesEnabled = generatedTitlesEnabled
-  publishActivityThreadChanges(mode, projection.cache, fresh)
   return projection.threads
 }
 

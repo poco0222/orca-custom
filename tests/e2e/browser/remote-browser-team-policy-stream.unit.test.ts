@@ -490,7 +490,7 @@ describe('host dispatcher seam with team Browser Use off', () => {
     expect(host.reached.screencast).toBe(1)
   })
 
-  it('keeps tab details off the phone allowlist while the phone still streams', async () => {
+  it('refuses tab details, status and screencasts for a mobile caller', async () => {
     setTeamBrowserUse(false)
     const host = createHost()
     const phone: Transport = {
@@ -513,7 +513,7 @@ describe('host dispatcher seam with team Browser Use off', () => {
       { id: 'phone-status', authToken: 'fixture', method: 'status.get' },
       phone
     )
-    expect(status.ok).toBe(true)
+    expect(status).toMatchObject({ ok: false, error: { code: 'forbidden' } })
     const envelopes: RpcResponse[] = []
     const controller = new AbortController()
     const stream = host.dispatcher.dispatchStreamingObjects(
@@ -522,13 +522,11 @@ describe('host dispatcher seam with team Browser Use off', () => {
       { ...phone, signal: controller.signal }
     )
     try {
-      await vi.waitFor(
-        () => expect(envelopes[0]).toMatchObject({ ok: true, result: { type: 'ready' } }),
-        OUTCOME_WAIT
-      )
+      await waitForStreamDispatch(stream, 'mobile screencast refusal')
+      expect(envelopes).toMatchObject([{ ok: false, error: { code: 'forbidden' } }])
+      expect(host.reached.screencast).toBe(0)
     } finally {
       controller.abort()
-      await waitForStreamDispatch(stream, 'mobile screencast dispatch after abort')
     }
   })
 

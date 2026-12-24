@@ -14,7 +14,6 @@ import { RuntimeClientConnectionLog } from './runtime-rpc-client-connection-log'
 import type { E2EEKeypair } from './pairing/e2ee-keypair'
 import type { DesktopPairingNotification } from '../../../../shared/remote-runtime/pairing/desktop-pairing-notification'
 import type { RuntimeHostDescriptor } from '../../../../shared/remote-runtime/host-status/runtime-host-descriptor'
-import type { UnpairedDeviceAuthThrottle } from '../mobile/unpaired-device-auth-throttle'
 import type { AuthenticatedMobileSocket, MobileSocketWiring } from '../mobile/mobile-socket-wiring'
 import {
   isIdleExemptControlMessage,
@@ -24,7 +23,6 @@ import {
 import type { MobileDesktopRelay } from '../../mobile-desktop-relay/mobile-desktop-relay'
 import type { MobileRelayHostCatalog } from '../../mobile-desktop-relay/mobile-relay-host-catalog'
 import { RelayRevokeOutbox } from '../../mobile-cloud-relay/pairing/relay-revoke-outbox'
-import { PushUnregisterOutbox } from '../../push/push-unregister-outbox'
 import { BotSharePhoneCredentialOutbox } from '../../../bots/team-share/bot-share-phone-credentials'
 import { teamSharingOn } from '../../../bots/team-share/team-sharing-switch'
 import { RuntimeBinaryMessageRouter } from './runtime-binary-message-router'
@@ -49,7 +47,6 @@ import {
 } from './runtime-rpc-long-poll'
 
 import {
-  type MobileRelayPairingOfferInFlight,
   type MobileRelayPairingProvider,
   type OrcaRuntimeRpcServerOptions,
   type PairingOfferUnavailable,
@@ -94,7 +91,6 @@ export class RuntimeRpcState {
   protected readonly browserHostLongPollCapPerDevice: number
   protected readonly specializedLongPollCap: number
   protected readonly relayRevokeOutbox: RelayRevokeOutbox
-  protected readonly pushUnregisterOutbox: PushUnregisterOutbox
   protected readonly phoneCredentialOutbox: BotSharePhoneCredentialOutbox
   protected deviceRegistry: DeviceRegistry | null = null
   protected botShareDevices: BotShareDeviceStore | null = null
@@ -119,15 +115,14 @@ export class RuntimeRpcState {
   protected readonly authenticatedSourceRecorder: AuthenticatedSourceRecorder
   // Why: lets an automatic mint install a provider whose launch-time construction failed.
   protected mobileRelayPairingProviderInstaller: (() => Promise<unknown>) | null = null
-  protected mobileRelayPairingOfferQueue: Promise<void> = Promise.resolve()
-  protected mobileRelayPairingOfferInFlight: MobileRelayPairingOfferInFlight | null = null
-  protected mobilePairingOfferGeneration = 0
-  protected onUnpairedDeviceAuthFailure: (() => void) | null = null
   protected onDesktopPairingNotification:
     | ((notification: DesktopPairingNotification) => void)
     | null = null
 
   protected emitDesktopPairingNotification(notification: DesktopPairingNotification): void {
+    if (notification.scope !== 'runtime') {
+      return
+    }
     try {
       this.onDesktopPairingNotification?.(notification)
     } catch (error) {
@@ -135,7 +130,6 @@ export class RuntimeRpcState {
     }
   }
   protected onPairedDevicesChanged: (() => void) | null = null
-  protected unpairedDeviceAuthThrottle: UnpairedDeviceAuthThrottle | null = null
   protected readonly binaryMessageRouter = new RuntimeBinaryMessageRouter()
   protected readonly wsDispatchAbortStates = new Map<
     WebSocket,
@@ -212,7 +206,6 @@ export class RuntimeRpcState {
     this.browserHostLongPollCapPerDevice = Math.max(1, Math.floor(this.browserHostLongPollCap / 2))
     this.specializedLongPollCap = Math.max(1, Math.floor(longPollCap * SPECIALIZED_LONG_POLL_SHARE))
     this.relayRevokeOutbox = new RelayRevokeOutbox(userDataPath)
-    this.pushUnregisterOutbox = new PushUnregisterOutbox(userDataPath)
     this.phoneCredentialOutbox = new BotSharePhoneCredentialOutbox(
       userDataPath,
       () => this.runtime.getConnectorCloud(),

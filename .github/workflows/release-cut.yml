@@ -1316,7 +1316,7 @@ jobs:
           echo "Windows artifact/signing steps are disabled on reruns (attempt $GITHUB_RUN_ATTEMPT)."
           echo "Existing signed release assets must be reused; dispatch a fresh release only when a rebuild is required." >> "$GITHUB_STEP_SUMMARY"
 
-      # Restore composite actions from workflow commit: uses:./ resolves checked-out tag, which may predate mobile/dependency actions.
+      # Restore composite actions from workflow commit: uses:./ resolves checked-out tag, which may predate dependency actions.
       - name: Restore draft-publish scripts from the workflow ref
         # Restore current workflow helper scripts when old cut tags still publish live and lack re-draft support.
         shell: bash
@@ -1335,7 +1335,6 @@ jobs:
         run: |
           set -euo pipefail
           required=(
-            .github/actions/install-mobile-dependencies/action.yml
             .github/actions/build-bun-aot-runtime-asset/action.yml
           )
           always_restore=()
@@ -1487,10 +1486,6 @@ jobs:
         with:
           native-runtime: electron
           node-version: ${{ steps.setup-node.outputs.node-version }}
-
-      # Build required out/mobile-web only when shared release JavaScript is not restored.
-      - uses: ./.github/actions/install-mobile-dependencies
-        if: needs.release-javascript.outputs.supported != 'true'
 
       # Derive literal stable/rc telemetry identity from strict tag shape; refuse unclassified builds rather than ship silent null identity (#1385 follow-up).
       - name: Classify release tag for telemetry build identity

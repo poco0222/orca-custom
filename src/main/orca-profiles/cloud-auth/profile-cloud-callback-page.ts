@@ -17,8 +17,10 @@ export const ORCA_CLOUD_CALLBACK_RESPONSE_HEADERS = {
 const escapeHtml = (text: string): string =>
   text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`)
 
-const CHECK_MARK = '<path d="m5 12 4 4L19 6"></path>'
-const CROSS_MARK = '<path d="M18 6 6 18"></path><path d="m6 6 12 12"></path>'
+// Hugeicons Stroke Rounded "check" and "x", as the app draws them (MIT: resources/licenses/hugeicons/LICENSE).
+const CHECK_MARK =
+  '<path d="m5 13.26l2.586 2.697C8.252 16.652 8.586 17 9 17s.748-.348 1.414-1.043L19 7"></path>'
+const CROSS_MARK = '<path d="m18 6l-6 6m0 0l-6 6m6-6l6 6m-6-6L6 6"></path>'
 
 function pageStart(title: string): string {
   const translate = callbackTranslate()
@@ -107,7 +109,7 @@ function pageMain(
   const icon =
     mark === 'waiting' || mark === 'neutral'
       ? ''
-      : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${mark === 'success' ? CHECK_MARK : CROSS_MARK}</svg>`
+      : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${mark === 'success' ? CHECK_MARK : CROSS_MARK}</svg>`
   return `    <main${className ? ` class="${className}"` : ''}>
       <div class="mark ${mark}" aria-hidden="true">${icon}</div>
       <h1>${escapeHtml(heading)}</h1>

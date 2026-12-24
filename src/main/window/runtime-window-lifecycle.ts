@@ -1,7 +1,5 @@
-import { ipcMain, type BrowserWindow } from 'electron'
-import type { AgentListVerdictUpdate } from '../../shared/agent-status/presentation/agent-list-status'
+import type { BrowserWindow } from 'electron'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
-import { addFanoutListener } from '../runtime/events/event-listener-fanout'
 import { registerSleepingMailAvailability } from './renderer-relays/sleeping-mail-window-relay'
 import {
   clearProcessRuntimeNotifier,
@@ -31,16 +29,6 @@ export function registerRuntimeWindowLifecycle(
 
   const mainWebContents = mainWindow.webContents
   const rendererNotifications = main.notifications
-  // Only this window's live document speaks for the Agents list; a gone one leaves no verdicts behind.
-  const releaseAgentListVerdicts = addFanoutListener(
-    ipcMain,
-    'agentStatus:listVerdicts',
-    (event: Electron.IpcMainEvent, update: AgentListVerdictUpdate | null) => {
-      if (event.sender === mainWebContents && event.senderFrame === mainWebContents.mainFrame) {
-        runtime.applyAgentListUpdate(update)
-      }
-    }
-  )
   const releaseSleepingMailAvailability = registerSleepingMailAvailability(mainWindow, runtime)
   registerRendererDocumentNavigation(mainWebContents, () => {
     rendererNotifications.onMainFrameReloadStarted()
@@ -64,7 +52,6 @@ export function registerRuntimeWindowLifecycle(
     runtime.setAgentListPublication(null)
   })
   mainWindow.on('closed', () => {
-    releaseAgentListVerdicts()
     releaseSleepingMailAvailability()
     runtime.setAgentListPublication(null)
     rendererNotifications.close()

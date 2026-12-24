@@ -117,17 +117,13 @@ function ownerContext(db: OrchestrationDb, ctx: Partial<RpcContext>): RpcContext
   return { runtime: { getOrchestrationDb: () => db }, ...ctx } as RpcContext
 }
 
-it('lets a person on a paired window or phone Clear and Stop from the dock', async () => {
+it('lets a person on a paired window Clear and Stop from the dock', async () => {
   const db = new OrchestrationDb(':memory:')
   databases.push(db)
   const people: Partial<RpcContext>[] = [
     {
       caller: { kind: 'paired-device', deviceId: 'paired-desktop' },
       clientCapabilities: [ORCHESTRATION_PERSON_APPROVALS_CLIENT_CAPABILITY]
-    },
-    {
-      caller: { kind: 'paired-device', deviceId: 'paired-phone' },
-      clientKind: 'mobile'
     }
   ]
   for (const person of people) {
@@ -146,6 +142,7 @@ it("refuses an agent's or a paired Orca's call even when it says it is a person'
   const db = new OrchestrationDb(':memory:')
   databases.push(db)
   const agents: Partial<RpcContext>[] = [
+    { caller: { kind: 'paired-device', deviceId: 'paired-phone' }, clientKind: 'mobile' },
     {
       caller: { kind: 'paired-device', deviceId: 'paired-agent', agent: true },
       clientCapabilities: [ORCHESTRATION_PERSON_APPROVALS_CLIENT_CAPABILITY]
@@ -218,8 +215,8 @@ it('stops a worker once for a double-clicked and then retried dock Stop', async 
     .prepare("UPDATE worker_dispatches SET state = 'ready' WHERE dispatch_id = ?")
     .run(dispatch.id)
   const ctx = ownerContext(db, {
-    caller: { kind: 'paired-device', deviceId: 'paired-phone' },
-    clientKind: 'mobile'
+    caller: { kind: 'paired-device', deviceId: 'paired-desktop' },
+    clientCapabilities: [ORCHESTRATION_PERSON_APPROVALS_CLIENT_CAPABILITY]
   })
   const press = (requestId: string) =>
     ownerAction('orchestration.workerDockStop', ctx, {

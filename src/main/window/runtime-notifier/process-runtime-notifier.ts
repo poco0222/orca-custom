@@ -12,7 +12,6 @@ import {
   type RuntimeTrackedWindowSet
 } from '../runtime-tracked-windows'
 import { agentLaunchWindowNotices } from '../renderer-relays/agent-launch-tab-publish-relay'
-import { requestAgentPaneActivityFromRenderer } from '../renderer-relays/agent-pane-activity-relay'
 import { requestSessionTabCloseFromRenderer } from '../renderer-relays/session-tab-close-request-relay'
 import { resumeSleepingAgentsInWindow } from '../renderer-relays/sleeping-mail-window-relay'
 import { requestTerminalPaneMoveFromRenderer } from '../renderer-relays/terminal-pane-move-request-relay'
@@ -262,13 +261,7 @@ export function ensureProcessRuntimeNotifier(
       targets.sendToBrowserPageOwner(browserPageId, 'runtime:browserRemoteViewersChanged', {
         browserPageId,
         hasRemoteViewers
-      }),
-    applyAgentPaneActivity: (change) => {
-      const mainWin = targets.resolveLiveWindow(MAIN_WINDOW_KEY)
-      return mainWin
-        ? requestAgentPaneActivityFromRenderer(mainWin, change)
-        : Promise.reject(new Error('renderer_unavailable'))
-    }
+      })
   })
 
   state.detachClientEvents = runtime.onClientEvent(

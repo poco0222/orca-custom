@@ -46,11 +46,6 @@ export function translateHostAccessLinkError(
         'auto.lib.remotePairingCopy.incompatiblePayload',
         'This access link is invalid or incompatible with this version of Orca. Generate a new link on the other host.'
       )
-    case 'mobile-only':
-      return t(
-        'auto.lib.remotePairingCopy.mobileOnly',
-        'This link grants mobile-only access. Generate a link for another Orca client.'
-      )
     case 'invalid-destination':
       return t(
         'auto.lib.remotePairingCopy.invalidDestination',

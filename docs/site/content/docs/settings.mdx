@@ -45,7 +45,7 @@ Settings are grouped into panes. Everything here is searchable with `Cmd-,` then
 Choose whether agents open as chats under **Settings → Chat** or **Settings → Agents** for this computer (a [Remote Orca Server](/docs/remote-servers)'s settings page doesn't offer it). **Open agents as** sets the default to **Chat** or **Terminal**, and each supported agent's row in the **Installed** list has its own **Chat | CLI** override. Existing users keep their previous launch choices, and existing conversations keep their form. See [Chat UI](/docs/agents/native-chat).
 
 - **Behavior** — choose whether follow-ups queue, whether sending moves the scroll position, when idle chat agents stop, whether working chats resume after a restart, and whether a usage-limited chat continues automatically after its limit resets. Set permission defaults for new sessions under **Agents**; an existing chat keeps its own mode.
-- **Agents** — choose Chat or CLI for each supported agent. Choices apply to starts from this desktop, including CLI, orchestration, and relayed phone launches. If Antigravity's chat runtime is not installed, its row offers **Install**; **Remove** stops its running chats and removes the runtime while keeping chat history.
+- **Agents** — choose Chat or CLI for each supported agent. Choices apply to starts from this desktop, including CLI and orchestration launches. If Antigravity's chat runtime is not installed, its row offers **Install**; **Remove** stops its running chats and removes the runtime while keeping chat history.
 - **Appearance** — choose a chat **Font family** (with a preview and suggestions from installed fonts), **Text size** and **Code text size** in pixels, **Line height**, **Width**, and **Contrast**. Turn on **Match terminal interface** to use your terminal's font and colors for the whole chat, and stay in sync if you change your terminal theme later; the font and size controls are disabled while it is on. **Reset chat appearance** restores the defaults.
 - **Inline visuals** — let the agent show charts, diagrams, and mockups inside its replies. Applies to newly started chats.
 - **Chat naming** — new chats use their own agent and account to generate a name by default. Choose a different naming agent under **Advanced**; previously saved naming commands and arguments continue to work.
@@ -73,7 +73,7 @@ Choose whether agents open as chats under **Settings → Chat** or **Settings �
 ## Quick Commands
 
 - Saved terminal commands and agent-prompt presets, scoped globally or to a project. Each row has a copy control for the command body.
-- Scope filters for reviewing and editing the command list. The same list syncs to the [mobile companion](/docs/mobile).
+- Scope filters for reviewing and editing the command list.
 - With remote or multi-host setups, commands are grouped by the Orca host that owns them (**Saved on**). Host ownership is separate from Global/Project scope and from where the command runs — see [Terminal → Quick Commands](/docs/terminal#quick-commands).
 
 ## Agents
@@ -135,7 +135,7 @@ Choose whether agents open as chats under **Settings → Chat** or **Settings �
 
 ## Notifications
 
-- Choose a paired server in the Settings host picker to view and change the notifications it sends for its agents and terminals, including phone pushes. Older servers must be updated to edit these switches. Local sound and per-machine controls apply to this computer. See [Notifications & Inbox](/docs/notifications#per-machine).
+- Choose a paired server in the Settings host picker to view and change the notifications it sends for its agents and terminals. Older servers must be updated to edit these switches. Local sound and per-machine controls apply to this computer. See [Notifications & Inbox](/docs/notifications#per-machine).
 - Agent-finished: system, sound, chip.
 - Custom desktop notification sound per category.
 - **Machines** — choose which machines can show notifications on this computer (this computer, SSH targets, paired Orca Servers). A paired server's switch also covers work reached through it; a newly added machine still notifies. See [Notifications & Inbox](/docs/notifications#per-machine).
@@ -177,8 +177,6 @@ Choose whether agents open as chats under **Settings → Chat** or **Settings �
 
 - Pair and connect to remote Orca runtimes in one server list. Use **Add server** to paste an access link, install on an SSH host, or set up a Cloud VM; each row shows its status and puts less-common actions in its **⋯** menu.
 - Advertise this desktop app as a server under **Share this computer** and create revocable access links.
-- Set this desktop's **Machine name** for paired mobile hosts; leave it blank to use the detected computer name. See [Mobile companion](/docs/mobile#pairing).
-- Select a paired server in the Settings host picker, then open **Mobile** to generate a phone pairing QR code for that server and revoke its paired phones. Relay pairing requires the server to be signed in to Orca; local-only pairing uses the server's network or Tailscale path.
 - Advanced default runtime selection (**New projects open on**) for server-routed projects, terminals, and provider checks.
 
 ## Shortcuts

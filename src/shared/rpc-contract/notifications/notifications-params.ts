@@ -1,10 +1,5 @@
 import { z } from 'zod'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
-import {
-  MOBILE_PUSH_APNS_ENVIRONMENTS,
-  MOBILE_PUSH_PLATFORMS,
-  MOBILE_PUSH_TOKEN_DIGEST_MAX_CHARS
-} from '../../notifications/mobile-push-contract'
 
 export const NotificationUnsubscribeParams = lazyZodSchema(() =>
   z.object({
@@ -35,32 +30,6 @@ export const NotificationGetMissedSinceParams = lazyZodSchema(() =>
   })
 )
 
-export const NotificationPushFilterParams = lazyZodSchema(() =>
-  z.object({
-    onlyWhenDesktopAway: z.boolean().optional(),
-    onlyWhenAgentNeedsInput: z.boolean().optional(),
-    sound: z.boolean().optional(),
-    badge: z.boolean().optional(),
-    clearBadgeOnOpen: z.boolean().optional()
-  })
-)
-
-export const NotificationRegisterPushParams = lazyZodSchema(() =>
-  z
-    .object({
-      platform: z.enum(MOBILE_PUSH_PLATFORMS),
-      token: z.string().min(1).max(4096),
-      apnsEnvironment: z.enum(MOBILE_PUSH_APNS_ENVIRONMENTS).optional(),
-      filter: NotificationPushFilterParams
-    })
-    // Device identity is handler-owned; reject caller-supplied deviceId instead of silently dropping it.
-    .strict()
-    // APNs tokens require their minting environment; never default a missing one to production.
-    .refine((params) => params.platform !== 'ios' || params.apnsEnvironment !== undefined, {
-      message: 'apnsEnvironment is required for ios'
-    })
-)
-
 export const NotificationsSubscribeParams = lazyZodSchema(() =>
   z.object({ includeDesktopSuppressed: z.boolean().optional() }).optional()
 )
@@ -68,17 +37,3 @@ export const NotificationsSubscribeParams = lazyZodSchema(() =>
 export const NotificationReportDesktopPresenceParams = lazyZodSchema(() =>
   z.object({ away: z.boolean() })
 )
-
-export const NOTIFICATION_PUSH_COVERAGE_MAX_DIGESTS = 64
-
-export const NotificationPushCoverageParams = lazyZodSchema(() =>
-  z.object({
-    tokenDigests: z
-      .array(z.string().min(1).max(MOBILE_PUSH_TOKEN_DIGEST_MAX_CHARS))
-      .max(NOTIFICATION_PUSH_COVERAGE_MAX_DIGESTS),
-    /** The alert's burst-cooldown subject on the host: its attention key, else its workspace id. */
-    subject: z.string().min(1).max(4096)
-  })
-)
-
-export type NotificationPushCoverageRequest = z.infer<typeof NotificationPushCoverageParams>

@@ -6,8 +6,7 @@
  * Caught:
  * - Direct calls to `LOCALIZATION_FUNCTION_NAMES` (`t`, `translate`,
  *   `translateMain`, `translateSearchKeyword`), file-local named import or
- *   translation-hook aliases (`useTranslate`, `useTranslation`,
- *   `useMobileTranslation`), and member calls `*.t(...)` (including optional
+ *   translation-hook aliases (`useTranslate`, `useTranslation`), and member calls `*.t(...)` (including optional
  *   chaining such as `i18n?.t(...)` / `t?.(...)` and dynamic key expressions)
  *   anywhere inside:
  *   1. Child subtrees of lowercase `<style>...</style>` or `<script>...</script>`.
@@ -30,7 +29,7 @@
 import path from 'node:path'
 
 const RAW_HTML_ELEMENTS = new Set(['style', 'script'])
-const TRANSLATOR_RETURN_HOOK_NAMES = new Set(['useTranslate', 'useMobileTranslation'])
+const TRANSLATOR_RETURN_HOOK_NAMES = new Set(['useTranslate'])
 const TRANSLATION_OBJECT_HOOK_NAMES = new Set(['useTranslation'])
 const INTRINSIC_HTML_TAG_RE = /^[a-z]/
 const RAW_ELEMENT_VIOLATIONS_BY_SCAN = new WeakMap()

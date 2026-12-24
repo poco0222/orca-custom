@@ -137,4 +137,3 @@ export type TopLevelView =
   | 'space'
   | 'skills'
   | 'plugins'
-  | 'mobile'

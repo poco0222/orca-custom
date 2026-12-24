@@ -119,6 +119,7 @@ describe('a desktop paired over Relay only', () => {
           name: 'Desk over Relay',
           pairingCode: encodePairingOffer({
             v: 2,
+            scope: 'runtime' as const,
             endpoint: connection.endpoint,
             publicKeyB64: connection.hostPublicKeyB64,
             deviceToken: connection.credential.deviceToken,

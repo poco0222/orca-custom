@@ -14,7 +14,6 @@ export type PairingCodeParseFailureReason =
   | 'extra-text-or-quotes'
   | 'whitespace-in-code'
   | 'incomplete-code'
-  | 'mobile-only'
   | 'expired-link'
   | 'unsupported-version'
   | 'incompatible-payload'
@@ -34,7 +33,6 @@ export function encodePairingOffer(offer: PairingOffer): string {
   if (base64url.length > PAIRING_CODE_MAX_CHARACTERS) {
     throw new Error('Pairing offer exceeds safe size')
   }
-  // Android camera intents and Expo Router retain custom-scheme query parameters more reliably than fragments.
   return `orca://pair?code=${base64url}`
 }
 
@@ -70,7 +68,6 @@ function extractPairingCodeFromUrl(url: string): string | null {
   return parsed.hash ? parsed.hash.slice(1) || null : null
 }
 
-// Mobile paste accepts either the copied deep link or bare base64 code.
 export function parsePairingCode(input: string): PairingOffer | null {
   if (input.length > PAIRING_INPUT_MAX_CHARACTERS) {
     return null
@@ -148,7 +145,7 @@ export function parsePairingCodeDetailed(input: string): ParsePairingCodeDetaile
   }
 
   const validated = PairingOfferSchema.safeParse(raw)
-  if (validated.success) {
+  if (validated.success && validated.data.scope === 'runtime') {
     return { ok: true, offer: validated.data }
   }
   return { ok: false, reason: classifyInvalidPairingPayload(raw) }
@@ -194,7 +191,7 @@ function classifyInvalidPairingPayload(raw: unknown): PairingCodeParseFailureRea
     return 'invalid-input'
   }
   if (raw.scope === 'mobile') {
-    return 'mobile-only'
+    return 'incompatible-payload'
   }
   if (typeof raw.v === 'number' && raw.v !== PAIRING_OFFER_VERSION) {
     return 'unsupported-version'
@@ -218,5 +215,9 @@ function decodeBase64ToUtf8(base64: string): string {
 
 function decodePairingBase64(base64url: string): PairingOffer {
   const base64 = normalizePairingBase64(base64url)
-  return PairingOfferSchema.parse(JSON.parse(decodeBase64ToUtf8(base64)))
+  const offer = PairingOfferSchema.parse(JSON.parse(decodeBase64ToUtf8(base64)))
+  if (offer.scope !== 'runtime') {
+    throw new Error('An explicit runtime scope is required.')
+  }
+  return offer
 }

@@ -12,7 +12,7 @@ Tests that:
 - Assert only mock calls, mock-supplied values, or fixtures the test built; or check `mock.calls[i][j]` when order doesn't matter.
 - Promise inputs or behavior the setup never exercises, including unread fields and scale params (`it.each([1_000, 10_000])`) that change nothing.
 - Claim pixel, layout, or interaction coverage from static markup, happy-dom/jsdom, or Tailwind/`data-slot` class strings.
-- Re-test one contract per layer (shared/IPC/renderer/mobile/CLI), per desktop+mobile copy, or per locale/agent.
+- Re-test one contract per layer (shared/IPC/renderer/CLI), per client, or per locale/agent.
 - Use Cartesian `it.each`, or branch inside a parameterized body, instead of one case per distinct behavior.
 - Copy inventories, manifests, exports, strings, registry lists, or counts (`registry.size).toBe(50)`).
 - Assert copy or translations (`changeLanguage('es')` + `getByText`, `key.replace('{{x}}', …)`).

@@ -3463,7 +3463,7 @@
         "cb4d287238": "Sunucu adı",
         "3affe7de3a": "Bu tarayıcının ulaşabildiği bir Orca sunucusundan eşleştirme URL'si yapıştırın.",
         "e3bcd082ac": "Orca'ya Bağlan",
-        "mobileScopeRejected": "Bu QR kodu sınırlı (mobil) erişim sağlar. Tam web uygulamasını kullanmak için Ayarlar → Çalışma Zamanı Ortamları → Bu Orca Sunucusunu Paylaş → Yeni Bağlantı üzerinden tarayıcı erişim bağlantısını açın.",
+        "mobileScopeRejected": "Bu bağlantı, web uygulamasını açamayan sınırlı erişim sağlar. Ayarlar → Çalışma Zamanı Ortamları → Bu Orca Sunucusunu Paylaş → Yeni Bağlantı üzerinden tarayıcı erişim bağlantısını açın.",
         "replaceSavedServer": "Bu bağlantı \"{{name}}\" ({{endpoint}}) dışında farklı bir sunucuya bağlanır. Yalnızca aşağıdaki uç noktaya güveniyorsanız bağlanın.",
         "keepSavedServer": "Kayıtlı sunucuyu koru",
         "invalidPairingInput": "Geçerli bir Orca eşleştirme URL’si veya eşleştirme kodu girin.",
@@ -3601,8 +3601,8 @@
           "c6cf133786": "Bu çalışma alanı artık kullanılamıyor.",
           "5366d13eec": "Çalışma alanı silindi, branch korundu",
           "2e17f825d4": "Worktree silindi, branch korundu",
-          "runtimeScopeForbiddenTitle": "Bu bağlantının sınırlı (mobil) erişimi var",
-          "runtimeScopeForbiddenDescription": "Mobil kapsamlı bir eşleştirmede çalışma alanları kullanılamaz. Ayarlar → Çalışma Zamanı Ortamları → Bu Orca Sunucusunu Paylaş üzerinden tarayıcı erişim bağlantısını kullanarak yeniden bağlanın.",
+          "runtimeScopeForbiddenTitle": "Bu bağlantının sınırlı erişimi var",
+          "runtimeScopeForbiddenDescription": "Sınırlı erişimli bir eşleştirmede çalışma alanları kullanılamaz. Ayarlar → Çalışma Zamanı Ortamları → Bu Orca Sunucusunu Paylaş üzerinden tarayıcı erişim bağlantısını kullanarak yeniden bağlanın.",
           "a17f4d2e93": "Bu çalışma alanı güncellenemedi.",
           "preservedBranchCleanupHostAmbiguous": "\"{{value0}}\" için birden fazla korunan branch temizliği bekliyor; sunucuyu belirtin.",
           "metadata": {
@@ -3783,7 +3783,6 @@
       },
       "remotePairingCopy": {
         "invalidInput": "Bir Orca erişim bağlantısı veya salt eşleştirme kodu girin.",
-        "mobileOnly": "Bu bağlantı yalnızca mobil erişim sağlar. Başka bir Orca istemcisi için bir bağlantı oluşturun.",
         "invalidDestination": "Bu erişim bağlantısı geçersiz bir hedef içeriyor.",
         "unsupportedDestination": "Bu erişim bağlantısı desteklenmeyen bir hedef içeriyor.",
         "nonConnectableDestination": "Bu erişim bağlantısı bağlanılamayan bir hedef içeriyor.",
@@ -6003,10 +6002,10 @@
           },
           "MobileDriverOverlay": {
             "c6460cf584": "Geri al",
-            "c44659e09f": "Telefon kontrolde",
-            "c7e4a2b8f1": "Telefonunuz kontrolde",
-            "4b7e1c9a20": "Hâlâ telefonunuzun boyutlarına göre ayarlı",
-            "9d2f6a3e58": "Telefon oturumunuz sona erdi. Bu pencereye sığdırmak için geri yükleyin.",
+            "c44659e09f": "Başka cihazda kontrol ediliyor",
+            "c7e4a2b8f1": "Kontrol başka bir cihazda",
+            "4b7e1c9a20": "Boyut hâlâ başka bir cihaza göre",
+            "9d2f6a3e58": "Diğer cihazın oturumu sona erdi. Bu pencereye sığdırmak için geri yükleyin.",
             "1e5c8b7d43": "Geri yükle",
             "6a3d9f2c71": "Tümünü geri yükle",
             "8c1a5e9f36": "Masaüstünden yazı girişi duraklatıldı. Çıktı akışı devam ediyor.",
@@ -10244,12 +10243,8 @@
           "283bebb198": "MCP Yapılandırmaları"
         },
         "MobilePane": {
-          "3939fd062c": "Bir cihazı iptal etmek, o cihazın bağlantısını hemen keser.",
-          "254a6d09e4": "Eşleştirildi",
           "870e1b5ca5": "Cihaz iptal edilemedi",
-          "2e3dd0bc29": "Cihaz iptal edildi",
-          "legacyEncryption": "Eski şifreleme kullanıyor. Bu cihazdaki Orca uygulamasını güncelleyin.",
-          "5f539ff331": "Eşleştirilmiş Cihazlar"
+          "2e3dd0bc29": "Cihaz iptal edildi"
         },
         "NotificationsPane": {
           "2772d2f257": "Tetikleyen worktree zaten görünürken bildirimleri atlayın.",
@@ -11333,7 +11328,7 @@
             "be3a748ebb": "Claude Hesapları",
             "deepseek": {
               "title": "DeepSeek API",
-              "description": "DeepSeek API ön ödemeli bakiyenizi durum çubuğunda ve mobilde takip edin.",
+              "description": "DeepSeek API ön ödemeli bakiyenizi durum çubuğunda takip edin.",
               "kw": {
                 "deepseek": "deepseek",
                 "dsh": "dsh",
@@ -12933,7 +12928,7 @@
         },
         "agent-workspace-trust-copy": {
           "title": "Orca bir ajan başlattığında klasöre güven",
-          "description": "Orca'nın başlattığı ajanlar \"Bu klasöre güveniyor musunuz?\" sorusunu atlayabilir; böylece projenin ajan kancaları ve ayarları hemen çalışır. Bunu bir repository için o repository'nin ayarlarından kapatabilirsiniz. Ajanların her zaman sorması için bunu kapatın. Orkestrasyon çalışanı, otomasyon veya telefonunuzdan başlatılan bir ajan gibi gözetiminiz dışında çalışırken soru soran bir ajan, terminalinde yanıt verene kadar bekler. Zaten güvenilen klasörlere güvenilmeye devam edilir."
+          "description": "Orca'nın başlattığı ajanlar \"Bu klasöre güveniyor musunuz?\" sorusunu atlayabilir; böylece projenin ajan kancaları ve ayarları hemen çalışır. Bunu bir repository için o repository'nin ayarlarından kapatabilirsiniz. Ajanların her zaman sorması için bunu kapatın. Orkestrasyon çalışanı veya otomasyon gibi gözetiminiz dışında çalışırken soru soran bir ajan, terminalinde yanıt verene kadar bekler. Zaten güvenilen klasörlere güvenilmeye devam edilir."
         },
         "agent-generated-tab-title-copy": {
           "19ad21615a": "Sekme başlıklarını otomatik oluştur",
@@ -13858,7 +13853,7 @@
             "retiredWorktreeName": "kullanımdan kaldırılan worktree adları",
             "automation": "otomasyonlar",
             "automationRun": "otomasyon çalıştırmaları",
-            "mobileTabSelection": "mobil sekme seçimleri",
+            "mobileTabSelection": "diğer cihazlardaki sekme seçimleri",
             "uiRouting": "kenar çubuğu ve filtre ayarları"
           },
           "loadFailed": "Orca'da SSH sunucuları ve tamamlanmamış taşıma işlemleri yüklenemedi. Yeniden denemek için Ayarlar bölümünü tekrar açın.",
@@ -14762,7 +14757,7 @@
           "notConfiguredHelp": "Aşağıda bir DeepSeek API anahtarı kaydedin veya ortamınızda DEEPSEEK_API_KEY değişkenini ayarlayın.",
           "usingEnvHelp": "Orca, DEEPSEEK_API_KEY değişkenini bu bilgisayarın ortamından okur. Bunun yerine aşağıda kaydedeceğiniz anahtarı kullanabilirsiniz.",
           "keySaveFailed": "DeepSeek API anahtarı güncellenemedi.",
-          "subtitle": "DeepSeek API ön ödemeli bakiyenizi durum çubuğunda ve mobilde takip edin.",
+          "subtitle": "DeepSeek API ön ödemeli bakiyenizi durum çubuğunda takip edin.",
           "title": "DeepSeek API",
           "consoleLink": "API anahtarı al",
           "detailsUnavailable": "DeepSeek API anahtarı ayrıntıları yalnızca Orca'nın çalıştığı bilgisayarda okunabilir.",
@@ -16620,9 +16615,7 @@
           "revokedTitle": "Erişim iptal edildi",
           "revokedOfferBody": "Bu eşleştirme bağlantısı artık kullanılamaz.",
           "revokedDeviceBody": "{{deviceName}} bağlantısı kesildi ve artık bağlanamaz.",
-          "cliMobileTitle": "Mobil eşleştirme bağlantısı oluşturuldu",
           "cliRuntimeTitle": "Uzaktan erişim bağlantısı oluşturuldu",
-          "pairedMobileTitle": "Telefon eşleştirildi",
           "pairedRuntimeTitle": "Uzak istemci eşleştirildi",
           "cliBadge": "CLI",
           "localBadge": "Bu bilgisayar",
@@ -17919,10 +17912,10 @@
           },
           "BrowserMobileDriverOverlay": {
             "a6914ee43f": "Geri al",
-            "f4ecd61552": "Bu sekme telefonunuzdan kontrol ediliyor. Masaüstünde kullanmak için geri alın.",
+            "f4ecd61552": "Bu sekme başka bir cihazdan kontrol ediliyor. Burada kullanmak için kontrolü geri alın.",
             "d9768ec642": "Tarayıcı girişi duraklatıldı",
-            "20539eca03": "Bu tarayıcı mobil cihaz tarafından kontrol ediliyor",
-            "7c31b0da94": "Bu sekme geri alınamadı. Telefon oturumunu kontrol edip tekrar deneyin."
+            "20539eca03": "Başka bir cihaz bu tarayıcıyı kontrol ediyor",
+            "7c31b0da94": "Bu sekme geri alınamadı. Bağlantıyı kontrol edip tekrar deneyin."
           },
           "BrowserPane": {
             "1ded0d3168": "Ekran Görüntüsünü Kopyala",
@@ -22896,7 +22889,7 @@
         "boldBrightDescription": "Kalın metni sekiz temel ANSI renginin parlak varyantıyla çizer. Normal renklerini korumak için kapatın."
       },
       "terminalThemes": {
-        "serverDescription": "{{host}} tarafından telefonlar ve başsız terminaller için kullanılan terminal temaları.",
+        "serverDescription": "{{host}} tarafından başsız terminaller için kullanılan terminal temaları.",
         "serverLoadFailed": "{{host}} üzerinden terminal temaları yüklenemedi.",
         "retry": "Tekrar dene"
       },
@@ -22936,6 +22929,13 @@
       "integrations": {
         "hostBadgeShowing": "{{value0}} üzerindeki entegrasyonlar gösteriliyor.",
         "hostBadgeLocalUnchanged": "Bu bilgisayardaki oturumlar değişmeden kalır."
+      },
+      "existingAccess": {
+        "oldDevices": {
+          "title": "Eski cihaz erişimi",
+          "paired": "Eşleştirildi {{value0}}",
+          "note": "Bu cihazlar önceki bir sürümle eşleştirildi ve artık bağlanamaz. İptal etmek, kayıtlı erişimlerini kaldırır."
+        }
       }
     },
     "agentChildRow": {
@@ -23240,11 +23240,6 @@
     "integrations": {
       "statusUnavailable": "Kullanılamıyor",
       "hostUnreachable": "{{host}} sunucusuna ulaşılamadı."
-    },
-    "mobile": {
-      "web": {
-        "pairFromTerminal": "Bu sunucuyla bir telefon eşleştirmek için bir terminal açın ve `orca pair --mobile` komutunu çalıştırın."
-      }
     }
   },
   "dashboardPopout": {

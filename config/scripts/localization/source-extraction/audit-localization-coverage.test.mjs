@@ -54,7 +54,6 @@ describe('localization coverage audit', () => {
       'error-message: Reading more items failed',
       'error-message: The upload went wrong'
     ])
-    expect(scan('mobile/src/bots/x.ts', source)).toHaveLength(2)
     expect(scan('src/renderer/src/components/terminal/x.ts', source)).toEqual([])
   })
 

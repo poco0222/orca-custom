@@ -11,7 +11,7 @@ export const getAccountsDeepSeekSearchEntries = createLocalizedCatalog(() => [
     title: translate('auto.components.settings.accounts.search.deepseek.title', 'DeepSeek API'),
     description: translate(
       'auto.components.settings.accounts.search.deepseek.description',
-      'Track your DeepSeek API prepaid balance in the status bar and on mobile.'
+      'Track your DeepSeek API prepaid balance in the status bar.'
     ),
     keywords: [
       ...translateSearchKeyword(

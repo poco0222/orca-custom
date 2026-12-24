@@ -1,5 +1,3 @@
-import fs from 'node:fs'
-import path from 'node:path'
 import process from 'node:process'
 import { pathToFileURL } from 'node:url'
 import { readTrackedSources, runEntryRatchet } from '../../ratchet-baseline/ratchet-baseline.mjs'
@@ -8,30 +6,15 @@ import { readTrackedSources, runEntryRatchet } from '../../ratchet-baseline/ratc
 //
 // oxlint already fails any file that exceeds max-lines WITHOUT a suppression, so
 // the only way a file grows past the budget is by adding an `eslint/oxlint-disable
-// max-lines` comment or a per-file `max-lines` bump in mobile/.oxlintrc.json. This
-// check freezes the set of files currently allowed to do that (the baseline) and
+// max-lines` comment. This check freezes the set of existing suppressions and
 // fails CI when a NEW bypass appears — the existing over-limit files are
 // grandfathered; new ones must split instead. The baseline may only shrink.
 
 const BASELINE_PATH = 'config/max-lines-baseline.txt'
-const MOBILE_CONFIG_PATH = 'mobile/.oxlintrc.json'
 // Exclude gate/fixtures containing directive text as data or scanning self-flags.
 const SELF_FILES = new Set([
   'config/scripts/static-analysis/ratchets/source-budget/check-max-lines-ratchet.mjs'
 ])
-
-export function defaultLimitForPath(p) {
-  if (/\.(test|spec)\.(ts|tsx|mts|cts)$/.test(p)) {
-    return 800
-  }
-  if (p.endsWith('.tsx')) {
-    return 400
-  }
-  if (p.endsWith('.mjs')) {
-    return 600
-  }
-  return 300
-}
 
 // True if the source contains an eslint/oxlint disable directive listing `max-lines`
 // (block or line, bare or compound, with or without a `-- Why:` reason).
@@ -52,24 +35,6 @@ export function hasMaxLinesDisable(sourceText) {
   return false
 }
 
-// Only budget increases bypass max-lines; lower maxima are stricter.
-export function collectMobileBumps(configText) {
-  const cfg = JSON.parse(configText)
-  const bumps = []
-  for (const override of cfg.overrides ?? []) {
-    const rule = override.rules?.['max-lines']
-    if (!Array.isArray(rule) || typeof rule[1]?.max !== 'number') {
-      continue
-    }
-    for (const glob of override.files ?? []) {
-      if (rule[1].max > defaultLimitForPath(glob)) {
-        bumps.push(`mobile-config ${glob}`)
-      }
-    }
-  }
-  return bumps
-}
-
 export function collectCurrentSuppressions(root = process.cwd()) {
   const sources = readTrackedSources(
     root,
@@ -79,11 +44,6 @@ export function collectCurrentSuppressions(root = process.cwd()) {
   const entries = [...sources]
     .filter(([, src]) => hasMaxLinesDisable(src))
     .map(([rel]) => `inline ${rel}`)
-
-  const mobileCfgPath = path.join(root, MOBILE_CONFIG_PATH)
-  if (fs.existsSync(mobileCfgPath)) {
-    entries.push(...collectMobileBumps(fs.readFileSync(mobileCfgPath, 'utf8')))
-  }
 
   return entries.sort()
 }
@@ -99,8 +59,8 @@ const RATCHET = {
   ],
   collect: collectCurrentSuppressions,
   fix: [
-    'An `inline` entry added an eslint/oxlint-disable max-lines comment; a `mobile-config` entry',
-    'added a per-file max-lines bump in mobile/.oxlintrc.json. Orca caps file size (300',
+    'An `inline` entry added an eslint/oxlint-disable max-lines comment.',
+    'Orca caps file size (300',
     '.ts/.mts/.cts / 400 .tsx / 600 .mjs / 800 test — non-blank, non-comment lines).',
     'Fix it: SPLIT the file into focused modules — do NOT suppress the rule.'
   ]

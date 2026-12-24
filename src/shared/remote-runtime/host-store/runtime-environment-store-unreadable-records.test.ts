@@ -23,6 +23,7 @@ import { readPersistedEnvironmentStore } from './runtime-environment-store-file'
 
 const pairing = {
   v: 2 as const,
+  scope: 'runtime' as const,
   endpoint: 'wss://server.example/runtime',
   publicKeyB64: Buffer.alloc(32, 1).toString('base64'),
   deviceToken: 'private-device-token',

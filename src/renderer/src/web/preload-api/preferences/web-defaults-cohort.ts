@@ -102,7 +102,4 @@ export function seedBrowserCohortDefaults(
       settings.experimentalActivityCenter = false
     }
   }
-  if (existing && typeof settings.showMobileButton !== 'boolean') {
-    settings.showMobileButton = true
-  }
 }

@@ -154,7 +154,7 @@
               },
               {
                 "name": "@hugeicons/core-free-icons",
-                "message": "The package root pulls every icon (about 7 MB) into the bundle. Import from mobile/src/ui/icons/icon-set.ts, or deep-import one icon by path (@hugeicons/core-free-icons/Home01Icon)."
+                "message": "The package root pulls every icon (about 7 MB) into the bundle. Use the local Hugeicons adapter via lucide-react."
               }
             ],
             "patterns": [
@@ -198,7 +198,7 @@
               },
               {
                 "name": "@hugeicons/core-free-icons",
-                "message": "The package root pulls every icon (about 7 MB) into the bundle. Import from mobile/src/ui/icons/icon-set.ts, or deep-import one icon by path (@hugeicons/core-free-icons/Home01Icon)."
+                "message": "The package root pulls every icon (about 7 MB) into the bundle. Use the local Hugeicons adapter via lucide-react."
               }
             ],
             "patterns": [
@@ -216,7 +216,7 @@
       }
     },
     {
-      "files": ["src/**/*.{ts,tsx}", "mobile/**/*.{ts,tsx}"],
+      "files": ["src/**/*.{ts,tsx}"],
       "excludeFiles": [
         "**/*.{test,spec}.{ts,tsx}",
         "**/__tests__/**",
@@ -238,9 +238,7 @@
         "src/renderer/src/store/slices/agent-inventory/local-agent-inventory-refresh.ts",
         "src/renderer/src/components/automations/use-automations-page-store-state.ts",
         "src/renderer/src/hooks/composer-state/workspace-target/host-runtime-effects.ts",
-        "src/renderer/src/hooks/composer-state/workspace-identity/workspace-identity-state.ts",
-        "mobile/src/agents/mobile-agent-catalog.ts",
-        "src/agents/mobile-agent-catalog.ts"
+        "src/renderer/src/hooks/composer-state/workspace-identity/workspace-identity-state.ts"
       ],
       "rules": {
         "no-restricted-imports": [
@@ -259,7 +257,7 @@
               },
               {
                 "name": "@hugeicons/core-free-icons",
-                "message": "The package root pulls every icon (about 7 MB) into the bundle. Import from mobile/src/ui/icons/icon-set.ts, or deep-import one icon by path (@hugeicons/core-free-icons/Home01Icon)."
+                "message": "The package root pulls every icon (about 7 MB) into the bundle. Use the local Hugeicons adapter via lucide-react."
               }
             ],
             "patterns": [
@@ -472,7 +470,7 @@
               },
               {
                 "name": "@hugeicons/core-free-icons",
-                "message": "The package root pulls every icon (about 7 MB) into the bundle. Import from mobile/src/ui/icons/icon-set.ts, or deep-import one icon by path (@hugeicons/core-free-icons/Home01Icon)."
+                "message": "The package root pulls every icon (about 7 MB) into the bundle. Use the local Hugeicons adapter via lucide-react."
               }
             ],
             "patterns": [

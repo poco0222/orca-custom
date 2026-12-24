@@ -105,15 +105,11 @@ describe('pr-e2e-source-routing', () => {
       selectPrE2eSpecs([
         'src/shared/workspace-layout/old-client/old-client-session-tabs-projection.ts'
       ])
-    ).toEqual([
-      'tests/layout-owner-e2e/layout-compat-old-desktop-on-new-server.spec.ts',
-      'tests/layout-owner-e2e/layout-compat-old-phone-on-new-server.spec.ts'
-    ])
+    ).toEqual(['tests/layout-owner-e2e/layout-compat-old-desktop-on-new-server.spec.ts'])
     expect(
       selectPrE2eSpecs(['src/main/runtime/session-lifecycle/close/close-mobile-session-tab.ts'])
     ).toEqual([
       'tests/layout-owner-e2e/layout-compat-old-desktop-on-new-server.spec.ts',
-      'tests/layout-owner-e2e/layout-compat-old-phone-on-new-server.spec.ts',
       'tests/layout-owner-e2e/workspace-layout-oracle.spec.ts'
     ])
     expect(
@@ -126,7 +122,6 @@ describe('pr-e2e-source-routing', () => {
     ).toEqual([
       'tests/layout-owner-e2e/layout-compat-new-desktop-on-old-server.spec.ts',
       'tests/layout-owner-e2e/layout-compat-old-desktop-on-new-server.spec.ts',
-      'tests/layout-owner-e2e/layout-compat-old-phone-on-new-server.spec.ts',
       'tests/layout-owner-e2e/paired-new-desktop-on-released-server.spec.ts',
       'tests/layout-owner-e2e/paired-server-cold-reboot-dead-ptys.spec.ts',
       'tests/layout-owner-e2e/paired-server-upgrade-handover.spec.ts'

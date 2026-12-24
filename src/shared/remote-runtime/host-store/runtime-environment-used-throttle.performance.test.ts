@@ -84,6 +84,7 @@ function countDispatchedCommands(operation?: string): number {
 function createPairingCode(seed: string): string {
   return encodePairingOffer({
     v: 2,
+    scope: 'runtime' as const,
     endpoint: 'wss://server.example/runtime',
     publicKeyB64: Buffer.alloc(32, seed).toString('base64'),
     deviceToken: PAIRING_DEVICE_TOKEN

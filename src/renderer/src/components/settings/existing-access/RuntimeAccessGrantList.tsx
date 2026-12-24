@@ -99,7 +99,7 @@ function ActiveLinksScroller({
 
 type RuntimeAccessGrantListProps = {
   className?: string
-  grants: RuntimeAccessGrant[]
+  grants: readonly RuntimeAccessGrant[]
   revokingGrantId: string | null
   onRevoke: (grant: RuntimeAccessGrant) => void
 }

@@ -14,7 +14,7 @@ describe('vague module names', () => {
     ['src/parseHTMLUtils.ts', 'src/parseHTMLUtils.ts'],
     ['src/utilsFoo.ts', 'src/utilsFoo.ts'],
     ['src/main/tab-utilsCore.ts', 'src/main/tab-utilsCore.ts'],
-    ['mobile/src/StringUtils.swift', 'mobile/src/StringUtils.swift']
+    ['src/main/StringUtils.swift', 'src/main/StringUtils.swift']
   ])('flags %s', (file, entry) => {
     expect(vagueModuleEntry(file)).toBe(entry)
   })

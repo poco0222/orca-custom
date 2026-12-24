@@ -43,7 +43,23 @@ it('takes a teammate’s Activity read as their own, leaving the owner’s marks
   expect(marksChanged(ownerDesk)).toBe(0)
 })
 
-it('takes a teammate’s phone read and clear as their own, never through the owner’s window', async () => {
+it('applies a paired desktop read and clear directly while preserving a newer unread turn', async () => {
+  const r = await rig()
+  await r.call('owner-desk', 'agentActivity.mark', {
+    patch: { manuallyUnreadTurnsByPaneKey: { [PANE]: 2000 } }
+  })
+  await r.call('owner-desk', 'agentActivity.setRead', {
+    paneKeys: [PANE],
+    read: true,
+    upToTimestamp: 1000
+  })
+  expect(r.profile.getUI().acknowledgedAgentsByPaneKey?.[PANE]).toBe(1000)
+  expect(r.profile.getUI().manuallyUnreadTurnsByPaneKey?.[PANE]).toBe(2000)
+  await r.call('owner-desk', 'agentActivity.clear', { paneKeys: [PANE] })
+  expect(r.profile.getUI().activityClearedAtByPaneKey?.[PANE]).toBeGreaterThan(0)
+})
+
+it('takes a teammate’s read and clear as their own, never through the owner’s window', async () => {
   const r = await rig()
   const ownerFields = () =>
     JSON.stringify({
@@ -52,23 +68,23 @@ it('takes a teammate’s phone read and clear as their own, never through the ow
       unread: r.profile.getUI().manuallyUnreadTurnsByPaneKey ?? {}
     })
   const before = ownerFields()
-  const viaWindow = vi.spyOn(r.runtime, 'applyAgentPaneActivity')
+  const ownerFallback = vi.spyOn(r.runtime, 'noteAgentListFallback')
 
-  await r.call('mate-phone', 'agentActivity.setRead', {
+  await r.call('mate-desk', 'agentActivity.setRead', {
     paneKeys: [PANE],
     read: true,
     upToTimestamp: 1000
   })
-  await r.call('mate-phone', 'agentActivity.clear', { paneKeys: [PANE] })
+  await r.call('mate-desk', 'agentActivity.clear', { paneKeys: [PANE] })
 
   const mine = r.profile.getUI().teammateActivityMarks?.[TEAMMATE.accountId]
   expect(mine?.acknowledgedAgentsByPaneKey).toEqual({ [PANE]: 1000 })
   expect(mine?.activityClearedAtByPaneKey?.[PANE]).toBeGreaterThan(0)
   expect(ownerFields()).toBe(before)
-  expect(viaWindow).not.toHaveBeenCalled()
+  expect(ownerFallback).not.toHaveBeenCalled()
   // A manual unread needs the window's turn record, as the owner's windowless unread does.
   expect(
-    (await r.send('mate-phone', 'agentActivity.setRead', { paneKeys: [PANE], read: false })).ok
+    (await r.send('mate-desk', 'agentActivity.setRead', { paneKeys: [PANE], read: false })).ok
   ).toBe(false)
   expect(ownerFields()).toBe(before)
 })

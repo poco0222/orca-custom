@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util'
 import type { RendererStatusPublication } from '../../shared/agent-status/renderer-status-publication'
 import { BrowserWindow, ipcMain } from 'electron'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
@@ -22,15 +23,14 @@ import {
 import { DesktopRuntimeSenderLifecycle } from './runtime-client/desktop-runtime-sender-lifecycle'
 import { windowOfSender } from '../window/app-window-registry'
 import { runWithWindowWriteAttribution } from '../observability/window-write-attribution'
-import { publishMobileProjectSections } from '../runtime/sidebar-inputs/catalog/mobile-project-sections-snapshot'
 import { setTeammateViewHost } from './runtime-environments/teammate-view/teammate-view-channel'
-import { ensureBundledMobileWebBundleCheckedAsync } from '../runtime/rpc/methods/mobile-delivery/bundled-mobile-web-bundle'
 import { warmGitBashAvailabilityWithin } from '../pty/shell-startup/git-bash'
 import { MACHINE_NAME_PUBLISH_WAIT_MS } from '../runtime/hosts/platform-probe/runtime-machine-name'
 import { WindowAgentSenderDeltaEncoder } from '../../shared/orchestration/mailbox/agent-sender-publication-delta'
 
 export function registerRuntimeHandlers(runtime: OrcaRuntimeService): void {
-  void ensureBundledMobileWebBundleCheckedAsync().catch(() => {})
+  let projectCatalog: RuntimeRendererSyncWindowGraph['projectSectionCatalog']
+  let projectWindowId: number | undefined
   const terminalFitHandlers = createRuntimeTerminalFitHandlers(runtime)
   const senderDeltaEncoder = new WindowAgentSenderDeltaEncoder()
   const trackedSenderWindowIds = new Set<number>()
@@ -84,13 +84,15 @@ export function registerRuntimeHandlers(runtime: OrcaRuntimeService): void {
       if (window.isDestroyed() || frame !== event.sender.mainFrame) {
         throw new Error('Runtime graph sender changed during publication')
       }
-      // Only the authoritative window's accepted graph may publish its project catalog.
+      // A new authoritative window or grouping invalidates paired desktops' repository views.
       if (
         window.id === result.authoritativeWindowId &&
         graph.projectSectionCatalog &&
-        publishMobileProjectSections(graph.projectSectionCatalog, window.id)
+        (projectWindowId !== window.id ||
+          !isDeepStrictEqual(graph.projectSectionCatalog, projectCatalog))
       ) {
-        // Why: phones re-read on main's reposChanged before this publish landed (#37067); every client version handles reposChanged.
+        projectCatalog = graph.projectSectionCatalog
+        projectWindowId = window.id
         runtime.notifyReposChangedForRemoteClients()
       }
       return senderDeltaEncoder.encodeReply(
@@ -129,8 +131,7 @@ export function registerRuntimeHandlers(runtime: OrcaRuntimeService): void {
     // Match status.get's capped name wait; later reads pick up a lookup that is still running.
     await Promise.all([
       runtime.machineNameReady(),
-      warmGitBashAvailabilityWithin(MACHINE_NAME_PUBLISH_WAIT_MS),
-      ensureBundledMobileWebBundleCheckedAsync()
+      warmGitBashAvailabilityWithin(MACHINE_NAME_PUBLISH_WAIT_MS)
     ])
     return runtime.getStatus()
   })

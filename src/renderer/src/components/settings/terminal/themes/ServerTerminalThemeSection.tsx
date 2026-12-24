@@ -140,7 +140,7 @@ export function ServerTerminalThemeSection({
       ? getHostSettingUnsupportedNote(hostLabel, t)
       : t(
           'components.settings.terminalThemes.serverDescription',
-          'Terminal themes used by {{host}} for phones and headless terminals.',
+          'Terminal themes used by {{host}} for headless terminals.',
           { host: hostLabel }
         )
 

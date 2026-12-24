@@ -186,22 +186,6 @@ export class LoadedCohortMigrationOperations {
     return { ...state, settings: { ...state.settings, ...off } }
   }
 
-  /** The sidebar Mobile item starts hidden for new profiles; profiles saved before without a choice keep it shown. */
-  keepMobileButtonForExistingProfiles(
-    state: PersistedState,
-    savedProfile: unknown
-  ): PersistedState {
-    if (!isRecord(savedProfile) || isTelemetryOnlyProfile(savedProfile)) {
-      return state
-    }
-    const saved = isRecord(savedProfile.settings) ? savedProfile.settings : undefined
-    if (typeof saved?.showMobileButton === 'boolean') {
-      return state
-    }
-    this.runtime.loadNeedsSave = true
-    return { ...state, settings: { ...state.settings, showMobileButton: true } }
-  }
-
   /** Orca chats follow a deleted workspace on new profiles; saved ones keep the older combined switch's choice. */
   seedDeleteOrcaChatsWithWorkspace(state: PersistedState, savedProfile: unknown): PersistedState {
     const saved =

@@ -45,6 +45,7 @@ vi.mock('../../../wsl/host-lifecycle/wsl-host-service-instance', () => ({
 function createPairingCode(seed: string): string {
   return encodePairingOffer({
     v: 2,
+    scope: 'runtime' as const,
     endpoint: `wss://${seed}.example/runtime`,
     publicKeyB64: Buffer.alloc(32, seed).toString('base64'),
     deviceToken: `token-${seed}`
@@ -145,6 +146,7 @@ describe('findRelayableEnvironment exact-ID security boundary', () => {
     // Hidden WSL hosts are excluded; ready WSL hosts resolve with their reach.
     const wslPairing = encodePairingOffer({
       v: 2,
+      scope: 'runtime' as const,
       endpoint: 'ws://127.0.0.1:41000/runtime',
       publicKeyB64: Buffer.alloc(32, 'wsl-1').toString('base64'),
       deviceToken: 'token-wsl-1'

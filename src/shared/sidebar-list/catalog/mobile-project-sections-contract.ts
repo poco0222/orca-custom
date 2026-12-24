@@ -9,7 +9,6 @@ import type { Repo } from '../../repository/repo-types'
 import type { ProjectOrderBy } from '../../ui-chrome/ui-chrome-types'
 
 // Desktop owns the sidebar grouping inputs the phone must match.
-export const MOBILE_PROJECT_SECTIONS_METHOD = 'mobileRelay.projectSections'
 
 /** A sidebar repo as Project sections read it; never its hooks, credentials or AI settings. */
 export type MobileProjectSectionRepo = Pick<Repo, 'id' | 'displayName' | 'path' | 'badgeColor'> &

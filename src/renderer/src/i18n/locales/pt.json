@@ -4415,7 +4415,7 @@
         "cb4d287238": "Nome do servidor",
         "3affe7de3a": "Cole uma URL de pareamento de um servidor Orca que este navegador possa acessar.",
         "e3bcd082ac": "Conectar ao Orca",
-        "mobileScopeRejected": "Este código QR concede acesso limitado (mobile). Para usar o app web completo, abra o link de acesso do navegador em Configurações → Ambientes de Execução → Compartilhar este servidor Orca → Novo Link.",
+        "mobileScopeRejected": "Este link concede acesso limitado, que não permite abrir o app web. Abra o link de acesso do navegador em Configurações → Ambientes de Execução → Compartilhar este servidor Orca → Novo Link.",
         "replaceSavedServer": "Este link conecta a um servidor diferente de \"{{name}}\" ({{endpoint}}). Conecte-se apenas se confiar no endpoint abaixo.",
         "keepSavedServer": "Manter servidor salvo",
         "invalidPairingInput": "Insira uma URL de pareamento ou um código de pareamento válido do Orca.",
@@ -4678,8 +4678,8 @@
           "c6cf133786": "Este espaço de trabalho não está mais disponível.",
           "5366d13eec": "Espaço de trabalho excluído, branch mantida",
           "2e17f825d4": "Worktree excluída, branch mantida",
-          "runtimeScopeForbiddenTitle": "Esta conexão tem acesso limitado (mobile)",
-          "runtimeScopeForbiddenDescription": "Espaços de trabalho não estão disponíveis em um pareamento com escopo mobile. Reconecte usando o link de acesso do navegador em Configurações → Ambientes de Execução → Compartilhar este servidor Orca.",
+          "runtimeScopeForbiddenTitle": "Esta conexão tem acesso limitado",
+          "runtimeScopeForbiddenDescription": "Espaços de trabalho não estão disponíveis em um pareamento com acesso limitado. Reconecte usando o link de acesso do navegador em Configurações → Ambientes de Execução → Compartilhar este servidor Orca.",
           "a17f4d2e93": "Não foi possível atualizar este espaço de trabalho.",
           "preservedBranchCleanupHostAmbiguous": "Há várias limpezas de branch preservada pendentes para \"{{value0}}\"; especifique o host.",
           "metadata": {
@@ -5034,7 +5034,6 @@
       },
       "remotePairingCopy": {
         "invalidInput": "Digite um link de acesso do Orca ou um código de pareamento simples.",
-        "mobileOnly": "Este link concede acesso somente mobile. Gere um link para outro cliente Orca.",
         "invalidDestination": "Este link de acesso contém um destino inválido.",
         "unsupportedDestination": "Este link de acesso contém um destino não suportado.",
         "nonConnectableDestination": "Este link de acesso contém um destino não conectável.",
@@ -8096,7 +8095,7 @@
             "be3a748ebb": "Contas do Claude",
             "deepseek": {
               "title": "API do DeepSeek",
-              "description": "Acompanhe seu saldo pré-pago da API do DeepSeek na barra de status e no celular.",
+              "description": "Acompanhe seu saldo pré-pago da API do DeepSeek na barra de status.",
               "kw": {
                 "deepseek": "deepseek",
                 "dsh": "dsh",
@@ -9212,12 +9211,8 @@
           "4451b3c0a6": "Instalar Skill Browser Use"
         },
         "MobilePane": {
-          "3939fd062c": "Revogar um dispositivo o desconecta imediatamente.",
-          "254a6d09e4": "Pareado",
           "870e1b5ca5": "Falha ao revogar o dispositivo",
-          "2e3dd0bc29": "Dispositivo revogado",
-          "legacyEncryption": "Usa uma criptografia mais antiga. Atualize o app Orca neste dispositivo.",
-          "5f539ff331": "Dispositivos Pareados"
+          "2e3dd0bc29": "Dispositivo revogado"
         },
         "SshPane": {
           "c0f1c80166": "Nenhum destino SSH configurado.",
@@ -10752,7 +10747,7 @@
         },
         "agent-workspace-trust-copy": {
           "title": "Confiar na pasta quando o Orca iniciar um agente",
-          "description": "Os agentes iniciados pelo Orca podem pular a pergunta “Você confia nesta pasta?”, para que os hooks e configurações de agentes do projeto sejam executados imediatamente. Você pode desativar isso para um repositório nas configurações desse repositório. Desative para que os agentes sempre perguntem. Um agente que pergunta enquanto é executado sem sua supervisão, como um worker de orquestração, uma automação ou um agente iniciado pelo celular, espera até você responder no terminal dele. As pastas já confiáveis continuam confiáveis."
+          "description": "Os agentes iniciados pelo Orca podem pular a pergunta “Você confia nesta pasta?”, para que os hooks e configurações de agentes do projeto sejam executados imediatamente. Você pode desativar isso para um repositório nas configurações desse repositório. Desative para que os agentes sempre perguntem. Um agente que pergunta enquanto é executado sem sua supervisão, como um worker de orquestração ou uma automação, espera até você responder no terminal dele. As pastas já confiáveis continuam confiáveis."
         },
         "UnsealedCredentialNotice": {
           "body": "{{credential}} está armazenado sem criptografia — este sistema não tem um chaveiro do sistema operacional que o Orca possa usar. Qualquer pessoa que consiga ler seu disco ou um backup dele pode ler a credencial. Instale e desbloqueie o gnome-keyring ou kwallet e salve a credencial novamente para protegê-la."
@@ -10852,7 +10847,7 @@
             "retiredWorktreeName": "nomes de worktrees desativados",
             "automation": "automações",
             "automationRun": "execuções de automação",
-            "mobileTabSelection": "seleções de abas no celular",
+            "mobileTabSelection": "seleções de abas em outros dispositivos",
             "uiRouting": "configurações da barra lateral e de filtros"
           },
           "loadFailed": "O Orca não conseguiu carregar os hosts SSH e as movimentações pendentes. Reabra as Configurações para tentar novamente.",
@@ -11776,7 +11771,7 @@
           "notConfiguredHelp": "Salve uma chave de API do DeepSeek abaixo ou defina DEEPSEEK_API_KEY no seu ambiente.",
           "usingEnvHelp": "O Orca lê DEEPSEEK_API_KEY do ambiente deste computador. Salve uma chave abaixo para usá-la no lugar da chave do ambiente.",
           "keySaveFailed": "Não foi possível atualizar a chave de API do DeepSeek.",
-          "subtitle": "Acompanhe o saldo pré-pago da API DeepSeek na barra de status e no celular.",
+          "subtitle": "Acompanhe o saldo pré-pago da API DeepSeek na barra de status.",
           "title": "API do DeepSeek",
           "consoleLink": "Obter chave de API",
           "detailsUnavailable": "Os detalhes da chave de API do DeepSeek só podem ser lidos no computador que executa o Orca.",
@@ -18121,10 +18116,10 @@
           },
           "MobileDriverOverlay": {
             "c6460cf584": "Retomar",
-            "c44659e09f": "Dirigindo pelo celular",
-            "c7e4a2b8f1": "Seu celular está no controle",
-            "4b7e1c9a20": "Ainda dimensionado para seu celular",
-            "9d2f6a3e58": "Sua sessão no celular terminou. Restaure para ajustar a esta janela.",
+            "c44659e09f": "Controlado em outro dispositivo",
+            "c7e4a2b8f1": "Outro dispositivo está no controle",
+            "4b7e1c9a20": "Ainda no tamanho de outro dispositivo",
+            "9d2f6a3e58": "A sessão do outro dispositivo terminou. Restaure para ajustar a esta janela.",
             "1e5c8b7d43": "Restaurar",
             "6a3d9f2c71": "Restaurar todos",
             "8c1a5e9f36": "A digitação pelo computador está pausada. A saída continua sendo transmitida.",
@@ -18460,9 +18455,7 @@
           "revokedTitle": "Acesso revogado",
           "revokedOfferBody": "Este link de pareamento não pode mais ser usado.",
           "revokedDeviceBody": "{{deviceName}} foi desconectado e não pode mais se conectar.",
-          "cliMobileTitle": "Link de pareamento móvel criado",
           "cliRuntimeTitle": "Link de acesso remoto criado",
-          "pairedMobileTitle": "Telefone pareado",
           "pairedRuntimeTitle": "Cliente remoto pareado",
           "cliBadge": "CLI",
           "localBadge": "Este computador",
@@ -19060,10 +19053,10 @@
           },
           "BrowserMobileDriverOverlay": {
             "a6914ee43f": "Retomar",
-            "f4ecd61552": "Esta aba está sendo controlada pelo seu celular. Retome para usá-la no desktop.",
+            "f4ecd61552": "Esta aba está sendo controlada por outro dispositivo. Retome o controle para usá-la aqui.",
             "d9768ec642": "A entrada do navegador está pausada",
-            "20539eca03": "O celular está controlando este navegador",
-            "7c31b0da94": "Não foi possível retomar esta aba. Verifique a sessão do celular e tente novamente."
+            "20539eca03": "Outro dispositivo está controlando este navegador",
+            "7c31b0da94": "Não foi possível retomar esta aba. Verifique a conexão e tente novamente."
           },
           "navigate": {
             "use": {
@@ -24222,7 +24215,7 @@
         "boldBrightDescription": "Desenha o texto em negrito com a variante brilhante das oito cores ANSI básicas. Desative para manter as cores normais."
       },
       "terminalThemes": {
-        "serverDescription": "Temas de terminal usados por {{host}} para celulares e terminais sem interface.",
+        "serverDescription": "Temas de terminal usados por {{host}} para terminais sem interface.",
         "serverLoadFailed": "Não foi possível carregar os temas de terminal de {{host}}.",
         "retry": "Tentar novamente"
       },
@@ -24262,6 +24255,13 @@
       "integrations": {
         "hostBadgeShowing": "Mostrando integrações de {{value0}}.",
         "hostBadgeLocalUnchanged": "Os logins neste computador permanecem inalterados."
+      },
+      "existingAccess": {
+        "oldDevices": {
+          "title": "Acesso de dispositivos antigos",
+          "paired": "Pareado {{value0}}",
+          "note": "Estes dispositivos foram pareados em uma versão anterior e não podem mais se conectar. Revogar remove o acesso salvo."
+        }
       }
     },
     "agentChildRow": {
@@ -24571,11 +24571,6 @@
     "integrations": {
       "statusUnavailable": "Indisponível",
       "hostUnreachable": "Não foi possível conectar a {{host}}."
-    },
-    "mobile": {
-      "web": {
-        "pairFromTerminal": "Para parear um telefone com este servidor, abra um terminal e execute `orca pair --mobile`."
-      }
     }
   },
   "csv": {

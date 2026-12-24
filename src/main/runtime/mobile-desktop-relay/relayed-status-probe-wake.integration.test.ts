@@ -144,8 +144,7 @@ function windowsDesktop() {
     relayedPhoneServers: new RelayedPhoneServers(userData),
     allocateStreamId: () => 1,
     nativeChatDefault: () => false,
-    sourceControlAiSettings: () => ({ sourceControlAi: undefined }),
-    phoneConnectionMode: () => 'automatic'
+    sourceControlAiSettings: () => ({ sourceControlAi: undefined })
   })
 
   /** One `orca status` run: a fresh CLI connection sends the probe, reads its answer and exits. */

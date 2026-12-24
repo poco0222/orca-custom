@@ -13,7 +13,7 @@ export type RpcMethodPermission =
   | 'settings-write'
   /** Installs, publishes or removes agent skills. */
   | 'skills-admin'
-  /** Pairing offers, relay credentials and push registration for paired devices. */
+  /** Pairing offers and relay credentials for paired devices. */
   | 'pairing-admin'
   /** Updates, managed servers, SSH connections, plugins and network tunnels on this host. */
   | 'host-admin'

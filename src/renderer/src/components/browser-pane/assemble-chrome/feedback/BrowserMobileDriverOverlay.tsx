@@ -47,7 +47,7 @@ export function BrowserMobileDriverOverlay({
         try {
           await takeBack()
         } catch {
-          // Show reclaim failure and permit retry when the runtime is gone or the phone still holds the lock.
+          // Show reclaim failure and permit retry when the runtime is gone or the other device still holds the lock.
           if (mountedRef.current) {
             setTakeBackFailed(true)
           }
@@ -80,7 +80,7 @@ export function BrowserMobileDriverOverlay({
           <span>
             {t(
               'auto.components.browser.pane.BrowserMobileDriverOverlay.20539eca03',
-              'Mobile is driving this browser'
+              'Another device is controlling this browser'
             )}
           </span>
         </div>
@@ -93,14 +93,14 @@ export function BrowserMobileDriverOverlay({
         <div className="text-sm leading-relaxed text-muted-foreground">
           {t(
             'auto.components.browser.pane.BrowserMobileDriverOverlay.f4ecd61552',
-            'This tab is being controlled from your phone. Take back to use it on desktop.'
+            'This tab is being controlled from another device. Take back to use it here.'
           )}
         </div>
         {takeBackFailed ? (
           <div role="alert" className="text-sm leading-relaxed text-destructive">
             {t(
               'auto.components.browser.pane.BrowserMobileDriverOverlay.7c31b0da94',
-              "Couldn't take back this tab. Check the phone session, then try again."
+              "Couldn't take back this tab. Check the connection, then try again."
             )}
           </div>
         ) : null}

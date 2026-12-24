@@ -73,11 +73,11 @@ export function verifyRemotePairingRuntimeStatus(
     }
   }
   const status = value as Partial<RuntimeStatus> & Record<string, unknown>
-  if (status.deviceScope === 'mobile') {
+  if (status.deviceScope !== undefined && status.deviceScope !== 'runtime') {
     return {
       ok: false,
       kind: 'access-link-invalid',
-      message: 'This link grants mobile-only access. Generate a link for another Orca client.'
+      message: 'This link does not grant runtime access.'
     }
   }
   const versionFields = [

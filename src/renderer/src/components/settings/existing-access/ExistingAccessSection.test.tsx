@@ -2,14 +2,13 @@
 
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { replacePairedMobileDevices } from '../../mobile/paired-mobile-devices'
 import { ConfirmationDialogProvider } from '../../dismiss/confirmation/confirmation-dialog'
 import { ExistingAccessSection } from './ExistingAccessSection'
 
 const { toast } = vi.hoisted(() => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 vi.mock('sonner', () => ({ toast }))
 
-const phone = { deviceId: 'phone', name: 'Pixel', pairedAt: 1, lastSeenAt: 1 }
+const oldDevice = { deviceId: 'old-device', name: 'Pixel', pairedAt: 1, lastSeenAt: 1 }
 const link = { deviceId: 'link', name: 'Work laptop', createdAt: 1, lastSeenAt: null }
 
 const mobile = {
@@ -30,7 +29,6 @@ const noKeys = {
 describe('ExistingAccessSection', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    replacePairedMobileDevices([])
     mobile.listDevices.mockResolvedValue({ devices: [] })
     mobile.listRuntimeAccessGrants.mockResolvedValue({ grants: [] })
     vi.stubGlobal(
@@ -47,16 +45,16 @@ describe('ExistingAccessSection', () => {
     vi.unstubAllGlobals()
   })
 
-  it('lists no phone or link once none is left', async () => {
+  it('lists no old device or link once none is left', async () => {
     render(<ExistingAccessSection />, { wrapper: ConfirmationDialogProvider })
     await waitFor(() => expect(mobile.listRuntimeAccessGrants).toHaveBeenCalled())
-    expect(screen.queryByText('Paired devices')).toBeNull()
+    expect(screen.queryByText('Old device access')).toBeNull()
     expect(screen.queryByText('Active links')).toBeNull()
     expect(screen.queryByRole('button', { name: /Revoke|Retry/ })).toBeNull()
   })
 
-  it('revokes a phone and a link that already had access', async () => {
-    mobile.listDevices.mockResolvedValueOnce({ devices: [phone] })
+  it('revokes an old device and a link that already had access', async () => {
+    mobile.listDevices.mockResolvedValueOnce({ devices: [oldDevice] })
     mobile.listRuntimeAccessGrants.mockResolvedValueOnce({ grants: [link] })
     mobile.revokeDevice.mockResolvedValue({ revoked: true })
     mobile.revokeRuntimeAccess.mockResolvedValue({ revoked: true })
@@ -64,7 +62,7 @@ describe('ExistingAccessSection', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Revoke Pixel' }))
     await waitFor(() => expect(screen.queryByText('Pixel')).toBeNull())
-    expect(mobile.revokeDevice).toHaveBeenCalledWith({ deviceId: 'phone' })
+    expect(mobile.revokeDevice).toHaveBeenCalledWith({ deviceId: 'old-device' })
 
     fireEvent.click(screen.getByRole('button', { name: 'Revoke Work laptop' }))
     await waitFor(() => expect(screen.queryByText('Work laptop')).toBeNull())
@@ -72,8 +70,8 @@ describe('ExistingAccessSection', () => {
     expect(toast.success).toHaveBeenCalledTimes(2)
   })
 
-  it('keeps a phone listed when it was not revoked', async () => {
-    mobile.listDevices.mockResolvedValue({ devices: [phone] })
+  it('keeps an old device listed when it was not revoked', async () => {
+    mobile.listDevices.mockResolvedValue({ devices: [oldDevice] })
     mobile.revokeDevice.mockResolvedValue({ revoked: false })
     render(<ExistingAccessSection />, { wrapper: ConfirmationDialogProvider })
     fireEvent.click(await screen.findByRole('button', { name: 'Revoke Pixel' }))
@@ -82,9 +80,9 @@ describe('ExistingAccessSection', () => {
     expect(screen.getByText('Pixel')).toBeTruthy()
   })
 
-  it('drops a revoked phone even when the list cannot be re-read', async () => {
+  it('drops a revoked old device even when the list cannot be re-read', async () => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
-    mobile.listDevices.mockResolvedValueOnce({ devices: [phone] })
+    mobile.listDevices.mockResolvedValueOnce({ devices: [oldDevice] })
     mobile.revokeDevice.mockResolvedValue({ revoked: false, alreadyRevoked: true })
     render(<ExistingAccessSection />, { wrapper: ConfirmationDialogProvider })
     const revoke = await screen.findByRole('button', { name: 'Revoke Pixel' })

@@ -684,9 +684,6 @@ jobs:
           node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=electron
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      - name: Install mobile dependencies
-        uses: ./.github/actions/install-mobile-dependencies
-
       - name: Build app bundle once
         run: pnpm run build:release
         env:

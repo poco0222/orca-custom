@@ -162,7 +162,7 @@ jobs:
             echo "Older ref: let each consumer build and install its CLI."
           fi
 
-      # After the Electron build: it clears out/, and orcad writes only out/orcad, out/runtimes, and out/mobile-web.
+      # After the Electron build: it clears out/, and orcad writes only out/orcad and out/runtimes.
       - name: Build orcad
         id: e2e-orcad
         if: inputs.build_orcad
@@ -170,7 +170,6 @@ jobs:
         env:
           ORCA_E2E_BUILD: '1'
         run: |
-          node config/scripts/build/mobile-web-app/write-placeholder-mobile-web-bundle.mjs
           pnpm run build:orcad
           # Artifacts drop file modes; the test job restores these (orcad's Node and helpers).
           find out/orcad out/runtimes -type f -perm -u+x > out/orcad-executables.txt

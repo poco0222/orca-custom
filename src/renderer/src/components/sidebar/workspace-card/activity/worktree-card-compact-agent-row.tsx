@@ -243,7 +243,7 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
   // Count pill carries collapsed child count + priority dot; keep only output rate and cache timer here.
   // A provider subagent has no pane of its own, so its parent's rate is never repeated here.
   const outputRate = !child && agent.rowSource !== 'subagent' && !sendTargetStatus && (
-    <SessionOutputRate paneKey={agent.paneKey} inTree={glass && inTree} />
+    <SessionOutputRate agent={agent} inTree={glass && inTree} />
   )
   const cacheCountdown = cacheTimer && (
     <CacheTimer startedAt={cacheTimer.startedAt} ttlMs={cacheTimer.ttlMs} />

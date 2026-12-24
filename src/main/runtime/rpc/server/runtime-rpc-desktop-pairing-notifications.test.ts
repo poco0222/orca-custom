@@ -58,7 +58,7 @@ describe('desktop pairing notifications', () => {
       const notifications: DesktopPairingNotification[] = []
       server.setOnDesktopPairingNotification((notification) => notifications.push(notification))
       const exposure = vi.spyOn(server, 'ensureNetworkExposure').mockResolvedValue(undefined)
-      for (const scope of ['mobile', 'runtime']) {
+      for (const scope of ['mobile', undefined, 'runtime']) {
         const response = await sendRequest(metadata.transports[0]!.endpoint, {
           id: 'create-offer',
           authToken: metadata.authToken,
@@ -70,10 +70,14 @@ describe('desktop pairing notifications', () => {
             ...(scope === 'runtime' ? { grantDesktopControl: true } : {})
           }
         })
+        if (scope !== 'runtime') {
+          expect(response.ok).toBe(false)
+          continue
+        }
         expect(response.ok).toBe(true)
         expect(response.result).toEqual({
           available: false,
-          reason: scope === 'mobile' ? 'mobile_pairing_disabled' : 'runtime_pairing_disabled',
+          reason: 'runtime_pairing_disabled',
           guidance: expect.any(String)
         })
       }

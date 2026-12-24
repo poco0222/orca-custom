@@ -402,10 +402,6 @@ jobs:
           native-runtime: electron
           node-version: ${{ steps.setup-node.outputs.node-version }}
 
-      - name: Install mobile dependencies (fallback when shared JS unsupported)
-        if: needs.release-javascript.outputs.supported != 'true'
-        uses: ./.github/actions/install-mobile-dependencies
-
       - name: Download release JavaScript
         if: needs.release-javascript.outputs.supported == 'true'
         uses: actions/download-artifact@v8

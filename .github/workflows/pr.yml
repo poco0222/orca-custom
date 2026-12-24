@@ -37,9 +37,7 @@ jobs:
       should_run: ${{ steps.filter.outputs.should_run }}
       reused_run_id: ${{ steps.readiness.outputs.run_id }}
       # A proven success masks required work only; advisory routing still uses the full diff.
-      mobile_dependencies: ${{ steps.filter.outputs.mobile_dependencies }}
       windows_titlebar: ${{ steps.filter.outputs.windows_titlebar }}
-      mobile_web_app: ${{ steps.readiness.outputs.reused != 'true' && steps.filter.outputs.mobile_web_app }}
       static_analysis: ${{ steps.readiness.outputs.reused != 'true' && steps.filter.outputs.static_analysis }}
       typecheck: ${{ steps.readiness.outputs.reused != 'true' && steps.filter.outputs.typecheck }}
       xterm_patch_sync: ${{ steps.readiness.outputs.reused != 'true' && steps.filter.outputs.xterm_patch_sync }}
@@ -230,21 +228,10 @@ jobs:
         continue-on-error: true
         run: node -p '"executable=" + process.execPath' >> "$GITHUB_OUTPUT"
 
-      # Choose one root/mobile install: root-only store is 321MB/4.6s versus mixed 537MB/8.6s, saving unused mobile downloads on most PRs.
       - uses: ./.github/actions/install-node-dependencies
-        if: needs.code_paths.outputs.mobile_dependencies != 'true'
         with:
           native-runtime: node
           node-version: '24'
-
-      - uses: ./.github/actions/install-node-dependencies
-        if: needs.code_paths.outputs.mobile_dependencies == 'true'
-        with:
-          native-runtime: node
-          node-version: '24'
-          cache-dependency-path: |
-            pnpm-lock.yaml
-            mobile/pnpm-lock.yaml
 
       # Bun 1.4.3 introduces the compiler used by this job.
       - name: Set up Bun for preflight checks
@@ -298,7 +285,7 @@ jobs:
           PREFLIGHT_PRIOR_SUCCESS: ${{ job.status == 'success' }}
         run: |
           if [ "$PREFLIGHT_PHASE_SELECTED" != true ] || [ "$PREFLIGHT_PRIOR_SUCCESS" != true ]; then exit 0; fi
-          node node_modules/oxlint/bin/oxlint --config config/oxlint-js-plugins.json --format github src config tests mobile native .github
+          node node_modules/oxlint/bin/oxlint --config config/oxlint-js-plugins.json --format github src config tests native .github
 
       - name: Enforce ast-grep rules
         if: needs.code_paths.outputs.static_analysis == 'true'
@@ -328,10 +315,6 @@ jobs:
       - name: Check Node runtime pin
         if: needs.code_paths.outputs.static_analysis == 'true'
         run: node config/scripts/node-runtime/pin-policy/check-node-runtime-pin.mjs
-
-      - name: Check root and mobile lock the same shared dependencies
-        if: needs.code_paths.outputs.static_analysis == 'true'
-        run: node config/scripts/package-manager/lockfile-contracts/check-mobile-shared-dependency-versions.mjs
 
       # Keep project declarations in .ts: skipLibCheck silently widened unresolved .d.ts names to any, hiding #1186 IPC breakage. See .github/CONTRIBUTING.md#type-declarations-prefer-ts-over-dts.
       - name: Guard against project-owned .d.ts in preload/shared
@@ -388,19 +371,9 @@ jobs:
           persist-credentials: false
 
       - uses: ./.github/actions/install-node-dependencies
-        if: needs.code_paths.outputs.mobile_dependencies != 'true'
         with:
           native-runtime: node
           node-version: '24'
-
-      - uses: ./.github/actions/install-node-dependencies
-        if: needs.code_paths.outputs.mobile_dependencies == 'true'
-        with:
-          native-runtime: node
-          node-version: '24'
-          cache-dependency-path: |
-            pnpm-lock.yaml
-            mobile/pnpm-lock.yaml
 
       - name: Enforce focused code-quality plugins
         if: '!cancelled()'
@@ -410,17 +383,12 @@ jobs:
           PREFLIGHT_PRIOR_SUCCESS: ${{ job.status == 'success' }}
         run: |
           if [ "$PREFLIGHT_PRIOR_SUCCESS" != true ]; then exit 0; fi
-          node node_modules/oxlint/bin/oxlint --config config/oxlint-code-quality-native-plugins.json src config tests mobile --deny-warnings
+          node node_modules/oxlint/bin/oxlint --config config/oxlint-code-quality-native-plugins.json src config tests --deny-warnings
 
       - name: Enforce type-aware code-quality baseline
         run: node node_modules/oxlint/bin/oxlint --type-aware --config config/oxlint-code-quality-type-aware.json src config tests --deny-warnings
 
-      # Mobile installation changes import resolution for the native cycle check.
       - wait: native-code-quality
-
-      # Install mobile before type-aware changed-code lint or unresolved mobile types become phantom error-type findings.
-      - uses: ./.github/actions/install-mobile-dependencies
-        if: needs.code_paths.outputs.mobile_dependencies == 'true'
 
       - name: Enforce changed-code quality
         if: '!cancelled()'
@@ -453,21 +421,10 @@ jobs:
           fetch-depth: 50
           persist-credentials: false
 
-      # Choose one root/mobile install: root-only store is 321MB/4.6s versus mixed 537MB/8.6s, saving unused mobile downloads on most PRs.
       - uses: ./.github/actions/install-node-dependencies
-        if: needs.code_paths.outputs.mobile_dependencies != 'true'
         with:
           native-runtime: node
           node-version: '24'
-
-      - uses: ./.github/actions/install-node-dependencies
-        if: needs.code_paths.outputs.mobile_dependencies == 'true'
-        with:
-          native-runtime: node
-          node-version: '24'
-          cache-dependency-path: |
-            pnpm-lock.yaml
-            mobile/pnpm-lock.yaml
 
       # Bun 1.4.3 introduces the compiler used by this job.
       - name: Set up Bun for preflight checks
@@ -475,10 +432,6 @@ jobs:
         with:
           bun-version-file: config/.bun-version
           no-cache: true
-
-      # Mobile sources resolve their types from mobile/node_modules.
-      - uses: ./.github/actions/install-mobile-dependencies
-        if: needs.code_paths.outputs.mobile_dependencies == 'true'
 
       # Alone on the runner, the compiler sizes its own concurrency from cores and memory.
       - name: Typecheck
@@ -499,21 +452,10 @@ jobs:
           fetch-depth: 50
           persist-credentials: false
 
-      # Choose one root/mobile install: root-only store is 321MB/4.6s versus mixed 537MB/8.6s, saving unused mobile downloads on most PRs.
       - uses: ./.github/actions/install-node-dependencies
-        if: needs.code_paths.outputs.mobile_dependencies != 'true'
         with:
           native-runtime: node
           node-version: '24'
-
-      - uses: ./.github/actions/install-node-dependencies
-        if: needs.code_paths.outputs.mobile_dependencies == 'true'
-        with:
-          native-runtime: node
-          node-version: '24'
-          cache-dependency-path: |
-            pnpm-lock.yaml
-            mobile/pnpm-lock.yaml
 
       # Bun 1.4.3 introduces the compiler used by this job.
       - name: Set up Bun for preflight checks
@@ -521,10 +463,6 @@ jobs:
         with:
           bun-version-file: config/.bun-version
           no-cache: true
-
-      # Mobile sources resolve their types from mobile/node_modules.
-      - uses: ./.github/actions/install-mobile-dependencies
-        if: needs.code_paths.outputs.mobile_dependencies == 'true'
 
       # Extract sorted evidence to isolated temp paths with one normalized platform-independent AST pass; use preflight’s pinned Bun.
       - name: Verify localization extraction
@@ -574,12 +512,6 @@ jobs:
 
       - name: Verify startup and worktree localization coverage
         run: bun run verify:startup-worktree-localization-coverage
-
-      - name: Verify mobile localization
-        run: bun config/scripts/localization/catalog-validation/verify-mobile-localization.mjs
-
-      - name: Verify mobile localization coverage
-        run: bun run verify:mobile-localization-coverage
 
       - wait: [localization-catalogs, localization-extraction, test-file-runners]
 
@@ -631,21 +563,10 @@ jobs:
           fetch-depth: 50
           persist-credentials: false
 
-      # Choose one root/mobile install: root-only store is 321MB/4.6s versus mixed 537MB/8.6s, saving unused mobile downloads on most PRs.
       - uses: ./.github/actions/install-node-dependencies
-        if: needs.code_paths.outputs.mobile_dependencies != 'true'
         with:
           native-runtime: node
           node-version: '24'
-
-      - uses: ./.github/actions/install-node-dependencies
-        if: needs.code_paths.outputs.mobile_dependencies == 'true'
-        with:
-          native-runtime: node
-          node-version: '24'
-          cache-dependency-path: |
-            pnpm-lock.yaml
-            mobile/pnpm-lock.yaml
 
       - name: Decide whether the orcad terminal smoke runs
         id: orcad-smoke-scope
@@ -661,10 +582,6 @@ jobs:
           else
             echo 'run=true' >> "$GITHUB_OUTPUT"
           fi
-
-      # orcad refuses to build without the page phones load.
-      - uses: ./.github/actions/build-mobile-web-bundle
-        if: steps.orcad-smoke-scope.outputs.run == 'true'
 
       # Pair import-graph electron exclusion with built-Node boot/pair/worktree/PTY smoke; graph purity alone does not prove runtime operation.
       - name: Boot orcad and round-trip a terminal
@@ -767,50 +684,6 @@ jobs:
     uses: ./.github/workflows/unit-selection-evidence.yml
     with:
       rebuild_plan: ${{ needs.unit_plan.outputs.selection_planned != 'true' }}
-
-  # Build and verify the shipped mobile web bundle.
-  mobile_web_app:
-    name: mobile web app bundle
-    needs: [code_paths]
-    if: needs.code_paths.outputs.mobile_web_app == 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 180
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-
-      # Why no native-runtime: the builder is esbuild; nothing in this job loads node-pty.
-      - uses: ./.github/actions/install-node-dependencies
-        with:
-          native-runtime: none
-          cache-dependency-path: |
-            pnpm-lock.yaml
-            mobile/pnpm-lock.yaml
-
-      # Overlap WebKit apt/browser install (~45s) with mobile deps and bundle build (~55s).
-      - name: Install WebKit
-        id: webkit-install
-        background: true
-        uses: nick-fields/retry@v4
-        with:
-          timeout_minutes: 5
-          max_attempts: 3
-          command: bash .github/scripts/prepare-ubuntu-apt.sh && pnpm exec playwright install --with-deps webkit
-
-      # The entry lives in mobile/ so one React resolves; without this every RN import is nothing.
-      - uses: ./.github/actions/install-mobile-dependencies
-
-      - name: Build and verify the app bundle
-        run: pnpm run build:mobile-web
-
-      - wait: webkit-install
-
-      - uses: ./.github/actions/check-mobile-web-session
-        with:
-          skip-install: 'true'
 
   cross-version-wire:
     name: cross-version wire compatibility
@@ -925,9 +798,6 @@ jobs:
       - uses: ./.github/actions/install-node-dependencies
         with:
           native-runtime: electron
-          cache-dependency-path: |
-            pnpm-lock.yaml
-            mobile/pnpm-lock.yaml
 
       - name: Restore native components
         id: linux-native-restore
@@ -949,10 +819,6 @@ jobs:
             linuxNativeToolchainImage(process.cwd(), (args) => { if (spawnSync('docker', args, { stdio: 'inherit' }).status !== 0) process.exit(1) })"
           fi
           bash .github/actions/prepare-wayland-clipboard/build-or-validate.sh
-
-      # Why here: electron-builder's beforePack requires out/mobile-web, and the bundle
-      # build resolves React Native and Expo from mobile/node_modules.
-      - uses: ./.github/actions/install-mobile-dependencies
 
       # The checkout must pass without depending on a historical baseline that leaks.
       - wait: daemon-fixture-cache
@@ -1013,14 +879,11 @@ jobs:
           pnpm run build:packages || exit 1
 
           # CLI emission writes out/main entries that electron-vite replaces, so keep CLI before
-          # electron-vite while overlapping WSL guest and mobile-web builds. beforePack validates
-          # out/mobile-web (and mobile_web_app checks determinism), so skip the duplicate rebuild.
+          # electron-vite while the WSL guest builds in parallel.
           pids=()
           (node config/scripts/cli-build/build-cli.mjs && pnpm run prepare:cli-output && node config/scripts/development/launch/run-electron-vite-targets-in-parallel.mjs) &
           pids+=("$!")
           node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON config/scripts/remote-host-build/wsl-guest/build-wsl-guest.mjs &
-          pids+=("$!")
-          node config/scripts/build/mobile-web-app/build-mobile-web-app-bundle.mjs &
           pids+=("$!")
 
           for pid in "${pids[@]}"; do
@@ -1189,22 +1052,6 @@ jobs:
         with:
           native-runtime: node
           persist-native-cache: 'false'
-          cache-dependency-path: |
-            pnpm-lock.yaml
-            mobile/pnpm-lock.yaml
-
-      # Overlap mobile dependency install with Rust prep + host/CLI builds; only build-mobile-web needs mobile/node_modules.
-      - name: Install mobile dependencies
-        id: install-mobile-deps
-        background: true
-        shell: bash
-        working-directory: mobile
-        run: |
-          pnpm install --frozen-lockfile
-          if [ "$(git -C "$GITHUB_WORKSPACE" rev-parse --is-inside-work-tree 2>/dev/null)" = true ]; then
-            git -C "$GITHUB_WORKSPACE" diff --exit-code -- \
-              mobile/package.json mobile/pnpm-lock.yaml mobile/pnpm-workspace.yaml
-          fi
 
       - uses: ./.github/actions/prepare-windows-package-rust
 
@@ -1213,25 +1060,12 @@ jobs:
           ORCA_CI_MAIN_SOURCEMAPS: '0'
         run: pnpm run build:wsl-guest && pnpm run build:native && pnpm run verify:computer-native && pnpm run build:cli
 
-      - wait: install-mobile-deps
-
-      # Use parallel Vite targets as already packaged/smoked on Linux; beforePack validates out/mobile-web
-      # (and mobile_web_app checks determinism), so skip the duplicate rebuild in verify-mobile-web-app-bundle.mjs.
-      - name: Build app and mobile-web package inputs
+      - name: Build app package inputs
         shell: bash
         env:
           ORCA_CI_MAIN_SOURCEMAPS: '0'
         run: |
-          status=0
-          pids=()
-          (pnpm run build:electron-vite:parallel && pnpm run verify:built-skills-cli && pnpm run build:web-from-renderer) &
-          pids+=("$!")
-          node config/scripts/build/mobile-web-app/build-mobile-web-app-bundle.mjs &
-          pids+=("$!")
-          for pid in "${pids[@]}"; do
-            wait "$pid" || status=1
-          done
-          exit "$status"
+          pnpm run build:electron-vite:parallel && pnpm run verify:built-skills-cli && pnpm run build:web-from-renderer
 
       - name: Prepare Electron native runtime
         uses: ./.github/actions/prepare-native-runtime
@@ -1363,7 +1197,6 @@ jobs:
       - xterm_patch_sync
       - fish_test
       - test
-      - mobile_web_app
       - cross-version-wire
       - managed_hook_node18
       - package
@@ -1393,8 +1226,6 @@ jobs:
           FISH_TEST: ${{ needs.fish_test.result }}
           TEST: ${{ needs.test.result }}
           TEST_SHOULD_RUN: ${{ needs.code_paths.outputs.test }}
-          MOBILE_WEB_APP: ${{ needs.mobile_web_app.result }}
-          MOBILE_WEB_APP_SHOULD_RUN: ${{ needs.code_paths.outputs.mobile_web_app }}
           CROSS_VERSION_WIRE: ${{ needs.cross-version-wire.result }}
           CROSS_VERSION_WIRE_SHOULD_RUN: ${{ needs.code_paths.outputs.cross-version-wire }}
           MANAGED_HOOK_NODE18: ${{ needs.managed_hook_node18.result }}
@@ -1446,7 +1277,6 @@ jobs:
           check_job xterm_patch_sync "$XTERM_PATCH_SYNC" "$XTERM_PATCH_SYNC_SHOULD_RUN"
           check_job fish_test "$FISH_TEST" "$TEST_SHOULD_RUN"
           check_job test "$TEST" "$TEST_SHOULD_RUN"
-          check_job mobile_web_app "$MOBILE_WEB_APP" "$MOBILE_WEB_APP_SHOULD_RUN"
           check_job cross-version-wire "$CROSS_VERSION_WIRE" "$CROSS_VERSION_WIRE_SHOULD_RUN"
           check_job managed_hook_node18 "$MANAGED_HOOK_NODE18" "$MANAGED_HOOK_NODE18_SHOULD_RUN"
           check_job package "$PACKAGE" "$PACKAGE_SHOULD_RUN"

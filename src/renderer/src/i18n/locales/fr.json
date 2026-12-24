@@ -3127,7 +3127,7 @@
         "cb4d287238": "Nom du serveur",
         "3affe7de3a": "Collez une URL d'appairage provenant d'un serveur Orca accessible depuis ce navigateur.",
         "e3bcd082ac": "Se connecter à Orca",
-        "mobileScopeRejected": "Ce code QR accorde un accès limité (mobile). Pour utiliser l'application web complète, ouvrez le lien d'accès navigateur depuis Paramètres → Environnements d'exécution → Partager ce serveur Orca → Nouveau lien.",
+        "mobileScopeRejected": "Ce lien accorde un accès limité qui ne permet pas d'ouvrir l'application web. Ouvrez le lien d'accès navigateur depuis Paramètres → Environnements d'exécution → Partager ce serveur Orca → Nouveau lien.",
         "replaceSavedServer": "Ce lien se connecte à un autre serveur que « {{name}} » ({{endpoint}}). Connectez-vous uniquement si vous faites confiance au point de terminaison ci-dessous.",
         "keepSavedServer": "Garder le serveur enregistré",
         "invalidPairingInput": "Saisissez une URL d'appairage ou un code d'appairage Orca valide.",
@@ -3250,8 +3250,8 @@
           "c6cf133786": "Cet espace de travail n'est plus disponible.",
           "5366d13eec": "Espace de travail supprimé, branche conservée",
           "2e17f825d4": "Worktree supprimé, branche conservée",
-          "runtimeScopeForbiddenTitle": "Cette connexion a un accès limité (mobile)",
-          "runtimeScopeForbiddenDescription": "Les espaces de travail sont indisponibles sur un appairage à périmètre mobile. Reconnectez-vous via le lien d'accès navigateur depuis Paramètres → Environnements d'exécution → Partager ce serveur Orca.",
+          "runtimeScopeForbiddenTitle": "Cette connexion a un accès limité",
+          "runtimeScopeForbiddenDescription": "Les espaces de travail sont indisponibles sur un appairage à accès limité. Reconnectez-vous via le lien d'accès navigateur depuis Paramètres → Environnements d'exécution → Partager ce serveur Orca.",
           "a17f4d2e93": "Impossible de mettre à jour cet espace de travail.",
           "preservedBranchCleanupHostAmbiguous": "Plusieurs nettoyages de branches conservées sont en attente pour « {{value0}} » ; précisez l'hôte.",
           "metadata": {
@@ -3450,7 +3450,6 @@
       },
       "remotePairingCopy": {
         "invalidInput": "Saisissez un lien d'accès Orca ou un code d'appairage brut.",
-        "mobileOnly": "Ce lien accorde un accès mobile uniquement. Générez un lien pour un autre client Orca.",
         "invalidDestination": "Ce lien d'accès contient une destination invalide.",
         "unsupportedDestination": "Ce lien d'accès contient une destination non prise en charge.",
         "nonConnectableDestination": "Ce lien d'accès contient une destination non joignable.",
@@ -5684,10 +5683,10 @@
           },
           "MobileDriverOverlay": {
             "c6460cf584": "Reprendre",
-            "c44659e09f": "Pilotage par téléphone",
-            "c7e4a2b8f1": "Votre téléphone a le contrôle",
-            "4b7e1c9a20": "Toujours dimensionné pour votre téléphone",
-            "9d2f6a3e58": "Votre session téléphonique est terminée. Restaurer pour s'adapter à cette fenêtre.",
+            "c44659e09f": "Contrôlé ailleurs",
+            "c7e4a2b8f1": "Un autre appareil a le contrôle",
+            "4b7e1c9a20": "Encore dimensionné pour un autre appareil",
+            "9d2f6a3e58": "La session de l'autre appareil est terminée. Restaurez pour l'adapter à cette fenêtre.",
             "1e5c8b7d43": "Restaurer",
             "6a3d9f2c71": "Tout restaurer",
             "8c1a5e9f36": "La saisie sur le bureau est suspendue. La sortie continue à diffuser.",
@@ -10035,12 +10034,8 @@
           "283bebb198": "Configurations MCP"
         },
         "MobilePane": {
-          "3939fd062c": "La révocation d'un appareil le déconnecte immédiatement.",
-          "254a6d09e4": "Appairé",
           "870e1b5ca5": "Échec de la révocation de l'appareil",
-          "2e3dd0bc29": "Appareil révoqué",
-          "legacyEncryption": "Utilise un ancien chiffrement. Mettez à jour l’app Orca sur cet appareil.",
-          "5f539ff331": "Appareils appairés"
+          "2e3dd0bc29": "Appareil révoqué"
         },
         "NotificationsPane": {
           "2772d2f257": "Ignorer les notifications quand le worktree déclencheur est déjà visible.",
@@ -11125,7 +11120,7 @@
             "be3a748ebb": "Comptes Claude",
             "deepseek": {
               "title": "API DeepSeek",
-              "description": "Suivez le solde prépayé de votre API DeepSeek dans la barre d’état et sur mobile.",
+              "description": "Suivez le solde prépayé de votre API DeepSeek dans la barre d’état.",
               "kw": {
                 "deepseek": "deepseek",
                 "dsh": "dsh",
@@ -12725,7 +12720,7 @@
         },
         "agent-workspace-trust-copy": {
           "title": "Faire confiance au dossier quand Orca lance un agent",
-          "description": "Les agents lancés par Orca peuvent ignorer leur question « Do you trust this folder? » : les hooks et paramètres d'agent du projet s'exécutent donc tout de suite. Vous pouvez désactiver cette option pour un dépôt dans les paramètres de ce dépôt. Désactivez cette option pour que les agents posent toujours la question. Un agent qui pose la question alors qu'il tourne sans que vous le surveilliez, comme un worker d'orchestration, une automatisation ou un agent lancé depuis votre téléphone, attend que vous répondiez dans son terminal. Les dossiers déjà approuvés le restent."
+          "description": "Les agents lancés par Orca peuvent ignorer leur question « Do you trust this folder? » : les hooks et paramètres d'agent du projet s'exécutent donc tout de suite. Vous pouvez désactiver cette option pour un dépôt dans les paramètres de ce dépôt. Désactivez cette option pour que les agents posent toujours la question. Un agent qui pose la question alors qu'il tourne sans que vous le surveilliez, comme un worker d'orchestration ou une automatisation, attend que vous répondiez dans son terminal. Les dossiers déjà approuvés le restent."
         },
         "agent-generated-tab-title-copy": {
           "19ad21615a": "Générer automatiquement les titres des onglets",
@@ -13714,7 +13709,7 @@
             "retiredWorktreeName": "noms de worktrees retirés",
             "automation": "automatisations",
             "automationRun": "exécutions d'automatisations",
-            "mobileTabSelection": "sélections d'onglets mobiles",
+            "mobileTabSelection": "sélections d'onglets sur d'autres appareils",
             "uiRouting": "paramètres de barre latérale et de filtres"
           },
           "loadFailed": "Orca n'a pas pu charger les hôtes SSH et les déplacements inachevés. Rouvrez les Paramètres pour réessayer.",
@@ -14574,7 +14569,7 @@
           "notConfiguredHelp": "Enregistrez une clé API DeepSeek ci-dessous ou définissez DEEPSEEK_API_KEY dans votre environnement.",
           "usingEnvHelp": "Orca lit DEEPSEEK_API_KEY dans l’environnement de cet ordinateur. Enregistrez une clé ci-dessous pour l’utiliser à la place.",
           "keySaveFailed": "La mise à jour de la clé API DeepSeek a échoué.",
-          "subtitle": "Suivez votre solde prépayé de l’API DeepSeek dans la barre d’état et sur mobile.",
+          "subtitle": "Suivez votre solde prépayé de l’API DeepSeek dans la barre d’état.",
           "title": "API DeepSeek",
           "consoleLink": "Obtenir une clé API",
           "detailsUnavailable": "Les détails de la clé API DeepSeek ne sont lisibles que sur l’ordinateur qui exécute Orca.",
@@ -16483,9 +16478,7 @@
           "revokedTitle": "Accès révoqué",
           "revokedOfferBody": "Ce lien d’appairage ne peut plus être utilisé.",
           "revokedDeviceBody": "{{deviceName}} a été déconnecté et ne peut plus se connecter.",
-          "cliMobileTitle": "Lien d’appairage mobile créé",
           "cliRuntimeTitle": "Lien d’accès à distance créé",
-          "pairedMobileTitle": "Téléphone appairé",
           "pairedRuntimeTitle": "Client distant appairé",
           "cliBadge": "CLI",
           "localBadge": "Cet ordinateur",
@@ -17797,10 +17790,10 @@
           },
           "BrowserMobileDriverOverlay": {
             "a6914ee43f": "Reprendre",
-            "f4ecd61552": "Cet onglet est contrôlé depuis votre téléphone. Reprenez-le pour l'utiliser sur ordinateur.",
+            "f4ecd61552": "Cet onglet est contrôlé depuis un autre appareil. Reprenez le contrôle pour l'utiliser ici.",
             "d9768ec642": "Saisie du navigateur en pause",
-            "20539eca03": "Le mobile contrôle ce navigateur",
-            "7c31b0da94": "Impossible de reprendre cet onglet. Vérifiez la session sur le téléphone, puis réessayez."
+            "20539eca03": "Un autre appareil contrôle ce navigateur",
+            "7c31b0da94": "Impossible de reprendre cet onglet. Vérifiez la connexion, puis réessayez."
           },
           "BrowserPane": {
             "addToDictionary": "Ajouter au dictionnaire",
@@ -22932,7 +22925,7 @@
         "boldBrightDescription": "Affiche le texte en gras avec la variante vive des huit couleurs ANSI de base. Désactivez pour conserver leurs couleurs normales."
       },
       "terminalThemes": {
-        "serverDescription": "Thèmes de terminal utilisés par {{host}} pour les téléphones et terminaux sans interface.",
+        "serverDescription": "Thèmes de terminal utilisés par {{host}} pour les terminaux sans interface.",
         "serverLoadFailed": "Impossible de charger les thèmes de terminal depuis {{host}}.",
         "retry": "Réessayer"
       },
@@ -22972,6 +22965,13 @@
       "integrations": {
         "hostBadgeShowing": "Affichage des intégrations depuis {{value0}}.",
         "hostBadgeLocalUnchanged": "Les connexions sur cet ordinateur restent inchangées."
+      },
+      "existingAccess": {
+        "oldDevices": {
+          "title": "Accès des anciens appareils",
+          "paired": "Appairé {{value0}}",
+          "note": "Ces appareils ont été appairés avec une version antérieure et ne peuvent plus se connecter. La révocation supprime leur accès enregistré."
+        }
       }
     },
     "agentChildRow": {
@@ -23281,11 +23281,6 @@
     "integrations": {
       "statusUnavailable": "Indisponible",
       "hostUnreachable": "Impossible de joindre {{host}}."
-    },
-    "mobile": {
-      "web": {
-        "pairFromTerminal": "Pour appairer un téléphone avec ce serveur, ouvrez un terminal et exécutez `orca pair --mobile`."
-      }
     }
   },
   "dashboardPopout": {

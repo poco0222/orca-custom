@@ -10,7 +10,12 @@ import {
   ANTIGRAVITY_HEADLESS_GENERATION_UPDATE_REQUIRED_MESSAGE,
   SOURCE_CONTROL_RUNTIME_CAPABILITIES
 } from '../../../shared/source-control/runtime/source-control-runtime-capabilities'
-import { DELEGATED_MOBILE_DEVICES_RUNTIME_CAPABILITY } from '../../../shared/remote-runtime/pairing/delegated-mobile-device-contract'
+import {
+  DELEGATED_MOBILE_DEVICES_RUNTIME_CAPABILITY,
+  DELEGATED_RUNTIME_DEVICES_RUNTIME_CAPABILITY,
+  DELEGATED_MOBILE_DEVICE_SYNC_METHOD,
+  DelegatedMobileDeviceSyncParamsSchema
+} from '../../../shared/remote-runtime/pairing/delegated-mobile-device-contract'
 import type { RemoteRuntimePassthroughSocket } from '../../../shared/remote-runtime/remote-runtime-passthrough-socket'
 import { MobileDesktopRelay } from './mobile-desktop-relay'
 import type { MobileDesktopRelayHost, MobileDesktopRelayHosts } from './mobile-desktop-relay-hosts'
@@ -152,7 +157,6 @@ describe('verifyRelayedAntigravityGeneration', () => {
       }),
       'git.generateCommitMessage',
       'env-1',
-      'phone-1',
       {
         nativeChatDefault: () => false,
         sourceControlAiSettings: () => ({
@@ -161,8 +165,7 @@ describe('verifyRelayedAntigravityGeneration', () => {
             agentId: 'antigravity',
             selectedModelByAgent: { antigravity: 'gemini-3-pro' }
           }
-        }),
-        phoneConnectionMode: () => 'automatic'
+        })
       }
     )
 
@@ -203,13 +206,11 @@ describe('verifyRelayedAntigravityGeneration', () => {
       }),
       'git.generatePullRequestFields',
       'env-1',
-      'phone-1',
       {
         nativeChatDefault: () => false,
         sourceControlAiSettings: () => ({
           sourceControlAi: { ...getDefaultSourceControlAiSettings(), agentId: 'claude' }
-        }),
-        phoneConnectionMode: () => 'automatic'
+        })
       }
     )
 
@@ -246,13 +247,11 @@ describe('verifyRelayedAntigravityGeneration', () => {
       }),
       'git.generateCommitMessage',
       'env-1',
-      'phone-1',
       {
         nativeChatDefault: () => false,
         sourceControlAiSettings: () => ({
           sourceControlAi: { ...getDefaultSourceControlAiSettings(), agentId: 'claude' }
-        }),
-        phoneConnectionMode: () => 'automatic'
+        })
       }
     )
 
@@ -323,7 +322,7 @@ describe('verifyRelayedAntigravityGeneration', () => {
   })
 })
 
-describe('MobileDesktopRelay Antigravity generation gating', () => {
+describe('MobileDesktopRelay Antigravity generation gating for paired desktops on WSL', () => {
   const tempDirs: string[] = []
 
   beforeEach(() => {
@@ -370,7 +369,10 @@ describe('MobileDesktopRelay Antigravity generation gating', () => {
       hostToken: HOST_TOKEN,
       host
     }))
+    // Desktop clients can only relay to the paired machine's own WSL hosts.
+    const client = { phoneKey: 'desktop-1', name: 'Laptop via Windows', scope: 'runtime' as const }
     const hosts: MobileDesktopRelayHosts = {
+      isOwnWslHost: async (id) => id === host.environmentId,
       list: () => ({
         environments: [],
         statusByEnvironmentId: new Map(),
@@ -385,7 +387,11 @@ describe('MobileDesktopRelay Antigravity generation gating', () => {
             id: 'status',
             ok: true,
             result: {
-              capabilities: [DELEGATED_MOBILE_DEVICES_RUNTIME_CAPABILITY, ...hostCapabilities]
+              capabilities: [
+                DELEGATED_MOBILE_DEVICES_RUNTIME_CAPABILITY,
+                DELEGATED_RUNTIME_DEVICES_RUNTIME_CAPABILITY,
+                ...hostCapabilities
+              ]
             },
             _meta: { runtimeId: 'rt-1' }
           }
@@ -393,11 +399,18 @@ describe('MobileDesktopRelay Antigravity generation gating', () => {
         if (method === 'repo.show') {
           return resolveMockRepoShow(hostRepos, params)
         }
+        expect(method).toBe(DELEGATED_MOBILE_DEVICE_SYNC_METHOD)
+        const { phones } = DelegatedMobileDeviceSyncParamsSchema.parse(params)
+        expect(phones).toEqual([client])
         return {
           id: 'sync',
           ok: true,
           result: {
-            devices: [{ phoneKey: 'phone-1', token: HOST_TOKEN, deviceId: 'delegated-1' }]
+            devices: phones.map(({ phoneKey }) => ({
+              phoneKey,
+              token: HOST_TOKEN,
+              deviceId: 'delegated-1'
+            }))
           },
           _meta: { runtimeId: 'rt-1' }
         }
@@ -409,16 +422,17 @@ describe('MobileDesktopRelay Antigravity generation gating', () => {
     }
     const relay = new MobileDesktopRelay({
       hosts,
-      listPhones: () => [{ phoneKey: 'phone-1', name: 'Phone' }],
+      listPhones: (id) => (id === host.environmentId ? [client] : []),
       relayedPhoneServers: new RelayedPhoneServers(dir),
       allocateStreamId: () => 1,
       nativeChatDefault: () => false,
-      sourceControlAiSettings: () => ({ sourceControlAi: desktopSourceControlAi }),
-      phoneConnectionMode: () => 'automatic'
+      sourceControlAiSettings: () => ({ sourceControlAi: desktopSourceControlAi })
     })
     const phone: RelayedPhone = {
       connectionId: 'conn-1',
-      deviceId: 'phone-1',
+      deviceId: client.phoneKey,
+      phoneKey: client.phoneKey,
+      delegatedScope: client.scope,
       deviceToken: PHONE_TOKEN,
       clientCapabilities: () => [],
       reply: (frame) => phoneReplies.push(ReplyFrameSchema.parse(JSON.parse(frame))),
@@ -426,6 +440,41 @@ describe('MobileDesktopRelay Antigravity generation gating', () => {
     }
     return { relay, phone, sentToHost, desktopHostCalls, phoneReplies }
   }
+
+  it('refuses a link without runtime scope even if its key matches the desktop grant', async () => {
+    const { relay, phone, phoneReplies, sentToHost } = createRelay(
+      [ANTIGRAVITY_HEADLESS_GENERATION_RUNTIME_CAPABILITY],
+      getDefaultSourceControlAiSettings()
+    )
+    const request = { id: 'legacy', method: 'git.generateCommitMessage' }
+    try {
+      await relay.forward(
+        { ...phone, delegatedScope: undefined },
+        'env-1',
+        request,
+        JSON.stringify({
+          ...request,
+          deviceToken: PHONE_TOKEN,
+          executionHost: 'runtime:env-1',
+          params: { worktree: 'id:repo-1::/w' }
+        })
+      )
+      await vi.waitFor(() =>
+        expect(phoneReplies[0]).toMatchObject({
+          id: 'legacy',
+          ok: false,
+          error: {
+            code: 'remote_runtime_unavailable',
+            message: 'The server does not accept this device.'
+          }
+        })
+      )
+      expect(mocks.openSocket).not.toHaveBeenCalled()
+      expect(sentToHost).toEqual([])
+    } finally {
+      relay.dispose()
+    }
+  })
 
   it('refuses relayed commit and PR generation on v1.4.286 hosts without forwarding them', async () => {
     const { relay, phone, sentToHost, desktopHostCalls, phoneReplies } = createRelay(
@@ -497,7 +546,7 @@ describe('MobileDesktopRelay Antigravity generation gating', () => {
     relay.dispose()
   })
 
-  it('refuses phone-supplied explicit Antigravity override even when desktop uses Claude', async () => {
+  it('refuses client-supplied explicit Antigravity override even when desktop uses Claude', async () => {
     const { relay, phone, sentToHost, phoneReplies } = createRelay(
       [ANTIGRAVITY_CONFIGURED_MODEL_RUNTIME_CAPABILITY],
       { ...getDefaultSourceControlAiSettings(), agentId: 'claude' }
@@ -558,7 +607,7 @@ describe('MobileDesktopRelay Antigravity generation gating', () => {
         'git.generateCommitMessage'
       ])
     )
-    // The internal status.get reply is swallowed and never leaks to the phone.
+    // The internal status.get reply is swallowed and never leaks to the client.
     expect(phoneReplies).toEqual([])
     relay.dispose()
   })
@@ -603,7 +652,7 @@ describe('MobileDesktopRelay Antigravity generation gating', () => {
     relay.dispose()
   })
 
-  it('aborts pending preflight and never forwards generation when a mobile cancel arrives first (STA-21522)', async () => {
+  it('aborts pending preflight and never forwards generation when a client cancel arrives first (STA-21522)', async () => {
     let releaseStatus: (() => void) | null = null
     const { relay, phone, sentToHost, phoneReplies } = createRelay(
       [ANTIGRAVITY_HEADLESS_GENERATION_RUNTIME_CAPABILITY],

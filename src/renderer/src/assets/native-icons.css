@@ -1,0 +1,183 @@
+/* Icons the browser or Monaco draws itself, redrawn as Hugeicons Stroke Rounded 4.5.0 outlines
+   (MIT: resources/licenses/hugeicons/LICENSE). Only the picture changes: Monaco finds its buttons by
+   these class names, and the native controls keep their own behavior. */
+
+/* Vertical-align keeps the line box as tall as the icon font left it; with no forced-color
+   adjustment, the fill is still the button's own (system) text color. */
+:is(.monaco-editor, .monaco-diff-editor)
+  :is(
+    .codicon-widget-close,
+    .codicon-diff-review-close,
+    .codicon-close,
+    .codicon-find-previous-match,
+    .codicon-goto-previous-location,
+    .codicon-marker-navigation-previous,
+    .codicon-find-next-match,
+    .codicon-goto-next-location,
+    .codicon-marker-navigation-next,
+    .codicon-find-collapsed,
+    .codicon-folding-collapsed,
+    .codicon-folding-manual-collapsed,
+    .codicon-suggest-more-info,
+    .codicon-chevron-right,
+    .codicon-find-expanded,
+    .codicon-folding-expanded,
+    .codicon-folding-manual-expanded,
+    .codicon-parameter-hints-next,
+    .codicon-tree-item-expanded,
+    .codicon-chevron-down,
+    .codicon-parameter-hints-previous,
+    .codicon-find-selection,
+    .codicon-find-replace,
+    .codicon-find-replace-all,
+    .codicon-case-sensitive,
+    .codicon-whole-word,
+    .codicon-regex,
+    .codicon-preserve-case,
+    .codicon-fold,
+    .codicon-unfold,
+    .codicon-arrow-right,
+    .codicon-discard,
+    .codicon-copy,
+    .codicon-toolbar-more
+  )::before {
+  content: '';
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: top;
+  forced-color-adjust: none;
+  background-color: currentColor;
+  mask: center / contain no-repeat;
+}
+
+:is(.monaco-editor, .monaco-diff-editor)
+  :is(.codicon-widget-close, .codicon-diff-review-close, .codicon-close)::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m18 6l-6 6m0 0l-6 6m6-6l6 6m-6-6L6 6'/%3E%3C/svg%3E");
+}
+
+:is(.monaco-editor, .monaco-diff-editor)
+  :is(
+    .codicon-find-previous-match,
+    .codicon-goto-previous-location,
+    .codicon-marker-navigation-previous
+  )::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5.5V19m6-8s-4.419-6-6-6s-6 6-6 6'/%3E%3C/svg%3E");
+}
+
+:is(.monaco-editor, .monaco-diff-editor)
+  :is(
+    .codicon-find-next-match,
+    .codicon-goto-next-location,
+    .codicon-marker-navigation-next
+  )::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 18.502v-13.5m6 8s-4.419 6-6 6s-6-6-6-6'/%3E%3C/svg%3E");
+}
+
+:is(.monaco-editor, .monaco-diff-editor)
+  :is(
+    .codicon-find-collapsed,
+    .codicon-folding-collapsed,
+    .codicon-folding-manual-collapsed,
+    .codicon-suggest-more-info,
+    .codicon-chevron-right
+  )::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 18s6-4.419 6-6s-6-6-6-6'/%3E%3C/svg%3E");
+}
+
+:is(.monaco-editor, .monaco-diff-editor)
+  :is(
+    .codicon-find-expanded,
+    .codicon-folding-expanded,
+    .codicon-folding-manual-expanded,
+    .codicon-parameter-hints-next,
+    .codicon-tree-item-expanded,
+    .codicon-chevron-down
+  )::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 9s-4.419 6-6 6s-6-6-6-6'/%3E%3C/svg%3E");
+}
+
+:is(.monaco-editor, .monaco-diff-editor) .codicon-parameter-hints-previous::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 15s-4.419-6-6-6s-6 6-6 6'/%3E%3C/svg%3E");
+}
+
+:is(.monaco-editor, .monaco-diff-editor) .codicon-find-selection::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9.999 2.5q-.809.007-1.501.033M14 2.5q.809.007 1.501.033m3.502.598c.426.19.79.436 1.11.755c.32.32.565.684.755 1.11m-17.738 0c.19-.426.436-.79.755-1.11c.32-.32.684-.565 1.11-.755M21.5 9.999a51 51 0 0 0-.033-1.501M21.5 14q-.007.809-.033 1.501m-.598 3.502c-.19.426-.436.79-.755 1.11c-.32.32-.684.565-1.11.755m-3.502.598q-.692.026-1.5.033m-4.003 0a51 51 0 0 1-1.501-.033m-3.502-.598a3.6 3.6 0 0 1-1.11-.755a3.6 3.6 0 0 1-.755-1.11M2.5 14.001q.007.809.033 1.501M2.5 10q.007-.809.033-1.501M7 8h8m-8 4h10M7 16h6'/%3E%3C/svg%3E");
+}
+
+:is(.monaco-editor, .monaco-diff-editor) .codicon-find-replace::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9.663 20.111C10 19.607 10 18.904 10 17.5s0-2.107-.337-2.611a2 2 0 0 0-.552-.552C8.607 14 7.904 14 6.5 14s-2.107 0-2.611.337a2 2 0 0 0-.552.552C3 15.393 3 16.096 3 17.5s0 2.107.337 2.611a2 2 0 0 0 .552.552C4.393 21 5.096 21 6.5 21s2.107 0 2.611-.337a2 2 0 0 0 .552-.552M19.556 3c.247.051.45.13.628.249c.225.15.417.342.567.567c.12.178.198.38.249.628M19.556 10c.247-.051.45-.13.628-.249a2 2 0 0 0 .567-.567c.12-.178.198-.38.249-.628m-7-4.112c.051-.247.13-.45.249-.628a2 2 0 0 1 .567-.567c.178-.12.38-.198.628-.249m0 7a1.7 1.7 0 0 1-.628-.249a2.1 2.1 0 0 1-.567-.567A1.7 1.7 0 0 1 14 8.556M4 7.5S5.841 10 6.5 10S9 7.5 9 7.5m-2.5 1v-2c0-.464 0-.697.026-.892a3 3 0 0 1 2.582-2.582C9.303 3 9.536 3 10 3'/%3E%3C/svg%3E");
+}
+
+:is(.monaco-editor, .monaco-diff-editor) .codicon-find-replace-all::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9.663 20.111C10 19.607 10 18.904 10 17.5s0-2.107-.337-2.611a2 2 0 0 0-.552-.552C8.607 14 7.904 14 6.5 14s-2.107 0-2.611.337a2 2 0 0 0-.552.552C3 15.393 3 16.096 3 17.5s0 2.107.337 2.611a2 2 0 0 0 .552.552C4.393 21 5.096 21 6.5 21s2.107 0 2.611-.337a2 2 0 0 0 .552-.552M19.556 3c.247.051.45.13.628.249c.225.15.417.342.567.567c.12.178.198.38.249.628M19.556 10c.247-.051.45-.13.628-.249a2 2 0 0 0 .567-.567c.12-.178.198-.38.249-.628m-7-4.112c.051-.247.13-.45.249-.628a2 2 0 0 1 .567-.567c.178-.12.38-.198.628-.249m0 7a1.7 1.7 0 0 1-.628-.249a2.1 2.1 0 0 1-.567-.567A1.7 1.7 0 0 1 14 8.556m4 5.445c1.079.005 1.67.042 2.111.336c.218.146.406.334.552.552c.337.505.337 1.207.337 2.611s0 2.107-.337 2.611a2 2 0 0 1-.552.552c-.44.295-1.032.332-2.111.337m-5.663-7.001c1.079.005 1.67.042 2.111.336a2 2 0 0 1 .552.552c.337.505.337 1.207.337 2.611s0 2.107-.337 2.611a2 2 0 0 1-.552.552c-.44.295-1.032.332-2.11.337M4 7.5S5.841 10 6.5 10S9 7.5 9 7.5m-2.5 1v-2c0-.464 0-.697.026-.892a3 3 0 0 1 2.582-2.582C9.303 3 9.536 3 10 3'/%3E%3C/svg%3E");
+}
+
+:is(.monaco-editor, .monaco-diff-editor) .codicon-case-sensitive::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21.5 10v7m0-3.5a3.5 3.5 0 1 1-7 0a3.5 3.5 0 0 1 7 0M2.5 17l2.627-6.901C5.911 8.04 6.303 7 7 7s1.089 1.04 1.873 3.099L11.5 17M4 14h6'/%3E%3C/svg%3E");
+}
+
+:is(.monaco-editor, .monaco-diff-editor) .codicon-whole-word::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 13.5c0 .464 0 .697-.03.891a2.5 2.5 0 0 1-2.079 2.078c-.194.031-.426.031-.891.031H5c-.465 0-.697 0-.891-.03a2.5 2.5 0 0 1-2.079-2.08C2 14.197 2 13.964 2 13.5M7.496 11.56h2m-3 2l1.036-3.878c.388-1.455.583-2.182.967-2.182s.578.728.965 2.183l1.032 3.877m5.004-3.001H14m1.5 0a1.5 1.5 0 0 0 0-3H15c-.471 0-.707 0-.854.146c-.146.146-.146.382-.146.854v2m1.5 0a1.5 1.5 0 0 1 0 3H15c-.471 0-.707 0-.854-.147C14 13.266 14 13.03 14 12.56v-2'/%3E%3C/svg%3E");
+}
+
+:is(.monaco-editor, .monaco-diff-editor) .codicon-regex::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16.663 3v10m4.332-7.504l-8.66 5m8.665 0l-8.66-5m-2.53 9.888c.19.438.19.997.19 2.116s0 1.678-.19 2.116a2.3 2.3 0 0 1-1.194 1.194C8.178 21 7.62 21 6.5 21s-1.678 0-2.116-.19a2.3 2.3 0 0 1-1.194-1.194C3 19.178 3 18.62 3 17.5s0-1.678.19-2.116a2.3 2.3 0 0 1 1.194-1.194C4.822 14 5.38 14 6.5 14s1.678 0 2.116.19a2.3 2.3 0 0 1 1.194 1.194'/%3E%3C/svg%3E");
+}
+
+:is(.monaco-editor, .monaco-diff-editor) .codicon-preserve-case::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18.5 7h-2c-.466 0-.699 0-.883.076a1 1 0 0 0-.54.541C15 7.801 15 8.034 15 8.5V12h3.5a2.5 2.5 0 0 0 0-5m1 5H15v3.6c0 .372 0 .558.049.709a1 1 0 0 0 .642.642c.15.049.337.049.709.049h3.1a2.5 2.5 0 0 0 0-5M2 17l2.627-6.901C5.411 8.04 5.803 7 6.5 7s1.089 1.04 1.873 3.099L11 17m-7.5-3h6'/%3E%3C/svg%3E");
+}
+
+:is(.monaco-editor, .monaco-diff-editor) .codicon-fold::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12h2m4 0h2m4 0h2m4 0h2M12 17v5m0-20v5M15 19s-2.209-3-3-3s-3 3-3 3M15 5s-2.209 3-3 3s-3-3-3-3'/%3E%3C/svg%3E");
+}
+
+:is(.monaco-editor, .monaco-diff-editor) .codicon-unfold::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21.996 12h-2m-4 0h-2m-4 0h-2m-4 0h-2m10-9v5m3-3s-2.209-3-3-3s-3 3-3 3m3 11v5m3-2s-2.209 3-3 3s-3-3-3-3'/%3E%3C/svg%3E");
+}
+
+:is(.monaco-editor, .monaco-diff-editor) .codicon-arrow-right::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18.5 12H5m8 6s6-4.419 6-6s-6-6-6-6'/%3E%3C/svg%3E");
+}
+
+:is(.monaco-editor, .monaco-diff-editor) .codicon-discard::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8h12a6 6 0 0 1 0 12h-4M7 4l-1.154.877C3.95 6.318 3 7.039 3 8s.949 1.682 2.846 3.124L7 12'/%3E%3C/svg%3E");
+}
+
+:is(.monaco-editor, .monaco-diff-editor) .codicon-copy::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 11V9c0-3.3 0-4.95 1.025-5.975S10.7 2 14 2s4.95 0 5.975 1.025S21 5.7 21 9v2c0 3.3 0 4.95-1.025 5.975S17.3 18 14 18s-4.95 0-5.975-1.025S7 14.3 7 11M3 6v9c0 3.3 0 4.95 1.025 5.975S6.7 22 10 22h7'/%3E%3C/svg%3E");
+}
+
+:is(.monaco-editor, .monaco-diff-editor) .codicon-toolbar-more::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 12h.5m6.5 0h.5M5 12h.5m6.5 1a1 1 0 1 0 0-2a1 1 0 0 0 0 2m7 0a1 1 0 1 0 0-2a1 1 0 0 0 0 2M5 13a1 1 0 1 0 0-2a1 1 0 0 0 0 2'/%3E%3C/svg%3E");
+}
+
+input[type='search']::-webkit-search-cancel-button {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  cursor: pointer;
+  background-color: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m18 6l-6 6m0 0l-6 6m6-6l6 6m-6-6L6 6'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+/* The text color, since the browser's own black or white picture can vanish in forced colors. The two
+   plain layers leave the padding unmasked: the focus ring is drawn there. */
+input[type='date']::-webkit-calendar-picker-indicator {
+  background: currentColor content-box;
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 2v4M8 2v4m5-2h-2C7.229 4 5.343 4 4.172 5.172S3 8.229 3 12v2c0 3.771 0 5.657 1.172 6.828S7.229 22 11 22h2c3.771 0 5.657 0 6.828-1.172S21 17.771 21 14v-2c0-3.771 0-5.657-1.172-6.828S16.771 4 13 4M3 10h18'/%3E%3C/svg%3E")
+      center / contain no-repeat content-box,
+    linear-gradient(black, black) content-box,
+    linear-gradient(black, black);
+  mask-composite: add, exclude;
+}
+
+@media (forced-colors: active) {
+  input[type='search']::-webkit-search-cancel-button,
+  input[type='date']::-webkit-calendar-picker-indicator {
+    background-color: FieldText;
+  }
+}

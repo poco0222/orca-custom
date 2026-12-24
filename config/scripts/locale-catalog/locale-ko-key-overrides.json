@@ -486,7 +486,7 @@
     "ko": "일정을 사용할 수 없음"
   },
   "auto.components.browser.pane.BrowserMobileDriverOverlay.20539eca03": {
-    "ko": "휴대폰에서 이 브라우저를 제어 중입니다."
+    "ko": "다른 기기가 이 브라우저를 제어하고 있습니다"
   },
   "auto.components.browser.pane.BrowserPane.777b5bc4ec": {
     "ko": "에이전트에게 보낼 피드백을 추가하려면 요소를 클릭하세요."

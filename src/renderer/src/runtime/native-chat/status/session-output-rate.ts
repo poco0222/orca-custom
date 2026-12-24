@@ -1,22 +1,26 @@
-import { useCallback, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useSyncExternalStore } from 'react'
 import { chatPaneKeySessionId } from '../../../../../shared/agent-session/view/chat-pane-address'
 import type { AgentSessionOutputRate } from '../../../../../shared/agent-session/agent-session-wire'
 import { useAppStoreFieldsWhen } from '@/store/use-app-store-keys'
 import { ownerInputs } from '@/components/native-chat/session/status/structured-agent-session-tab-owner-cache'
 import { structuredTabsShowingConversation } from '@/components/native-chat/session/status/structured-agent-session-tabs'
 import {
+  resolveStructuredAgentSessionOwner,
   structuredAgentSessionOwnerForTab,
   structuredAgentSessionTargetForHost
 } from '../session-ownership/structured-agent-session-owner'
 import { getStructuredAgentSessionStatusFeed } from './structured-agent-session-status-feed'
 
-export function useSessionOutputRate(paneKey: string | null): AgentSessionOutputRate | null {
-  const id = paneKey && chatPaneKeySessionId(paneKey)
+export function useSessionOutputRate(
+  paneKey: string,
+  worktreeId: string
+): AgentSessionOutputRate | null {
+  const id = chatPaneKeySessionId(paneKey)
   const host = useAppStoreFieldsWhen(
     Boolean(id),
     ownerInputs,
     (state) => {
-      if (!paneKey || !state.unifiedTabsByWorktree) {
+      if (!state.unifiedTabsByWorktree) {
         return null
       }
       let owner: ReturnType<typeof structuredAgentSessionOwnerForTab> | undefined
@@ -27,12 +31,15 @@ export function useSessionOutputRate(paneKey: string | null): AgentSessionOutput
         }
         owner = next
       }
-      return owner ?? null
+      // A dispatched chat has no tab until someone opens it; its workspace names its host.
+      return owner === undefined ? resolveStructuredAgentSessionOwner(state, worktreeId) : owner
     },
     null
   )
   const target = structuredAgentSessionTargetForHost(host)
   const feed = target && getStructuredAgentSessionStatusFeed(target)
+  // With no chat tab open, nothing else keeps this host's feed listening.
+  useEffect(() => feed?.activate(), [feed])
   return useSyncExternalStore(
     useCallback(
       (notify) =>

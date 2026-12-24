@@ -131,9 +131,8 @@ export function sanitizeHydratedActiveView(
   value: PersistedUIState['activeView'],
   webClient = isWebClientLocation()
 ): UiViewHistory {
-  // Why: older data (pre-activeView) or a view a different build doesn't have falls back to terminal rather than rendering nothing.
-  // The phone page was removed, but older profiles can still name it.
-  if (!isTopLevelView(value) || value === 'mobile') {
+  // Why: older data (pre-activeView) or a view this build doesn't have, such as the removed phone page, falls back to terminal rather than rendering nothing.
+  if (!isTopLevelView(value)) {
     return 'terminal'
   }
   // Why: a paired web client reads the desktop's last view, but plugins run only in the desktop app.

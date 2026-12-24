@@ -2451,7 +2451,7 @@
         "cb4d287238": "サーバー名",
         "3affe7de3a": "このブラウザが到達できる Orca サーバーからペアリング URL を貼り付けます。",
         "e3bcd082ac": "Orca に接続",
-        "mobileScopeRejected": "この QR コードでは、モバイル向けの制限付きアクセスのみ利用できます。完全版の Web アプリを使用するには、[設定] → [リモート Orca サーバー] → [この Orca サーバーを共有する] → [新規リンク] から、ブラウザ用アクセスリンクを開いてください。",
+        "mobileScopeRejected": "このリンクは制限付きアクセスのため、Web アプリを開けません。[設定] → [リモート Orca サーバー] → [この Orca サーバーを共有する] → [新規リンク] から、ブラウザ用アクセスリンクを開いてください。",
         "replaceSavedServer": "このリンクは「{{name}}」({{endpoint}}) とは別のサーバーに接続します。下のエンドポイントを信頼できる場合にのみ接続してください。",
         "keepSavedServer": "保存済みサーバーを維持",
         "invalidPairingInput": "有効な Orca ペアリング URL またはペアリングコードを入力してください。",
@@ -2573,8 +2573,8 @@
           "localBaseRefNotUpdatedError": "Git エラー。",
           "5366d13eec": "ワークスペースを削除しました、ブランチは保持されました",
           "2e17f825d4": "ワークツリーを削除しました、ブランチは保持されました",
-          "runtimeScopeForbiddenTitle": "この接続は制限付き（モバイル）アクセスです",
-          "runtimeScopeForbiddenDescription": "モバイル向けペアリングではワークスペースを使用できません。[設定] → [リモート Orca サーバー] → [この Orca サーバーを共有する] から、ブラウザ用リンクで再接続してください。",
+          "runtimeScopeForbiddenTitle": "この接続は制限付きアクセスです",
+          "runtimeScopeForbiddenDescription": "制限付きアクセスのペアリングではワークスペースを使用できません。[設定] → [リモート Orca サーバー] → [この Orca サーバーを共有する] から、ブラウザ用リンクで再接続してください。",
           "createdWithoutParentNesting": "「{{value0}}」の配下にネストせずに作成しました",
           "createdWithoutParentNestingUnnamed": "選択した親ワークツリーの配下にネストせずに作成しました",
           "createdWithoutParentNestingDetail": "親ワークスペースは利用できなくなりました。ワークスペースメニューから設定できます。",
@@ -2771,7 +2771,6 @@
       },
       "remotePairingCopy": {
         "invalidInput": "Orca のアクセスリンクまたはペアリングコードを入力してください。",
-        "mobileOnly": "このリンクはモバイル専用アクセスを許可します。別の Orca クライアント用のリンクを生成してください。",
         "invalidDestination": "このアクセスリンクには無効な接続先が含まれています。",
         "unsupportedDestination": "このアクセスリンクには未対応の接続先が含まれています。",
         "nonConnectableDestination": "このアクセスリンクには接続できない接続先が含まれています。",
@@ -4976,10 +4975,10 @@
           },
           "MobileDriverOverlay": {
             "c6460cf584": "操作を取り戻す",
-            "c44659e09f": "スマホ操作中",
-            "c7e4a2b8f1": "スマホが操作中です",
-            "4b7e1c9a20": "スマートフォンにぴったりのサイズ",
-            "9d2f6a3e58": "電話セッションが終了しました。このウィンドウに合わせて復元します。",
+            "c44659e09f": "別のデバイスで操作中",
+            "c7e4a2b8f1": "別のデバイスが操作中です",
+            "4b7e1c9a20": "サイズが別のデバイス向けのままです",
+            "9d2f6a3e58": "別のデバイスのセッションが終了しました。復元すると、このウィンドウに合わせて表示されます。",
             "1e5c8b7d43": "復元する",
             "6a3d9f2c71": "すべて復元する",
             "8c1a5e9f36": "デスクトップの入力が一時停止されます。出力はストリーミングを続けます。",
@@ -9199,12 +9198,8 @@
           "283bebb198": "MCP 構成"
         },
         "MobilePane": {
-          "3939fd062c": "デバイスを取り消すと、デバイスはすぐに切断されます。",
-          "254a6d09e4": "ペアリング済み",
           "870e1b5ca5": "デバイスの取り消しに失敗しました",
-          "2e3dd0bc29": "デバイスが取り消されました",
-          "legacyEncryption": "古い暗号化方式を使用しています。このデバイスの Orca アプリを更新してください。",
-          "5f539ff331": "ペアリングされたデバイス"
+          "2e3dd0bc29": "デバイスが取り消されました"
         },
         "NotificationsPane": {
           "2772d2f257": "トリガー元のワークツリーがすでに表示されている場合は、通知をスキップします。",
@@ -10278,7 +10273,7 @@
             "be3a748ebb": "Claude アカウント",
             "deepseek": {
               "title": "DeepSeek API",
-              "description": "ステータスバーとモバイルで DeepSeek API のプリペイド残高を追跡します。",
+              "description": "ステータスバーで DeepSeek API のプリペイド残高を追跡します。",
               "kw": {
                 "deepseek": "deepseek",
                 "dsh": "dsh",
@@ -11897,7 +11892,7 @@
         },
         "agent-workspace-trust-copy": {
           "title": "Orca が Agent を起動するときにフォルダーを信頼する",
-          "description": "Orca が起動した Agent は「Do you trust this folder?」の確認を省略できるため、プロジェクトの Agent のフックと設定がすぐに実行されます。リポジトリごとに、そのリポジトリの設定でオフにできます。オフにすると Agent は常に確認します。オーケストレーションのワーカー、オートメーション、スマートフォンから起動した Agent など、あなたが見ていない間に動く Agent が確認を求めた場合は、そのターミナルで応答するまで待機します。すでに信頼済みのフォルダーは信頼されたままです。"
+          "description": "Orca が起動した Agent は「Do you trust this folder?」の確認を省略できるため、プロジェクトの Agent のフックと設定がすぐに実行されます。リポジトリごとに、そのリポジトリの設定でオフにできます。オフにすると Agent は常に確認します。オーケストレーションのワーカーやオートメーションなど、あなたが見ていない間に動く Agent が確認を求めた場合は、そのターミナルで応答するまで待機します。すでに信頼済みのフォルダーは信頼されたままです。"
         },
         "agent-generated-tab-title-copy": {
           "19ad21615a": "タブタイトルを自動生成",
@@ -12886,7 +12881,7 @@
             "retiredWorktreeName": "廃止されたワークツリー名",
             "automation": "オートメーション",
             "automationRun": "オートメーション実行",
-            "mobileTabSelection": "モバイルのタブ選択",
+            "mobileTabSelection": "他のデバイスでのタブ選択",
             "uiRouting": "サイドバーとフィルターの設定"
           },
           "loadFailed": "Orca は SSH ホストと未完了の移動を読み込めませんでした。設定を開き直して、もう一度お試しください。",
@@ -13735,7 +13730,7 @@
           "notConfiguredHelp": "下で DeepSeek API キーを保存するか、環境変数 DEEPSEEK_API_KEY を設定してください。",
           "usingEnvHelp": "Orca はこのコンピューターの環境変数 DEEPSEEK_API_KEY を読み取ります。下でキーを保存すると、そのキーが代わりに使われます。",
           "keySaveFailed": "DeepSeek API キーの更新に失敗しました。",
-          "subtitle": "DeepSeek API のプリペイド残高をステータスバーとモバイルで確認できます。",
+          "subtitle": "DeepSeek API のプリペイド残高をステータスバーで確認できます。",
           "title": "DeepSeek API",
           "consoleLink": "API キーを取得",
           "detailsUnavailable": "DeepSeek API キーの詳細は、Orca を実行しているコンピューターでのみ読み取れます。",
@@ -15593,9 +15588,7 @@
           "revokedTitle": "アクセス権を取り消しました",
           "revokedOfferBody": "このペアリングリンクは使用できなくなりました。",
           "revokedDeviceBody": "{{deviceName}} を切断しました。今後は接続できません。",
-          "cliMobileTitle": "モバイルペアリングリンクを作成しました",
           "cliRuntimeTitle": "リモートアクセスリンクを作成しました",
-          "pairedMobileTitle": "スマートフォンをペアリングしました",
           "pairedRuntimeTitle": "リモートクライアントをペアリングしました",
           "cliBadge": "CLI",
           "localBadge": "このコンピューター",
@@ -16892,10 +16885,10 @@
           },
           "BrowserMobileDriverOverlay": {
             "a6914ee43f": "操作を取り戻す",
-            "f4ecd61552": "このタブはスマートフォンから操作されています。デスクトップで使うには、操作を取り戻してください。",
+            "f4ecd61552": "このタブは別のデバイスから操作されています。ここで使用するには操作を取り戻してください。",
             "d9768ec642": "ブラウザ入力が一時停止されています",
-            "20539eca03": "モバイルがこのブラウザを操作しています",
-            "7c31b0da94": "このタブを元に戻すことができませんでした。電話セッションを確認して、もう一度試してください。"
+            "20539eca03": "別のデバイスがこのブラウザを操作しています",
+            "7c31b0da94": "このタブの操作を取り戻せませんでした。接続を確認して、もう一度お試しください。"
           },
           "BrowserPane": {
             "1ded0d3168": "スクリーンショットをコピー",
@@ -21884,7 +21877,7 @@
         "boldBrightDescription": "太字のテキストを、8 つの基本 ANSI カラーの明るいバリエーションで描画します。オフにすると通常の色のままになります。"
       },
       "terminalThemes": {
-        "serverDescription": "スマートフォンやヘッドレス端末で {{host}} が使用するターミナルテーマ。",
+        "serverDescription": "ヘッドレス端末で {{host}} が使用するターミナルテーマ。",
         "serverLoadFailed": "{{host}} からターミナルテーマを読み込めませんでした。",
         "retry": "再試行"
       },
@@ -21924,6 +21917,13 @@
       "integrations": {
         "hostBadgeShowing": "{{value0}} の連携を表示しています。",
         "hostBadgeLocalUnchanged": "このコンピューター上のサインインは変更されません。"
+      },
+      "existingAccess": {
+        "oldDevices": {
+          "title": "以前のデバイスのアクセス権",
+          "paired": "ペアリング {{value0}}",
+          "note": "これらのデバイスは以前のバージョンでペアリングされたもので、現在は接続できません。取り消すと、保存されているアクセス権が削除されます。"
+        }
       }
     },
     "agentChildRow": {
@@ -22228,11 +22228,6 @@
     "integrations": {
       "statusUnavailable": "利用不可",
       "hostUnreachable": "{{host}} に接続できませんでした。"
-    },
-    "mobile": {
-      "web": {
-        "pairFromTerminal": "スマートフォンをこのサーバーとペアリングするには、ターミナルを開いて `orca pair --mobile` を実行してください。"
-      }
     }
   },
   "dashboardPopout": {

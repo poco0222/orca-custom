@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { mobilePushAlertContent } from '../../../shared/notifications/mobile-push-alert'
 import { buildNotificationOptions } from './notification-options'
 
 const build = (extra: Partial<Parameters<typeof buildNotificationOptions>[0]>) =>
@@ -11,22 +10,13 @@ const build = (extra: Partial<Parameters<typeof buildNotificationOptions>[0]>) =
   })
 
 describe('buildNotificationOptions', () => {
-  it('strips Markdown from assistant replies before 180-char truncation for desktop and phone push', () => {
+  it('strips Markdown from assistant replies before 180-char truncation for desktop', () => {
     const longUrl = `https://example.com/${'segment/'.repeat(30)}report`
     const result = build({
       agentLastAssistantMessage: `## Summary\n- **Next:** review [the report](${longUrl}) and check \`foo_bar_baz\``
     })
     const expected = 'Summary Next: review the report and check foo_bar_baz'
     expect(result.body).toBe(expected)
-    const alert = mobilePushAlertContent({
-      type: 'notification',
-      source: 'agent-task-complete',
-      agentState: 'done',
-      notificationSeq: 1,
-      notificationEpoch: 'e1',
-      ...result
-    })
-    expect(alert?.body).toBe(expected)
     const longPlain = build({ agentLastAssistantMessage: `**Done:** ${'word '.repeat(50)}` }).body
     expect(longPlain.length).toBe(180)
     expect(longPlain.startsWith('Done: word ') && longPlain.endsWith('…')).toBe(true)

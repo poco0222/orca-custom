@@ -18,10 +18,6 @@ import type {
   ClipboardPasteContent,
   ReadClipboardPasteContentOptions
 } from '../../../shared/clipboard/clipboard-paste-content'
-import type {
-  AgentPaneActivityReply,
-  AgentPaneActivityRequest
-} from '../../../shared/agent-status/presentation/agent-list-status'
 import type { TitleBarOverlayColors } from '../../../shared/app-lifecycle/windows/title-bar-overlay-colors'
 import type { PreloadApi } from '../../api-types'
 
@@ -87,14 +83,6 @@ export const uiClipboardAndWindowControlsApi = {
   },
   ...sleepingMailUiApi,
   ...historySwipeUiApi,
-  onApplyAgentPaneActivity: (callback: (data: AgentPaneActivityRequest) => void): (() => void) => {
-    const listener = (_event: Electron.IpcRendererEvent, data: AgentPaneActivityRequest) =>
-      callback(data)
-    return subscribeToIpc('ui:applyAgentPaneActivity', listener)
-  },
-  replyAgentPaneActivity: (reply: AgentPaneActivityReply): void => {
-    ipcRenderer.send('ui:agentPaneActivityReply', reply)
-  },
   onTerminalZoom: (callback: (direction: 'in' | 'out' | 'reset') => void): (() => void) => {
     const listener = (_event: Electron.IpcRendererEvent, direction: 'in' | 'out' | 'reset') =>
       callback(direction)

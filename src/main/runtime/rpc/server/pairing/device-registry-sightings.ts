@@ -4,8 +4,6 @@ import type { DeviceEntry } from './device-entry'
 import type { DeviceScope } from '../../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import { expiredPairingOffers, pendingPairingOffers } from './pairing-offer-expiry'
 import type { NetworkSourceClass } from '../../transports/websocket/source-admission/network-source-class'
-import { sanitizeDeviceLabel } from '../../../../../shared/remote-runtime/pairing/device-key-proof'
-import { mobileDeviceLabelSpecificity } from '../../../../../shared/remote-runtime/pairing/mobile-device-label'
 
 // Coalesce reconnect bookkeeping: each Windows save otherwise spawns synchronous ACL PowerShell twice.
 const LAST_SEEN_FLUSH_DELAY_MS = 250
@@ -103,24 +101,6 @@ export class DeviceRegistrySightings extends DeviceRegistryStore {
       this.scheduleTimestampOnlyFlush(deviceId, seenAt)
     }
     return this.pendingFirstPairingNotifications.delete(deviceId) ? existing : null
-  }
-
-  /** Upgrade a generic/date-based mobile label in memory and coalesce disk persistence with deferred sightings. */
-  refreshMobileDeviceLabel(deviceId: string, label: unknown): boolean {
-    const current = this.getDevice(deviceId)
-    const nextName = current ? upgradedMobileDeviceLabel(current, label) : null
-    if (!nextName) {
-      return false
-    }
-    this.devices = this.devices.map((device) =>
-      device.deviceId === deviceId ? { ...device, name: nextName } : device
-    )
-    this.dirtyGeneration++
-    this.retryEpoch++
-    this.deferredRetryPending = true
-    this.scheduleLastSeenFlush(LAST_SEEN_FLUSH_DELAY_MS, true)
-    this.publishPairedDevicesChange(this.devices)
-    return true
   }
 
   private timestampOnlyDelayMs(deviceId: string, now: number): number {
@@ -249,22 +229,6 @@ export class DeviceRegistrySightings extends DeviceRegistryStore {
       }
     }
   }
-}
-
-function upgradedMobileDeviceLabel(device: DeviceEntry, label: unknown): string | null {
-  if (
-    device.scope !== 'mobile' ||
-    device.credentialKind !== 'device-key' ||
-    device.parentDeviceId !== undefined ||
-    device.ephemeral === true
-  ) {
-    return null
-  }
-  const name = sanitizeDeviceLabel(label, device.name)
-  return name !== device.name &&
-    mobileDeviceLabelSpecificity(name) > mobileDeviceLabelSpecificity(device.name)
-    ? name
-    : null
 }
 
 function seen(device: DeviceEntry, seenAt: number, sourceClass?: NetworkSourceClass): DeviceEntry {

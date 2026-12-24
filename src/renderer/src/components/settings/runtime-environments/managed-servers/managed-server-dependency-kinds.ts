@@ -52,7 +52,7 @@ export function dependencyKindLabel(kind: OrcadMigrationDependencyKind): string 
     case 'mobile-tab-selection':
       return translate(
         'auto.components.settings.managedServers.kind.mobileTabSelection',
-        'mobile tab selections'
+        'tab selections on other devices'
       )
     case 'ui-routing':
       return translate(
