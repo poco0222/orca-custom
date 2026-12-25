@@ -3,8 +3,8 @@ import type { WorkerDockEntry } from '../../../../../../../shared/orchestration/
 
 /** What a listed row's state alone does not say, read from its worker's record or its own ending. */
 export type WorkerDockRowFacts = {
-  /** It ended, and stays listed a while. */
-  finished?: 'done' | 'stopped'
+  /** A provider's own child that settled while still listed. */
+  finished?: 'done'
   /** Its turn is over, with this many commands still running, or none but other work. */
   leftRunning?: { commands: number }
   /** Who has to answer it; the dock's own state tells the two apart no further. */
@@ -22,7 +22,7 @@ export type WorkerDockMarkedRow = WorkerDockRowFacts & {
 /** The mark a row draws; null while its state is not known. */
 export function workerDockMark(row: WorkerDockMarkedRow): AgentMarkKind | null {
   if (row.finished || row.retired) {
-    return row.finished ?? 'done'
+    return 'done'
   }
   if (row.waitsOn) {
     return 'question'

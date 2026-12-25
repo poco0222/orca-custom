@@ -45,9 +45,11 @@ it('counts a resting agent as running while its monitor or workflow goes on, and
     return [summary.running, label, spoken]
   }
   const watcher = resting('watcher', 0)
-  const done: WorkerDockIdentity = { id: 'done', state: 'idle', finished: 'done' }
+  const rests: WorkerDockIdentity = { id: 'rests', state: 'idle' }
+  const done: WorkerDockIdentity = { id: 'done', kind: 'agent', state: 'idle', finished: 'done' }
   const working: WorkerDockIdentity = { id: 'busy', state: 'running' }
-  expect(words([watcher, done])).toEqual([1, '1 running', '1 running'])
+  expect(words([watcher, rests])).toEqual([1, '1 running', '1 running'])
+  expect(words([watcher, done])[0]).toBe(1)
   expect(words([watcher, resting('worker', 2)])).toEqual([1, '1 running', '1 running'])
   expect(words([watcher, working])).toEqual([2, '2 running', '2 running'])
   for (const other of [

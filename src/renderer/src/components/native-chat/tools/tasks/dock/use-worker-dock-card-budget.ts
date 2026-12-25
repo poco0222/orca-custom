@@ -4,7 +4,6 @@ import { workerChipAnchor } from './worker-chip-slot'
 
 // A row's resting height: title and age over its status line.
 export const WORKER_DOCK_ROW = 52
-// Finished workers stay listed too.
 const MAX_ROWS = 9
 // Jump to latest (32px) and its 8px gap ride above the open panel, so the panel leaves them room.
 const JUMP_ROOM = 40

@@ -160,11 +160,7 @@ export function NativeChatStructuredSessionStatus(props: {
       })),
     [workerIdentities, ownerActionsAvailable]
   )
-  const listed = useWorkerDockSessionWorkers(
-    props.sessionId,
-    controlledWorkerIdentities,
-    controlledWorkerRows
-  )
+  const listed = useWorkerDockSessionWorkers(controlledWorkerIdentities, controlledWorkerRows)
   const [providerDetails, setProviderDetails] = useState<{
     row: WorkerDockRowView
     opener: HTMLElement
@@ -206,10 +202,7 @@ export function NativeChatStructuredSessionStatus(props: {
     resolveRow: (id) => {
       const row = listed.rows.get(id)
       return row
-        ? {
-            row,
-            reasonCurrent: row.retired || feed.rows.get(id)?.settlement === row.settlement
-          }
+        ? { row, reasonCurrent: feed.rows.get(id)?.settlement === row.settlement }
         : undefined
     }
   })

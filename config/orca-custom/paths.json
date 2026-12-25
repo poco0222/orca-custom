@@ -8130,7 +8130,6 @@
   "src/renderer/src/components/native-chat/slack-mirror/NativeChatSlackMirrorItem.tsx",
   "src/renderer/src/components/native-chat/slack-mirror/NativeChatSlackMirrorPost.tsx",
   "src/renderer/src/components/native-chat/slack-mirror/native-chat-slack-mirror.ts",
-  "src/renderer/src/components/native-chat/subagents/use-structured-native-chat-subagents.tsx",
   "src/renderer/src/components/native-chat/tools/diffs/NativeChatDiffCard.tsx",
   "src/renderer/src/components/native-chat/tools/diffs/NativeChatTurnDiffRollup.tsx",
   "src/renderer/src/components/native-chat/tools/flow/NativeChatFlowWaveLayer.tsx",

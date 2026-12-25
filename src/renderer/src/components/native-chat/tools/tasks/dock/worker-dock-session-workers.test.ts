@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import type { OrchestrationSessionWorker } from '../../../../../../../shared/orchestration-session-workers'
-import { finishedWorkers, workerFacts } from './worker-dock-session-workers'
+import { workerFacts } from './worker-dock-session-workers'
 
 const HOUR = 60 * 60_000
 const NOW = 100 * HOUR
@@ -26,30 +26,6 @@ function worker(
     ...patch
   }
 }
-
-it('lists recent finished and stopped workers, and leaves failures and live ones to the dock', () => {
-  const listed = finishedWorkers(
-    [
-      worker('done', {}),
-      worker('stopped', { state: 'stopped' }),
-      worker('failed', { state: 'failed' }),
-      worker('live', { state: 'working', settledAt: null }),
-      worker('lost', { state: 'stopped', settledAt: null }),
-      worker('old', { settledAt: NOW - 4 * HOUR })
-    ],
-    NOW
-  )
-  expect(listed.map(({ dispatchId }) => dispatchId)).toEqual(['done', 'stopped'])
-})
-
-it('lists one agent once, by its newest task', () => {
-  const first = worker('first', { chatSessionId: 'same' })
-  const again = (patch: Partial<OrchestrationSessionWorker>) =>
-    worker('again', { chatSessionId: 'same', startedAt: NOW - 2 * HOUR, ...patch })
-  expect(finishedWorkers([again({}), first], NOW)).toEqual([again({})])
-  // Back at work: its earlier task is no longer what it is.
-  expect(finishedWorkers([again({ state: 'working', settledAt: null }), first], NOW)).toEqual([])
-})
 
 it('counts what a resting worker left running by its status row, not by its record', () => {
   // The host's wait lists a monitor and a workflow as commands too.
