@@ -233,6 +233,7 @@ export function NativeChatTaskList({
             <CollapsibleTrigger asChild>
               <button
                 type="button"
+                data-flow-disclosure=""
                 className="group flex items-center gap-1 rounded py-0.5 text-xs text-chat-foreground-faint hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {t('components.native-chat.taskList.showAll', 'Full task list')}

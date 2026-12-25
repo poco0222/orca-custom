@@ -21359,6 +21359,11 @@
         "stateWorkingCount": "Trabalhando: {{value0}}",
         "openAgent": "Abrir {{value0}}"
       },
+      "jumpStatus": {
+        "done": "Concluído",
+        "stopped": "Parado",
+        "writing": "Ainda escrevendo"
+      },
       "jumpToLatest": "Ir para o mais recente",
       "toggle": {
         "showTerminal": "Mostrar terminal"

@@ -2,6 +2,7 @@ import type { ClipboardEvent, HTMLAttributes, ReactNode, Ref } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { copyNativeChatSelection } from '../../../../shared/native-chat/input/quotes/native-chat-quote-selection'
 import { NativeChatJumpToLatest } from './viewport/scroll/NativeChatJumpToLatest'
+import type { NativeChatJumpStatus } from './viewport/scroll/use-native-chat-jump-button'
 import {
   NativeChatDisclosureContext,
   useNativeChatDisclosures
@@ -25,6 +26,7 @@ export function NativeChatTranscriptViewport({
   toolRunScroll,
   forwardedGesture,
   showJump,
+  jumpStatus,
   onJump,
   overlays,
   label,
@@ -37,6 +39,7 @@ export function NativeChatTranscriptViewport({
   /** A reader gesture a row's visual frame took before the transcript could see it. */
   forwardedGesture: (gesture: ReaderGesture) => void
   showJump: boolean
+  jumpStatus?: NativeChatJumpStatus
   onJump: () => void
   /** Drawn over the scroller, beside Jump to latest. */
   overlays?: ReactNode
@@ -70,7 +73,7 @@ export function NativeChatTranscriptViewport({
             </NativeChatTranscriptScrollContext.Provider>
           </div>
           {overlays}
-          <NativeChatJumpToLatest visible={showJump} onJump={onJump} />
+          <NativeChatJumpToLatest visible={showJump} status={jumpStatus} onJump={onJump} />
         </div>
       </NativeChatForwardedGestureContext.Provider>
     </NativeChatDisclosureContext.Provider>

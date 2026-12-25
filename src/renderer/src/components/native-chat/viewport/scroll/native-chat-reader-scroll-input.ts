@@ -62,7 +62,15 @@ function gestureReachesTranscript(
   return true
 }
 
-function gestureLeavesEnd(gesture: ReaderGesture, transcript: HTMLElement): boolean {
+function gestureLeavesEnd(
+  gesture: ReaderGesture,
+  transcript: HTMLElement,
+  followsEnd = false
+): boolean {
+  // A follower still gliding is short of the end without having left it.
+  if (followsEnd && readerGestureDirection(gesture) >= 0) {
+    return false
+  }
   return readerGestureLeavesEnd(gesture, {
     scrollTop: transcript.scrollTop,
     scrollHeight: transcript.scrollHeight,
@@ -78,6 +86,9 @@ type ReaderScrollCallbacks = {
   onScrollGesture: (gesture: ReaderGesture) => void
   /** A press or key on the content (opening a row, say): the view becomes the reader's again. */
   onReaderAct?: () => void
+  followsEnd?: () => boolean
+  /** End goes to the latest, however far the reply has grown by the time the view arrives. */
+  onEndKey?: () => void
 }
 
 export type NativeChatReaderScrollInputHandlers = Pick<
@@ -90,7 +101,9 @@ export function nativeChatReaderScrollInputHandlers({
   onReaderAct,
   onReaderScroll,
   onLeaveEnd,
-  onScrollGesture
+  onScrollGesture,
+  followsEnd,
+  onEndKey
 }: ReaderScrollCallbacks): NativeChatReaderScrollInputHandlers {
   const report = (gesture: ReaderGesture, event: React.SyntheticEvent<HTMLDivElement>): void => {
     const transcript = event.currentTarget
@@ -98,7 +111,7 @@ export function nativeChatReaderScrollInputHandlers({
       if (gesture.kind !== 'content-press' && gesture.kind !== 'touch-drag') {
         onReaderScroll()
       }
-      if (gestureLeavesEnd(gesture, transcript)) {
+      if (gestureLeavesEnd(gesture, transcript, followsEnd?.())) {
         onLeaveEnd()
       } else {
         onScrollGesture(gesture)
@@ -129,6 +142,15 @@ export function nativeChatReaderScrollInputHandlers({
         !event.defaultPrevented &&
         !event.nativeEvent.isComposing
       ) {
+        if (
+          onEndKey &&
+          event.key === 'End' &&
+          gestureReachesTranscript(event.target, event.currentTarget, 1)
+        ) {
+          event.preventDefault()
+          onEndKey()
+          return
+        }
         report({ kind: 'key', key: event.key, shift: event.shiftKey }, event)
       }
     },
@@ -156,7 +178,9 @@ export function useNativeChatReaderScrollInput(
     onTakeScroll,
     onLeaveEnd,
     onScrollGesture,
-    onReaderAct
+    onReaderAct,
+    followsEnd,
+    onEndKey
   }: ReaderScrollCallbacks
 ): {
   scrollerProps: NativeChatReaderScrollInputHandlers
@@ -176,9 +200,11 @@ export function useNativeChatReaderScrollInput(
         onReaderAct,
         onReaderScroll,
         onLeaveEnd,
-        onScrollGesture
+        onScrollGesture,
+        followsEnd,
+        onEndKey
       }),
-    [onReaderAct, onScrollGesture, onLeaveEnd, onReaderScroll]
+    [followsEnd, onEndKey, onReaderAct, onScrollGesture, onLeaveEnd, onReaderScroll]
   )
   const forwardedGesture = useCallback(
     (gesture: ReaderGesture) => {
@@ -186,7 +212,7 @@ export function useNativeChatReaderScrollInput(
         // The same as a press on the transcript's own content: the view becomes the reader's.
         onReaderAct?.()
         const transcript = scrollRef.current
-        if (transcript && gestureLeavesEnd(gesture, transcript)) {
+        if (transcript && gestureLeavesEnd(gesture, transcript, followsEnd?.())) {
           onLeaveEnd()
         } else {
           onScrollGesture(gesture)
@@ -196,7 +222,7 @@ export function useNativeChatReaderScrollInput(
       onReaderScroll()
       onScrollGesture(gesture)
     },
-    [onLeaveEnd, onReaderAct, onScrollGesture, onReaderScroll, scrollRef]
+    [followsEnd, onLeaveEnd, onReaderAct, onScrollGesture, onReaderScroll, scrollRef]
   )
   // Reported before the rail moves the transcript, so the gesture reads where it started.
   const railWheel = useCallback(
@@ -204,12 +230,15 @@ export function useNativeChatReaderScrollInput(
       if (deltaY !== 0) {
         onReaderScroll()
         const transcript = scrollRef.current
-        if (transcript && gestureLeavesEnd({ kind: 'wheel', deltaY, zoom: false }, transcript)) {
+        if (
+          transcript &&
+          gestureLeavesEnd({ kind: 'wheel', deltaY, zoom: false }, transcript, followsEnd?.())
+        ) {
           onLeaveEnd()
         }
       }
     },
-    [onLeaveEnd, onReaderScroll, scrollRef]
+    [followsEnd, onLeaveEnd, onReaderScroll, scrollRef]
   )
   const revealFindMatch = useCallback(
     (match: Range, bar: DOMRectReadOnly | null) => {

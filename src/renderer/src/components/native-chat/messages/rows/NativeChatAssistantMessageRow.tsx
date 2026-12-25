@@ -29,6 +29,10 @@ import { NativeChatGalleryMessageContext } from '../../media/images/gallery/nati
 const AGENT_CONTROLS_REVEAL =
   'can-hover:pointer-events-none can-hover:opacity-0 transition-[opacity,pointer-events] transition-discrete duration-[60ms,0ms] group-hover/agent-message:pointer-events-auto group-hover/agent-message:opacity-100 group-hover/agent-message:delay-100 group-hover/agent-message:duration-120 group-has-[:focus-visible]/agent-message:pointer-events-auto group-has-[:focus-visible]/agent-message:opacity-100 group-has-[:focus-visible]/agent-message:transition-none motion-reduce:transition-none reduce-effects:transition-none'
 
+/** They hold their place while the reply's last words are still appearing, then fade in. */
+const AGENT_CONTROLS_AFTER_TEXT =
+  'transition-opacity duration-300 motion-reduce:transition-none reduce-effects:transition-none'
+
 function messageIsStreaming(
   message: NativeChatMessage,
   working: boolean | undefined,
@@ -146,7 +150,9 @@ export function NativeChatAssistantMessageRow({
           action={fork ? <NativeChatForkAction itemId={message.id} fork={fork} /> : null}
           className={cn(
             'mt-2 w-fit select-none',
-            !latestResponse && fork?.pendingItemId !== message.id && AGENT_CONTROLS_REVEAL
+            !latestResponse && fork?.pendingItemId !== message.id
+              ? AGENT_CONTROLS_REVEAL
+              : AGENT_CONTROLS_AFTER_TEXT
           )}
         />
       ) : null}

@@ -59,8 +59,8 @@ const USER_FOLD_TOGGLE_PX = 24
 const IMAGE_STRIP_PX = 88
 /** Header margin and vertical padding; its summary can occupy two text lines. */
 const TOOL_RUN_CHROME_PX = 16
-/** A reasoning row draws only its one-line trigger (`min-h-6`) until opened; opening remeasures it. */
-const COLLAPSED_REASONING_PX = 24
+/** A reasoning row draws only its one-line trigger (`[data-flow-step]`) until opened; opening remeasures it. */
+const COLLAPSED_REASONING_PX = 30
 /** A collapsed one-line event, agent mail, handoff, or bot update fold row (`h-6` / `min-h-6`). */
 export const NATIVE_CHAT_ONE_LINE_ROW_PX = 24
 /** One clamped `Needs you` row (`py-1` + `Button size="xs"` `h-6`) and the `gap-1.5` between items. */
@@ -231,7 +231,7 @@ export function estimateNativeChatRowHeight(
     height =
       content.role === 'reasoning'
         ? content.textLines > 0
-          ? COLLAPSED_REASONING_PX * scale
+          ? COLLAPSED_REASONING_PX
           : 0
         : content.userFolds
           ? (NATIVE_CHAT_USER_MESSAGE_FOLDED_PX + USER_FOLD_TOGGLE_PX) * scale

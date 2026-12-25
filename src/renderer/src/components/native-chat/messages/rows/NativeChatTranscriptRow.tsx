@@ -141,10 +141,10 @@ export const NativeChatTranscriptRow = memo(function NativeChatTranscriptRow({
   ) : null
   // A settling quiet turn's bar fades alone, or with its whole row when nothing else draws in it.
   const leavesWhole = nativeChatSlotLeavesWhole(slot)
-  const joinsBelow = nativeChatBarDrawsJoin(slot, {
-    newRowsMarkerBelow,
-    timedRowsBelow: members.some((member) => (context.timedRows?.get(member.id)?.length ?? 0) > 0)
-  })
+  const timedRowsBelow = members.some(
+    (member) => (context.timedRows?.get(member.id)?.length ?? 0) > 0
+  )
+  const joinsBelow = nativeChatBarDrawsJoin(slot, { newRowsMarkerBelow, timedRowsBelow })
   const bar = status ? (
     <NativeChatWorkingStatus
       bot={context.turnBot}
@@ -168,9 +168,10 @@ export const NativeChatTranscriptRow = memo(function NativeChatTranscriptRow({
     )
   const row = (
     // The negative margin shortens the measured row, which is what moves the next one up: the
-    // agent's next step sits the small gap (8px) below. A row that holds its response's actions
-    // keeps the gap whole, and so does a row whose last part ends a block (`endsBlock`). So
-    // does a row the "New" line follows, so the line sits the same full gap below any row.
+    // agent's next step sits the small gap (8px) below, or touches when both are one-line steps. A
+    // row that holds its response's actions keeps the gap whole, and so does a row whose last part
+    // ends a block (`endsBlock`). So does a row the "New" line follows, so the line sits the same
+    // full gap below any row.
     <div
       className={cn(
         'flex flex-col gap-4',
@@ -178,7 +179,7 @@ export const NativeChatTranscriptRow = memo(function NativeChatTranscriptRow({
           !slot.endsBlock &&
           !(slot.endsResponse && !slot.activeTurnIsWorking) &&
           !newRowsMarkerBelow &&
-          '-mb-2',
+          (slot.step === 'meets' && !timedRowsBelow ? '-mb-4' : '-mb-2'),
         // Into the row gap (gap-4) all but the one-line rows' own gap (gap-1.5,
         // NATIVE_CHAT_ACTIVITY_ROW_GAP_PX).
         joinsActivityAbove && '-mt-2.5'

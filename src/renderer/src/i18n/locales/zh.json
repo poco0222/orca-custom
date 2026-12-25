@@ -19227,6 +19227,11 @@
         "temporaryErrorWithHttpStatusRetrying": "临时错误 (HTTP {{httpStatus}}) · 正在重试",
         "switchingAccounts": "{{agent}} 已达到用量上限 · 正在切换账户…"
       },
+      "jumpStatus": {
+        "done": "写完了",
+        "stopped": "已停下",
+        "writing": "还在写"
+      },
       "jumpToLatest": "跳到最新消息",
       "find": {
         "label": "在聊天中查找",

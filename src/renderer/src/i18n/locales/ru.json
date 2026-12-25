@@ -21147,6 +21147,11 @@
         "stateWorkingCount": "В работе: {{value0}}",
         "openAgent": "Открыть {{value0}}"
       },
+      "jumpStatus": {
+        "done": "Готово",
+        "stopped": "Остановлено",
+        "writing": "Ещё пишет"
+      },
       "jumpToLatest": "К последним сообщениям",
       "newRowsAnnouncement": "Пока вас не было, появились новые сообщения",
       "newRowsMarker": "Новое",

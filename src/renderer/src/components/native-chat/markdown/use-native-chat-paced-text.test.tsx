@@ -34,14 +34,13 @@ function renderReply(chat: string) {
 
 const held = `The reply so far. ${'and much more text that arrived while the window was minimized '.repeat(40)}`
 
-it('draws text its chat held while the window was hidden at once, without fading it in', () => {
+it('draws text its chat held while the window was hidden at once', () => {
   const { result, rerender } = renderReply('chat-a')
   act(() => {
     documentViewerVisibility('chat-a').heldDrawn?.()
   })
   rerender({ text: held })
   expect(result.current.text).toBe(held)
-  expect(result.current.fadeFrom ?? held.length).toBe(held.length)
 })
 
 it('keeps revealing a reply whose chat held nothing, while another chat catches up', () => {
@@ -97,7 +96,6 @@ it('shows a reply redrawn whole only at its saves, revealed as main reveals them
     expect(result.current.text.length).toBeLessThan(18)
     act(() => vi.advanceTimersByTime(300))
     expect(result.current.text).toBe('one two three four')
-    expect(result.current.fadeFrom).toBeUndefined()
   } finally {
     vi.useRealTimers()
   }
@@ -265,9 +263,9 @@ it('keeps a reply that shows only its saves on its last save through a catch-up'
   }
 })
 
-// Perf contract: a reply that fell back to its saves reveals a slow final save in the same frames
-// main does (part of it, then the rest once that slow step is done), not in one step.
-it("paints a slow final save in main's frames after falling back to its saves", () => {
+// Perf contract: a live reply lays out all it has in one step, and one that fell back to its saves
+// reveals a slow final save in two (part of it, then the rest once that slow step is done).
+it('paints a slow final save in few steps, live or after falling back to its saves', () => {
   vi.useFakeTimers({
     toFake: [
       'requestAnimationFrame',
@@ -298,11 +296,11 @@ it("paints a slow final save in main's frames after falling back to its saves", 
       }
       return [...new Set(drawn)].filter((length) => length > before.length + 10)
     }
-    for (const frames of [framesOf(false), framesOf(true)]) {
-      expect(frames).toHaveLength(2)
-      expect(frames[0]).toBeLessThan(save.length)
-      expect(frames[1]).toBe(save.length)
-    }
+    expect(framesOf(false)).toEqual([save.length])
+    const frames = framesOf(true)
+    expect(frames).toHaveLength(2)
+    expect(frames[0]).toBeLessThan(save.length)
+    expect(frames[1]).toBe(save.length)
   } finally {
     vi.useRealTimers()
   }

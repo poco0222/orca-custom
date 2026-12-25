@@ -15,8 +15,7 @@ export function useNativeChatForwardedScroll({
   followingRef,
   previousGeometryRef,
   isAlignPending,
-  performApplicationScroll,
-  scrollToEnd,
+  resumeFollow,
   reconcileReaderScroll,
   readerLeavesEnd
 }: {
@@ -25,8 +24,7 @@ export function useNativeChatForwardedScroll({
   followingRef: React.RefObject<boolean>
   previousGeometryRef: React.RefObject<ScrollGeometry | null>
   isAlignPending: () => boolean
-  performApplicationScroll: (write: () => void) => void
-  scrollToEnd: () => void
+  resumeFollow: () => void
   reconcileReaderScroll: (isTakingOver: boolean) => void
   readerLeavesEnd: () => void
 }) {
@@ -58,20 +56,13 @@ export function useNativeChatForwardedScroll({
         forwardedFrameRef.current = window.requestAnimationFrame(() => {
           const resumePin = deferredPinRef.current && followingRef.current
           clearForwardedScroll()
-          if (resumePin && isVisibleRef.current && hasMeasurableViewport(scrollRef.current)) {
-            performApplicationScroll(scrollToEnd)
+          if (resumePin) {
+            resumeFollow()
           }
         })
       })
     }
-  }, [
-    clearForwardedScroll,
-    followingRef,
-    isVisibleRef,
-    performApplicationScroll,
-    scrollRef,
-    scrollToEnd
-  ])
+  }, [clearForwardedScroll, followingRef, resumeFollow])
   useEffect(() => clearForwardedScroll, [clearForwardedScroll])
 
   const observeForwardedMovement = useCallback(

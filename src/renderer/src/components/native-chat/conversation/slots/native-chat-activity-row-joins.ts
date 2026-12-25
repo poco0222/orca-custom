@@ -23,6 +23,18 @@ import type {
 /** The space between two one-line rows that meet, as `gap-1.5` draws it. */
 export const NATIVE_CHAT_ACTIVITY_ROW_GAP_PX = 6
 
+export type NativeChatActivitySlotFields = {
+  /** The agent's next row in the same turn follows directly, so the two sit close. */
+  continuesTurn?: boolean
+  /** Of a row that continues its turn: its last part still ends a block (its bar, or an open turn's
+   *  work right above the reply), so the next step keeps the gap the block gives it. */
+  endsBlock?: boolean
+  /** Opens on an activity row right below the slot before's: drawn 4 px below it, not a row gap below. */
+  followsActivity?: boolean
+  /** Its last part is a thought's or tool run's line; `meets`: the turn's next step's line touches it. */
+  step?: 'ends' | 'meets'
+}
+
 const NO_EDGES: NativeChatActivityEdges = { top: false, bottom: false }
 
 /** Whether the slot's first and last drawn things are one-line activity rows. */
@@ -113,11 +125,64 @@ export function markNativeChatTurnContinuations(
   }
 }
 
-/** Marks each slot that opens on an activity row right below another (`followsActivity`). */
+/** Marks the slots whose last drawn part is a step's own line, a thought or a tool run
+ *  (`step`), and of those the ones the turn's next step follows (`meets`): the two lines
+ *  touch, so steps keep one even beat however they were split into rows. */
+function markStepJoins(
+  slots: readonly NativeChatTranscriptSlot[],
+  typography: NativeChatRowTypography | undefined
+): void {
+  for (const [index, slot] of slots.entries()) {
+    if (
+      slot.kind !== 'message' ||
+      !slot.drawsMessage ||
+      slot.folded ||
+      slot.receipt !== undefined ||
+      slot.itemNotes !== undefined ||
+      slot.updates !== undefined ||
+      (slot.status !== undefined && slot.statusAbove !== true) ||
+      slot.turnDiff !== undefined ||
+      slot.openedPullRequests !== undefined ||
+      !endsOnStepLine(nativeChatRowContentMetrics(slot.message, typography))
+    ) {
+      continue
+    }
+    slot.step = 'ends'
+    const next = slots[index + 1]
+    if (
+      slot.continuesTurn &&
+      !slot.endsBlock &&
+      next?.kind === 'message' &&
+      next.receipt === undefined &&
+      next.statusAbove !== true &&
+      opensOnStepLine(nativeChatRowContentMetrics(next.message, typography))
+    ) {
+      slot.step = 'meets'
+      slot.estimatedHeight -= NATIVE_CHAT_ROW_GAP_PX * (typography?.spacingScale ?? 1)
+    }
+  }
+}
+
+function endsOnStepLine(metrics: ReturnType<typeof nativeChatRowContentMetrics>): boolean {
+  return metrics.role === 'reasoning' || (metrics.role === 'assistant' && metrics.toolCount > 0)
+}
+
+/** Subagent and task rows, taller than a step's line, draw above their run's header. */
+function opensOnStepLine(metrics: ReturnType<typeof nativeChatRowContentMetrics>): boolean {
+  return (
+    endsOnStepLine(metrics) &&
+    !nativeChatMetricsDrawProse(metrics) &&
+    metrics.subagentGroupCount + metrics.backgroundTaskCount === 0
+  )
+}
+
+/** Marks each slot that opens on an activity row right below another (`followsActivity`), and the
+ *  steps that meet. */
 export function markNativeChatActivityJoins(
   slots: readonly NativeChatTranscriptSlot[],
   typography: NativeChatRowTypography | undefined
 ): void {
+  markStepJoins(slots, typography)
   const pulledUp =
     (NATIVE_CHAT_ROW_GAP_PX - NATIVE_CHAT_ACTIVITY_ROW_GAP_PX) * (typography?.spacingScale ?? 1)
   let previousBottom = false

@@ -2,6 +2,7 @@ import { withShortcutHint } from '@/lib/keyboard/with-shortcut-hint'
 import { PanelsTopLeft } from 'lucide-react'
 import React from 'react'
 import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
+import { cn } from '@/lib/class-names'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import { shouldOpenStatusBarContextMenu } from './composition/status-bar-context-menu-policy'
@@ -18,6 +19,7 @@ import { attachSidewaysWheel } from '../tab-bar/strip/tab-strip-scroll-metrics'
 import { StatusBarVisibilityMenu } from './composition/StatusBarVisibilityMenu'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
 import { GitBlameStatusSegment } from './GitBlameStatusSegment'
+import { offersThemeStudio } from '../theme-studio/theme-studio-open'
 import './status-bar-feedback.css'
 
 const ResourceUsageStatusSegment = lazyWithRetry(() =>
@@ -65,7 +67,11 @@ export function StatusBarSurface({
       data-orca-status-bar=""
       // Why: one line at any width. overflow-clip (not hidden) so focus can't scroll the bar; the clip margin spares focus rings and badge dots.
       // bg-shell-frame: the bar continues the shell frame below the pane card, with or without the rail (AppWorkspaceShell).
-      className="flex items-center h-6 min-h-[24px] px-3.5 gap-4 overflow-clip [overflow-clip-margin:3px] whitespace-nowrap bg-shell-frame text-xs select-none shrink-0 relative"
+      className={cn(
+        'flex items-center h-6 min-h-[24px] px-3.5 gap-4 overflow-clip [overflow-clip-margin:3px] whitespace-nowrap bg-shell-frame text-xs select-none shrink-0 relative',
+        // The interface colors disc covers the corner's 40px.
+        offersThemeStudio() && 'pr-[46px]'
+      )}
       onContextMenuCapture={(event) => {
         if (!shouldOpenStatusBarContextMenu(event.target)) {
           return

@@ -29,20 +29,33 @@ export function NativeChatToolName({
 }
 
 export function NativeChatCommandMetadata({
-  block
+  block,
+  hidesSuccess = false,
+  className
 }: {
   block: NativeChatToolCallBlock
+  /** Leaves out an exit code of 0, which the row's own words already say. */
+  hidesSuccess?: boolean
+  className?: string
 }): React.JSX.Element | null {
   const t = useTranslate()
   const duration = formatToolDuration(block.durationMs, (value0) =>
     t('components.native-chat.tool.milliseconds', '{{value0}}ms', { value0 })
   )
-  const exitCode = Number.isSafeInteger(block.exitCode) ? block.exitCode : undefined
+  const exitCode =
+    Number.isSafeInteger(block.exitCode) && !(hidesSuccess && block.exitCode === 0)
+      ? block.exitCode
+      : undefined
   if (exitCode === undefined && duration === null) {
     return null
   }
   return (
-    <span className="ml-auto flex shrink-0 gap-1.5 font-sans text-xs tabular-nums text-chat-foreground-faint">
+    <span
+      className={cn(
+        'ml-auto flex shrink-0 gap-1.5 font-sans text-xs tabular-nums text-chat-foreground-faint',
+        className
+      )}
+    >
       {exitCode !== undefined ? (
         <span className={cn(exitCode !== 0 && 'text-destructive')}>
           {t('components.native-chat.tool.exitCode', 'exit {{value0}}', {

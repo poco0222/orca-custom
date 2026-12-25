@@ -20345,6 +20345,11 @@
         "stateWorkingCount": "{{value0}} çalışıyor",
         "openAgent": "Aç: {{value0}}"
       },
+      "jumpStatus": {
+        "done": "Bitti",
+        "stopped": "Durduruldu",
+        "writing": "Hâlâ yazıyor"
+      },
       "jumpToLatest": "En son öğeye git",
       "newRowsAnnouncement": "Siz yokken yeni mesajlar geldi",
       "newRowsMarker": "Yeni",

@@ -12,6 +12,7 @@ import { nativeChatFoldHoldAdjusts } from './native-chat-fold-leave-rows'
 import { useNativeChatRowMeasure } from './use-native-chat-row-measure'
 import { useNativeChatRestoreFindAnchor } from '../find/NativeChatFindLayoutAnchor'
 import type { NativeChatTranscriptSlot } from '../../conversation/slots/native-chat-transcript-slots'
+import { useNativeChatWindowWrites } from './use-native-chat-window-writes'
 import { useNativeChatViewportAlign } from './use-native-chat-viewport-align'
 import type { NativeChatTranscriptWindow } from './native-chat-transcript-window-types'
 import { hasUnseenScrollWrite, useNativeChatScrollMargin } from './use-native-chat-scroll-margin'
@@ -44,6 +45,7 @@ export function useNativeChatTranscriptWindow({
   unfoldedForFind = false,
   holdsBelowFoldRef,
   typography = DEFAULT_ROW_TYPOGRAPHY,
+  roomIndex = -1,
   transcriptKey
 }: {
   scrollRef: React.RefObject<HTMLDivElement | null>
@@ -58,6 +60,8 @@ export function useNativeChatTranscriptWindow({
   holdsBelowFoldRef?: React.RefObject<boolean>
   /** Chat text scale; gap scales with the text size. */
   typography?: NativeChatRowTypography
+  /** Slot of the question that keeps a viewport of room below it, or -1. */
+  roomIndex?: number
   /** Identifies the chat/transcript shown; changing it swaps kept heights and resets measurements. */
   transcriptKey?: string
 }): NativeChatTranscriptWindow {
@@ -200,54 +204,16 @@ export function useNativeChatTranscriptWindow({
     )
   }
 
-  const scrollToEnd = useCallback(() => {
-    const container = scrollRef.current
-    if (!isVisible || !container) {
-      return
-    }
-    finishReaderTakeover()
-    endAlign()
-    // Without windowed rows the virtualizer sees zero height, but unwindowed failure rows may still fill the container.
-    if (virtualizer.scrollElement && slots.length > 0) {
-      virtualizer.scrollToEnd({ behavior: 'auto' })
-      return
-    }
-    // Use document bottom until layout/windowed rows give the virtualizer a real end target.
-    const previous = container.scrollTop
-    container.scrollTop = container.scrollHeight
-    if (container.scrollTop !== previous) {
-      programmaticScrollMarks.mark(container.scrollTop)
-    }
-  }, [
-    endAlign,
-    finishReaderTakeover,
+  const { scrollToEnd, writeFollowOffset, restoreScrollOffset } = useNativeChatWindowWrites({
+    scrollRef,
+    virtualizer,
+    rowCount: slots.length,
     isVisible,
     programmaticScrollMarks,
-    scrollRef,
-    slots.length,
-    virtualizer
-  ])
-
-  const restoreScrollOffset = useCallback(
-    (offset: number) => {
-      const container = scrollRef.current
-      if (!isVisible || !container) {
-        return
-      }
-      finishReaderTakeover()
-      endAlign()
-      if (virtualizer.scrollElement) {
-        virtualizer.scrollToOffset(offset, { behavior: 'auto' })
-        return
-      }
-      const previous = container.scrollTop
-      container.scrollTop = offset
-      if (container.scrollTop !== previous) {
-        programmaticScrollMarks.mark(container.scrollTop)
-      }
-    },
-    [endAlign, finishReaderTakeover, isVisible, programmaticScrollMarks, scrollRef, virtualizer]
-  )
+    pendingApplicationGeometryRef,
+    finishReaderTakeover,
+    endAlign
+  })
 
   const consumeProgrammaticScroll = useCallback(
     (event: Event): boolean => {
@@ -307,10 +273,12 @@ export function useNativeChatTranscriptWindow({
     return geometry
   }, [])
 
+  const totalSize = virtualizer.getTotalSize()
   return {
     newKeys,
     virtualItems,
-    totalSize: virtualizer.getTotalSize(),
+    totalSize,
+    roomTop: roomIndex < 0 ? undefined : virtualizer.measurementsCache[roomIndex]?.start,
     rowGap: scaledGapPx,
     scrollMargin,
     sizerRef,
@@ -320,6 +288,7 @@ export function useNativeChatTranscriptWindow({
     cancelAlign,
     releaseEndPin,
     scrollToEnd,
+    writeFollowOffset,
     restoreScrollOffset,
     markProgrammaticScroll: programmaticScrollMarks.mark,
     consumeProgrammaticScroll,

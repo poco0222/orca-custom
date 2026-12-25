@@ -8,7 +8,11 @@ import { NativeChatTaskList } from '../tasks/NativeChatTaskList'
 import { NativeChatToolLine } from '../lines/NativeChatToolLine'
 import type { NativeChatDiffReveal } from '../../../../../../shared/native-chat/tools/native-chat-turn-diffs'
 import type { NativeChatToolRunAsides } from './NativeChatToolRun'
-import { buildNativeChatToolRunRows, type NativeChatToolRunRow } from './native-chat-tool-run-rows'
+import {
+  buildNativeChatToolRunRows,
+  nativeChatToolRunLineKey,
+  type NativeChatToolRunRow
+} from './native-chat-tool-run-rows'
 import { NativeChatToolRunMembers } from './NativeChatToolRunMembers'
 
 /** Mount only while expanded so collapsed runs avoid member pairing and diff work. */
@@ -20,7 +24,8 @@ export function NativeChatToolRunMemberList({
   revealedDiff,
   onRevealDiff,
   disclosureId,
-  asides
+  asides,
+  solo
 }: {
   /** Every tool block of the run; `headerBlocks` is those minus its asks. */
   blocks: NativeChatBlock[]
@@ -32,6 +37,8 @@ export function NativeChatToolRunMemberList({
   revealedDiff?: NativeChatDiffReveal
   onRevealDiff?: (element: HTMLElement) => void
   disclosureId?: string
+  /** The header already draws the only line. */
+  solo: boolean
 }): React.JSX.Element {
   // One flat keyed row list with or without asides, so a row gaining its first never remounts a line.
   const rows = useMemo(
@@ -83,14 +90,13 @@ export function NativeChatToolRunMemberList({
             <NativeChatToolLine
               block={row.block}
               result={row.result}
-              disclosureKey={
-                disclosureId === undefined ? undefined : `line:${disclosureId}:${row.lineIdentity}`
-              }
+              disclosureKey={nativeChatToolRunLineKey(disclosureId, row.lineIdentity)}
+              solo={solo}
             />
           )
       }
     },
-    [disclosureId, onRevealDiff, revealedDiff]
+    [disclosureId, onRevealDiff, revealedDiff, solo]
   )
 
   return (
@@ -98,6 +104,7 @@ export function NativeChatToolRunMemberList({
       rows={rows}
       renderRow={renderRow}
       measurementKey={disclosureId}
+      solo={solo}
       revealRowKey={revealedDiff ? `edit:${revealedDiff.editKey}` : undefined}
     />
   )

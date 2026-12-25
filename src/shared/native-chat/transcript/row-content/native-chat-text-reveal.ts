@@ -21,6 +21,8 @@ export type NativeChatTextReveal = {
   savedAt?: number
   /** For such a reply, the time between its last two saves, which paces how each save is shown. */
   saveGapMs?: number
+  /** How many drawn characters were visible when the reply unmounted, if not all of them were. */
+  front?: number
   /** The arrival time of the save whose first half is drawn, so a remount doesn't draw it again. */
   halfDrawnAt?: number
 }

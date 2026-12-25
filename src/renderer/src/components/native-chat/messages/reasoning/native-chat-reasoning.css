@@ -1,0 +1,93 @@
+/* A thought, or the live turn's last line, on the same beat as a tool's step (native-chat-tool-flow.css). */
+[data-flow-step] {
+  position: relative;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 30px;
+  padding-left: 25px;
+  border-radius: 7px;
+  color: var(--chat-foreground-faint);
+  font-size: var(--text-sm);
+  line-height: 20px;
+  white-space: nowrap;
+  transition: color 300ms ease-out;
+
+  &:is(button):is(:hover, [aria-expanded='true']) {
+    color: var(--chat-foreground);
+  }
+}
+
+[data-flow-step-mark] {
+  position: absolute;
+  top: 7px;
+  left: 0;
+  display: grid;
+  width: 16px;
+  height: 16px;
+  place-items: center;
+
+  svg {
+    width: 15px;
+    height: 15px;
+  }
+}
+
+[data-flow-step-gone] {
+  position: absolute;
+  inset: 5px 0 auto 25px;
+  overflow: hidden;
+  color: var(--chat-foreground);
+  text-overflow: ellipsis;
+  pointer-events: none;
+
+  &[hidden] {
+    display: none;
+  }
+  &::before {
+    content: attr(data-words);
+  }
+}
+
+[data-flow-step-chevron] {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin-left: 8px;
+  opacity: 0;
+  transition:
+    transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 140ms ease-out;
+
+  [data-flow-step]:is(:hover, :focus-visible, :has(:focus-visible), [data-state='open']) > & {
+    opacity: 1;
+  }
+  [data-flow-step][data-state='open'] > & {
+    transform: rotate(90deg);
+  }
+  @media (hover: none) {
+    opacity: 1;
+  }
+}
+
+[data-flow-thought] {
+  margin: 4px 0 10px 25px;
+  padding: 10px 13px;
+  border: 1px solid var(--chat-code-border);
+  border-radius: 10px;
+  background: color-mix(
+    in srgb,
+    var(--write-surface, var(--chat-code-surface)) 62%,
+    var(--chat-code-surface)
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-flow-step],
+  [data-flow-step-chevron] {
+    transition: none;
+  }
+}
+:root[data-reduce-effects] :is([data-flow-step], [data-flow-step-chevron]) {
+  transition: none;
+}

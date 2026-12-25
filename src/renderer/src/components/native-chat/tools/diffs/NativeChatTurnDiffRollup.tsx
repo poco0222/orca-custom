@@ -78,6 +78,7 @@ function TurnDiffFileRow({ file }: { file: NativeChatTurnDiffFile }): React.JSX.
           size="icon-xs"
           className="shrink-0"
           aria-expanded={open}
+          data-flow-disclosure=""
           aria-label={t('components.native-chat.turnDiff.showDiff', 'Show diff: {{path}}', {
             path: file.path
           })}

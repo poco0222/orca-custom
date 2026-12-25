@@ -1,0 +1,188 @@
+/* A step's row: the icon column, what is being done, to what, and how long it took, always one 30px line. */
+[data-flow-tool='line'] {
+  position: relative;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 30px;
+  padding-left: 25px;
+  border-radius: 7px;
+  color: var(--chat-foreground-faint);
+  line-height: 20px;
+  text-align: left;
+  white-space: nowrap;
+  transition: color 300ms ease-out;
+
+  &:is(:hover, [aria-expanded='true']) {
+    color: var(--chat-foreground);
+  }
+
+  &[data-flow-busy] {
+    color: var(--chat-foreground-strong);
+  }
+}
+
+/* 16px square centred on the row: the working pair stands exactly here while a call runs. */
+[data-flow-tool='slot'] {
+  position: absolute;
+  top: 7px;
+  left: 0;
+  display: grid;
+  width: 16px;
+  height: 16px;
+  place-items: center;
+
+  > [data-flow-tool='icon'] {
+    transition: opacity 320ms ease-out 80ms;
+  }
+
+  svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  /* Occupied outlasts active: the pair stays a moment after the call ends. */
+  &[data-flow-occupied='true'] > [data-flow-tool='icon'] {
+    opacity: 0;
+    transition: none;
+  }
+}
+
+[data-flow-tool='verb'] {
+  flex: none;
+
+  + [data-flow-tool='object'] {
+    margin-left: 7px;
+    opacity: 0.86;
+  }
+}
+
+[data-flow-tool='object'] {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+
+  /* Leaves the newest output line room beside a long command. */
+  [data-flow-busy] > & {
+    max-width: 62%;
+  }
+}
+
+[data-flow-tool='chevron'] {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin-left: 8px;
+  opacity: 0;
+  transition:
+    transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 140ms ease-out;
+
+  [data-flow-tool='line']:is(:hover, :focus-visible, [aria-expanded='true']) > & {
+    opacity: 1;
+  }
+
+  [aria-expanded='true'] > & {
+    transform: rotate(90deg);
+  }
+}
+
+[data-flow-tool='peek'] {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 20px;
+  margin-left: 10px;
+  color: var(--chat-foreground-faint);
+  user-select: none;
+
+  > [data-flow-tool='peek-line'] {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  > [data-enters] {
+    animation: flow-tool-in 200ms ease-out 90ms backwards;
+  }
+
+  > [data-leaves] {
+    animation: flow-tool-out 90ms ease-out forwards;
+  }
+}
+
+[data-flow-fold][data-slot='collapsible-content'] {
+  &[data-state='open'] {
+    animation-duration: 260ms;
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  &[data-state='closed'] {
+    animation-duration: 220ms;
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+
+[data-flow-tool='panel'] {
+  padding: 10px 13px;
+  border: 1px solid var(--chat-code-border);
+  border-radius: 10px;
+  background: color-mix(
+    in srgb,
+    var(--write-surface, var(--chat-code-surface)) 62%,
+    var(--chat-code-surface)
+  );
+}
+
+[data-flow-tool='fresh'] {
+  animation: flow-tool-in 260ms ease-out;
+}
+
+@keyframes flow-tool-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes flow-tool-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-flow-tool='line'],
+  [data-flow-tool='slot'] > [data-flow-tool='icon'],
+  [data-flow-tool='chevron'] {
+    transition: none;
+  }
+
+  [data-flow-tool='fresh'],
+  [data-flow-tool='peek'] > [data-flow-tool='peek-line'],
+  [data-flow-fold][data-slot='collapsible-content'][data-state] {
+    animation: none;
+  }
+
+  [data-flow-tool='peek'] > [data-leaves] {
+    display: none;
+  }
+}
+
+:root[data-reduce-effects] {
+  [data-flow-tool='line'],
+  [data-flow-tool='slot'] > [data-flow-tool='icon'],
+  [data-flow-tool='chevron'] {
+    transition: none;
+  }
+
+  [data-flow-tool='fresh'],
+  [data-flow-tool='peek'] > [data-flow-tool='peek-line'],
+  [data-flow-fold][data-slot='collapsible-content'][data-state] {
+    animation: none;
+  }
+
+  [data-flow-tool='peek'] > [data-leaves] {
+    display: none;
+  }
+}

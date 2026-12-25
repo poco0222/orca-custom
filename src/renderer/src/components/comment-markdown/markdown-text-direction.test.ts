@@ -154,12 +154,7 @@ describe('markdown-text-direction', () => {
   })
 
   it('keeps the task checkbox and the space after it outside the isolate, in either list direction', () => {
-    // fadeFrom 12 opens the fade window mid-item, on the first Arabic word.
-    for (const props of [
-      {},
-      { growing: true, fadeFrom: 0 },
-      { growing: true, fadeFrom: 12 }
-    ] satisfies Props[]) {
+    for (const props of [{}, { growing: true }] satisfies Props[]) {
       const [task] = renderItems(
         list(
           `[ ] ${AR}`,
@@ -218,8 +213,8 @@ describe('markdown-text-direction', () => {
     expect(blockImage.querySelector('span[dir] > button img')).not.toBeNull()
   })
 
-  it('leaves a loose item to its directed paragraph, also while streaming words fade in', () => {
-    for (const props of [{}, { growing: true, fadeFrom: 0 }] satisfies Props[]) {
+  it('leaves a loose item to its directed paragraph, also while it streams', () => {
+    for (const props of [{}, { growing: true }] satisfies Props[]) {
       const items = renderItems(list(AR).replaceAll('\n', '\n\n'), {
         variant: 'document',
         ...props
@@ -233,22 +228,18 @@ describe('markdown-text-direction', () => {
     }
   })
 
-  it('keeps streamed words mounted when a later sibling flips the list direction', () => {
+  it('keeps streamed text mounted when a later sibling flips the list direction', () => {
     const arabic = '- مرحبا بالعالم في هذا التطبيق الجديد'
-    const view = render(
-      createElement(CommentMarkdown, { content: arabic, growing: true, fadeFrom: 0 })
-    )
+    const view = render(createElement(CommentMarkdown, { content: arabic, growing: true }))
     const [before] = topItems(view.container)
-    const word = before.querySelector('[data-word]')
-    expect(word).not.toBeNull()
+    const text = before.querySelector('[data-growing-text]')?.firstChild
+    expect(text).toBeInstanceOf(Text)
     expect(isolates(before)).toEqual([])
 
-    view.rerender(
-      createElement(CommentMarkdown, { content: list(arabic.slice(2)), growing: true, fadeFrom: 0 })
-    )
+    view.rerender(createElement(CommentMarkdown, { content: list(arabic.slice(2)), growing: true }))
     const [after] = topItems(view.container)
     expect(isolates(after)).toEqual(['rtl: مرحبا بالعالم في هذا التطبيق الجديد'])
-    expect(after.querySelector('[data-word]')).toBe(word)
+    expect(after.querySelector('[data-growing-text]')?.firstChild).toBe(text)
   })
 
   it('keeps prose after display math in the same run before and after the typesetter loads', async () => {

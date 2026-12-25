@@ -1,5 +1,4 @@
 import { GitHubBodyImageUrlsContext } from './comment-markdown-github-image-urls'
-import type { MarkdownFadeHold } from './comment-markdown-word-fade'
 import React from 'react'
 import {
   CommentMarkdownMermaidContext,
@@ -37,7 +36,7 @@ import {
   commentMarkdownRehypePlugins,
   unknownHtmlAsTextRemarkPlugins
 } from '../../../../shared/markdown/chat-markdown-pipeline'
-import { CommentMarkdownWords } from './CommentMarkdownWords'
+import { CommentMarkdownGrowingText, isGrowingText } from './comment-markdown-growing-text'
 import { rehypeTaskCheckboxGap } from './markdown-text-direction'
 import {
   MemoizedMarkdown,
@@ -128,14 +127,9 @@ type CommentMarkdownProps = React.ComponentPropsWithoutRef<'div'> & {
   renderMermaid?: boolean
   keepMermaidSourceWhilePending?: boolean
   /** The content is still being appended to: render it block by block, so each
-   *  append re-renders only the last block, and close markup its end leaves open.
-   *  The block-by-block render stays on once seen. */
+   *  append re-renders only the last block, close markup its end leaves open, and append to its
+   *  text nodes in place. The block-by-block render stays on once seen. */
   growing?: boolean
-  /** Content offset where arriving words start; words from it on get their own `data-word`
-   *  element, for a stylesheet to fade in. */
-  fadeFrom?: number
-  /** Selected fading words, whose groups keep their word elements while the window moves past. */
-  fadeHold?: MarkdownFadeHold
   extension?: CommentMarkdownExtension
   /** Show raw HTML that sanitize would strip as literal text instead of dropping its tags. */
   unknownHtmlAsText?: boolean
@@ -166,8 +160,6 @@ const CommentMarkdown = React.memo(
       renderMermaid = true,
       keepMermaidSourceWhilePending = false,
       growing = false,
-      fadeFrom,
-      fadeHold,
       extension,
       onCopy,
       unknownHtmlAsText = false,
@@ -190,20 +182,20 @@ const CommentMarkdown = React.memo(
       () => (extension ? { ...baseComponents, ...extension.components } : baseComponents),
       [baseComponents, extension]
     )
-    const fadingComponents = React.useMemo<Components>(() => {
-      const Span = components.span
-      if (Span === undefined || typeof Span === 'string') {
-        return { ...components, span: CommentMarkdownWords }
-      }
+    const growingComponents = React.useMemo<Components>(() => {
+      const Span = components.span ?? 'span'
       return {
         ...components,
-        // Fade draws only its own word groups; an extension's span renderer draws every other span.
-        span: function FadingSpan(props) {
-          return typeof props.node?.properties.dataFadeFrom === 'number' ? (
-            CommentMarkdownWords(props)
-          ) : (
-            <Span {...props} />
-          )
+        // An extension's span renderer still draws every other span.
+        span: function GrowingSpan(props) {
+          if (isGrowingText(props.node)) {
+            return <CommentMarkdownGrowingText {...props} />
+          }
+          if (typeof Span === 'string') {
+            const { node: _node, ...span } = props
+            return <span {...span} />
+          }
+          return <Span {...props} />
         }
       }
     }, [components])
@@ -260,13 +252,12 @@ const CommentMarkdown = React.memo(
       extension,
       unknownHtmlAsText ? unknownHtmlRendersAsText : undefined
     )
-    // Once a reply fades, every block keeps the word renderer (plain where nothing fades), so a
-    // block leaving the window keeps its nodes and a reader's selection in it, math included.
-    const [hadWordFade, setHadWordFade] = React.useState(fadeFrom !== undefined)
-    if (fadeFrom !== undefined && !hadWordFade) {
-      setHadWordFade(true)
+    // Kept once seen: a block that changed renderer would replace the nodes under a selection.
+    const [hasGrown, setHasGrown] = React.useState(growing)
+    if (growing && !hasGrown) {
+      setHasGrown(true)
     }
-    const blockComponents = hadWordFade || fadeFrom !== undefined ? fadingComponents : components
+    const growsInPlace = growing || hasGrown
 
     return (
       <GitHubBodyImageUrlsContext.Provider value={bodyImageUrls}>
@@ -289,16 +280,6 @@ const CommentMarkdown = React.memo(
               {...rest}
             >
               {blocks.map((block, index) => {
-                // Only blocks reaching into the fade window or a held selection fade; earlier ones
-                // stay memoized and plain.
-                const blockEnd = block.start + block.text.length
-                const held =
-                  fadeHold !== undefined && fadeHold.from < blockEnd && fadeHold.to > block.start
-                // A held block the window has passed keeps one value, so its memo holds.
-                const blockFadeFrom =
-                  fadeFrom !== undefined && (fadeFrom < blockEnd || held)
-                    ? Math.min(block.text.length, Math.max(0, fadeFrom - block.start))
-                    : undefined
                 const displayed = repaired && index === blocks.length - 1 ? repaired : block
                 return (
                   <CommentMarkdownBlockLineContext.Provider key={block.start} value={block.line}>
@@ -307,17 +288,9 @@ const CommentMarkdown = React.memo(
                       remarkPlugins={activeRemarkPlugins}
                       rehypePlugins={activeRehypePlugins}
                       math={math}
-                      fadeFrom={blockFadeFrom}
-                      fadeSettled={!held && index < blocks.length - 1}
-                      fadeBase={block.start}
+                      growsInPlace={growsInPlace}
                       authoredCodeFenceSource={trackCodeFences ? block.text : undefined}
-                      {...(held
-                        ? {
-                            fadeHoldFrom: fadeHold.from - block.start,
-                            fadeHoldTo: fadeHold.to - block.start
-                          }
-                        : {})}
-                      components={blockComponents}
+                      components={growsInPlace ? growingComponents : components}
                       urlTransform={
                         allowFileUriLinks
                           ? commentMarkdownFileUriUrlTransform

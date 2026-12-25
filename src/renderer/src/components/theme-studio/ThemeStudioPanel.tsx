@@ -9,6 +9,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { studioFinishName, studioPaletteName } from './studio-labels'
 import { useThemeStudioOpen } from './theme-studio-open'
 import { usePanelDismissal } from './use-panel-dismissal'
+import { usePanelLeave } from './use-panel-leave'
 import {
   studioPaletteMode,
   studioPin,
@@ -19,6 +20,7 @@ import {
 
 export const THEME_STUDIO_PANEL_ID = 'theme-studio-panel'
 const COLUMNS = 4
+const LAST_ROW = Math.ceil(STUDIO_PALETTES.length / COLUMNS) - 1
 // A color is tried on only after the pointer or the keyboard has rested on it this long.
 const DWELL_MS = 120
 const SLOTS = { dark: 'studioDark', light: 'studioLight' } as const
@@ -29,6 +31,11 @@ const FIRST: Record<StudioFinish, Record<StudioMode, StudioPalette>> = {
 }
 const FINISHES = ['glass', 'ade'] as const
 const THEMES = ['system', 'dark', 'light'] as const
+
+function waveStyle(index: number): React.CSSProperties & Record<'--wave', number> {
+  const fromRight = COLUMNS - 1 - (index % COLUMNS)
+  return { '--wave': fromRight + LAST_ROW - Math.floor(index / COLUMNS) }
+}
 
 export function ThemeStudioPanel({
   hostRef,
@@ -103,6 +110,7 @@ export function ThemeStudioPanel({
   }
 
   usePanelDismissal(hostRef, settle)
+  const panelRef = usePanelLeave(hostRef)
   useEffect(() => () => window.clearTimeout(timer.current), [])
   useEffect(() => {
     if (useThemeStudioOpen.getState().byKeyboard) {
@@ -140,7 +148,7 @@ export function ThemeStudioPanel({
         : modeNames[mode]
 
   return (
-    <section id={THEME_STUDIO_PANEL_ID} role="dialog" aria-label={title}>
+    <section ref={panelRef} id={THEME_STUDIO_PANEL_ID} role="dialog" aria-label={title}>
       <header>
         <p>
           <strong className="truncate">{shown ? studioPaletteName(shown, t) : original}</strong>
@@ -182,12 +190,14 @@ export function ThemeStudioPanel({
           }
         }}
       >
-        {STUDIO_PALETTES.map(({ id, mode: paletteMode }) => (
+        {STUDIO_PALETTES.map(({ id, mode: paletteMode }, index) => (
           <button
             key={id}
             type="button"
             data-swatch={id}
             data-mode={paletteMode}
+            // The colors arrive as a wave from the corner the panel opens from.
+            style={waveStyle(index)}
             aria-pressed={id === pin}
             aria-label={t('settings.appearance.studioTheme.swatch', '{{name}}, {{mode}}', {
               name: studioPaletteName(id, t),

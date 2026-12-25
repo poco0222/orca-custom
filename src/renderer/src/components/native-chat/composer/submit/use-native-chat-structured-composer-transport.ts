@@ -105,7 +105,7 @@ export function useNativeChatStructuredComposerTransport(args: {
   setOptionPickerRequest: Dispatch<SetStateAction<NativeChatOptionPickerRequest | null>>
   harnessSwitch?: NativeChatHarnessSwitchControl | null
   onError: NativeChatStructuredComposerTransport['onError']
-  reveal: { revealLatest: () => void; captureRevealLatest: () => () => void }
+  reveal: { revealLatest: () => void; captureRevealLatest: () => (messageId?: string) => void }
   /** Host reason for refusing turns and holding Send. */
   sendBlockedReason?: string | null
 }): NativeChatStructuredComposerTransport {

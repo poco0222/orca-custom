@@ -10,6 +10,8 @@ export type NativeChatTranscriptWindow = {
   /** Between neighbouring rows, mounted or not. */
   rowGap: number
   scrollMargin: number
+  /** Where the row that keeps room below it starts, in the scroller. */
+  roomTop: number | undefined
   sizerRef: (node: HTMLDivElement | null) => void
   measureRow: React.RefCallback<HTMLDivElement>
   /** Scroll so this element's top meets the top of the viewport. */
@@ -21,6 +23,8 @@ export type NativeChatTranscriptWindow = {
   releaseEndPin: () => void
   /** Pin through the virtualizer’s scroll owner to avoid competing writes; its last-row end includes trailing chrome. */
   scrollToEnd: () => void
+  /** One step of following the end; drops whatever the virtualizer still aimed at. */
+  writeFollowOffset: (offset: number) => void
   /** Restore a detached reader offset through the virtualizer's scroll owner. */
   restoreScrollOffset: (offset: number) => void
   markProgrammaticScroll: (offset: number) => void

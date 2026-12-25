@@ -66,13 +66,15 @@ export function NativeChatReasoningRow({
         <CollapsibleTrigger asChild>
           <button
             type="button"
-            className="group/reasoning flex min-h-6 w-full min-w-0 items-center gap-1.5 rounded-md py-0.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+            data-flow-disclosure=""
+            data-flow-step=""
+            className="w-full min-w-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
           >
             {headline === label ? null : <span className="sr-only">{label}: </span>}
-            <NativeChatToolRunIcon iconName="brain" className="text-chat-foreground-faint" />
-            <span className="min-w-0 truncate text-sm leading-relaxed text-chat-foreground-faint transition-colors group-hover/reasoning:text-chat-foreground">
-              {headline}
+            <span data-flow-step-mark="">
+              <NativeChatToolRunIcon iconName="brain" />
             </span>
+            <span className="min-w-0 truncate">{headline}</span>
             <NativeChatReasoningChevron />
           </button>
         </CollapsibleTrigger>

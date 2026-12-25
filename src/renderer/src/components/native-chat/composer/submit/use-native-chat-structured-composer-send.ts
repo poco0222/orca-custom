@@ -32,6 +32,7 @@ import {
   nativeChatStructuredSendFailureNotice
 } from './native-chat-structured-composer-dispatch'
 import type { NativeChatComposerSendIntent } from './native-chat-composer-send-intent'
+import { captureNativeChatAdmittedReveal } from './native-chat-admitted-reveal'
 import type { NativeChatStructuredComposerTransport } from './native-chat-structured-composer-transport'
 import type { NativeChatComposerImageAttachment } from '../../attachments/chips/native-chat-image-attachment'
 import { nativeChatAttachImagesAgainReason } from '../../attachments/chips/native-chat-image-reattach'
@@ -133,8 +134,7 @@ export function useNativeChatStructuredComposerSend({
         structuredTransport.onSubmitted?.()
       }
       const isCurrent = structuredTransport.capturePresentation()
-      const revealAdmitted =
-        structuredTransport.captureAdmittedReveal?.() ?? structuredTransport.onSubmitted
+      const revealAdmitted = captureNativeChatAdmittedReveal(structuredTransport)
       if (
         mayHoldAgentReferences(submittedText) &&
         (!hostCommand ||

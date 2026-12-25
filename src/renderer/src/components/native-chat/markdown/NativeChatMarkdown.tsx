@@ -3,9 +3,7 @@ import {
   cloneElement,
   isValidElement,
   useContext,
-  useEffect,
   useMemo,
-  useState,
   type ComponentProps,
   type ReactNode
 } from 'react'
@@ -53,20 +51,6 @@ import { NativeChatLinkPeekContext } from '../links/previews/native-chat-link-pe
 import { useNativeChatLinkClick } from '../links/actions/native-chat-link-click-context'
 import './native-chat-markdown.css'
 
-/** Existing words stay opaque when a reply first starts growing. */
-function useWordFadeArmed(fading: boolean): boolean {
-  const [armed, setArmed] = useState(false)
-  useEffect(() => {
-    if (!fading) {
-      setArmed(false)
-      return
-    }
-    const frame = requestAnimationFrame(() => setArmed(true))
-    return () => cancelAnimationFrame(frame)
-  }, [fading])
-  return armed && fading
-}
-
 type NativeChatMarkdownProps = Omit<
   ComponentProps<typeof CommentMarkdown>,
   | 'fileLinkExists'
@@ -85,8 +69,6 @@ type NativeChatMarkdownProps = Omit<
   rowKey?: string
   /** The content is a Slack message's drawn form: its mention links draw as mentions. */
   slackMentions?: boolean
-  /** False keeps the fade's word elements (a held selection's) but animates nothing. */
-  fadeAnimates?: boolean
   /** False keeps Markdown images and embedded media as links instead of auto-loading URLs. */
   renderImages?: boolean
 }
@@ -309,7 +291,6 @@ function createNativeChatImageExtension(
 export function NativeChatMarkdown({
   className,
   linkifyFilePaths = false,
-  fadeFrom,
   visualMessageId,
   streaming = false,
   growing = false,
@@ -317,12 +298,10 @@ export function NativeChatMarkdown({
   content,
   variant,
   slackMentions = false,
-  fadeAnimates = true,
   renderImages = true,
   ...props
 }: NativeChatMarkdownProps): React.JSX.Element {
   const onLinkClick = useNativeChatLinkClick()
-  const wordFadeArmed = useWordFadeArmed(fadeFrom !== undefined && fadeAnimates)
   const visualExtension = useNativeChatVisualMarkdownExtension(visualMessageId)
   const mentionNames = withBoundBotMentions(useContext(NativeChatMentionNamesContext), content)
   const everyone = useContext(NativeChatMentionEveryoneContext)
@@ -390,14 +369,11 @@ export function NativeChatMarkdown({
           fileLinkExists={fileLinkExists}
           fileLinkWindowsHost={fileLinkWindowsHost}
           fileLinkRootName={fileLinkRootName}
-          fadeFrom={fadeFrom}
           renderMermaid={!streaming}
           keepMermaidSourceWhilePending
           unknownHtmlAsText
           singleTildeStrikethrough={false}
           data-native-chat-streaming={streaming ? '' : undefined}
-          data-word-fade={wordFadeArmed ? '' : undefined}
-          data-block-fade={wordFadeArmed && streaming ? '' : undefined}
           className={cn('native-chat-markdown', className)}
         />
       </CommentMarkdownCarouselImageContext.Provider>

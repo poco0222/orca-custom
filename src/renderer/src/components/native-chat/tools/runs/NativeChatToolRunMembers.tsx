@@ -1,4 +1,5 @@
 import { Fragment, memo, useContext, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { cn } from '@/lib/class-names'
 import { VIRTUALIZED_LIST_MIN_ROWS } from '@/components/ui/virtualized-list'
 import { setWithLRU } from '@/components/editor/model-lifetime/retention/editor-view-state-cache'
 import { NativeChatDisclosureContext } from '../../messages/disclosure/native-chat-disclosure-store'
@@ -64,12 +65,15 @@ export function NativeChatToolRunMembers<Member extends KeyedMember>({
   renderRow,
   measurementKey,
   revealRowKey,
+  solo = false,
   botUpdates = false
 }: {
   rows: readonly Member[]
   renderRow: (row: Member) => React.ReactNode
   measurementKey?: string
   revealRowKey?: string
+  /** One row stands under its header without the rail that joins several. */
+  solo?: boolean
   botUpdates?: boolean
 }): React.JSX.Element {
   const membersRef = useRef<HTMLDivElement | null>(null)
@@ -142,7 +146,10 @@ export function NativeChatToolRunMembers<Member extends KeyedMember>({
       className={
         botUpdates
           ? 'relative ml-1.75 mt-1 border-l border-border pl-3.25'
-          : 'relative ml-1.75 mt-0.5 border-l border-chat-code-border pl-3.25'
+          : cn(
+              'relative ml-1.75 border-l pl-3.25',
+              solo ? 'border-transparent' : 'border-chat-code-border'
+            )
       }
       data-native-chat-tool-run-members
       data-native-chat-bot-fold-children={botUpdates ? '' : undefined}

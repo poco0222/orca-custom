@@ -13,6 +13,8 @@ export type NativeChatTranscriptScrollOptions = {
   alignToViewportTop: (element: HTMLElement, edge?: NativeChatAlignEdge, inset?: number) => void
   isAlignPending: () => boolean
   scrollToEnd: () => void
+  /** One step of a glide to the end; without it the end is pinned at once. */
+  writeFollowOffset?: (offset: number) => void
   restoreScrollOffset: (offset: number) => void
   consumeProgrammaticScroll: (event: Event, previousGeometry: ScrollGeometry | null) => boolean
   takePendingApplicationGeometry?: () => ScrollGeometry | null
@@ -33,6 +35,9 @@ export type NativeChatTranscriptScroll = {
   scrollMessageToTop: (element: HTMLElement, edge?: NativeChatAlignEdge, inset?: number) => void
   /** A reader gesture left the end: the only thing besides a row jump that stops following. */
   readerLeavesEnd: () => void
+  /** Following with the view free to move: false while an opened row keeps its place. */
   isFollowingEnd: () => boolean
+  /** Following, wherever a glide or a hold has the view right now. */
+  followsEnd: () => boolean
   forwardedGesture: (gesture: ReaderGesture) => void
 }

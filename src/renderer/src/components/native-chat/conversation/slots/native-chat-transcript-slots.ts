@@ -32,6 +32,7 @@ import {
 import { nativeChatTranscriptWorkRuns } from '../../tools/runs/native-chat-transcript-work-runs'
 import { nativeChatGroupedSlots, type BotChatSlotFields } from './native-chat-bot-chat-folds'
 import {
+  type NativeChatActivitySlotFields,
   markNativeChatActivityJoins,
   markNativeChatTurnContinuations
 } from './native-chat-activity-row-joins'
@@ -90,11 +91,6 @@ export type NativeChatMessageSlot = {
   drawsMessage: boolean
   /** Whether this row's turn hides anything, so its status row offers a caret. */
   turnFolds: boolean
-  /** The agent's next row in the same turn follows directly, so the two sit close. */
-  continuesTurn?: boolean
-  /** Of a row that continues its turn: its last part still ends a block (its bar, or an open turn's
-   *  work right above the reply), so the next step keeps the gap the block gives it. */
-  endsBlock?: boolean
   /** Its turn opens with an automation's row, which stands for a quiet reply. */
   inAutomationTurn?: boolean
   /** Its turn did something others see, such as changing an item or posting. */
@@ -112,9 +108,8 @@ export type NativeChatMessageSlot = {
   workRun?: readonly NativeChatMessage[]
   /** Consecutive quiet item notes drawn close together, with message as the first. */
   itemNotes?: readonly NativeChatMessage[]
-  /** Opens on an activity row right below the slot before's: drawn 4 px below it, not a row gap below. */
-  followsActivity?: boolean
-} & BotChatSlotFields
+} & BotChatSlotFields &
+  NativeChatActivitySlotFields
 
 const NO_SUBAGENT_HEADS: readonly NativeChatSubagentHead[] = []
 

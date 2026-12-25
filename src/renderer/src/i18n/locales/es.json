@@ -19535,6 +19535,11 @@
         "serverBusyRetrying": "Servidor ocupado · reintentando",
         "switchingAccounts": "{{agent}} alcanzó su límite de uso · cambiando de cuenta…"
       },
+      "jumpStatus": {
+        "done": "Terminado",
+        "stopped": "Detenido",
+        "writing": "Sigue escribiendo"
+      },
       "jumpToLatest": "Saltar a lo último",
       "newRowsAnnouncement": "Llegaron mensajes nuevos mientras no estabas",
       "newRowsMarker": "Nuevo",

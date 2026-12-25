@@ -20354,6 +20354,11 @@
         "stateIdleCount_one": "已停止：{{value0}}",
         "stateUnverifiableCount_one": "狀態不可用：{{value0}}"
       },
+      "jumpStatus": {
+        "done": "寫完了",
+        "stopped": "已停下",
+        "writing": "還在寫"
+      },
       "jumpToLatest": "跳到最新訊息",
       "newRowsAnnouncement": "你離開期間有新訊息",
       "newRowsMarker": "新訊息",

@@ -442,3 +442,43 @@ it('says Working at the end only while the turn bar is out of view, and lets go 
   expect(activity()).toBeNull()
   expect(watching.size).toBe(0)
 })
+
+it("never carries one chat's dots into the next one the list shows", async () => {
+  // Fades never end here, so dots left fading would stay on screen.
+  const animate = vi.fn(() => Object.assign(new EventTarget(), { cancel() {}, pause() {} }))
+  Object.defineProperty(HTMLElement.prototype, 'animate', { configurable: true, value: animate })
+  const dots = (): Element | null =>
+    document.querySelector('[data-flow-companion-pair]:not([hidden])')
+  const occupied = (): number => document.querySelectorAll('[data-flow-occupied]').length
+  try {
+    const running: NativeChatMessage = {
+      ...row('tool-a', 'assistant', ''),
+      blocks: [
+        {
+          type: 'tool-call',
+          name: 'Bash',
+          input: { command: 'pnpm test' },
+          callId: 'c1',
+          state: 'running'
+        }
+      ]
+    }
+    const view = render(list('claude', [sent, running], true))
+    const first = dots()
+    expect(first).not.toBeNull()
+    await vi.waitFor(() => expect(occupied()).toBe(1))
+
+    const next = [row('ask-b', 'user', 'Next.'), row('reply-b', 'assistant', 'On it.')]
+    const shown = (isWorking: boolean, sessionId: string) =>
+      list('claude', next, isWorking, undefined, undefined, undefined, { sessionId })
+    view.rerender(shown(true, 's2'))
+    expect(dots()).not.toBeNull()
+    expect(dots()).not.toBe(first)
+    expect(occupied()).toBe(0)
+
+    view.rerender(shown(false, 's3'))
+    expect(dots()).toBeNull()
+  } finally {
+    Reflect.deleteProperty(HTMLElement.prototype, 'animate')
+  }
+})

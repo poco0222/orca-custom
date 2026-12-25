@@ -103,7 +103,7 @@ export function NativeChatResolvedView({
   const canSend = useNativeChatCanSend(targetPtyId)
   // Share verified composer delivery with prompt answers and ESC-based Stop.
   const send = useNativeChatInteractiveSend(paneKey, targetPtyId, agent)
-  const { messageListRef, revealLatest } = useNativeChatRevealLatest()
+  const { messageListRef, revealLatest, revealSent } = useNativeChatRevealLatest()
   const interactiveSend = useNativeChatInteractiveSendReveal(send, targetPtyId, revealLatest)
   const [workingInterrupted, setWorkingInterrupted] = useState(false)
   const previousWorkingEpochRef = useRef<number | null>(null)
@@ -365,7 +365,7 @@ export function NativeChatResolvedView({
               onOptimisticSendCanceled={delivery.cancel}
               optimisticSendOutcome={delivery}
               onSlashCommand={onSlashCommand}
-              onSubmitted={revealLatest}
+              onSubmitted={revealSent}
               answerCommandLocally={answerLocally}
               onSwitchToTerminal={onSwitchToTerminal}
               launchSeed={{ ...launchDraftSignal, ownsTabWideLaunchDraft, readTerminalDraft }}

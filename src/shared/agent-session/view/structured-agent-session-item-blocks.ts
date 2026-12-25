@@ -4,6 +4,7 @@ import {
   codexBrowserCompletionTitle
 } from '../journal/codex-browser-completion'
 import type { NativeChatBlock, NativeChatMessage } from '../../native-chat/native-chat-types'
+import { markWholeToolOutput } from '../../native-chat/tools/native-chat-tool-output-extent'
 import { agentJournalToolCallLifecycle } from '../journal/agent-journal-tool-call-lifecycle'
 import { connectorMessageShown } from '../../connector-asker-prompt'
 import { antigravityAssistantEchoDisplayText } from './messages/antigravity-task-notice-echo-display-text'
@@ -69,21 +70,18 @@ export function itemBlocks(item: AgentJournalRenderItem): {
     if (body.kind === 'diff') {
       return { role: 'assistant', blocks: [call, toolResult(item, body.patch, call.callId)] }
     }
-    return {
-      role: 'assistant',
-      blocks: [
-        call,
-        ...(body.output
-          ? [
-              {
-                ...toolResult(item, body.output, call.callId),
-                // Interrupted output is not an error reported by the tool.
-                isError: agentJournalToolCallLifecycle(body) === 'failed'
-              }
-            ]
-          : [])
-      ]
+    if (!body.output) {
+      return { role: 'assistant', blocks: [call] }
     }
+    const result = {
+      ...toolResult(item, body.output, call.callId),
+      // Interrupted output is not an error reported by the tool.
+      isError: agentJournalToolCallLifecycle(body) === 'failed'
+    }
+    if (!body.output.truncated) {
+      markWholeToolOutput(result)
+    }
+    return { role: 'assistant', blocks: [call, result] }
   }
   if (body.kind === 'approval') {
     if (body.resolution.state === 'pending') {

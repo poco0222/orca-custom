@@ -5,7 +5,7 @@ import {
   useNativeChatHeldReveals
 } from '../../markdown/native-chat-reply-reveals'
 import type { NativeChatTranscriptRowContext } from '../rows/NativeChatTranscriptRow'
-import { useId } from 'react'
+import { useId, type ReactNode } from 'react'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { translate } from '@/i18n/i18n'
@@ -24,8 +24,10 @@ import {
   NativeChatReasoningChevron
 } from './NativeChatReasoningDisclosure'
 import { useNativeChatDisclosure } from '../disclosure/native-chat-disclosure-store'
+import { cn } from '@/lib/class-names'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { useRetryCountdownSeconds } from './use-retry-countdown-seconds'
+import { useNativeChatWordsChange } from './use-native-chat-words-change'
 
 // Literal keys with literal fallbacks: a dynamic key registers no catalog reference.
 function statusLabel(
@@ -162,9 +164,15 @@ function retryStatusLabel(
 /** Keep the clock in the turn bar; this tail shows activity or discloses open reasoning. */
 export function NativeChatTurnActivityLine({
   line,
+  mark,
+  quiet = false,
   context
 }: {
   line: NativeChatLiveLine
+  /** Where a transcript's dots stand; a line drawn alone spins by itself. */
+  mark?: ReactNode
+  /** Its words are already on screen elsewhere: the line keeps its place and only its mark shows. */
+  quiet?: boolean
   /** The transcript's, so reasoning held while the window was hidden is drawn at once too. */
   context?: Pick<NativeChatTranscriptRowContext, 'heldTextSession' | 'savesAsRepliesGrow'>
 }): React.JSX.Element {
@@ -197,6 +205,11 @@ export function NativeChatTurnActivityLine({
   const disclosure = useNativeChatDisclosure(disclosureKey, false)
   const open = reasoning !== null && disclosure.open
   const labelId = useId()
+  // A retry's countdown ticks in place; only a change of what is said moves.
+  const { shownRef, goneRef } = useNativeChatWordsChange(
+    quiet || resolved.source === 'compacting' ? '' : label,
+    resolved.source === 'retry' ? 'retry' : undefined
+  )
   // The body unmounts when collapsed; this line outlives it, so its reveal resumes on reopening.
   const heldReveals = useNativeChatHeldReveals(disclosureKey)
 
@@ -207,31 +220,38 @@ export function NativeChatTurnActivityLine({
       </div>
     )
   }
-  const labelClassName =
-    resolved.source === 'retry'
-      ? 'min-w-0 truncate tabular-nums text-chat-foreground'
-      : 'min-w-0 truncate text-chat-foreground'
+  const shownWords = (
+    <span
+      ref={shownRef}
+      id={labelId}
+      className={cn(
+        'min-w-0 truncate text-chat-foreground',
+        resolved.source === 'retry' && 'tabular-nums'
+      )}
+    >
+      {quiet ? null : label}
+    </span>
+  )
   return (
     <Collapsible open={open} onOpenChange={disclosure.setOpen}>
       {/* Keep one live region so label changes announce; overlay its trigger and place reasoning outside it. */}
       <div
-        className="group/reasoning relative flex min-h-6 items-center gap-1.5 text-sm leading-relaxed text-chat-foreground-faint"
-        data-native-chat-turn-activity="true"
+        data-flow-step=""
+        data-native-chat-turn-activity={quiet ? undefined : 'true'}
         data-state={open ? 'open' : 'closed'}
-        aria-live="polite"
+        aria-hidden={quiet || undefined}
+        aria-live={quiet ? undefined : 'polite'}
         aria-atomic="true"
       >
-        {retryTooltip ? (
+        <span data-flow-step-mark="">{mark ?? <LoadingSpinner className="size-4" />}</span>
+        {retryTooltip && !quiet ? (
           <Tooltip>
             <TooltipTrigger asChild>
               <span
                 tabIndex={0}
-                className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="inline-flex min-w-0 max-w-full items-center rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <LoadingSpinner className="size-4 shrink-0" />
-                <span id={labelId} className={labelClassName}>
-                  {label}
-                </span>
+                {shownWords}
               </span>
             </TooltipTrigger>
             <TooltipContent side="right" sideOffset={8} className="max-w-sm break-words">
@@ -239,19 +259,16 @@ export function NativeChatTurnActivityLine({
             </TooltipContent>
           </Tooltip>
         ) : (
-          <>
-            <LoadingSpinner className="size-4 shrink-0" />
-            <span id={labelId} className={labelClassName}>
-              {label}
-            </span>
-          </>
+          shownWords
         )}
+        <span ref={goneRef} aria-hidden hidden data-flow-step-gone="" />
         {reasoning ? (
           <>
             <NativeChatReasoningChevron />
             <CollapsibleTrigger asChild>
               <button
                 type="button"
+                data-flow-disclosure=""
                 aria-labelledby={labelId}
                 className="absolute inset-0 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
               />

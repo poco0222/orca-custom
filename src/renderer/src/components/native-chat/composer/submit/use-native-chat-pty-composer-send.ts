@@ -69,7 +69,7 @@ export function useNativeChatPtyComposerSend(args: {
   onSlashCommand?: (command: string, output?: string) => void
   onCommandSent?: (command: string, delivery: NativeChatSendHandle) => void
   answerCommandLocally?: NativeChatLocalCommandAnswer
-  onSubmitted?: () => void
+  onSubmitted?: (messageId?: string) => void
   sessionOptionsSurface: NativeChatPtySessionOptionsSurface | null
   terminalTabId: string
   trackPendingSend: NativeChatSendLifecycle['trackPendingSend']
@@ -195,7 +195,7 @@ export function useNativeChatPtyComposerSend(args: {
         agent: args.agent,
         runtime: nativeChatComposerTargetIsRemote(target.ptyId) ? 'remote' : 'local'
       })
-      args.onSubmitted?.()
+      args.onSubmitted?.(pendingId && `pending:${pendingId}`)
       if (!retry) {
         // A shown message returns as "not sent → Edit" with its quote; without one, nothing returns
         // the text, so a rejected write at least puts the reply back.

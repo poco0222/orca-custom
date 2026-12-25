@@ -20342,6 +20342,11 @@
         "stateWorkingCount": "{{value0}} in Bearbeitung",
         "openAgent": "{{value0}} öffnen"
       },
+      "jumpStatus": {
+        "done": "Fertig",
+        "stopped": "Gestoppt",
+        "writing": "Schreibt noch"
+      },
       "jumpToLatest": "Zur neuesten Nachricht springen",
       "newRowsAnnouncement": "Während der Abwesenheit sind neue Nachrichten eingegangen",
       "newRowsMarker": "Neu",

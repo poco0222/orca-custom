@@ -1,4 +1,3 @@
-import { useContext } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
@@ -8,7 +7,6 @@ import type { NativeChatBackgroundTaskBlock } from '../../../../../../shared/nat
 import { nativeChatBackgroundTaskRun } from '../../../../../../shared/native-chat/transcript/turns/native-chat-background-task-run'
 import { NativeChatExpandable } from '../../messages/disclosure/NativeChatExpandable'
 import { useNativeChatDisclosure } from '../../messages/disclosure/native-chat-disclosure-store'
-import { NativeChatTranscriptScrollContext } from '../../viewport/scroll/native-chat-transcript-scroll-context'
 import { sayBackgroundTaskTranslated } from './background-task-words-text'
 
 /** Mounted only while open, so collapsed rows never lay out captured output. */
@@ -62,7 +60,6 @@ export function NativeChatBackgroundTaskRun({
   )
   const failed = row.dotState === 'failed'
   const disclosure = useNativeChatDisclosure(`background-task:${block.taskId}`, false)
-  const transcriptScroll = useContext(NativeChatTranscriptScrollContext)
   const commandOutput = row.commandOutput
   const discloses = commandOutput !== null && showsCommand
   const open = !showsCommand || disclosure.open
@@ -100,14 +97,9 @@ export function NativeChatBackgroundTaskRun({
       ) : (
         <button
           type="button"
+          data-flow-disclosure=""
           aria-expanded={open}
-          onClick={() => {
-            // Opening a tall panel while following the end would push the clicked row away.
-            if (!open) {
-              transcriptScroll?.readerLeavesEnd()
-            }
-            disclosure.setOpen(!open)
-          }}
+          onClick={() => disclosure.setOpen(!open)}
           className="flex min-h-6 w-full min-w-0 cursor-pointer items-center gap-1.5 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
         >
           {header}

@@ -90,8 +90,8 @@ export type NativeChatComposerProps = {
   onSlashCommand?: (command: string, output?: string) => void
   /** The host's own answer to a command the agent must not see, or null to send it. */
   answerCommandLocally?: NativeChatLocalCommandAnswer
-  /** Anything sent to the terminal: a message, a command or a session option. */
-  onSubmitted?: () => void
+  /** Anything sent to the terminal: a message, by the id of its echo, a command or a session option. */
+  onSubmitted?: (messageId?: string) => void
   /** Picker-only agent commands continue in the hosted TUI after dispatch. */
   onSwitchToTerminal?: () => void
   /** The tab's launch seed as this pane sees it. */

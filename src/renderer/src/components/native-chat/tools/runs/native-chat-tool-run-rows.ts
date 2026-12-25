@@ -1,9 +1,11 @@
-import type {
-  NativeChatBlock,
-  NativeChatToolCallBlock,
-  NativeChatToolResultBlock
+import {
+  isToolCallBlock,
+  type NativeChatBlock,
+  type NativeChatToolCallBlock,
+  type NativeChatToolResultBlock
 } from '../../../../../../shared/native-chat/native-chat-types'
 import { pairNativeChatToolResults } from '../../../../../../shared/native-chat/tools/native-chat-tool-pairing'
+import { nativeChatToolCategory } from '../../../../../../shared/native-chat/tools/native-chat-tool-icon'
 import { nativeChatToolLineIdentity } from '../../../../../../shared/native-chat/tools/native-chat-tool-line-identity'
 import { buildEditCards } from '../../../../../../shared/native-chat/tools/native-chat-edit-cards'
 import type { NativeChatEditFile } from '../../../../../../shared/native-chat/tools/native-chat-edit-model'
@@ -45,6 +47,49 @@ function asideDrawsControl(element: React.JSX.Element): boolean {
   )
 }
 
+type NativeChatToolRunRowsInput = {
+  blocks: NativeChatBlock[]
+  headerBlocks: NativeChatBlock[]
+  asides?: NativeChatToolRunAsides
+  previousTodoWrite?: NativeChatToolCallBlock
+  previousUpdatePlan?: NativeChatToolCallBlock
+}
+
+export type NativeChatToolRunSoloLine = {
+  call: NativeChatToolCallBlock
+  result: NativeChatToolResultBlock | undefined
+  lineIdentity: string
+}
+
+export function nativeChatToolRunLineKey(
+  disclosureId: string | undefined,
+  lineIdentity: string | undefined
+): string | undefined {
+  return disclosureId === undefined || lineIdentity === undefined
+    ? undefined
+    : `line:${disclosureId}:${lineIdentity}`
+}
+
+/** The call of a run that would open to one plain line, so its header can be that line. */
+export function nativeChatToolRunSoloLine(
+  input: NativeChatToolRunRowsInput
+): NativeChatToolRunSoloLine | null {
+  const calls = input.headerBlocks.filter(isToolCallBlock)
+  const [call] = calls
+  if (!call || calls.length > 1) {
+    return null
+  }
+  // Edits, plans and agents draw their own cards; read the category first, as a card parses its diff.
+  const category = nativeChatToolCategory(call.name, call.mcpIdentity)
+  if (category === 'fileChange' || category === 'todoList' || category === 'subAgentActivity') {
+    return null
+  }
+  const [row, ...others] = buildNativeChatToolRunRows(input)
+  return row?.kind === 'line' && row.block === call && others.length === 0
+    ? { call, result: row.result, lineIdentity: row.lineIdentity }
+    : null
+}
+
 /** The run's rows in drawing order, with today's keys; pairing and grouping run once over the whole run. */
 export function buildNativeChatToolRunRows({
   blocks,
@@ -52,13 +97,7 @@ export function buildNativeChatToolRunRows({
   asides,
   previousTodoWrite,
   previousUpdatePlan
-}: {
-  blocks: NativeChatBlock[]
-  headerBlocks: NativeChatBlock[]
-  asides?: NativeChatToolRunAsides
-  previousTodoWrite?: NativeChatToolCallBlock
-  previousUpdatePlan?: NativeChatToolCallBlock
-}): NativeChatToolRunRow[] {
+}: NativeChatToolRunRowsInput): NativeChatToolRunRow[] {
   const taskLists = buildNativeChatTaskListRows(blocks, {
     todowrite: previousTodoWrite,
     update_plan: previousUpdatePlan

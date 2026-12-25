@@ -5,7 +5,8 @@ import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createMembershipStore } from '../../../../../../shared/collections/membership-store'
 import {
   useNativeChatRevealLatest,
-  type NativeChatMessageListHandle
+  type NativeChatMessageListHandle,
+  type NativeChatRevealSent
 } from '../../messages/actions/use-native-chat-reveal-latest'
 import type { useStructuredAgentSession } from '../../session/structured/use-structured-agent-session'
 import type { StructuredAgentSessionQueuedMessagesController } from '../../queue/use-structured-agent-session-queued-messages'
@@ -27,7 +28,8 @@ export function useStructuredNativeChatSubmitReveal(
 ): {
   messageListRef: React.RefObject<NativeChatMessageListHandle | null>
   revealLatest: () => void
-  captureRevealLatest: () => () => void
+  /** At the press of the composer's Send; run once its message is admitted. */
+  captureRevealLatest: () => NativeChatRevealSent
   retryLaunch: () => void
   respond: StructuredController['respond']
   queuedMessages: StructuredAgentSessionQueuedMessagesController
@@ -38,7 +40,8 @@ export function useStructuredNativeChatSubmitReveal(
     waitingAgentRows: readonly NativeChatMessage[]
   }
 } {
-  const { messageListRef, revealLatest, captureRevealLatest } = useNativeChatRevealLatest()
+  const { messageListRef, revealLatest, captureRevealLatest, captureRevealSent } =
+    useNativeChatRevealLatest()
   const { respond, queuedMessages, capturePresentation, rewind } = controller
   const revealingRetryLaunch = useCallback(() => {
     if (startsHeld) {
@@ -147,7 +150,7 @@ export function useStructuredNativeChatSubmitReveal(
   return {
     messageListRef,
     revealLatest,
-    captureRevealLatest,
+    captureRevealLatest: captureRevealSent,
     retryLaunch: revealingRetryLaunch,
     respond: revealingRespond,
     queuedMessages: revealingQueue,

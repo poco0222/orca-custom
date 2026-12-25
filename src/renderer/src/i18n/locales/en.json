@@ -20463,6 +20463,11 @@
         "stateWorkingCount": "{{value0}} working",
         "openAgent": "Open {{value0}}"
       },
+      "jumpStatus": {
+        "done": "Finished",
+        "stopped": "Stopped",
+        "writing": "Still writing"
+      },
       "jumpToLatest": "Jump to latest",
       "newRowsAnnouncement": "New messages arrived while you were away",
       "newRowsMarker": "New",

@@ -1,8 +1,8 @@
-import { useContext, useMemo } from 'react'
+import '../native-chat-tool-flow.css'
+import { useMemo } from 'react'
 import { NativeChatExpandable } from '../../messages/disclosure/NativeChatExpandable'
 import { useNativeChatDisclosure } from '../../messages/disclosure/native-chat-disclosure-store'
-import { NativeChatTranscriptScrollContext } from '../../viewport/scroll/native-chat-transcript-scroll-context'
-import { Check } from 'lucide-react'
+import { Check, ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
 import { recomputeOn } from '@/lib/recompute-on'
@@ -15,13 +15,22 @@ import {
 } from '../../../../../../shared/native-chat/native-chat-types'
 import { isRenderableSubagentGroup } from '../../../../../../shared/native-chat/transcript/subagents/native-chat-subagent-summary'
 import type { NativeChatDiffReveal } from '../../../../../../shared/native-chat/tools/native-chat-turn-diffs'
+import { NativeChatToolPeek } from './NativeChatToolPeek'
+import { nativeChatToolRunLineKey, nativeChatToolRunSoloLine } from './native-chat-tool-run-rows'
 import { nativeChatToolRunSentence } from './native-chat-tool-run-label'
-import { NATIVE_CHAT_TOOL_ACTIVITY_COPY } from '../../../../../../shared/native-chat/tools/native-chat-tool-activity'
+import {
+  NATIVE_CHAT_TOOL_ACTIVITY_COPY,
+  selectActiveToolCall
+} from '../../../../../../shared/native-chat/tools/native-chat-tool-activity'
+import { nativeChatToolLiveLine } from '../../../../../../shared/native-chat/tools/native-chat-tool-live-line'
+import { nativeChatToolLineLabel } from '../../../../../../shared/native-chat/tools/native-chat-tool-line-label'
 import { nativeChatToolRunHeader } from '../../../../../../shared/native-chat/tools/native-chat-tool-run-header'
 import { nativeChatAskRunSubject } from '../../../../../../shared/native-chat/input/questions/native-chat-ask-row'
 import { NativeChatAwaitingInputRow } from '../../prompts/NativeChatAwaitingInputRow'
 import { NativeChatBackgroundTaskRun } from '../tasks/NativeChatBackgroundTaskRun'
 import { NativeChatSubagentRun } from '../../subagents/NativeChatSubagentRun'
+import { NativeChatCommandMetadata, NativeChatToolName } from '../lines/NativeChatToolAnnotations'
+import { nativeChatToolRowVerb } from '../lines/native-chat-tool-line-label'
 import { NativeChatToolRunIcon } from '../lines/NativeChatToolIcon'
 import { NativeChatToolRunCallCounts } from './NativeChatToolRunCallCounts'
 import { NativeChatToolRunMemberList } from './NativeChatToolRunMemberList'
@@ -93,7 +102,6 @@ export function NativeChatToolRun({
       ? undefined
       : `run:${disclosureId}:${expandSignal}:${revealedDiff?.requestId ?? '-'}`
   const { open, setOpen } = useNativeChatDisclosure(runKey, revealedDiff ? true : expandSignal)
-  const transcriptScroll = useContext(NativeChatTranscriptScrollContext)
 
   // Share the renderability predicate with slot selection so childless groups cannot create empty margin wrappers.
   const subagentRows = subagentGroups
@@ -126,6 +134,32 @@ export function NativeChatToolRun({
   } = useMemo(
     () => nativeChatToolRunHeader(blocks, { activeTurnIsWorking, trailing }),
     [activeTurnIsWorking, blocks, trailing]
+  )
+  // One plain call reads as itself, and the header is its row: a click opens straight to its detail.
+  const solo = useMemo(
+    () =>
+      nativeChatToolRunSoloLine({
+        blocks,
+        headerBlocks,
+        asides,
+        previousTodoWrite,
+        previousUpdatePlan
+      }),
+    [asides, blocks, headerBlocks, previousTodoWrite, previousUpdatePlan]
+  )
+  const soloLabel = useMemo(() => solo && nativeChatToolLineLabel(solo.call, solo.result), [solo])
+  // Written beside the run's own choice, so the line is still open once a second call joins it.
+  const { setOpen: setSoloLineOpen } = useNativeChatDisclosure(
+    nativeChatToolRunLineKey(disclosureId, solo?.lineIdentity),
+    false
+  )
+  const runningCall = useMemo(
+    () => (live ? selectActiveToolCall(headerBlocks, { activeTurnIsWorking }) : null),
+    [activeTurnIsWorking, headerBlocks, live]
+  )
+  const liveLine = useMemo(
+    () => nativeChatToolLiveLine(runningCall, headerBlocks),
+    [headerBlocks, runningCall]
   )
   const viewedImages = useMemo(() => nativeChatToolRunViewedImages(headerBlocks), [headerBlocks])
   const hasAskCall = asks.length > 0
@@ -163,57 +197,72 @@ export function NativeChatToolRun({
         />
       ) : null}
       {!showsHeader ? null : (
-        <div className="flex items-start gap-1">
-          {/* Keep one header across live/settled states; summary line-height aligns marks and wrapped text. */}
+        <div className="flex items-center gap-1">
+          {/* Keep one header across live/settled states, so its words change in place. */}
           <button
             type="button"
             onClick={() => {
-              if (!open && !live) {
-                transcriptScroll?.readerLeavesEnd()
-              }
               setOpen(!open)
+              if (solo) {
+                setSoloLineOpen(!open)
+              }
             }}
-            className="group/tool-run flex min-h-6 min-w-0 flex-1 items-start gap-1.5 rounded-md py-0.5 text-left text-sm leading-relaxed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+            data-flow-tool="line"
+            className="group/tool-run min-w-0 flex-1 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
             aria-expanded={open}
             aria-live="polite"
+            data-flow-disclosure=""
+            data-flow-busy={(solo ? runningCall !== null : live) ? '' : undefined}
             data-native-chat-tool-run-state={live ? 'live' : 'settled'}
           >
-            {settledHeaderIcon ? (
-              <span className="flex h-[1lh] shrink-0 items-center">
-                <NativeChatToolRunIcon
-                  iconName={settledHeaderIcon}
-                  className="text-chat-foreground-faint"
-                />
-              </span>
-            ) : null}
-            {/* Keep the collapsed header bounded; the tool detail carries the full command. */}
+            {/* The working pair stands in for the icon while a call runs, and marks the slot it holds. */}
             <span
-              className={cn(
-                'min-w-0 line-clamp-2 whitespace-normal break-words text-sm leading-relaxed transition-colors',
-                live
-                  ? 'max-w-[72%] shrink-0 text-chat-foreground'
-                  : 'min-w-0 text-chat-foreground-faint group-hover/tool-run:text-chat-foreground'
-              )}
+              data-flow-tool="slot"
+              data-flow-tool-slot={runningCall !== null ? 'active' : undefined}
             >
-              {runSentence ?? fallbackLabel}
+              {settledHeaderIcon ? (
+                <span data-flow-tool="icon">
+                  <NativeChatToolRunIcon iconName={settledHeaderIcon} />
+                </span>
+              ) : null}
             </span>
+            {solo && soloLabel ? (
+              <>
+                <span data-flow-tool="verb">
+                  {soloLabel.verb ? (
+                    nativeChatToolRowVerb(soloLabel.verb, t)
+                  ) : (
+                    <NativeChatToolName name={solo.call.name} mcpIdentity={solo.call.mcpIdentity} />
+                  )}
+                </span>
+                {soloLabel.target && soloLabel.target !== '{}' ? (
+                  <span data-flow-tool="object" title={soloLabel.title}>
+                    {soloLabel.target}
+                  </span>
+                ) : null}
+                <NativeChatCommandMetadata
+                  block={solo.call}
+                  hidesSuccess={!open}
+                  className="ml-2.5 text-sm"
+                />
+              </>
+            ) : (
+              <span data-flow-tool="object">{runSentence ?? fallbackLabel}</span>
+            )}
             <NativeChatToolRunCallCounts
-              failed={failedCallCount}
+              // A lone command's exit code already says it failed.
+              failed={solo?.call.exitCode ? 0 : failedCallCount}
               interrupted={interruptedCallCount}
             />
             {/* Mark only stated success after settlement; idle gaps between live calls are not completion. */}
-            {!live && runSucceeded ? (
-              <span className="flex h-[1lh] shrink-0 items-center">
-                <Check aria-hidden className="size-3 shrink-0 text-chat-foreground-faint" />
-              </span>
+            {!solo && !live && runSucceeded ? (
+              <Check aria-hidden className="ml-1.5 size-3 shrink-0" />
             ) : null}
-            {latestCallLabel ? (
-              <span className="flex h-[1lh] min-w-0 items-center">
-                <span className="min-w-0 truncate font-sans text-xs text-chat-foreground-faint">
-                  {latestCallLabel}
-                </span>
-              </span>
-            ) : null}
+            {!solo && latestCallLabel ? <span className="sr-only">{latestCallLabel}</span> : null}
+            <ChevronRight aria-hidden data-flow-tool="chevron" />
+            <NativeChatToolPeek
+              text={(open ? null : liveLine) ?? (solo ? null : latestCallLabel)}
+            />
           </button>
           <NativeChatBrowserRunPageButton calls={headerBlocks.filter(isToolCallBlock)} />
         </div>
@@ -225,7 +274,7 @@ export function NativeChatToolRun({
         className="mb-0 mt-1"
       />
       <NativeChatMcpApps blocks={headerBlocks} />
-      <NativeChatExpandable open={open && showsHeader}>
+      <NativeChatExpandable open={open && showsHeader} flow>
         <NativeChatToolRunMemberList
           blocks={blocks}
           headerBlocks={headerBlocks}
@@ -235,6 +284,7 @@ export function NativeChatToolRun({
           revealedDiff={revealedDiff}
           onRevealDiff={onRevealDiff}
           disclosureId={disclosureId}
+          solo={solo !== null}
         />
       </NativeChatExpandable>
     </div>

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
 import {
@@ -83,7 +83,8 @@ export function useStudioChoice(trying: StudioPalette | null): {
     // Without a saved color the original look is on screen, and it is not touched.
     paintPalette(savedPin && (preview ?? savedPin), savedMode)
   }, [preview, savedPin, savedMode])
-  useEffect(
+  // Layout, so a color on trial is gone before the closing panel fades.
+  useLayoutEffect(
     () => () => {
       if (previewing.current) {
         previewing.current = false

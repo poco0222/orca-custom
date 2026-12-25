@@ -4,6 +4,7 @@ import { hasAskAnswer } from '../../../../../../shared/native-chat/input/questio
 import { nativeChatScrollsToLatestOnSend } from '../../../../../../shared/native-chat/settings/native-chat-appearance-settings'
 import { nativeChatSlotCopyText } from './native-chat-message-copy-text'
 import type { NativeChatTranscriptSlot } from '../../conversation/slots/native-chat-transcript-slots'
+import type { NativeChatExpectSend } from '../../viewport/scroll/use-native-chat-turn-room'
 import type { NativeChatInteractiveSend } from '../../session/terminal/send/use-native-chat-interactive-send'
 import type { NativeChatReplyBot } from '../../composer/reply/native-chat-reply-context'
 
@@ -53,10 +54,15 @@ export function useNativeChatInteractiveSendReveal(
   )
 }
 
+/** Brings the latest into view; `messageId` names the message just sent, absent for a command. */
+export type NativeChatRevealSent = (messageId?: string) => void
+
 export type NativeChatMessageListHandle = {
   /** After the reader's own send, follow the latest; with that setting off, only for a reader at the end. */
   revealLatest: (readerWasAtEnd?: boolean) => void
   readerAtEnd: () => boolean
+  /** At the press of Send: opens a viewport of room under the message it brought, once that is known. */
+  expectSend?: NativeChatExpectSend
   /** Bring a find match into view, clear of the find bar; the reader stops following the latest. */
   revealFindMatch: (match: Range, bar: DOMRectReadOnly | null) => void
   /** Scroll a loaded message's row into the drawn window, for Find to pick its match there. */
@@ -72,6 +78,9 @@ export function useNativeChatRevealLatest(): {
   messageListRef: React.RefObject<NativeChatMessageListHandle | null>
   revealLatest: () => void
   captureRevealLatest: () => () => void
+  /** The composer's own: as above, naming the message sent, if there is one, so it rests at the top. */
+  revealSent: NativeChatRevealSent
+  captureRevealSent: () => NativeChatRevealSent
 } {
   const messageListRef = useRef<NativeChatMessageListHandle>(null)
   const pendingRevealRef = useRef<{ readerWasAtEnd?: boolean } | null>(null)
@@ -105,7 +114,21 @@ export function useNativeChatRevealLatest(): {
     const readerWasAtEnd = messageListRef.current?.readerAtEnd()
     return () => reveal(readerWasAtEnd)
   }, [reveal])
-  return { messageListRef, revealLatest, captureRevealLatest }
+  const captureRevealSent = useCallback(() => {
+    const openRoom = messageListRef.current?.expectSend?.()
+    const revealLatest = captureRevealLatest()
+    return (messageId?: string) => {
+      if (messageId !== undefined) {
+        openRoom?.(messageId)
+      }
+      revealLatest()
+    }
+  }, [captureRevealLatest])
+  const revealSent = useCallback(
+    (messageId?: string) => captureRevealSent()(messageId),
+    [captureRevealSent]
+  )
+  return { messageListRef, revealLatest, captureRevealLatest, revealSent, captureRevealSent }
 }
 
 /** Own sends follow the latest; with that setting off, only a reader who was at the end does. */
@@ -116,9 +139,10 @@ export function useNativeChatMessageListHandle(
     navigation,
     scrollToBottom,
     onSent,
+    expectSend,
     revealFindMatch,
     slots
-  }: Pick<NativeChatMessageListHandle, 'readerAtEnd' | 'revealFindMatch'> & {
+  }: Pick<NativeChatMessageListHandle, 'readerAtEnd' | 'expectSend' | 'revealFindMatch'> & {
     /** `returnToLive` is set while an older window shows: a send goes back to the live tail. */
     navigation: {
       beginNavigation: () => void
@@ -149,10 +173,11 @@ export function useNativeChatMessageListHandle(
     () => ({
       revealLatest,
       readerAtEnd,
+      expectSend,
       revealFindMatch,
       revealFindRow: revealItem,
       messageCopyText: (messageId) => nativeChatSlotCopyText(slots, messageId)
     }),
-    [readerAtEnd, revealLatest, revealFindMatch, revealItem, slots]
+    [expectSend, readerAtEnd, revealLatest, revealFindMatch, revealItem, slots]
   )
 }

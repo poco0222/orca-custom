@@ -19176,6 +19176,11 @@
         "serverBusyRetrying": "サーバーが混雑中 · 再試行中",
         "switchingAccounts": "{{agent}} が使用量の上限に達しました · アカウントを切り替え中…"
       },
+      "jumpStatus": {
+        "done": "書き終わりました",
+        "stopped": "停止しました",
+        "writing": "まだ書いています"
+      },
       "jumpToLatest": "最新にジャンプ",
       "newRowsAnnouncement": "離れている間に新しいメッセージが届きました",
       "newRowsMarker": "新着",

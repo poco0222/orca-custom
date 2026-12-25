@@ -31,39 +31,68 @@
     outline-offset: 2px;
   }
 
+  /* The target runs to the window's corner; the disc keeps the size of the status bar's icons. */
   [data-ts-trigger] {
     position: absolute;
     right: 0;
     bottom: 0;
-    display: grid;
-    place-items: center;
-    width: 10px;
+    width: 40px;
     height: 24px;
 
+    &::before {
+      content: '';
+      position: absolute;
+      right: 8px;
+      bottom: 2.5px;
+      width: 26px;
+      height: 20px;
+      border-radius: 6px;
+      background: color-mix(in srgb, var(--ink) 11%, transparent);
+      opacity: 0;
+    }
     i {
-      width: 8px;
-      height: 8px;
+      position: absolute;
+      right: 14px;
+      bottom: 5.5px;
+      width: 14px;
+      height: 14px;
       border-radius: 50%;
       background: linear-gradient(135deg, var(--tint) 50%, var(--face) 50%);
       box-shadow: 0 0 0 1px var(--quiet);
+      opacity: 0.8;
     }
     @media (pointer: coarse) {
-      &::before {
+      &::after {
         content: '';
         position: absolute;
         right: 0;
         bottom: 24px;
-        width: 36px;
+        width: 40px;
         height: 22px;
       }
     }
-    &:hover i,
-    &[aria-expanded='true'] i {
-      box-shadow: 0 0 0 1px var(--ink);
+    &:is(:hover, :focus-visible, [aria-expanded='true']) {
+      &::before,
+      i {
+        opacity: 1;
+      }
+      i {
+        box-shadow: 0 0 0 1px var(--ink);
+      }
+    }
+    &:is(:hover, [aria-expanded='true']) i {
+      transform: rotate(180deg);
+    }
+    &:active::before {
+      background: color-mix(in srgb, var(--ink) 19%, transparent);
     }
     &:focus-visible {
+      /* Forced colors drop the shadow and paint this instead. */
+      outline-color: transparent;
       outline-offset: -2px;
-      border-radius: 4px;
+      &::before {
+        box-shadow: 0 0 0 2px var(--tint);
+      }
     }
   }
 
@@ -88,7 +117,8 @@
       0 3px 10px -3px rgb(0 0 0 / 24%);
     pointer-events: auto;
     user-select: none;
-    transform-origin: 100% 100%;
+    /* The disc's center. */
+    transform-origin: calc(100% - 13px) calc(100% + 17.5px);
 
     &[hidden] {
       display: none;
@@ -353,22 +383,25 @@
 
   @media (prefers-reduced-motion: no-preference) {
     :root:not([data-reduce-effects]) & {
-      section {
-        transition:
-          opacity 130ms ease-out,
-          transform 160ms cubic-bezier(0.2, 0.8, 0.3, 1);
-        @starting-style {
-          opacity: 0;
-          transform: translateY(5px) scale(0.985);
+      section:not([data-ts-leaving]) {
+        animation: studio-picker-open 240ms cubic-bezier(0.18, 0.9, 0.26, 1) backwards;
+        [data-swatch] {
+          animation: studio-picker-swatch 170ms ease-out backwards;
+          animation-delay: calc(40ms + var(--wave, 0) * 16ms);
         }
+      }
+      [data-ts-trigger]::before {
+        transition: opacity 140ms ease-out;
       }
       [data-ts-trigger] i {
         transition:
+          transform 360ms cubic-bezier(0.3, 1.25, 0.5, 1),
           scale 140ms ease-out,
+          opacity 140ms ease-out,
           box-shadow 140ms ease-out;
       }
       [data-ts-trigger]:active i {
-        scale: 0.84;
+        scale: 0.88;
       }
       [data-ts-finishes] button {
         transition:
@@ -393,10 +426,22 @@
         scale: 0.955;
         transition-duration: 60ms;
       }
-      [data-ts-grid] button[aria-pressed='true'] i {
+      section:not([data-ts-leaving]) [data-ts-grid] button[aria-pressed='true'] i {
         animation: studio-picker-pinned 200ms cubic-bezier(0.2, 0.8, 0.3, 1);
       }
     }
+  }
+}
+@keyframes studio-picker-open {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+@keyframes studio-picker-swatch {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
   }
 }
 @keyframes studio-picker-pinned {

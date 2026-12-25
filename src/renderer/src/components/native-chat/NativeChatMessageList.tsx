@@ -28,7 +28,6 @@ import { useNativeChatTranscriptRowContext } from './conversation/slots/use-nati
 import { splitNativeChatSlotsWaitingBehindLiveTurn } from './conversation/slots/native-chat-transcript-slot-selection'
 import { useNativeChatTranscriptSlots } from './conversation/slots/use-native-chat-transcript-slots'
 import { useNativeChatLiveLineRepeatsTurnBar } from './conversation/turns/use-native-chat-live-turn-bar-in-view'
-import { useNativeChatTranscriptWindow } from './viewport/virtualization/use-native-chat-transcript-window'
 import { useNativeChatHistoryRetention } from './viewport/history/use-native-chat-history-retention'
 import { useNativeChatSubagentScope } from './subagents/use-native-chat-subagent-scope'
 import { useNativeChatExpandedTurns } from './messages/disclosure/use-native-chat-expanded-turns'
@@ -37,7 +36,7 @@ import {
   useNativeChatSideChatForkOffer,
   useNativeChatSideChatForkPointReport
 } from './messages/actions/use-native-chat-side-chat'
-import { useNativeChatTranscriptScroll } from './viewport/scroll/use-native-chat-transcript-scroll'
+import { useNativeChatTranscriptMovement } from './viewport/use-native-chat-transcript-movement'
 import { useNativeChatOlderHistoryAutoload } from './viewport/history/use-native-chat-older-history-autoload'
 import { NativeChatOlderHistoryRow } from './viewport/history/NativeChatOlderHistoryRow'
 import { useNativeChatMessageRail } from './viewport/rail/use-native-chat-message-rail'
@@ -46,6 +45,7 @@ import {
   useNativeChatNavigation,
   useNativeChatNavigationRequest
 } from './viewport/navigation/use-native-chat-transcript-navigation'
+import { useNativeChatJumpButton } from './viewport/scroll/use-native-chat-jump-button'
 import { useNativeChatReaderScrollInput } from './viewport/scroll/native-chat-reader-scroll-input'
 import { useNativeChatMessageListHandle } from './messages/actions/use-native-chat-reveal-latest'
 import { NativeChatBotFindUnfoldedContext } from './viewport/find/native-chat-find-query'
@@ -130,7 +130,7 @@ export function NativeChatMessageList({
   const taskListPredecessors = useNativeChatTaskListPredecessors(messages)
   const { liveTurnKey } = turnRows
   const shown = useNativeChatShownRows(turnRows)
-  const { messages: rows, turnKeys, structureMessages } = shown
+  const { turnKeys } = shown
   const latestTurnKey = turnKeys.findLast((key) => key !== undefined)
   const showTurnDiffs = useAppStoreKey('settings', nativeChatShowsTurnDiffSummary)
   const turns = scope.conversationTurns
@@ -169,10 +169,8 @@ export function NativeChatMessageList({
     timedRows,
     typography,
     agentName: session.agent,
-    messages: rows,
-    structureMessages,
+    ...shown,
     unresolvedRowIds: turnRows.unresolvedRowIds,
-    turnKeys,
     liveTurnKey,
     receipts,
     turnStatuses,
@@ -215,36 +213,24 @@ export function NativeChatMessageList({
     isVisible && session.readCurrent === true,
     transcriptKey
   )
-  const transcriptWindow = useNativeChatTranscriptWindow({
-    scrollRef,
-    slots,
-    unfoldedForFind,
-    holdsBelowFoldRef: fold.holdsBelowRef,
-    isVisible,
-    // Rail jumps, diff reveals and subagent reveals share one mutually exclusive pin.
-    revealIndex: navigationRequest.revealIndex,
-    newRowsMarkerIndex: newRows.index,
-    typography,
-    transcriptKey
-  })
-  const transcriptScroll = useNativeChatTranscriptScroll({
-    scrollRef,
-    contentRef,
-    itemCount: slots.length,
-    isWorking: working,
-    showsTailRow: tailRow !== null,
-    isVisible,
-    alignToViewportTop: transcriptWindow.alignToViewportTop,
-    isAlignPending: transcriptWindow.isAlignPending,
-    scrollToEnd: transcriptWindow.scrollToEnd,
-    restoreScrollOffset: transcriptWindow.restoreScrollOffset,
-    consumeProgrammaticScroll: transcriptWindow.consumeProgrammaticScroll,
-    takePendingApplicationGeometry: transcriptWindow.takePendingApplicationGeometry,
-    reconcileReaderScroll: transcriptWindow.reconcileReaderScroll,
-    onLeaveEnd: historyRetention.leaveEnd,
-    onReturnToEnd: historyRetention.returnToEnd,
-    transcriptKey
-  })
+  const { transcriptWindow, transcriptScroll, roomStyle, expectSend } =
+    useNativeChatTranscriptMovement({
+      scrollRef,
+      contentRef,
+      slots,
+      unfoldedForFind,
+      holdsBelowFoldRef: fold.holdsBelowRef,
+      isVisible,
+      isWorking: working,
+      showsTailRow: tailRow !== null,
+      // Rail jumps, diff reveals and subagent reveals share one mutually exclusive pin.
+      revealIndex: navigationRequest.revealIndex,
+      newRowsMarkerIndex: newRows.index,
+      typography,
+      onLeaveEnd: historyRetention.leaveEnd,
+      onReturnToEnd: historyRetention.returnToEnd,
+      transcriptKey
+    })
   const { showJump, onScroll, scrollToBottom, readerAtEnd, scrollMessageToTop, readerLeavesEnd } =
     transcriptScroll
   useNativeChatTurnFoldLeave(scrollRef, slots, fold, transcriptWindow, transcriptScroll)
@@ -301,13 +287,16 @@ export function NativeChatMessageList({
     onTakeScroll: transcriptWindow.cancelAlign,
     onReaderAct: transcriptWindow.releaseEndPin,
     onLeaveEnd: readerLeavesEnd,
-    onScrollGesture: transcriptScroll.forwardedGesture
+    onScrollGesture: transcriptScroll.forwardedGesture,
+    followsEnd: transcriptScroll.followsEnd,
+    onEndKey: navigation.jumpToLatest
   })
   useNativeChatMessageListHandle(ref, {
     readerAtEnd,
     navigation,
     scrollToBottom,
     onSent: newRows.dismiss,
+    expectSend,
     revealFindMatch: readerInput.revealFindMatch,
     slots: allSlots
   })
@@ -335,6 +324,18 @@ export function NativeChatMessageList({
     rowContext
   ])
 
+  const jump = useNativeChatJumpButton({
+    scrollRef,
+    jumpToLatest: navigation.jumpToLatest,
+    // An older window's end isn't the latest, so the jump stays offered there.
+    shown: showJump || session.returnToLive !== undefined,
+    isWorking: working,
+    waitsOnReader: awaitingInput !== null,
+    liveTurnKey,
+    completedByTurn: turnStatuses.completedByTurn,
+    transcriptKey
+  })
+
   return (
     <NativeChatBotHomeScope kickoff={botHome} isVisible={isVisible}>
       <NativeChatPullRequestChangeContext.Provider value={openedPullRequests.latestChangeKey}>
@@ -345,9 +346,7 @@ export function NativeChatMessageList({
             scrollerProps={{ onScroll, ...readerInput.scrollerProps }}
             toolRunScroll={toolRunScroll}
             forwardedGesture={readerInput.forwardedGesture}
-            // An older window's end isn't the latest, so the jump stays offered there.
-            showJump={showJump || session.returnToLive !== undefined}
-            onJump={navigation.jumpToLatest}
+            {...jump}
             label={scope.regionLabel}
             memoryKey={transcriptKey}
             overlays={
@@ -369,7 +368,7 @@ export function NativeChatMessageList({
             {showOlderHistory && (
               <NativeChatOlderHistoryRow olderHistory={olderHistory} loadingEarlier={paging} />
             )}
-            <div className={nativeChatTranscriptOuterClass(scope.inSheet)}>
+            <div className={nativeChatTranscriptOuterClass(scope.inSheet)} style={roomStyle}>
               <NativeChatTranscriptColumn
                 ref={measureContent}
                 botFindUnfolded={botChat ? unfoldedForFind : undefined}
@@ -387,7 +386,9 @@ export function NativeChatMessageList({
                     isFollowingEnd={transcriptScroll.isFollowingEnd}
                     newRowsMarker={newRows.marker}
                   />
+                  {/* One list shows one chat after another: the next never takes the last one's dots. */}
                   <NativeChatTranscriptTail
+                    key={transcriptKey}
                     liveLine={liveLine}
                     fold={fold}
                     repeatsTurnBar={repeatsTurnBar}

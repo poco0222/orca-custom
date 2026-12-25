@@ -1,0 +1,124 @@
+/* native-chat-flow-reveal.ts writes a streaming reply out over text that is already laid out. */
+
+/* Level N of 16 is a character that far through its fade; 0 is text the writing has not reached.
+   currentColor is black in a highlight, so elements with such text carry their own color. */
+[data-flow-ink]::highlight(native-chat-flow-0) {
+  color: transparent;
+}
+
+[data-flow-ink]::highlight(native-chat-flow-1) {
+  color: color-mix(in srgb, var(--flow-ink) 6.25%, transparent);
+}
+
+[data-flow-ink]::highlight(native-chat-flow-2) {
+  color: color-mix(in srgb, var(--flow-ink) 12.5%, transparent);
+}
+
+[data-flow-ink]::highlight(native-chat-flow-3) {
+  color: color-mix(in srgb, var(--flow-ink) 18.75%, transparent);
+}
+
+[data-flow-ink]::highlight(native-chat-flow-4) {
+  color: color-mix(in srgb, var(--flow-ink) 25%, transparent);
+}
+
+[data-flow-ink]::highlight(native-chat-flow-5) {
+  color: color-mix(in srgb, var(--flow-ink) 31.25%, transparent);
+}
+
+[data-flow-ink]::highlight(native-chat-flow-6) {
+  color: color-mix(in srgb, var(--flow-ink) 37.5%, transparent);
+}
+
+[data-flow-ink]::highlight(native-chat-flow-7) {
+  color: color-mix(in srgb, var(--flow-ink) 43.75%, transparent);
+}
+
+[data-flow-ink]::highlight(native-chat-flow-8) {
+  color: color-mix(in srgb, var(--flow-ink) 50%, transparent);
+}
+
+[data-flow-ink]::highlight(native-chat-flow-9) {
+  color: color-mix(in srgb, var(--flow-ink) 56.25%, transparent);
+}
+
+[data-flow-ink]::highlight(native-chat-flow-10) {
+  color: color-mix(in srgb, var(--flow-ink) 62.5%, transparent);
+}
+
+[data-flow-ink]::highlight(native-chat-flow-11) {
+  color: color-mix(in srgb, var(--flow-ink) 68.75%, transparent);
+}
+
+[data-flow-ink]::highlight(native-chat-flow-12) {
+  color: color-mix(in srgb, var(--flow-ink) 75%, transparent);
+}
+
+[data-flow-ink]::highlight(native-chat-flow-13) {
+  color: color-mix(in srgb, var(--flow-ink) 81.25%, transparent);
+}
+
+[data-flow-ink]::highlight(native-chat-flow-14) {
+  color: color-mix(in srgb, var(--flow-ink) 87.5%, transparent);
+}
+
+[data-flow-ink]::highlight(native-chat-flow-15) {
+  color: color-mix(in srgb, var(--flow-ink) 93.75%, transparent);
+}
+
+/* Paint that is not text (chips, underlines, list markers, frames, pictures) waits for the writing
+   to reach it. Only `shown` has a transition, so nothing fades out as it is first hidden. */
+.native-chat-markdown [data-flow-mark='held'] {
+  &:not(a, del, s, ins, u, code, kbd, mark, li) {
+    opacity: 0;
+  }
+
+  &:is(a, del, s, ins, u) {
+    text-decoration-color: transparent;
+  }
+
+  &:is(code, kbd, mark) {
+    border-color: transparent;
+    background-color: transparent;
+  }
+
+  &:is(li)::marker {
+    color: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .native-chat-markdown [data-flow-mark='shown'] {
+    transition:
+      opacity 260ms ease-out,
+      text-decoration-color 260ms ease-out,
+      border-color 260ms ease-out,
+      background-color 260ms ease-out;
+
+    &:is(li)::marker {
+      transition: color 260ms ease-out;
+    }
+
+    /* Reached in the frame it was drawn in, so it was never held on screen. */
+    @starting-style {
+      &:not(a, del, s, ins, u, code, kbd, mark, li) {
+        opacity: 0;
+      }
+
+      &:is(a, del, s, ins, u) {
+        text-decoration-color: transparent;
+      }
+
+      &:is(code, kbd, mark) {
+        border-color: transparent;
+        background-color: transparent;
+      }
+    }
+  }
+}
+
+/* The actions keep their place from the moment the turn ends, and appear after its last character. */
+[data-flow-revealing] ~ [data-native-chat-reply-actions] {
+  visibility: hidden;
+  opacity: 0;
+}

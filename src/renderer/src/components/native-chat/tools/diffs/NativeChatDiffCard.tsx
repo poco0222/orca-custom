@@ -1,3 +1,4 @@
+import '../native-chat-tool-flow.css'
 import { NativeChatExpandable } from '../../messages/disclosure/NativeChatExpandable'
 import { Suspense, useLayoutEffect, useMemo, useRef } from 'react'
 import { useNativeChatDisclosure } from '../../messages/disclosure/native-chat-disclosure-store'
@@ -68,12 +69,13 @@ export function NativeChatDiffCard({
       <div className="flex min-w-0 items-center gap-2">
         <button
           type="button"
+          data-flow-disclosure={hasBody ? '' : undefined}
           onClick={() => hasBody && setExpanded(!expanded)}
           // Intent to open: load the grammar now so the rows draw on the opening frame.
           onPointerEnter={warm}
           onFocus={warm}
           className={cn(
-            'flex min-h-6.5 min-w-0 flex-1 items-center gap-2 rounded-md text-left font-sans text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+            'flex min-h-7.5 min-w-0 flex-1 items-center gap-2 rounded-md text-left font-sans text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
             hasBody ? 'cursor-pointer hover:bg-accent/20' : 'cursor-default'
           )}
           aria-expanded={hasBody ? expanded : undefined}
@@ -126,7 +128,7 @@ export function NativeChatDiffCard({
         />
       </div>
       {hasBody ? (
-        <NativeChatExpandable open={expanded}>
+        <NativeChatExpandable open={expanded} flow>
           <RecoverableRenderErrorBoundary
             boundaryId="native-chat.diff-card-body"
             surface="terminal-workbench"

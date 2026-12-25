@@ -196,7 +196,7 @@ function endsInlineRun(child: Element): boolean {
   )
 }
 
-/** Whitespace, including the word groups streaming wraps it in. */
+/** Whitespace, plain or in spans. */
 function isBlank(child: ElementContent): boolean {
   if (child.type === 'text') {
     return child.value.trim() === ''

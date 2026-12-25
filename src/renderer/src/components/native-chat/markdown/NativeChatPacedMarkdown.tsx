@@ -13,10 +13,7 @@ export function NativeChatPacedMarkdown({
   streaming,
   savedRevision,
   ...props
-}: Omit<
-  ComponentProps<typeof NativeChatMarkdown>,
-  'growing' | 'fadeFrom' | 'fadeHold' | 'fadeAnimates'
-> & {
+}: Omit<ComponentProps<typeof NativeChatMarkdown>, 'growing'> & {
   rowKey: string
   streaming: boolean
   /** The row's saved journal revision, where it has one. */
@@ -32,9 +29,7 @@ export function NativeChatPacedMarkdown({
       rowKey={rowKey}
       content={paced.text}
       streaming={streaming || paced.revealing}
-      fadeFrom={paced.fadeFrom}
-      fadeHold={paced.fadeHold}
-      fadeAnimates={paced.fadeAnimates}
+      data-flow-revealing={paced.revealing ? 'true' : undefined}
     />
   )
 }
