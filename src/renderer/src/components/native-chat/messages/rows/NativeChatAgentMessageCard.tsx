@@ -29,9 +29,9 @@ import { agentMessageTranscriptText } from '../../../../../../shared/agent-sessi
 import { agentMessagePreviewLine } from '../../../../../../shared/agent-session/view/messages/agent-message-preview-line'
 import { agentMessageSessionWorker } from '../../../../../../shared/agent-session/view/messages/agent-message-dispatch'
 import {
-  senderActivityBadge,
-  sessionWorkerActivityBadge
-} from '../../../../../../shared/orchestration/workers/worker-activity-badge'
+  useCoordinatorSenderMark,
+  useWorkerSenderMark
+} from '@/components/agent/status/mark/use-worker-sender-mark'
 import { NativeChatAgentMessageSenderNames } from '../agent-senders/NativeChatAgentMessageSenders'
 import { useAgentMessageSenderView } from '../agent-senders/native-chat-agent-message-sender-view'
 import {
@@ -163,15 +163,16 @@ function SingleAgentMessageCard({
   // Not taken by the agent yet: dimmed, with no time, until its delivered row replaces it in place.
   const waiting = message.queued === true
   const waitingId = agentMessageWaitingQueuedId(message)
-  const badge = worker
-    ? worker.state === 'failed'
-      ? 'failed'
-      : sessionWorkerActivityBadge(worker)
-    : sender?.party.address.startsWith('dispatch:')
-      ? senderActivityBadge(view.dot)
-      : sender?.relation !== 'worker' && view.dot === 'working'
-        ? 'running'
-        : null
+  const workerState = useWorkerSenderMark(worker, sender, view.dot)
+  const coordinatorState = useCoordinatorSenderMark(sender, view.dot)
+  const state =
+    worker || sender?.party.address.startsWith('dispatch:')
+      ? workerState
+      : sender?.relation === 'coordinator'
+        ? coordinatorState
+        : ({
+            mark: sender?.relation !== 'worker' && view.dot === 'working' ? 'running' : null
+          } as const)
   return (
     <NativeChatAgentMessageRow
       className={waiting ? 'w-full opacity-70' : 'w-full'}
@@ -188,7 +189,7 @@ function SingleAgentMessageCard({
           />
         )
       }
-      badge={isItemMail || (waiting && badge !== 'failed') ? null : badge}
+      {...(isItemMail || (waiting && state.mark !== 'failed') ? undefined : state)}
       kind={isItemMail ? null : kindWord(heading, t)}
       lead={
         isItemMail

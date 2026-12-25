@@ -62,6 +62,11 @@
   min-width: 0;
   text-overflow: ellipsis;
 
+  /* A run's sentence counts up. */
+  &:not([title]) {
+    font-variant-numeric: tabular-nums;
+  }
+
   /* Leaves the newest output line room beside a long command. */
   [data-flow-busy] > & {
     max-width: 62%;
@@ -102,14 +107,6 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
-
-  > [data-enters] {
-    animation: flow-tool-in 200ms ease-out 90ms backwards;
-  }
-
-  > [data-leaves] {
-    animation: flow-tool-out 90ms ease-out forwards;
-  }
 }
 
 [data-flow-fold][data-slot='collapsible-content'] {
@@ -145,12 +142,6 @@
   }
 }
 
-@keyframes flow-tool-out {
-  to {
-    opacity: 0;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   [data-flow-tool='line'],
   [data-flow-tool='slot'] > [data-flow-tool='icon'],
@@ -159,13 +150,8 @@
   }
 
   [data-flow-tool='fresh'],
-  [data-flow-tool='peek'] > [data-flow-tool='peek-line'],
   [data-flow-fold][data-slot='collapsible-content'][data-state] {
     animation: none;
-  }
-
-  [data-flow-tool='peek'] > [data-leaves] {
-    display: none;
   }
 }
 
@@ -177,12 +163,7 @@
   }
 
   [data-flow-tool='fresh'],
-  [data-flow-tool='peek'] > [data-flow-tool='peek-line'],
   [data-flow-fold][data-slot='collapsible-content'][data-state] {
     animation: none;
-  }
-
-  [data-flow-tool='peek'] > [data-leaves] {
-    display: none;
   }
 }

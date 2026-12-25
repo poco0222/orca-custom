@@ -23,11 +23,14 @@ import { TAB_LABEL_WIDTH_CLASSES } from '../strip/tab-width-rules'
 import { useTabStripSlotProps } from '../strip/use-tab-strip-slot-props'
 import { useTabStripActivation } from '../strip/tab-strip-activation'
 import { useTabContextMenuOpening } from '../strip/tab-context-menu-opening'
+import { cn } from '@/lib/class-names'
+import { useGlassTheme } from '@/lib/glass-theme'
 import { TabLeadingIcon, type TabLeadingIconSpec } from '../strip/TabLeadingIcon'
 import {
   isTerminalTabActivityLive,
   terminalTabHasUnreadActivity
 } from './terminal-tab-activity-status'
+import { TabUnreadDot } from './TabUnreadDot'
 import { useTerminalTabActivity } from './use-terminal-tab-activity'
 import { CLOSE_ALL_CONTEXT_MENUS_EVENT } from '@/lib/overlay-interaction/close-all-context-menus'
 
@@ -97,7 +100,7 @@ export default function SortableTab({
         unreadAgentCompletionPanes: s.unreadAgentCompletionPanes
       })
   )
-  const { activityStatus, programProgress } = useTerminalTabActivity({
+  const { activityStatus, programProgress, mark } = useTerminalTabActivity({
     id: statusTabId,
     title: signalTitle ?? tab.title,
     launchAgent: tab.launchAgent
@@ -146,10 +149,14 @@ export default function SortableTab({
   const showUnreadActivity =
     hasUnreadActivity && !isEditing && !isTerminalTabActivityLive(activityStatus)
 
+  // A glass theme's agent logo wears its state, so unread is a sign of its own there.
+  const glass = useGlassTheme()
+  const marksUnread = showUnreadActivity && glass && Boolean(tabAgent) && !identityIcon
   const leadingIcon: TabLeadingIconSpec = {
     kind: 'terminal',
     agent: tabAgent,
     activityStatus,
+    mark,
     shell: shellForIcon,
     showUnreadActivity,
     progress: programProgress,
@@ -242,7 +249,10 @@ export default function SortableTab({
         // Why: a real DOM child keeps both drop-indicator pseudo-elements free and pointer events reaching the tab.
         <span
           aria-hidden
-          className="pointer-events-none absolute inset-0 rounded-[calc(var(--radius-md)-1px)] bg-annotation-highlight/10"
+          className={cn(
+            'pointer-events-none absolute inset-0 rounded-[calc(var(--radius-md)-1px)]',
+            marksUnread ? 'bg-foreground/5' : 'bg-annotation-highlight/10'
+          )}
         />
       )}
       <TabLeadingIcon spec={leadingIcon} isActive={isActive} motionKey={tab.id} />
@@ -268,7 +278,14 @@ export default function SortableTab({
           onAuxClick={(event) => event.stopPropagation()}
         />
       ) : (
-        <span className={`${TAB_LABEL_WIDTH_CLASSES} mr-1 ${isBotHome ? 'font-semibold' : ''}`}>
+        <span
+          className={cn(
+            TAB_LABEL_WIDTH_CLASSES,
+            'mr-1',
+            (isBotHome || marksUnread) && 'font-semibold',
+            marksUnread && 'text-foreground'
+          )}
+        >
           {titleNode}
         </span>
       )}
@@ -298,6 +315,8 @@ export default function SortableTab({
           <Minimize2 className="w-3 h-3" />
         </button>
       )}
+      {/* An active or pinned tab's button always holds that place; the bold title says it alone. */}
+      {marksUnread && !(closable && (isActive || isPinned)) && <TabUnreadDot closable={closable} />}
       {!isEditing && closable && (
         <SortableTabCloseButton
           tabTitle={fork?.markedTitle ?? tabTitle}

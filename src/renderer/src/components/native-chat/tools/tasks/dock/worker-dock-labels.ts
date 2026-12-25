@@ -71,6 +71,11 @@ export function workerDockSubagentCount(t: Translate, count: number): string {
   })
 }
 
+/** "3 done": the chip once nothing it lists is left to do. */
+export function workerDockDoneCount(t: Translate, count: number): string {
+  return t('components.native-chat.workerDock.doneCount', '{{count}} done', { count })
+}
+
 /** "1 background command": the chip when only commands are listed, and the spoken count. */
 export function workerDockBackgroundCommandCount(t: Translate, count: number): string {
   return t(

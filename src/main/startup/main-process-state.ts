@@ -41,6 +41,10 @@ function createInitialProfileStateStartup(): ProfileStateStartupMetadata | null 
   return null
 }
 
+function createInitialProfileMoveRecovery(): (() => void) | undefined {
+  return undefined
+}
+
 function createInitialProfileStateAdmission(): ProfileStateRuntimeAdmission | undefined {
   return undefined
 }
@@ -109,6 +113,8 @@ export const mainProcessState = {
   localPtyStartupReady: Promise.resolve(),
   localPtyProviderStartupReady: Promise.resolve(),
   isServeMode: false,
+  requiresCustomMacKeychain: false,
+  recoverProfileMovesAfterUnlock: createInitialProfileMoveRecovery(),
   devInstanceIdentity: null as ReturnType<typeof getDevInstanceIdentity> | null,
   devAgentHookEndpointNamespace: undefined as string | undefined,
   startupDiagnosticsEnabled: false,

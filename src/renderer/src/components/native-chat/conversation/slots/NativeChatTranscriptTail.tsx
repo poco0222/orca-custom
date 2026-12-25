@@ -10,6 +10,7 @@ import { NativeChatInSubagentSheet } from '../../subagents/native-chat-subagent-
 import type { NativeChatTurnFolding } from '../turns/use-native-chat-folding-turn'
 import { useNativeChatOpenThoughtLeave } from '../turns/use-native-chat-open-thought-leave'
 import { nativeChatSlotEndsOnBar } from './native-chat-activity-row-joins'
+import type { NativeChatTranscriptTailRow } from './native-chat-transcript-tail-row'
 import type { NativeChatTranscriptSlot } from './native-chat-transcript-slots'
 import { nativeChatSlotKey } from './native-chat-transcript-slot-selection'
 
@@ -44,17 +45,17 @@ function stepPlaceClass(
 /** The line under the transcript's rows: the live turn's activity, or what the chat waits on. */
 export function NativeChatTranscriptTail({
   liveLine,
+  tail,
   fold,
   repeatsTurnBar,
-  awaitingInput,
   last,
   context,
   switchingAgent
 }: {
   liveLine: NativeChatLiveLine | null
+  tail: NativeChatTranscriptTailRow
   fold: NativeChatTurnFolding
   repeatsTurnBar: boolean
-  awaitingInput: boolean
   /** The row right above. */
   last: NativeChatTranscriptSlot | undefined
   context: NativeChatTranscriptRowContext
@@ -88,7 +89,7 @@ export function NativeChatTranscriptTail({
             mark={<span ref={slotRef} className="size-4" />}
           />
         </div>
-      ) : awaitingInput ? (
+      ) : tail.tailRow === 'awaiting-input' ? (
         <NativeChatAwaitingInputRow key="awaiting-input" subject={null} pending />
       ) : (
         <>
@@ -103,6 +104,7 @@ export function NativeChatTranscriptTail({
       <NativeChatCompanion
         key="companion"
         line={liveLine}
+        step={tail.liveStep}
         tailSlotRef={slotRef}
         rowsKey={rowsKey(last, className)}
         onPlace={setPlace}
@@ -111,7 +113,7 @@ export function NativeChatTranscriptTail({
   )
 }
 
-/** Holds while a reply only grows; its height reaches the dots through layout. */
+/** Holds while a reply only grows; its height reaches the orb through layout. */
 function rowsKey(
   last: NativeChatTranscriptSlot | undefined,
   className: string | undefined

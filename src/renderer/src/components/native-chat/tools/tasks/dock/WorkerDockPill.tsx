@@ -5,7 +5,7 @@ import { useLatestHandler } from '@/lib/use-latest-handler'
 import { cn } from '@/lib/class-names'
 import { WorkerDockGlyph } from './WorkerDockGlyph'
 import { workerChipAnchor } from './worker-chip-slot'
-import type { WorkerDockGlyph as Glyph } from './worker-dock-card-order'
+import type { AgentMarkKind } from '@/components/agent/status/mark/agent-mark'
 
 // Where Jump to latest rests: above the chip, or 8px above the open panel.
 const JUMP_LIFT = '--native-chat-worker-jump-lift'
@@ -21,27 +21,6 @@ const CHIP_FLOOR = '--native-chat-worker-chip-floor'
 // Raised over the transcript, opaque even when the chat's message-box surface is translucent.
 export const WORKER_DOCK_SURFACE_CLASS =
   'pointer-events-auto border border-border bg-chat-canvas bg-[linear-gradient(var(--chat-composer-surface),var(--chat-composer-surface))] text-foreground'
-
-/** The chip's one dot: the worst state among the workers. Red needs you, the dot grid while
- *  work runs, yellow waiting, green done; false (nothing could be read) is a grey ring. */
-function WorkerDockChipDot({ glyph, terminal }: { glyph: Glyph | false; terminal: boolean }) {
-  if (glyph === 'running') {
-    return <WorkerDockGlyph glyph="running" chip terminal={terminal} />
-  }
-  return (
-    <span aria-hidden="true" className="inline-flex size-3 shrink-0 items-center justify-center">
-      <span
-        className={cn(
-          'block size-2 rounded-full',
-          (glyph === 'ask' || glyph === 'failed') && 'bg-destructive',
-          glyph === 'queued' && 'bg-status-warning',
-          glyph === 'done' && 'bg-status-success',
-          glyph === false && 'border-[1.5px] border-muted-foreground'
-        )}
-      />
-    </span>
-  )
-}
 
 /** The chip's text. Short of room, what needs you or runs ("2 needs you") stays whole and the
  *  worker count after it ("· 5 workers") drops out whole, onto a hidden second line, rather than
@@ -62,11 +41,10 @@ function WorkerDockChipLabel({ label }: { label: string }) {
 /** The worker chip ("3 running"). It stays put while the panel opens above it. */
 export function WorkerDockPill({
   pill,
-  glyph,
+  mark,
   label,
   spokenLabel = label,
   ariaLabel,
-  commandsOnly = false,
   latest,
   total,
   expanded,
@@ -75,15 +53,14 @@ export function WorkerDockPill({
   onEnterList
 }: {
   pill: RefObject<HTMLButtonElement | null>
-  glyph: Glyph | false
+  /** The most pressing state among the workers; null while none is known. */
+  mark: AgentMarkKind | null
   /** The chip's text: how many run or need you, or what is known. */
   label: string
   /** The chip's count for assistive technology, both groups in full. */
   spokenLabel?: string
   /** The chip's whole accessible name, when it lists no worker of this chat (Other chats only). */
   ariaLabel?: string
-  /** Only background commands are listed: the running chip draws a terminal, not the worker grid. */
-  commandsOnly?: boolean
   /** The most relevant worker's title, for assistive technology. */
   latest: string
   total: number
@@ -125,7 +102,7 @@ export function WorkerDockPill({
         }
       }}
     >
-      <WorkerDockChipDot glyph={glyph} terminal={commandsOnly} />
+      <WorkerDockGlyph mark={mark} />
       <WorkerDockChipLabel label={label} />
       <ChevronUp
         aria-hidden="true"

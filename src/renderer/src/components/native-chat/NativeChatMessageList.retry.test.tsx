@@ -167,7 +167,8 @@ describe('NativeChatMessageList provider retry activity line', () => {
   })
 
   it('renders 429 without delay, 5xx, and attemptless retries with tooltip and clears on next activity', () => {
-    vi.useFakeTimers()
+    // The line's changing words draw on animation frames; every timer a countdown could use stays counted.
+    vi.useFakeTimers({ toNotFake: ['requestAnimationFrame', 'cancelAnimationFrame'] })
     vi.setSystemTime(BASE_TIME)
 
     const view = render(renderList('codex', [prompt], null))

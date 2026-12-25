@@ -121,6 +121,10 @@ async function readSealed(store: SecretStore, path: string): Promise<Buffer | nu
   return Buffer.from(kept, 'hex')
 }
 
+export function readExistingSealedKey(): Promise<Buffer> {
+  return readFile(join(getCanonicalUserDataPath(), SECRET_FILE))
+}
+
 // Verify the existing installation before opening any account or settings store. Never mint a key.
 export async function verifyExistingSealedKey(): Promise<void> {
   let stage = 'secret store not installed'
@@ -130,7 +134,7 @@ export async function verifyExistingSealedKey(): Promise<void> {
       const store = sealingStore()
       if (store) {
         stage = 'encrypted file unreadable'
-        const sealed = await readFile(join(getCanonicalUserDataPath(), SECRET_FILE))
+        const sealed = await readExistingSealedKey()
         stage = 'decryption failed'
         if (SECRET_HEX.test(store.decryptString(sealed).trim())) {
           return

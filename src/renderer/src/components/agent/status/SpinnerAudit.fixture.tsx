@@ -45,7 +45,7 @@ const ROWS: [string, string, React.ReactNode][] = [
       className="block size-1.5 rounded-full bg-agent-working agent-working-pulse"
     />
   ],
-  ['L', 'WorkerDock chip · 3x3 dot wave', <WorkerDockGlyph key="l" glyph="running" chip />],
+  ['L', 'WorkerDock chip · twin stars', <WorkerDockGlyph key="l" mark="running" />],
   [
     'M',
     'Bot preview on edge · static CircleDashed',

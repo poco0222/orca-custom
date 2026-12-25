@@ -2,12 +2,14 @@ import type { Translate } from '@/i18n/use-translate'
 import {
   workerDockBackgroundCommandCount,
   workerDockCommandCount,
+  workerDockDoneCount,
   workerDockIsAgentKind,
   workerDockIsSubagentKind,
   workerDockJoinCounts,
   workerDockSubagentCount,
   workerDockWorkerCount
 } from './worker-dock-labels'
+import { workerDockMark, type WorkerDockRowFacts } from './worker-dock-card-order'
 import type { WorkerDockRowView } from './WorkerDockRow'
 
 /** The tray's count in words. `chip` is the short form ("2 subagents · 1 command", "1 background
@@ -44,8 +46,14 @@ export function workerDockCountText(
   }
 }
 
+export type WorkerDockCountedRow = WorkerDockRowFacts & {
+  id: string
+  state: WorkerDockRowView['state']
+  kind?: string
+}
+
 export function workerDockSummary(
-  identities: readonly { id: string; state: WorkerDockRowView['state']; kind?: string }[],
+  identities: readonly WorkerDockCountedRow[],
   rows: ReadonlyMap<string, WorkerDockRowView>,
   t: Translate
 ) {
@@ -54,6 +62,11 @@ export function workerDockSummary(
   let running = 0
   let workers = 0
   let subagents = 0
+  let done = 0
+  // Commands that resting workers left running, and every other command beside them.
+  let leftCommands = 0
+  let runningCommands = 0
+  let agentRuns = false
   const kinds = new Set<string>()
   for (const row of identities) {
     const kind = row.kind ?? rows.get(row.id)?.kind ?? 'worker'
@@ -64,11 +77,30 @@ export function workerDockSummary(
     } else if (workerDockIsAgentKind(kind)) {
       workers++
     }
-    if (row.state === 'failed' || row.state === 'unexpected') {
-      failures++
-    } else if (row.state === 'needs-you') {
+    if (row.finished === 'done') {
+      done++
+    }
+    const atWork =
+      workerDockIsAgentKind(kind) &&
+      workerDockMark({ ...row, kind, retired: rows.get(row.id)?.retired }) === 'running'
+    agentRuns ||= atWork
+    leftCommands += row.leftRunning?.commands ?? 0
+    if (kind === 'command' && row.state === 'running') {
+      runningCommands++
+    }
+    if (row.waitsOn === 'person' || row.state === 'needs-you') {
       needsYou++
-    } else if (row.state === 'running' || row.state === 'starting' || row.state === 'stopping') {
+    } else if (row.waitsOn) {
+      continue
+    } else if (row.state === 'failed' || row.state === 'unexpected' || row.cutShort === 'failed') {
+      failures++
+    } else if (
+      // A resting agent whose monitor or workflow goes on still draws as running.
+      atWork ||
+      row.state === 'running' ||
+      row.state === 'starting' ||
+      row.state === 'stopping'
+    ) {
       running++
     }
   }
@@ -86,11 +118,16 @@ export function workerDockSummary(
         ? t('components.native-chat.workerDock.runningCount', '{{count}} running', {
             count: running
           })
-        : ''
+        : done && done === total
+          ? workerDockDoneCount(t, done)
+          : ''
   return {
     failures,
     needsYou,
     running,
+    done,
+    /** Counted only while no agent is at work and some commands belong to resting workers. */
+    commandsRunning: leftCommands && !agentRuns ? leftCommands + runningCommands : 0,
     mixed: kinds.size > 1,
     total,
     workers,
@@ -119,6 +156,8 @@ export function workerDockChipLabel(
       failures: number
       needsYou: number
       running: number
+      done: number
+      commandsRunning: number
       workers: number
       subagents: number
       commands: number
@@ -149,6 +188,19 @@ export function workerDockChipLabel(
     return attention === summary.total && !summary.commands && singleAgentCategory
       ? needsYou
       : [needsYou, summary.label].join(' · ')
+  }
+  if (summary.commandsRunning) {
+    return t(
+      'components.native-chat.workerDock.commandsRunningCount',
+      '{{count}} commands running',
+      {
+        count: summary.commandsRunning,
+        defaultValue_one: '{{count}} command running'
+      }
+    )
+  }
+  if (summary.done === summary.total) {
+    return workerDockDoneCount(t, summary.done)
   }
   // With background commands or both workers and subagents listed, the count names them apart.
   return summary.running && !summary.commands && singleAgentCategory

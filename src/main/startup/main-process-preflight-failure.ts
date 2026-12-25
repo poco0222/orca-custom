@@ -26,9 +26,7 @@ export function acquireDesktopProfileLockOrExplain(userDataPath: string): boolea
   return false
 }
 
-/** Ends a failed preflight without showing a Linux dialog before Electron is ready. */
-export function handleMainProcessPreflightFailure(error: unknown, exitCode = 1): void {
-  const shouldShowDialog = !state.isServeMode && !isBackgroundLaunch()
+export function releaseStartupAdmission(): void {
   state.desktopActivationGate = null
   const admission = state.profileStateAdmission
   state.profileStateAdmission = undefined
@@ -37,6 +35,12 @@ export function handleMainProcessPreflightFailure(error: unknown, exitCode = 1):
   } catch (releaseError) {
     console.warn('[startup] Could not release profile state admission:', releaseError)
   }
+}
+
+/** Ends a failed preflight without showing a Linux dialog before Electron is ready. */
+export function handleMainProcessPreflightFailure(error: unknown, exitCode = 1): void {
+  const shouldShowDialog = !state.isServeMode && !isBackgroundLaunch()
+  releaseStartupAdmission()
 
   const showDialogAndExit = (): void => {
     try {

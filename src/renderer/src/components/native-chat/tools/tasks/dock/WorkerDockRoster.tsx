@@ -6,14 +6,13 @@ import type { WorkerDockExpandedDetail } from './worker-dock-open'
 import { WorkerDockGroupedRows } from './WorkerDockGroupedRows'
 import { useLatestHandler } from '@/lib/use-latest-handler'
 import { cn } from '@/lib/class-names'
-import { workerDockChip, workerDockSummary } from './worker-dock-summary'
+import { workerDockChip, workerDockSummary, type WorkerDockCountedRow } from './worker-dock-summary'
 import {
   workerDockAgentGroupLabel,
   workerDockEmptyCopy,
   workerDockRegionLabel,
   workerDockSpokenTitle
 } from './worker-dock-labels'
-import { workerDockGlyph } from './worker-dock-card-order'
 import {
   useWorkerDockGroupedOrder,
   workerDockClearNamesWorkers,
@@ -53,7 +52,7 @@ type Identity = WorkerDockIdentity
  *  either, so the chat stays readable. */
 export function WorkerDockRoster(props: {
   identities: readonly Identity[]
-  countIdentities?: readonly { id: string; state: WorkerDockRowView['state']; kind?: string }[]
+  countIdentities?: readonly WorkerDockCountedRow[]
   rows: ReadonlyMap<string, WorkerDockRowView>
   visible: boolean
   /** Some running work is not listed: with no rows the pill still shows, so Stop all stays reachable. */
@@ -156,7 +155,7 @@ export function WorkerDockRoster(props: {
   useWorkerDockOutsidePress(root, props.expanded, () => close(false))
   useWorkerDockJumpLift({ root, chip: chipBox, stack, shown, open: mounted, placement })
   const loadWindow = useWorkerDockDetailReads(props.identities, props.loadWindow)
-  const { top, topRow } = useWorkerDockTop(props.identities, props.rows, loadWindow)
+  const { top, topRow, topMark } = useWorkerDockTop(props.identities, props.rows, loadWindow)
   const { loadVisibleWindow, navIds } = useWorkerDockViewportReads({
     viewport,
     anchor,
@@ -282,15 +281,10 @@ export function WorkerDockRoster(props: {
         >
           <WorkerDockPill
             pill={pill}
-            glyph={
-              top
-                ? workerDockGlyph({ ...top, retired: topRow?.retired })
-                : (unlisted || !ownShown) && 'running'
-            }
+            mark={!top && (unlisted || !ownShown) ? 'running' : topMark}
             label={chip.label}
             spokenLabel={chip.spoken}
             ariaLabel={ownShown ? undefined : chip.spoken}
-            commandsOnly={named.commands > 0 && named.workers === 0 && named.subagents === 0}
             latest={topRow ? workerDockSpokenTitle(topRow.kind, workerDockRowTitle(topRow)) : count}
             total={named.total}
             expanded={props.expanded}

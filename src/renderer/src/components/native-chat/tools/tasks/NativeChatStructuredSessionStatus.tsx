@@ -3,6 +3,7 @@ import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
 import type { RuntimeClientTarget } from '../../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { useNativeChatPinnedWorkerApprovals } from '../../worker-approvals/native-chat-worker-approval-feed'
 import { useWorkerDockFeed } from './dock/worker-dock-feed'
+import { useWorkerDockSessionWorkers } from './dock/worker-dock-session-workers'
 import type { WorkerDockRowView } from './dock/WorkerDockRow'
 import type {
   WorkerDockElsewhereEntry,
@@ -159,6 +160,11 @@ export function NativeChatStructuredSessionStatus(props: {
       })),
     [workerIdentities, ownerActionsAvailable]
   )
+  const listed = useWorkerDockSessionWorkers(
+    props.sessionId,
+    controlledWorkerIdentities,
+    controlledWorkerRows
+  )
   const [providerDetails, setProviderDetails] = useState<{
     row: WorkerDockRowView
     opener: HTMLElement
@@ -198,9 +204,12 @@ export function NativeChatStructuredSessionStatus(props: {
     expanded: expandedHere,
     target,
     resolveRow: (id) => {
-      const row = controlledWorkerRows.get(id)
+      const row = listed.rows.get(id)
       return row
-        ? { row, reasonCurrent: feed.rows.get(id)?.settlement === row.settlement }
+        ? {
+            row,
+            reasonCurrent: row.retired || feed.rows.get(id)?.settlement === row.settlement
+          }
         : undefined
     }
   })
@@ -217,8 +226,8 @@ export function NativeChatStructuredSessionStatus(props: {
       <NativeChatBackgroundTasksStatus
         isVisible={props.isVisible}
         sessionId={props.sessionId}
-        workerRows={controlledWorkerRows}
-        workerIdentities={controlledWorkerIdentities}
+        workerRows={listed.rows}
+        workerIdentities={listed.identities}
         onOpenWorker={expandedDetail.openOrToggle}
         expandedWorkerDetail={expandedDetail.active}
         onWorkerAction={owner.action}

@@ -22894,7 +22894,11 @@
         "subagentsAndCommandsRegion": "Subagentes e comandos em segundo plano",
         "allMixedRegion": "Workers, subagentes e comandos em segundo plano",
         "subagentCount_many": "{{count}} subagentes",
-        "unknownAgent": "Agente"
+        "unknownAgent": "Agente",
+        "doneCount": "Concluídos: {{count}}",
+        "commandsRunningCount_one": "{{count}} comando em execução",
+        "commandsRunningCount_other": "{{count}} comandos em execução",
+        "commandsRunningCount_many": "{{count}} comandos em execução"
       },
       "webhookSetup": {
         "heading": "Configurar um webhook",
@@ -24576,6 +24580,11 @@
     "integrations": {
       "statusUnavailable": "Indisponível",
       "hostUnreachable": "Não foi possível conectar a {{host}}."
+    },
+    "agentMark": {
+      "command": "Comando em execução",
+      "stopped": "Parado",
+      "done": "Concluído"
     }
   },
   "csv": {
@@ -30708,5 +30717,16 @@
       "hostAsleep": "{{host}} está suspenso. Estes encaminhamentos voltam a funcionar assim que ele for despertado: abra um terminal nele para despertá-lo.",
       "hostNeedsUpdate": "{{host}} precisa de uma atualização em {{machine}} para que estes encaminhamentos funcionem."
     }
+  },
+  "keychainWait": {
+    "waitingTitle": "Aguardando o chaveiro",
+    "waitingDetail": "Se o macOS solicitar acesso, escolha Permitir para continuar. Permitir só desta vez é suficiente.",
+    "deniedTitle": "O acesso ao chaveiro não foi concedido",
+    "deniedDetail": "O Orca precisa da chave existente para iniciar. Se o chaveiro de login estiver bloqueado, desbloqueie-o e solicite o acesso novamente.",
+    "lockedTitle": "O macOS não pode solicitar acesso agora",
+    "lockedDetail": "O Orca precisa da chave existente para iniciar. Se o chaveiro de login estiver bloqueado, desbloqueie-o e solicite o acesso novamente.",
+    "passwordNote": "Só o macOS pede sua senha",
+    "quit": "Sair",
+    "retry": "Solicitar de novo"
   }
 }

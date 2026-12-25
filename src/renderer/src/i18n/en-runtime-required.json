@@ -2920,6 +2920,8 @@
         "clearAllLabel_other": "Clear all {{count}} failed workers",
         "commandCount_one": "{{count}} command",
         "commandCount_other": "{{count}} commands",
+        "commandsRunningCount_one": "{{count}} command running",
+        "commandsRunningCount_other": "{{count}} commands running",
         "elsewhereRowStatic_one": "{{chat}}, {{count}} worker running",
         "elsewhereRowStatic_other": "{{chat}}, {{count}} workers running",
         "elsewhereRow_one": "{{chat}}, {{count}} worker running, opens chat",

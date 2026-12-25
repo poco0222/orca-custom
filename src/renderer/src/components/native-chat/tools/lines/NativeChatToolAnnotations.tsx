@@ -51,6 +51,7 @@ export function NativeChatCommandMetadata({
   }
   return (
     <span
+      data-flow-aside=""
       className={cn(
         'ml-auto flex shrink-0 gap-1.5 font-sans text-xs tabular-nums text-chat-foreground-faint',
         className

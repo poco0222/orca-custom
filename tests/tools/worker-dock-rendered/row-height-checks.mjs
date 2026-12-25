@@ -25,7 +25,8 @@ export async function runRowHeightChecks({ check, scene, assert }) {
   )
 
   await check('rows that gain notes in place grow, and the list fades once it overflows', () =>
-    scene('eightOpen720', {}, async (page) => {
+    // Nine rows fit a tall pane, so this one is just too short for eight with a note each.
+    scene('eightOpen720', { height: 620 }, async (page) => {
       const mask = () => region(page).evaluate((element) => getComputedStyle(element).maskImage)
       assert((await mask()) === 'none', `eight one-line rows fade: ${await mask()}`)
       for (let index = 0; index < 8; index++) {

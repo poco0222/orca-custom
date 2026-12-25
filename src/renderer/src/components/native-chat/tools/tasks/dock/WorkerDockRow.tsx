@@ -11,14 +11,12 @@ import { WorkerDockRowAction } from './WorkerDockRowAction'
 import { WorkerDockRowDetail } from './WorkerDockRowDetail'
 import type { WorkerDockExpandedDetail } from './worker-dock-open'
 import { WorkerDockGlyph } from './WorkerDockGlyph'
-import { workerDockGlyph } from './worker-dock-card-order'
+import { agentMarkLabel } from '@/components/agent/status/mark/agent-mark-label'
+import { workerDockMark, type WorkerDockRowFacts } from './worker-dock-card-order'
 import { useNowSnapshot } from '@/lib/window-activity/use-now'
 import { formatUiShortTimeAgo } from '@/i18n/short-time-ago'
 import { useProgressNoteAge } from '@/lib/orchestration-progress-note-label'
-import {
-  NativeChatEventIcon,
-  type NativeChatEventBadge
-} from '../../../messages/events/NativeChatEventRow'
+import { NativeChatEventIcon } from '../../../messages/events/NativeChatEventRow'
 import { AgentTypeIcon } from '@/components/agent/icons/agent-type-icon'
 import { ActivityRowButton } from '@/components/bots/ActivityRowButton'
 import type { WorkerDockEntry } from '../../../../../../../shared/orchestration/dock/worker-dock'
@@ -29,35 +27,43 @@ import {
   workerDockActivityBadge
 } from '../../../../../../../shared/orchestration/workers/worker-activity-badge'
 
-export type WorkerDockRowView = WorkerDockEntry & {
-  retired?: boolean
-  providerId?: string
-  /** A modern command row's exact child invocation, pinned when its dialog opens. */
-  commandDetail?: AgentSessionCommandDetailTuple
-  /** The open question a needs-you worker asked: the row's title while it waits. */
-  question?: string
-}
+export type WorkerDockRowView = WorkerDockEntry &
+  WorkerDockRowFacts & {
+    retired?: boolean
+    providerId?: string
+    /** A modern command row's exact child invocation, pinned when its dialog opens. */
+    commandDetail?: AgentSessionCommandDetailTuple
+    /** The open question a needs-you worker asked: the row's title while it waits. */
+    question?: string
+  }
+
+// An image logo is squeezed to this width, so it ends 1px above the box its mark hangs on.
+const ROW_ICON_CLASS =
+  'pointer-events-none relative z-20 flex h-5 w-3 items-center justify-center has-[img]:[--agent-mark-up:1px]'
 
 /** What a row and the pill call the worker: its question while it waits on you, else its title. */
 export function workerDockRowTitle(row: WorkerDockRowView): string {
   return (row.state === 'needs-you' && row.question) || row.title || row.name
 }
 
-function workerDockBadge(row: WorkerDockRowView | undefined): NativeChatEventBadge | null {
-  switch (row && workerDockGlyph(row)) {
-    case 'ask':
-      return 'needs-input'
-    case 'running':
-      return 'running'
-    case 'failed':
-      return 'failed'
-    case 'queued':
-      return 'queued'
-    case 'done':
-      return 'done'
-    case undefined:
-      return null
+/** The row's state in words. */
+function workerDockRowState(row: WorkerDockRowView, t: Translate): string {
+  if (row.finished) {
+    return agentMarkLabel(row.finished, t)
   }
+  if (row.waitsOn) {
+    return agentMarkLabel('question', t, row.waitsOn)
+  }
+  if (row.state === 'idle' && row.cutShort) {
+    return agentMarkLabel(row.cutShort, t)
+  }
+  if (row.state === 'idle' && row.leftRunning) {
+    return row.leftRunning.commands > 0
+      ? agentMarkLabel('command', t)
+      : t('bots.activity.waitsOnBackground', 'Waiting on its background task')
+  }
+  const activity = workerDockActivityBadge(row)
+  return activity ? workerActivityBadgeLabel(activity, t) : workerDockStateLabel(t, row.state)
 }
 
 function workerDockAgentLabel(agent: AgentType | null | undefined, t: Translate): string {
@@ -110,12 +116,8 @@ export const WorkerDockRow = memo(function WorkerDockRow({
   const rowId = row?.id ?? id ?? ''
   const loading = t('components.native-chat.workerDock.loadingWorker', 'Loading worker…')
   const title = row ? workerDockRowTitle(row) : loading
-  const activity = row ? workerDockActivityBadge(row) : null
-  const state = activity
-    ? workerActivityBadgeLabel(activity, t)
-    : row
-      ? workerDockStateLabel(t, row.state)
-      : ''
+  const state = row ? workerDockRowState(row, t) : ''
+  const mark = row ? workerDockMark(row) : null
   // A remote chat's worker is shown, not driven, here: its label says where to act instead.
   const remote =
     row?.kind === 'worker' && row.ownerActionsAvailable === false
@@ -147,7 +149,7 @@ export const WorkerDockRow = memo(function WorkerDockRow({
     .join(' · ')
   // Line 2 only when it says something the icon and title do not: a state other than plain running,
   // else its note (the label above also says when the note was written).
-  const detail = row && row.state !== 'running' ? state : progressNote
+  const detail = row && (row.state !== 'running' || row.waitsOn) ? state : progressNote
   return (
     <div
       data-worker-dock-row={rowId}
@@ -179,16 +181,17 @@ export const WorkerDockRow = memo(function WorkerDockRow({
             // Painted last in the row (above the action's z-10): the running spinner is its own
             // compositor layer, and whatever the row paints after it moves into a separate layer, so
             // the row's hover fill could show in two halves. Decorative: a press reaches the row.
-            <span className="pointer-events-none relative z-20 flex h-5 w-3 items-center justify-center">
+            <span className={ROW_ICON_CLASS}>
               {row?.kind === 'worker' ? (
                 <NativeChatEventIcon
-                  badge={activity ?? workerDockBadge(row)}
+                  mark={mark}
+                  badge={mark ? null : 'queued'}
                   badgeClassName="group-hover/worker:bg-accent group-focus-within/worker:bg-accent"
                 >
                   <AgentTypeIcon agentType={row.agent ?? null} size={14} />
                 </NativeChatEventIcon>
               ) : (
-                <WorkerDockGlyph glyph={row ? workerDockGlyph(row) : 'queued'} />
+                <WorkerDockGlyph mark={mark} />
               )}
             </span>
           }

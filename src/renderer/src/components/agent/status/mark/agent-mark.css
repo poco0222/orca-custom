@@ -1,0 +1,359 @@
+/* The status marks (agent-mark.ts), solid and with the logo cut away around them, so no mark needs a backing colour. */
+:root {
+  --agent-mark-ink: #fff;
+  --agent-mark-question: oklch(0.6 0.175 45);
+  --agent-mark-failed: oklch(0.57 0.225 27);
+  --agent-mark-done: oklch(0.59 0.135 160);
+  --agent-mark-stopped: oklch(0.51 0.04 262);
+  --agent-mark-idle: oklch(0.54 0.15 298);
+  --agent-mark-command: oklch(0.55 0.115 222);
+}
+:root.dark {
+  --agent-mark-ink: oklch(0.2 0.025 60);
+  --agent-mark-question: oklch(0.77 0.16 60);
+  --agent-mark-failed: oklch(0.67 0.21 25);
+  --agent-mark-done: oklch(0.72 0.16 160);
+  --agent-mark-stopped: oklch(0.76 0.028 262);
+  --agent-mark-idle: oklch(0.75 0.105 298);
+  --agent-mark-command: oklch(0.82 0.125 205);
+}
+
+[data-agent-mark] {
+  position: relative;
+  display: block;
+  flex: none;
+  width: 11px;
+  height: 11px;
+  color: var(--studio-accent, var(--primary));
+  pointer-events: none;
+  animation: agent-mark-in 200ms cubic-bezier(0.2, 0.8, 0.3, 1);
+
+  &:is([data-agent-mark='running'], [data-agent-mark='command']) {
+    width: 12px;
+    height: 12px;
+  }
+  &[data-agent-mark='running'] {
+    animation: none;
+  }
+  &[data-agent-mark='question'] {
+    --mark: var(--agent-mark-question);
+  }
+  &[data-agent-mark='failed'] {
+    --mark: var(--agent-mark-failed);
+  }
+  &[data-agent-mark='done'] {
+    --mark: var(--agent-mark-done);
+  }
+  &[data-agent-mark='stopped'] {
+    --mark: var(--agent-mark-stopped);
+  }
+  &[data-agent-mark='idle'] {
+    --mark: var(--agent-mark-idle);
+  }
+  &[data-agent-mark='command'] {
+    --mark: var(--agent-mark-command);
+  }
+
+  > svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    fill: none;
+    stroke: var(--agent-mark-ink);
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  &[data-agent-mark='stopped'] > svg {
+    stroke-width: 4.4;
+  }
+  [data-fill] {
+    fill: var(--mark);
+    stroke: var(--mark);
+    stroke-width: 1.6;
+  }
+
+  /* The line itself stays, faint; a bright beat runs along it with a fading tail, and its peaks leap as it passes. */
+  &[data-agent-mark='command'] > svg {
+    stroke: var(--mark);
+    stroke-width: 2.7;
+    > path {
+      animation: agent-mark-leap 1.4s ease-in-out infinite;
+    }
+    > [data-trace] {
+      opacity: 0.42;
+    }
+    > [data-beat] {
+      stroke-dasharray: 26 200;
+      animation:
+        agent-mark-leap 1.4s ease-in-out infinite,
+        agent-mark-beat 1.4s cubic-bezier(0.35, 0.15, 0.65, 0.85) infinite;
+    }
+    > [data-beat='tail'] {
+      stroke-dasharray: 48 200;
+      opacity: 0.5;
+    }
+  }
+
+  @media (forced-colors: active) {
+    --mark: CanvasText;
+    --agent-mark-ink: Canvas;
+  }
+}
+
+/* Drawn in 16px and set smaller, so at their widest the stars still end inside the 12px mark. */
+[data-agent-mark-stars] {
+  position: absolute;
+  top: -2px;
+  left: -2px;
+  width: 16px;
+  height: 16px;
+  transform: scale(0.7);
+
+  > i {
+    --size: calc(4.5px * (1 - 0.17 * var(--echo, 0)));
+    /* Every echo trails the one before it by the same slice of the turn. */
+    --late: calc(var(--echo, 0) * 76.4ms);
+    position: absolute;
+    top: calc(50% - var(--size) / 2);
+    left: calc(50% - var(--size) / 2);
+    width: var(--size);
+    height: var(--size);
+    border-radius: 50%;
+    background: currentColor;
+    opacity: calc(0.42 - 0.1 * var(--echo, 0));
+    animation: agent-mark-star 2s linear calc(var(--late) - 2s) infinite;
+  }
+  > [data-star='person'] {
+    background: color-mix(in srgb, currentColor 25%, var(--foreground));
+  }
+  > [data-star='agent'] {
+    animation-delay: calc(var(--late) - 1s);
+  }
+  > [data-echo='1'] {
+    --echo: 1;
+  }
+  > [data-echo='2'] {
+    --echo: 2;
+  }
+  > [data-echo='3'] {
+    --echo: 3;
+  }
+  > [data-echo='0'] {
+    opacity: 0.86;
+    animation-name: agent-mark-star, agent-mark-near;
+    animation-timing-function: linear, ease-in-out;
+  }
+
+  @media (forced-colors: active) {
+    > i[data-star] {
+      background: CanvasText;
+    }
+  }
+}
+
+@keyframes agent-mark-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+/* lucide draws the line from its right end, so the beat goes against it: in from the left, out on the right. */
+@keyframes agent-mark-leap {
+  from,
+  14%,
+  84%,
+  to {
+    d: path(
+      'M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 5a.25.25 0 0 1-.48 0L9.24 5.54a.25.25 0 0 0-.48 0l-2.35 5A2 2 0 0 1 4.49 12H2'
+    );
+  }
+  34%,
+  58% {
+    d: path(
+      'M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2'
+    );
+  }
+}
+@keyframes agent-mark-beat {
+  from {
+    stroke-dashoffset: -106px;
+  }
+  86%,
+  to {
+    stroke-dashoffset: 56px;
+  }
+}
+/* One turn of a slanted 5.5 by 2.5px oval: larger on the near side, smaller on the far one. */
+@keyframes agent-mark-star {
+  from,
+  to {
+    transform: translate(4.827px, -2.637px) scale(0.86);
+  }
+  4.167% {
+    transform: translate(4.972px, -1.979px) scale(0.901);
+  }
+  8.333% {
+    transform: translate(4.779px, -1.187px) scale(0.94);
+  }
+  12.5% {
+    transform: translate(4.261px, -0.313px) scale(0.973);
+  }
+  16.667% {
+    transform: translate(3.451px, 0.582px) scale(0.999);
+  }
+  20.833% {
+    transform: translate(2.407px, 1.437px) scale(1.015);
+  }
+  25% {
+    transform: translate(1.199px, 2.194px) scale(1.02);
+  }
+  29.167% {
+    transform: translate(-0.092px, 2.802px) scale(1.015);
+  }
+  33.333% {
+    transform: translate(-1.375px, 3.218px) scale(0.999);
+  }
+  37.5% {
+    transform: translate(-2.565px, 3.416px) scale(0.973);
+  }
+  41.667% {
+    transform: translate(-3.581px, 3.381px) scale(0.94);
+  }
+  45.833% {
+    transform: translate(-4.352px, 3.115px) scale(0.901);
+  }
+  50% {
+    transform: translate(-4.827px, 2.637px) scale(0.86);
+  }
+  54.167% {
+    transform: translate(-4.972px, 1.979px) scale(0.819);
+  }
+  58.333% {
+    transform: translate(-4.779px, 1.187px) scale(0.78);
+  }
+  62.5% {
+    transform: translate(-4.261px, 0.313px) scale(0.747);
+  }
+  66.667% {
+    transform: translate(-3.451px, -0.582px) scale(0.721);
+  }
+  70.833% {
+    transform: translate(-2.407px, -1.437px) scale(0.705);
+  }
+  75% {
+    transform: translate(-1.199px, -2.194px) scale(0.7);
+  }
+  79.167% {
+    transform: translate(0.092px, -2.802px) scale(0.705);
+  }
+  83.333% {
+    transform: translate(1.375px, -3.218px) scale(0.721);
+  }
+  87.5% {
+    transform: translate(2.565px, -3.416px) scale(0.747);
+  }
+  91.667% {
+    transform: translate(3.581px, -3.381px) scale(0.78);
+  }
+  95.833% {
+    transform: translate(4.352px, -3.115px) scale(0.819);
+  }
+}
+@keyframes agent-mark-near {
+  25% {
+    opacity: 1;
+  }
+  75% {
+    opacity: 0.72;
+  }
+}
+
+[data-agent-mark][data-animation-offscreen] :is(path, i) {
+  animation-play-state: paused;
+}
+
+/* ── In a logo's corner ──
+   Each cut is the mark's outline and 0.9px around it, its centre 1px inside the logo's corner. The heartbeat clears its
+   own line, the stars their path; the moon clears its whole disc, so no scrap of the logo is left in its crook. */
+[data-agent-marked] {
+  position: relative;
+  --mark-cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 32 32'%3E%3Ccircle cx='12' cy='12' r='12.9'/%3E%3C/svg%3E")
+    right -6.33px bottom -6.33px / 14.67px 14.67px;
+
+  &[data-agent-marked='stopped'] {
+    --mark-cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 32 32'%3E%3Crect x='-.5' y='-.5' width='25' height='25' rx='8'/%3E%3C/svg%3E")
+      right -6.33px bottom -6.33px / 14.67px 14.67px;
+  }
+  &[data-agent-marked='command'] {
+    --mark-cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 32 32'%3E%3Ccircle cx='12' cy='12' r='11.5'/%3E%3Cpath fill='none' stroke='%23000' stroke-width='7.4' stroke-linecap='round' stroke-linejoin='round' d='M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2'/%3E%3C/svg%3E")
+      right -7px bottom -7px / 16px 16px;
+  }
+  &[data-agent-marked='running'] {
+    --mark-cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-8 -8 16 16'%3E%3Cellipse rx='6.1' ry='4' transform='rotate(-28.65)'/%3E%3C/svg%3E")
+      right -7px bottom -7px / 16px 16px;
+  }
+  > :not([data-agent-mark-badge], .sr-only) {
+    mask:
+      var(--mark-cut) no-repeat exclude,
+      linear-gradient(#000 0 0);
+  }
+}
+/* Where the logo ends short of the box the mark hangs on, the box says by how much (--agent-mark-in, --agent-mark-up). */
+[data-agent-mark-badge] {
+  position: absolute;
+  right: calc(var(--agent-mark-in, 0px) - 4.5px);
+  bottom: calc(var(--agent-mark-up, 0px) - 4.5px);
+  z-index: 1;
+  pointer-events: none;
+
+  &:has(> :is([data-agent-mark='running'], [data-agent-mark='command'])) {
+    right: calc(var(--agent-mark-in, 0px) - 5px);
+    bottom: calc(var(--agent-mark-up, 0px) - 5px);
+  }
+}
+
+/* ── At rest ── */
+@media (prefers-reduced-motion: reduce) {
+  [data-agent-mark],
+  [data-agent-mark][data-agent-mark] > svg > path[pathLength],
+  [data-agent-mark-stars] > i[data-star] {
+    animation: none;
+  }
+  [data-agent-mark][data-agent-mark] > svg > path[pathLength] {
+    stroke-dasharray: none;
+    opacity: 1;
+  }
+  [data-agent-mark-stars] > i[data-star] {
+    opacity: 0;
+    &[data-echo='0'] {
+      opacity: 1;
+      transform: translate(4.6px, -2.5px) scale(0.92);
+    }
+    &[data-star='agent'] {
+      transform: translate(-4.6px, 2.5px) scale(0.92);
+    }
+  }
+}
+:root[data-reduce-effects] {
+  [data-agent-mark],
+  [data-agent-mark][data-agent-mark] > svg > path[pathLength],
+  [data-agent-mark-stars] > i[data-star] {
+    animation: none;
+  }
+  [data-agent-mark][data-agent-mark] > svg > path[pathLength] {
+    stroke-dasharray: none;
+    opacity: 1;
+  }
+  [data-agent-mark-stars] > i[data-star] {
+    opacity: 0;
+    &[data-echo='0'] {
+      opacity: 1;
+      transform: translate(4.6px, -2.5px) scale(0.92);
+    }
+    &[data-star='agent'] {
+      transform: translate(-4.6px, 2.5px) scale(0.92);
+    }
+  }
+}

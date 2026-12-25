@@ -41,6 +41,7 @@ export type SecretProtectionAssessment = {
 }
 
 export function assessSecretProtection(): SecretProtectionAssessment {
+  const available = guardedSafeStorage.isEncryptionAvailable()
   const withheld = safeStorageWithheldReason()
   if (withheld !== null) {
     return {
@@ -49,7 +50,7 @@ export function assessSecretProtection(): SecretProtectionAssessment {
     }
   }
   // Availability probes the keyring; backend reads below do not.
-  if (!safeStorage.isEncryptionAvailable()) {
+  if (!available) {
     // Remediation differs by platform.
     if (process.platform !== 'linux') {
       return {

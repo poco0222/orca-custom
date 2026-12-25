@@ -17,7 +17,14 @@ export async function initializeMainProcessReady(
   }
   try {
     const primary = CUSTOM_BUILD && state.devInstanceIdentity?.isDev === false
-    if (primary) {
+    if (state.requiresCustomMacKeychain) {
+      const recover = state.recoverProfileMovesAfterUnlock
+      if (!recover) {
+        throw new Error('Missing startup profile recovery')
+      }
+      state.recoverProfileMovesAfterUnlock = undefined
+      recover()
+    } else if (primary) {
       const { verifyExistingSealedKey } = await import('../mcp-servers/mcp-server-set-key-secret')
       await verifyExistingSealedKey()
     }

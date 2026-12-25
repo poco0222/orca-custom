@@ -1,5 +1,10 @@
 import { AlertCircle, Minimize2 } from 'lucide-react'
+import { usePrefersReducedMotion } from '@/hooks/theme/usePrefersReducedMotion'
 import { cn } from '@/lib/class-names'
+import { useWindowStreamVisible } from '@/lib/window-activity/use-window-stream-visibility'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { useNativeChatPaneVisible } from '../../pane/ownership/native-chat-pane-lifetime'
+import { NativeChatActivityOrb } from '../reasoning/companion/orb/NativeChatActivityOrb'
 
 export type NativeChatCompactionRowState = 'running' | 'compacted' | 'failed'
 
@@ -37,7 +42,7 @@ export function NativeChatCompactionRow({
         className={cn('h-px w-7 shrink-0 bg-linear-to-r from-transparent rtl:bg-linear-to-l', rule)}
       />
       <span className="inline-flex min-w-0 items-center gap-1.5">
-        <Icon aria-hidden className="size-3 shrink-0" />
+        {state === 'running' ? <CompactingOrb /> : <Icon aria-hidden className="size-3 shrink-0" />}
         <span
           className={cn(
             failed ? 'text-pretty break-words' : 'truncate',
@@ -53,5 +58,21 @@ export function NativeChatCompactionRow({
         className={cn('h-px w-7 shrink-0 bg-linear-to-l from-transparent rtl:bg-linear-to-r', rule)}
       />
     </div>
+  )
+}
+
+/** The chat's orb while it compacts: the one at the transcript's end steps aside for this row. */
+function CompactingOrb(): React.JSX.Element {
+  const reducesEffects = useAppStoreKey(
+    'settings',
+    (settings) => settings?.reduceVisualEffects === true
+  )
+  const still = usePrefersReducedMotion() || reducesEffects
+  const visible = useWindowStreamVisible(0)
+  const paneVisible = useNativeChatPaneVisible()
+  return (
+    <span data-native-chat-compaction-orb="" className="-my-0.5 shrink-0">
+      <NativeChatActivityOrb look="weaving" still={still} held={!visible || !paneVisible} />
+    </span>
   )
 }

@@ -448,7 +448,7 @@ it("never carries one chat's dots into the next one the list shows", async () =>
   const animate = vi.fn(() => Object.assign(new EventTarget(), { cancel() {}, pause() {} }))
   Object.defineProperty(HTMLElement.prototype, 'animate', { configurable: true, value: animate })
   const dots = (): Element | null =>
-    document.querySelector('[data-flow-companion-pair]:not([hidden])')
+    document.querySelector('[data-flow-companion-orb]:not([hidden])')
   const occupied = (): number => document.querySelectorAll('[data-flow-occupied]').length
   try {
     const running: NativeChatMessage = {

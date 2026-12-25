@@ -1,6 +1,8 @@
 import { GlassStatus, useLogoMotion } from '@/components/agent/status/GlassStatus'
 import { useGlassTheme } from '@/lib/glass-theme'
-import { AgentStateDot } from '@/components/agent/status/AgentStateDot'
+import { AgentStateDot, agentStateLabel } from '@/components/agent/status/AgentStateDot'
+import type { AgentMarkKind } from '@/components/agent/status/mark/agent-mark'
+import { AgentMarkBadge } from '@/components/agent/status/mark/AgentMark'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import { cn } from '@/lib/class-names'
 import type { TerminalTab } from '../../../../../shared/workspace-layout/terminal-tab-types'
@@ -19,6 +21,8 @@ type TerminalTabLeadingIconProps = {
   tabId?: string
   agent: TerminalAgent | null
   activityStatus: TerminalTabActivityStatus
+  /** What a glass theme's agent logo wears. */
+  mark?: AgentMarkKind | null
   shell: TerminalTab['shellOverride']
   showUnreadActivity: boolean
   isActive: boolean
@@ -54,6 +58,7 @@ export function TerminalTabLeadingIcon({
   tabId,
   agent,
   activityStatus,
+  mark,
   shell,
   showUnreadActivity,
   isActive,
@@ -68,20 +73,11 @@ export function TerminalTabLeadingIcon({
     agent
   )
   if (glass && agent && !identity) {
-    const state =
-      activityStatus === 'done' ? 'done' : terminalTabActivityToAgentDotState(activityStatus)
-    const bell = showUnreadActivity ? (
-      <FilledBellIcon className="size-3 drop-shadow-sm" data-glass-bell="" />
-    ) : null
-    // Why: one slot, one structure. A background completion turns unread in the same update: the arc closes and the
-    // bell comes in where it was (never side by side, so the title does not move), the label is there at once, and
-    // the logo's host stays mounted so its completion turn plays. Unread over live work shows the bell, as elsewhere.
-    const slot =
-      state && !(showUnreadActivity && state !== 'done') ? (
-        <GlassStatus state={state} progress={progress} fallback={bell} />
-      ) : (
-        bell
-      )
+    const state = terminalTabActivityToAgentDotState(activityStatus)
+    // The mark says every other state; a reported percentage and an end nobody can prove have no mark.
+    const reports =
+      state === 'unconfirmed' ||
+      (progress !== undefined && (state === 'working' || state === 'permission'))
     return (
       <span
         data-agent-activity-status={activityStatus}
@@ -96,13 +92,20 @@ export function TerminalTabLeadingIcon({
         }
         className="mr-1 inline-flex shrink-0 items-center gap-1"
       >
-        {slot && (
+        {state && reports ? (
           <span data-glass-tab-slot="" className="inline-flex w-4 shrink-0 justify-center">
-            {slot}
+            <GlassStatus state={state} progress={progress} />
           </span>
-        )}
-        <span ref={turn} className="inline-flex">
+        ) : state ? (
+          <span className="sr-only">{agentStateLabel(state, t)}</span>
+        ) : null}
+        <span
+          ref={turn}
+          data-agent-marked={mark ?? undefined}
+          className={cn('inline-flex', mark && 'mr-[3px]')}
+        >
           <TerminalTabAgentIdentityIcon agent={agent} isActive={isActive} />
+          {mark && <AgentMarkBadge kind={mark} />}
         </span>
       </span>
     )

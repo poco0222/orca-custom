@@ -20308,7 +20308,10 @@
         "elsewhereRow_one": "{{chat}}，有 {{count}} 个工作智能体正在运行，点击打开聊天",
         "elsewhereRowStatic_one": "{{chat}}，有 {{count}} 个工作智能体正在运行",
         "elsewhereSpoken_one": "其他聊天中有 {{count}} 个工作智能体正在运行",
-        "unknownAgent": "智能体"
+        "unknownAgent": "智能体",
+        "doneCount": "{{count}} 个已完成",
+        "commandsRunningCount_one": "{{count}} 个命令运行中",
+        "commandsRunningCount_other": "{{count}} 个命令运行中"
       },
       "webhookSetup": {
         "heading": "设置 Webhook",
@@ -22306,6 +22309,11 @@
     "integrations": {
       "statusUnavailable": "不可用",
       "hostUnreachable": "无法连接到 {{host}}。"
+    },
+    "agentMark": {
+      "command": "命令运行中",
+      "stopped": "已停止",
+      "done": "完成"
     }
   },
   "dashboardPopout": {
@@ -30244,5 +30252,16 @@
       "hostAsleep": "{{host}} 已休眠。唤醒后，这些转发将恢复正常：在其上打开终端即可唤醒。",
       "hostNeedsUpdate": "需要先在 {{machine}} 上更新 {{host}}，这些转发才能正常工作。"
     }
+  },
+  "keychainWait": {
+    "waitingTitle": "正在等待钥匙串响应",
+    "waitingDetail": "如果 macOS 弹出授权窗口，选择「允许」即可继续。只允许这一次也可以。",
+    "deniedTitle": "未获得钥匙串授权",
+    "deniedDetail": "需要原有的密钥才能启动。如果登录钥匙串已锁定，请先解锁，再重新请求。",
+    "lockedTitle": "暂时无法请求钥匙串授权",
+    "lockedDetail": "需要原有的密钥才能启动。如果登录钥匙串已锁定，请先解锁，再重新请求。",
+    "passwordNote": "密码只在 macOS 系统窗口中输入",
+    "quit": "退出",
+    "retry": "重新请求"
   }
 }

@@ -158,16 +158,15 @@ describe('worker tray counts workers, subagents, and commands apart', () => {
     expect(chip()).toHaveTextContent('2 failed')
   })
 
-  it('uses a terminal mark, not the worker grid, when only commands run', () => {
+  it('draws the pulse only while nothing but commands run', () => {
     renderTray({ tasks: [command('shell-1')] })
-    expect(chip().querySelector('[data-worker-dock-terminal]')).not.toBeNull()
-    expect(chip().querySelector('[data-worker-dock-dot-grid]')).toBeNull()
+    expect(chip().querySelector('[data-agent-mark="command"]')).not.toBeNull()
     cleanup()
     renderTray({ workers: [worker('a')], tasks: [command('shell-1')] })
-    expect(chip().querySelector('[data-worker-dock-terminal]')).toBeNull()
+    expect(chip().querySelector('[data-agent-mark="command"]')).toBeNull()
     cleanup()
     renderTray({ tasks: [subagent('sub-1'), command('shell-1')] })
-    expect(chip().querySelector('[data-worker-dock-terminal]')).toBeNull()
+    expect(chip().querySelector('[data-agent-mark="command"]')).toBeNull()
   })
 })
 
@@ -560,10 +559,10 @@ describe('kinds', () => {
     expect(screen.getByRole('region', { name: 'Background commands' })).toBeInTheDocument()
   })
 
-  it('keeps a held folded commands-only chip’s terminal mark and name', () => {
+  it('keeps a held folded commands-only chip’s pulse and name', () => {
     heldTray({ tasks: [command('shell-1')] }).holdThen({ tasks: [] })
     expect(chip()).toHaveTextContent('1 background command')
-    expect(chip().querySelector('[data-worker-dock-terminal]')).not.toBeNull()
+    expect(chip().querySelector('[data-agent-mark="command"]')).not.toBeNull()
     expect(chip()).toHaveAccessibleName(/^1 background command, latest: /)
   })
 

@@ -2,7 +2,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { WorkerDockRowView } from './WorkerDockRow'
 import { workerDockClearable } from '../../../../../../../shared/orchestration/dock/worker-dock'
 import { workerDockIsAgentKind, workerDockIsSubagentKind } from './worker-dock-labels'
-import { compareWorkerDockCardRows } from './worker-dock-card-order'
+import type { AgentMarkKind } from '@/components/agent/status/mark/agent-mark'
+import {
+  compareWorkerDockCardRows,
+  workerDockMark,
+  type WorkerDockRowFacts
+} from './worker-dock-card-order'
 import type { WorkerDockStopAllScope } from './WorkerDockHeadActions'
 
 export type WorkerDockIdentity = {
@@ -13,7 +18,7 @@ export type WorkerDockIdentity = {
   changedAt?: number | null
   ownerActionsAvailable?: boolean
   settlement?: string | null
-}
+} & WorkerDockRowFacts
 
 type Rows = ReadonlyMap<string, WorkerDockRowView>
 
@@ -37,8 +42,8 @@ export function useWorkerDockGroupedOrder(identities: readonly WorkerDockIdentit
         (a, b) =>
           Number(isCommand(a)) - Number(isCommand(b)) ||
           compareWorkerDockCardRows(
-            { ...a, retired: rows.get(a.id)?.retired },
-            { ...b, retired: rows.get(b.id)?.retired }
+            { ...a, kind: kindOf(a, rows), retired: rows.get(a.id)?.retired },
+            { ...b, kind: kindOf(b, rows), retired: rows.get(b.id)?.retired }
           )
       ),
     [identities, rows, isCommand]
@@ -90,8 +95,8 @@ export function workerDockTopRow(
     (best, row) =>
       !best ||
       compareWorkerDockCardRows(
-        { ...row, retired: rows.get(row.id)?.retired },
-        { ...best, retired: rows.get(best.id)?.retired }
+        { ...row, kind: kindOf(row, rows), retired: rows.get(row.id)?.retired },
+        { ...best, kind: kindOf(best, rows), retired: rows.get(best.id)?.retired }
       ) < 0
         ? row
         : best,
@@ -122,13 +127,36 @@ export function workerDockClearNamesWorkers(
   )
 }
 
+/** The pill's mark: its top row's, but with no agent at work a running command speaks for the monitors and
+ *  workflows beside it. */
+export function workerDockTopMark(
+  top: WorkerDockIdentity | undefined,
+  identities: readonly WorkerDockIdentity[],
+  rows: Rows
+): AgentMarkKind | null {
+  const markOf = (row: WorkerDockIdentity) =>
+    workerDockMark({ ...row, kind: kindOf(row, rows), retired: rows.get(row.id)?.retired })
+  const mark = top ? markOf(top) : null
+  if (mark !== 'running') {
+    return mark
+  }
+  const agentRuns = identities.some(
+    (row) => workerDockIsAgentKind(kindOf(row, rows)) && markOf(row) === 'running'
+  )
+  return !agentRuns && identities.some((row) => markOf(row) === 'command') ? 'command' : mark
+}
+
 /** The row the pill names, and its details: the pill names a worker the host has not sent yet, so
  *  this asks for the window around it. */
 export function useWorkerDockTop(
   identities: readonly WorkerDockIdentity[],
   rows: Rows,
   loadWindow: (anchor: string) => void
-): { top: WorkerDockIdentity | undefined; topRow: WorkerDockRowView | undefined } {
+): {
+  top: WorkerDockIdentity | undefined
+  topRow: WorkerDockRowView | undefined
+  topMark: AgentMarkKind | null
+} {
   const top = useMemo(() => workerDockTopRow(identities, rows), [identities, rows])
   const topRow = top ? rows.get(top.id) : undefined
   const missingTop = top && !topRow ? top.id : null
@@ -137,5 +165,5 @@ export function useWorkerDockTop(
       loadWindow(missingTop)
     }
   }, [missingTop, loadWindow])
-  return { top, topRow }
+  return { top, topRow, topMark: workerDockTopMark(top, identities, rows) }
 }

@@ -17,6 +17,7 @@ import { openMainWindow } from './startup/main-window/lazy-open-main-window'
 import { mainProcessState as state } from './startup/main-process-state'
 import { mainWindow } from './window/app-window-registry'
 import { sendToMainWindow } from './window/app-window-routing'
+import { startKeychainAuthorization } from './startup/startup-secret-store'
 import { runMainProcessPreflight } from './startup/main-process-preflight'
 import { runWslHolderUninstallPreflight } from './startup/uninstall/wsl-holder-uninstall-preflight'
 import { runAgentHooksUninstallPreflight } from './startup/uninstall/agent-hooks-uninstall-preflight'
@@ -215,11 +216,26 @@ if (preflightReady) {
   state.pluginInstallLinks.capture(process.argv)
   // The first renderer pulls on mount; nothing listens this early.
   state.osOpenedDocuments.capture(process.argv)
-  registerMainProcessIpcHandlers()
-  installMainProcessQuitHandlers()
+  const keychainReady = startKeychainAuthorization(handleMacAppActivation)
+  const registerProcessHandlers = (): void => {
+    registerMainProcessIpcHandlers()
+    installMainProcessQuitHandlers()
+  }
+  if (!keychainReady) {
+    registerProcessHandlers()
+  }
   void app.whenReady().then(async () => {
     try {
+      if (keychainReady) {
+        if (!(await keychainReady)) {
+          return
+        }
+        registerProcessHandlers()
+      }
       await wslHostsGateReady
+      if (keychainReady && state.isQuitting) {
+        return
+      }
       await initializeMainProcessReady({
         openMainWindow,
         handleMacAppActivation

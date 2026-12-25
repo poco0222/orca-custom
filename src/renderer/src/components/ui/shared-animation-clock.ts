@@ -6,15 +6,20 @@ const SPINNER_ANIMATION_NAME = 'agent-spinner-rotate'
 const PULSE_ANIMATION_NAME = 'agent-working-pulse'
 // The stale-review shimmer (text-shimmer.css); unanchored rows each repaint on their own frames.
 const SHIMMER_ANIMATION_NAME = 'tw-shimmer'
-// The worker chip's dot grid (main.css); every chip's wave lands on the same beat.
-const DOT_WAVE_ANIMATION_NAME = 'worker-dock-dot-wave'
+// The status marks' stars and heartbeat (agent-mark.css): every one on the page keeps the same time.
+const AGENT_MARK_ANIMATION_NAMES = [
+  'agent-mark-star',
+  'agent-mark-near',
+  'agent-mark-leap',
+  'agent-mark-beat'
+]
 
 const SHARED_CLOCK_ANIMATION_NAMES = new Set([
   SPINNER_ANIMATION_NAME,
   'qt-arc-spin',
   PULSE_ANIMATION_NAME,
   SHIMMER_ANIMATION_NAME,
-  DOT_WAVE_ANIMATION_NAME
+  ...AGENT_MARK_ANIMATION_NAMES
 ])
 
 /** True for a loop that steps on the document's shared clock (start time 0). */
@@ -112,20 +117,8 @@ export function handleShimmerAnimationStart(event: React.AnimationEvent<HTMLElem
   anchorToDocumentClock(event, SHIMMER_ANIMATION_NAME)
 }
 
-// Handled on the grid: the first (undelayed) cell's start anchors all nine at once, so a later cell
-// never snaps to the shared phase when its own delayed start fires.
-export function handleDotWaveAnimationStart(event: React.AnimationEvent<HTMLElement>): void {
-  const grid = event.currentTarget
-  if (event.animationName !== DOT_WAVE_ANIMATION_NAME || typeof grid.getAnimations !== 'function') {
-    return
-  }
-  for (const animation of grid.getAnimations({ subtree: true })) {
-    if (
-      'animationName' in animation &&
-      animation.animationName === DOT_WAVE_ANIMATION_NAME &&
-      animation.startTime !== 0
-    ) {
-      animation.startTime = 0
-    }
+export function handleAgentMarkAnimationStart(event: React.AnimationEvent<HTMLElement>): void {
+  if (AGENT_MARK_ANIMATION_NAMES.includes(event.animationName)) {
+    anchorToDocumentClock(event, event.animationName)
   }
 }

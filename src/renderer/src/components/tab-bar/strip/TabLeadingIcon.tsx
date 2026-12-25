@@ -1,5 +1,6 @@
 import type React from 'react'
 import { Eye, ShieldAlert } from 'lucide-react'
+import type { AgentMarkKind } from '@/components/agent/status/mark/agent-mark'
 import { FileTypeIcon } from '@/components/icons/FileTypeIcon'
 import { BrowserFavicon } from '@/components/browser-pane/describe-page/browser-favicon'
 import { AgentCursorGlyph } from '../../browser-pane/agent-cursor/agent-cursor-glyph'
@@ -17,6 +18,7 @@ export type TabLeadingIconSpec =
       kind: 'terminal'
       agent: TerminalAgent | null
       activityStatus: TerminalTabActivityStatus
+      mark?: AgentMarkKind | null
       shell?: TerminalTab['shellOverride']
       showUnreadActivity: boolean
       progress?: number
@@ -72,6 +74,7 @@ export function TabLeadingIcon({
         tabId={motionKey}
         agent={spec.agent}
         activityStatus={spec.activityStatus}
+        mark={spec.mark}
         shell={spec.shell}
         showUnreadActivity={spec.showUnreadActivity}
         isActive={isActive}

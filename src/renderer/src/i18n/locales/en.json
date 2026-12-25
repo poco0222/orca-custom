@@ -21868,7 +21868,10 @@
         "elsewhereSpoken_other": "{{count}} workers running in other chats",
         "otherChats": "Other chats",
         "untitledChat": "Untitled chat",
-        "unknownAgent": "Agent"
+        "unknownAgent": "Agent",
+        "doneCount": "{{count}} done",
+        "commandsRunningCount_one": "{{count}} command running",
+        "commandsRunningCount_other": "{{count}} commands running"
       },
       "webhookSetup": {
         "heading": "Set up a webhook",
@@ -23385,6 +23388,11 @@
     "paneResize": {
       "resizeSplit": "Resize split",
       "resizeSidebar": "Resize sidebar"
+    },
+    "agentMark": {
+      "command": "Command running",
+      "stopped": "Stopped",
+      "done": "Done"
     }
   },
   "dashboardPopout": {
@@ -30244,5 +30252,16 @@
       "hostAsleep": "{{host}} is asleep. These forwards work again once it's woken: open a terminal on it to wake it.",
       "hostNeedsUpdate": "{{host}} needs an update on {{machine}} before these forwards work."
     }
+  },
+  "keychainWait": {
+    "waitingTitle": "Waiting for the keychain",
+    "waitingDetail": "If macOS asks for access, choose Allow to continue. Allowing it just this once is fine.",
+    "deniedTitle": "Keychain access was not granted",
+    "deniedDetail": "Orca needs its existing key to start. If your login keychain is locked, unlock it, then request access again.",
+    "lockedTitle": "macOS cannot ask for keychain access right now",
+    "lockedDetail": "Orca needs its existing key to start. If your login keychain is locked, unlock it, then request access again.",
+    "passwordNote": "Only macOS asks for your password",
+    "quit": "Quit",
+    "retry": "Request again"
   }
 }

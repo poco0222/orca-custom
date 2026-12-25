@@ -27,7 +27,9 @@ import { useNativeChatDisclosure } from '../disclosure/native-chat-disclosure-st
 import { cn } from '@/lib/class-names'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { useRetryCountdownSeconds } from './use-retry-countdown-seconds'
-import { useNativeChatWordsChange } from './use-native-chat-words-change'
+import '../../tools/flow/native-chat-flow-wave.css'
+import { NativeChatFlowWaveLayer } from '../../tools/flow/NativeChatFlowWaveLayer'
+import { useNativeChatFlowWave } from '../../tools/flow/use-native-chat-flow-wave'
 
 // Literal keys with literal fallbacks: a dynamic key registers no catalog reference.
 function statusLabel(
@@ -205,11 +207,13 @@ export function NativeChatTurnActivityLine({
   const disclosure = useNativeChatDisclosure(disclosureKey, false)
   const open = reasoning !== null && disclosure.open
   const labelId = useId()
-  // A retry's countdown ticks in place; only a change of what is said moves.
-  const { shownRef, goneRef } = useNativeChatWordsChange(
-    quiet || resolved.source === 'compacting' ? '' : label,
-    resolved.source === 'retry' ? 'retry' : undefined
-  )
+  const isRetry = resolved.source === 'retry'
+  const { rowRef, layerRef, onLightPass } = useNativeChatFlowWave<HTMLDivElement>({
+    live: !quiet && resolved.source !== 'compacting',
+    said: label,
+    kind: isRetry ? 'retry' : undefined,
+    isStatus: true
+  })
   // The body unmounts when collapsed; this line outlives it, so its reveal resumes on reopening.
   const heldReveals = useNativeChatHeldReveals(disclosureKey)
 
@@ -222,21 +226,20 @@ export function NativeChatTurnActivityLine({
   }
   const shownWords = (
     <span
-      ref={shownRef}
-      id={labelId}
-      className={cn(
-        'min-w-0 truncate text-chat-foreground',
-        resolved.source === 'retry' && 'tabular-nums'
-      )}
+      data-flow-words="words"
+      className={cn('min-w-0 truncate text-chat-foreground', isRetry && 'tabular-nums')}
     >
-      {quiet ? null : label}
+      <span id={labelId}>{quiet ? null : label}</span>
     </span>
   )
   return (
     <Collapsible open={open} onOpenChange={disclosure.setOpen}>
       {/* Keep one live region so label changes announce; overlay its trigger and place reasoning outside it. */}
       <div
+        ref={rowRef}
+        onAnimationIteration={onLightPass}
         data-flow-step=""
+        data-flow-light={quiet || isRetry ? undefined : 'on'}
         data-native-chat-turn-activity={quiet ? undefined : 'true'}
         data-state={open ? 'open' : 'closed'}
         aria-hidden={quiet || undefined}
@@ -261,7 +264,7 @@ export function NativeChatTurnActivityLine({
         ) : (
           shownWords
         )}
-        <span ref={goneRef} aria-hidden hidden data-flow-step-gone="" />
+        <NativeChatFlowWaveLayer layerRef={layerRef} />
         {reasoning ? (
           <>
             <NativeChatReasoningChevron />

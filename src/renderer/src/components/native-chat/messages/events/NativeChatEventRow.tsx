@@ -3,6 +3,8 @@ import { Check, ChevronRight, X } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { observeElementsResize } from '@/lib/dom/shared-resize-observer'
+import type { AgentMarkKind } from '@/components/agent/status/mark/agent-mark'
+import { AgentMarkBadge } from '@/components/agent/status/mark/AgentMark'
 import { AgentWorkingSpinner } from '@/components/agent/status/AgentWorkingSpinner'
 import { AgentQuestionIcon } from '@/components/agent/status/AgentQuestionIcon'
 import type { WorkerActivityBadge } from '../../../../../../shared/orchestration/workers/worker-activity-badge'
@@ -33,19 +35,27 @@ export type NativeChatEventBadge =
 /** The row's 14px mark with its state in a badge at the bottom right: a spinner while it runs, a red ✕ when it failed, a green ✓ when it passed. */
 export function NativeChatEventIcon({
   children,
+  mark,
   badge,
   badgeClassName,
   staticWorkingBadge = false
 }: {
   children: React.ReactNode
+  /** An agent's state, in place of a badge. */
+  mark?: AgentMarkKind | null
   badge?: NativeChatEventBadge | null
   badgeClassName?: string
   staticWorkingBadge?: boolean
 }): React.JSX.Element {
   return (
-    <span className="relative flex size-3.5 items-center justify-center">
+    <span
+      data-agent-marked={mark ?? undefined}
+      className="relative flex size-3.5 items-center justify-center"
+    >
       {children}
-      {badge ? (
+      {mark ? (
+        <AgentMarkBadge kind={mark} />
+      ) : badge ? (
         <span
           aria-hidden
           data-event-badge={badge}

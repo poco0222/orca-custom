@@ -180,6 +180,9 @@ export async function runPopoverChecks({ check, scene, assert }) {
   await check('under reduced motion the panel opens at once', () =>
     scene('twentyFolded720', {}, async (page) => {
       await page.emulateMedia({ reducedMotion: 'reduce' })
+      // The warm page may have left the pointer on the chip, which opens it.
+      await away(page)
+      await page.waitForTimeout(400)
       await toggle(page).focus()
       await page.keyboard.press('Enter')
       const [first] = await frames(page, 0)
@@ -217,6 +220,9 @@ export async function runPopoverChecks({ check, scene, assert }) {
 
   await check('Escape from a row returns focus to the chip; Tab order follows the chip', () =>
     scene('twentyFolded720', {}, async (page) => {
+      // The warm page may have left the pointer on the chip, which opens it.
+      await away(page)
+      await page.waitForTimeout(400)
       await toggle(page).focus()
       await page.keyboard.press('Enter')
       await page.keyboard.press('ArrowUp')

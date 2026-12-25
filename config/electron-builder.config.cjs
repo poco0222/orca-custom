@@ -640,7 +640,15 @@ module.exports = {
         context.packager.appInfo.id
       )
       const architecture = macSliceArch(context.arch, 'local-build compatibility')
-      if (!custom) {
+      if (custom) {
+        const keychainAddon = buildMacNativeAddon(
+          resourcesDir,
+          architecture,
+          'macos-keychain',
+          'orca_keychain.node'
+        )
+        await signMacStandaloneHelper(keychainAddon, 'Custom Keychain', context.packager)
+      } else {
         const schedulingAddon = buildMacShipItScheduling(resourcesDir, architecture)
         await signMacStandaloneHelper(schedulingAddon, 'ShipIt scheduling', context.packager)
       }

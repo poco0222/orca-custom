@@ -1,58 +1,19 @@
-import { Activity, CircleAlert, CircleCheck, CircleDashed } from 'lucide-react'
+import { CircleDashed } from 'lucide-react'
 import { useMemo, type ReactNode } from 'react'
-import { AgentQuestionIcon } from '@/components/agent/status/AgentQuestionIcon'
 import { agentStateLabel, type AgentDotState } from '@/components/agent/status/AgentStateDot'
 import { GlassStatus } from '@/components/agent/status/GlassStatus'
+import type { AgentMarkKind } from '@/components/agent/status/mark/agent-mark'
+import { agentMarkCorrection } from '@/components/agent/status/mark/agent-mark-label'
+import { AgentMarkBadge } from '@/components/agent/status/mark/AgentMark'
 import { SidebarInlineAgentCliIcon } from '@/components/dashboard/rows/DashboardAgentChildDisclosure'
 import { ForkMarkedName } from '@/components/native-chat/fork/ForkMarkedName'
 import { useTranslate } from '@/i18n/use-translate'
 import type { AgentType } from '../../../../../../shared/agent-status/contracts/agent-status-types'
 import { SidebarLogoProgress } from './SidebarAgentStatusLogo'
-import { useTreeLogoSpin } from './use-tree-logo-spin'
 import { treeTitleParts } from './tree-title-parts'
 import './glass-tree-row.css'
 
-const BADGE_PX = 12
-type Badge = 'question' | 'alert' | 'check' | 'activity' | 'dashed'
-
 const ATTENTION: readonly AgentDotState[] = ['waiting', 'blocked', 'permission']
-
-function badgeFor(state: AgentDotState, unread: boolean): Badge | null {
-  switch (state) {
-    case 'waiting':
-    case 'blocked':
-    case 'permission':
-      return 'question'
-    case 'failed':
-      return 'alert'
-    case 'monitoring':
-      return 'activity'
-    case 'unverifiable':
-    case 'unconfirmed':
-      return 'dashed'
-    case 'done':
-      return unread ? 'check' : null
-    case 'working':
-    case 'interrupted':
-    case 'idle':
-      return null
-  }
-}
-
-function BadgeGlyph({ badge }: { badge: Badge }): React.JSX.Element {
-  switch (badge) {
-    case 'question':
-      return <AgentQuestionIcon size={BADGE_PX} />
-    case 'alert':
-      return <CircleAlert size={BADGE_PX} aria-hidden />
-    case 'check':
-      return <CircleCheck size={BADGE_PX} aria-hidden />
-    case 'activity':
-      return <Activity size={BADGE_PX} aria-hidden />
-    case 'dashed':
-      return <CircleDashed size={BADGE_PX} aria-hidden />
-  }
-}
 
 export type GlassTreeRowBodyProps = {
   agentType: AgentType
@@ -60,8 +21,9 @@ export type GlassTreeRowBodyProps = {
   hideIcon: boolean
   tooltipLabel: string
   state: AgentDotState
+  /** What the logo wears; null for a state nobody can vouch for. */
+  mark: AgentMarkKind | null
   stateLabel: string
-  unread: boolean
   progress?: number
   /** The row's lead text, without the model; `forked` adds the fork mark. */
   title: string
@@ -83,20 +45,17 @@ export type GlassTreeRowBodyProps = {
   cacheTimer: ReactNode
 }
 
-/** A session row of the glass tree: logo (turning, badge), title +N, time, model, speed on one line. */
+/** A session row of the glass tree: logo and its mark, title +N, time, model, speed on one line. */
 export function GlassTreeRowBody(props: GlassTreeRowBodyProps): React.JSX.Element {
-  const { state, unread, notice, time, progress } = props
-  const running = state === 'working' || state === 'monitoring'
-  const logo = useTreeLogoSpin(running && !props.hideIcon, props.agentType)
-  const badge = props.hideIcon ? null : badgeFor(state, unread)
+  const { state, mark, notice, time, progress } = props
+  const stateLabel = agentMarkCorrection(mark, state, useTranslate()) ?? props.stateLabel
+  const unproven = state === 'unverifiable' || state === 'unconfirmed'
   const attention = ATTENTION.includes(state)
-  // These badges say what the words would; the words move to the logo's tooltip.
-  const quietNotice = badge !== null && badge !== 'question' && badge !== 'check'
-  const detail = [
-    props.stateLabel,
-    quietNotice && notice !== props.stateLabel ? notice : '',
-    time?.full
-  ]
+  // These marks say what the words would; the words move to the logo's tooltip.
+  const quietNotice =
+    !props.hideIcon &&
+    (unproven || state === 'failed' || state === 'monitoring' || state === 'interrupted')
+  const detail = [stateLabel, quietNotice && notice !== stateLabel ? notice : '', time?.full]
     .filter(Boolean)
     .join(' · ')
   return (
@@ -106,19 +65,24 @@ export function GlassTreeRowBody(props: GlassTreeRowBodyProps): React.JSX.Elemen
           <GlassStatus state={state} progress={progress} />
         </span>
       ) : (
-        <span ref={logo} data-tree-logo="" data-tree-badge={badge ?? undefined}>
+        <span
+          data-tree-logo=""
+          data-tree-badge={unproven ? 'unproven' : undefined}
+          data-agent-marked={mark ?? undefined}
+        >
           <SidebarInlineAgentCliIcon
             agentType={props.agentType}
             status={null}
             tooltipLabel={props.tooltipLabel}
             tooltipDetail={detail}
           />
-          {badge && (
-            <span data-tree-logo-badge={badge} aria-hidden>
-              <BadgeGlyph badge={badge} />
+          {mark && <AgentMarkBadge kind={mark} />}
+          {unproven && (
+            <span data-tree-logo-badge="" aria-hidden>
+              <CircleDashed size={12} aria-hidden />
             </span>
           )}
-          <span className="sr-only">{props.stateLabel}</span>
+          <span className="sr-only">{stateLabel}</span>
         </span>
       )}
       <TitleArea {...props} notice={quietNotice ? '' : notice} />
@@ -126,7 +90,7 @@ export function GlassTreeRowBody(props: GlassTreeRowBodyProps): React.JSX.Elemen
         <SidebarLogoProgress
           status={{
             state: attention ? 'attention' : 'running',
-            label: props.stateLabel,
+            label: stateLabel,
             progress
           }}
         />

@@ -21625,7 +21625,11 @@
         "subagentsAndCommandsRegion": "Sous-agents et commandes en arrière-plan",
         "allMixedRegion": "Workers, sous-agents et commandes en arrière-plan",
         "subagentCount_many": "{{count}} sous-agents",
-        "unknownAgent": "Agent"
+        "unknownAgent": "Agent",
+        "doneCount": "Terminés : {{count}}",
+        "commandsRunningCount_one": "{{count}} commande en cours",
+        "commandsRunningCount_other": "{{count}} commandes en cours",
+        "commandsRunningCount_many": "{{count}} commandes en cours"
       },
       "webhookSetup": {
         "heading": "Configurer un webhook",
@@ -23286,6 +23290,11 @@
     "integrations": {
       "statusUnavailable": "Indisponible",
       "hostUnreachable": "Impossible de joindre {{host}}."
+    },
+    "agentMark": {
+      "command": "Commande en cours",
+      "stopped": "Arrêté",
+      "done": "Terminé"
     }
   },
   "dashboardPopout": {
@@ -30744,5 +30753,16 @@
       "hostAsleep": "{{host}} est en veille. Ces redirections fonctionneront à nouveau dès son réveil : ouvrez un terminal dessus pour le réveiller.",
       "hostNeedsUpdate": "{{host}} doit être mis à jour sur {{machine}} pour que ces redirections fonctionnent."
     }
+  },
+  "keychainWait": {
+    "waitingTitle": "En attente du trousseau",
+    "waitingDetail": "Si macOS demande l'accès, choisissez Autoriser pour continuer. Une autorisation unique suffit.",
+    "deniedTitle": "L'accès au trousseau n'a pas été accordé",
+    "deniedDetail": "Orca a besoin de sa clé existante pour démarrer. Si le trousseau de session est verrouillé, déverrouillez-le, puis redemandez l'accès.",
+    "lockedTitle": "macOS ne peut pas demander l'accès pour le moment",
+    "lockedDetail": "Orca a besoin de sa clé existante pour démarrer. Si le trousseau de session est verrouillé, déverrouillez-le, puis redemandez l'accès.",
+    "passwordNote": "Seul macOS demande votre mot de passe",
+    "quit": "Quitter",
+    "retry": "Redemander"
   }
 }

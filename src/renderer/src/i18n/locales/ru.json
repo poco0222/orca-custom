@@ -22406,7 +22406,12 @@
         "workersAndSubagentsRegion": "Исполнители и субагенты",
         "subagentCount_few": "Субагентов: {{count}}",
         "subagentCount_many": "Субагентов: {{count}}",
-        "unknownAgent": "Агент"
+        "unknownAgent": "Агент",
+        "doneCount": "Готово: {{count}}",
+        "commandsRunningCount_one": "Выполняется {{count}} команда",
+        "commandsRunningCount_few": "Выполняются {{count}} команды",
+        "commandsRunningCount_many": "Выполняется {{count}} команд",
+        "commandsRunningCount_other": "Выполняется {{count}} команды"
       },
       "webhookSetup": {
         "heading": "Настройка вебхука",
@@ -24191,6 +24196,11 @@
     "integrations": {
       "statusUnavailable": "Недоступно",
       "hostUnreachable": "Не удалось подключиться к {{host}}."
+    },
+    "agentMark": {
+      "command": "Выполняется команда",
+      "stopped": "Остановлен",
+      "done": "Готово"
     }
   },
   "dashboardPopout": {
@@ -31316,5 +31326,16 @@
       "hostAsleep": "{{host}} в спящем режиме. Эти перенаправления снова заработают после пробуждения: откройте на нём терминал, чтобы разбудить его.",
       "hostNeedsUpdate": "Чтобы эти перенаправления работали, нужно обновить {{host}} на {{machine}}."
     }
+  },
+  "keychainWait": {
+    "waitingTitle": "Ожидание связки ключей",
+    "waitingDetail": "Если macOS запросит доступ, выберите «Разрешить», чтобы продолжить. Достаточно разрешить один раз.",
+    "deniedTitle": "Доступ к связке ключей не получен",
+    "deniedDetail": "Для запуска Orca нужен существующий ключ. Если связка ключей «Вход» заблокирована, разблокируйте её и запросите доступ снова.",
+    "lockedTitle": "Сейчас macOS не может запросить доступ",
+    "lockedDetail": "Для запуска Orca нужен существующий ключ. Если связка ключей «Вход» заблокирована, разблокируйте её и запросите доступ снова.",
+    "passwordNote": "Пароль запрашивает только macOS",
+    "quit": "Выйти",
+    "retry": "Запросить снова"
   }
 }

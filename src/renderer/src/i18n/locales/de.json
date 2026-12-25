@@ -21560,7 +21560,10 @@
         "subagentCount_other": "{{count}} Unteragenten",
         "subagentsAndCommandsRegion": "Unteragenten und Hintergrundbefehle",
         "allMixedRegion": "Worker, Unteragenten und Hintergrundbefehle",
-        "unknownAgent": "Agent"
+        "unknownAgent": "Agent",
+        "doneCount": "{{count}} fertig",
+        "commandsRunningCount_one": "{{count}} Befehl läuft",
+        "commandsRunningCount_other": "{{count}} Befehle laufen"
       },
       "webhookSetup": {
         "heading": "Webhook einrichten",
@@ -23242,6 +23245,11 @@
     "integrations": {
       "statusUnavailable": "Nicht verfügbar",
       "hostUnreachable": "{{host}} ist nicht erreichbar."
+    },
+    "agentMark": {
+      "command": "Befehl läuft",
+      "stopped": "Gestoppt",
+      "done": "Fertig"
     }
   },
   "dashboardPopout": {
@@ -30087,5 +30095,16 @@
       "hostAsleep": "{{host}} befindet sich im Ruhezustand. Diese Weiterleitungen funktionieren wieder, sobald er aufgeweckt wird: Öffne ein Terminal darauf, um ihn aufzuwecken.",
       "hostNeedsUpdate": "{{host}} benötigt ein Update auf {{machine}}, bevor diese Weiterleitungen funktionieren."
     }
+  },
+  "keychainWait": {
+    "waitingTitle": "Warten auf den Schlüsselbund",
+    "waitingDetail": "Wenn macOS nach Zugriff fragt, „Erlauben“ wählen, um fortzufahren. Einmaliges Erlauben genügt.",
+    "deniedTitle": "Kein Zugriff auf den Schlüsselbund",
+    "deniedDetail": "Orca braucht zum Starten den vorhandenen Schlüssel. Falls der Anmeldeschlüsselbund gesperrt ist, zuerst entsperren, dann erneut anfragen.",
+    "lockedTitle": "macOS kann gerade nicht nach Zugriff fragen",
+    "lockedDetail": "Orca braucht zum Starten den vorhandenen Schlüssel. Falls der Anmeldeschlüsselbund gesperrt ist, zuerst entsperren, dann erneut anfragen.",
+    "passwordNote": "Nur macOS fragt nach dem Passwort",
+    "quit": "Beenden",
+    "retry": "Erneut anfragen"
   }
 }

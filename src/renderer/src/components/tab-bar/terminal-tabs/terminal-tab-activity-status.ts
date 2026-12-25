@@ -39,6 +39,8 @@ export type TerminalTabActivityFlags = AgentPaneActivityFlags & {
   paneIds: Set<string>
   /** Panes whose row went stale; suppress generated permission labels only. */
   stalePaneIds: Set<string>
+  /** The rows behind these flags. */
+  entries: AgentStatusEntry[]
   /** Newest program progress per status it would drive, so ring tone and percent share a pane. */
   programProgress: Partial<Record<ProgressRingStatus, PaneProgramProgress>>
 }
@@ -93,6 +95,7 @@ export function getTerminalTabActivityFlags(
     const flags = getOrCreateTerminalTabActivityFlags(flagsByTabId, identity.tabId)
     flags.paneIds.add(identity.paneId)
     applyAgentPaneActivityFlags(flags, entry)
+    flags.entries.push(entry)
     recordPaneProgramProgress(flags, entry)
   }
 
@@ -116,6 +119,7 @@ function getOrCreateTerminalTabActivityFlags(
       hasLiveDone: false,
       paneIds: new Set(),
       stalePaneIds: new Set(),
+      entries: [],
       programProgress: {}
     }
     flagsByTabId.set(tabId, flags)

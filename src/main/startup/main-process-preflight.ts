@@ -1,3 +1,4 @@
+import { installStartupSecretStore } from './startup-secret-store'
 import { installElectronNativeServices } from '../host/electron-native-services'
 import { captureBackendBootstrap } from '../backend-desktop/backend-supervisor'
 import { app } from 'electron'
@@ -57,8 +58,6 @@ import { SINGLE_INSTANCE_ALREADY_RUNNING_EXIT_CODE } from '../../shared/app-life
 import { setAppEnvironment } from '../../shared/app-lifecycle/app-environment'
 import { ElectronAppEnvironment } from '../host/electron-app-environment'
 import { installMainProcessTreeKillGate } from '../pty/process-retirement/own-chromium-tree-kill-guard'
-import { setSecretStore } from '../../shared/secure-storage/secret-store'
-import { ElectronSecretStore } from '../host/electron-secret-store'
 import { selectLinuxKeyringBackend } from './linux-runtime/select-linux-keyring-backend'
 import { initDataPath, getCanonicalUserDataPath } from '../persistence/loading-store/user-data-path'
 import { applyMacPressAndHoldDefaultAtStartup } from '../window/desktop-integration/macos-press-and-hold-default'
@@ -276,7 +275,7 @@ function initializeMainProcessPreflight(options: MainProcessPreflightOptions): b
   )
   // Select Linux os_crypt before credential reads/config initialization; install lazy secret access before Store without triggering pre-ready Keychain resolution.
   selectLinuxKeyringBackend()
-  setSecretStore(new ElectronSecretStore())
+  installStartupSecretStore()
   installElectronNativeServices()
   // Couple only dev desktop lifetime; serve must outlive its CLI shim/background-shell parent.
   const shouldCoupleToDevParent = isDev && !state.isServeMode
@@ -293,12 +292,16 @@ function initializeMainProcessPreflight(options: MainProcessPreflightOptions): b
     appVersion: app.getVersion()
   })
   initOrcaProfilePaths()
-  // Recover cross-profile moves before Store opens either profile so no reader sees half-committed ownership.
-  const profileUserDataPath = getProfileUserDataPath()
-  recoverPendingProfileProjectMoves(
-    profileUserDataPath,
-    getActiveProfileStateLocation(profileUserDataPath)?.profileId
-  )
+  // Recovery can rewrite both profiles. Wait for authorization before even resolving the active one.
+  const recoverProfileMoves = (): void => {
+    const root = getProfileUserDataPath()
+    recoverPendingProfileProjectMoves(root, getActiveProfileStateLocation(root)?.profileId)
+  }
+  if (state.requiresCustomMacKeychain) {
+    state.recoverProfileMovesAfterUnlock = recoverProfileMoves
+  } else {
+    recoverProfileMoves()
+  }
   // Capture stats/usage paths before app naming can shift userData.
   initStatsPath()
   captureBackendBootstrap()

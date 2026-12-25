@@ -22,11 +22,11 @@ import {
 } from '../../../../../../shared/agent-session/view/messages/agent-message-presentation'
 import { agentMessageTranscriptText } from '../../../../../../shared/agent-session/view/messages/agent-message-display-text'
 import { agentMessageSessionWorker } from '../../../../../../shared/agent-session/view/messages/agent-message-dispatch'
+import type { SenderMark } from '@/components/agent/status/mark/agent-mark'
 import {
-  senderActivityBadge,
-  sessionWorkerActivityBadge,
-  type WorkerActivityBadge
-} from '../../../../../../shared/orchestration/workers/worker-activity-badge'
+  useCoordinatorSenderMark,
+  useWorkerSenderMark
+} from '@/components/agent/status/mark/use-worker-sender-mark'
 import { useAgentMessageSenderName } from '../agent-senders/native-chat-agent-message-sender-label'
 import { useBotItemOwnerName } from '@/lib/bot-item-owner-name'
 import {
@@ -42,6 +42,7 @@ import { NativeChatAgentMessageRow } from './NativeChatAgentMessageRow'
 import { FoldedMailIconStack, FoldedMailSenderGlyph } from './NativeChatFoldedMailIcons'
 import { agentMessageRowFallback, agentMessageRowLead } from './agent-message-row-lead'
 
+const NO_MARK: SenderMark = { mark: null }
 const BOT_ROW_TILE = 'size-4 rounded-full border-0 text-3xs'
 
 type FoldedMailCardProps = {
@@ -61,7 +62,7 @@ export function NativeChatFoldedMailCard(props: FoldedMailCardProps): React.JSX.
   return props.folded.singleSender && !props.message.queued ? (
     <FoldedWorkerMailCard {...props} />
   ) : (
-    <FoldedMailCardContent {...props} badge={null} />
+    <FoldedMailCardContent {...props} state={NO_MARK} />
   )
 }
 
@@ -73,12 +74,11 @@ function FoldedWorkerMailCard(props: FoldedMailCardProps) {
     props.worktreeId,
     props.target
   )
-  const badge = worker
-    ? sessionWorkerActivityBadge(worker)
-    : sender?.relation === 'worker' || sender?.party.address.startsWith('dispatch:')
-      ? senderActivityBadge(view.dot)
-      : null
-  return <FoldedMailCardContent {...props} badge={badge} />
+  const fromWorker =
+    worker || sender?.relation === 'worker' || sender?.party.address.startsWith('dispatch:')
+  const workerState = useWorkerSenderMark(worker, sender, view.dot)
+  const coordinatorState = useCoordinatorSenderMark(sender, view.dot)
+  return <FoldedMailCardContent {...props} state={fromWorker ? workerState : coordinatorState} />
 }
 
 const FoldedMailCardContent = memo(function FoldedMailCardContent({
@@ -88,8 +88,8 @@ const FoldedMailCardContent = memo(function FoldedMailCardContent({
   worktreeId,
   target,
   onRefolded,
-  badge
-}: FoldedMailCardProps & { badge: WorkerActivityBadge | null }): React.JSX.Element {
+  state
+}: FoldedMailCardProps & { state: SenderMark }): React.JSX.Element {
   const t = useTranslate()
   const heading = agentMessageHeading(from, message)
   const lead = agentMessageRowLead(heading, t)
@@ -122,12 +122,12 @@ const FoldedMailCardContent = memo(function FoldedMailCardContent({
   return (
     <NativeChatAgentMessageRow
       className={waiting ? 'w-full opacity-70' : 'w-full'}
-      iconStack={!badge && !isItemMail}
-      badge={isItemMail ? null : badge}
+      iconStack={!state.mark && !isItemMail}
+      {...(isItemMail ? NO_MARK : state)}
       icon={
         isItemMail ? (
           <ListTodo className="size-3.5 text-chat-foreground-faint" aria-hidden />
-        ) : badge && sender ? (
+        ) : state.mark && sender ? (
           <FoldedMailSenderGlyph
             sender={sender}
             worktreeId={worktreeId}

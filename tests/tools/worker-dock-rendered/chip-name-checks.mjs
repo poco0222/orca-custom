@@ -92,15 +92,15 @@ export async function runChipNameChecks({ check, scene, assert }) {
       })
   )
 
-  await check('the only failed worker: the chip counts it, with the failed dot', () =>
+  await check('the only failed worker: the chip counts it, with the failed mark', () =>
     scene('lastFailedDetails720', {}, async (page) => {
       if (await expanded(page)) {
         await toggle(page).click()
       }
       const text = await title(page)
       assert(text === '1 failed', `chip shows "${text}"`)
-      const dot = await toggle(page).locator('.bg-destructive').count()
-      assert(dot === 1, 'chip lacks the failed dot')
+      const mark = await toggle(page).locator('[data-agent-mark="failed"]').count()
+      assert(mark === 1, 'chip lacks the failed mark')
     })
   )
 }

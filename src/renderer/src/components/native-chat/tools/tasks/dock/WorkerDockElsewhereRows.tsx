@@ -127,7 +127,7 @@ export function WorkerDockElsewhereRow({
         }
         className="py-2 after:absolute after:inset-0 after:rounded-md focus-visible:ring-0 focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
         onClick={(event) => onOpen(entry, event.currentTarget)}
-        icon={<WorkerDockGlyph glyph="running" />}
+        icon={<WorkerDockGlyph mark="running" />}
         title={
           <span data-worker-dock-elsewhere-title="" title={title}>
             {title}

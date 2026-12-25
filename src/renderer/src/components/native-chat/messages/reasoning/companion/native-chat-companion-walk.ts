@@ -2,7 +2,7 @@ type Point = { x: number; y: number }
 
 const BOX_PX = 16
 const STIFFNESS = 13
-/** Farther than this the dots fade in at the new place instead of flying past what is being read. */
+/** Farther than this the orb fades in at the new place instead of flying past what is being read. */
 const FARTHEST_WALK_PX = 320
 const FADE_IN_MS = 320
 
@@ -30,7 +30,7 @@ class Spring {
   }
 }
 
-/** Keeps the dots on a slot of the transcript, in the transcript's own coordinates, so scrolling costs nothing. */
+/** Keeps the orb on a slot of the transcript, in the transcript's own coordinates, so scrolling costs nothing. */
 export class NativeChatCompanionWalk {
   private slot: Element | null = null
   private goal: Point = { x: 0, y: 0 }
@@ -64,7 +64,7 @@ export class NativeChatCompanionWalk {
     const scrolled = this.scrollTop - last.scrollTop
     const held = this.still || this.away || this.width !== last.width
 
-    // The scroll took the change up, so on screen the slot stood still and the dots must too.
+    // The scroll took the change up, so on screen the slot stood still and the orb must too.
     if (!held && sameSlot && scrolled !== 0 && Math.abs(moved - scrolled) < 2) {
       this.x.set(this.goal.x)
       this.y.at += moved
@@ -75,7 +75,7 @@ export class NativeChatCompanionWalk {
     const near =
       Math.abs(this.goal.y - this.y.at) <=
       Math.min(FARTHEST_WALK_PX, this.scroller.clientHeight / 2)
-    // Their own slot may slip below the fold before the scroll catches up; they go along with it.
+    // Its own slot may slip below the fold before the scroll catches up; it goes along with it.
     if (!held && near && inView(this.y.at) && (sameSlot || inView(this.goal.y))) {
       // Along the text only: a slot that moves sideways moved with the whole column.
       if (sameSlot) {
@@ -84,7 +84,7 @@ export class NativeChatCompanionWalk {
       this.wake()
       return
     }
-    // Only another slot is an arrival; a reply that grows would fade its dots in line after line.
+    // Only another slot is an arrival; a reply that grows would fade its orb in line after line.
     const arrives = !held && !sameSlot && inView(this.goal.y)
     this.settle()
     if (arrives) {
@@ -104,7 +104,7 @@ export class NativeChatCompanionWalk {
     }
   }
 
-  /** While nobody sees them the dots keep to their slot without any motion of their own. */
+  /** While nobody sees it the orb keeps to its slot without any motion of its own. */
   setAway(away: boolean): void {
     this.away = away
     if (away) {

@@ -18,6 +18,7 @@ import { structuredSessionBackgroundTaskGroups } from './background-task-roster'
 import { useWorkerDockStructuralValue } from './dock/NativeChatWorkerDockFrame'
 import { WorkerDockRoster } from './dock/WorkerDockRoster'
 import type { WorkerDockElsewhereEntry } from '../../../../../../shared/orchestration/dock/worker-dock'
+import type { WorkerDockRowFacts } from './dock/worker-dock-card-order'
 import type { WorkerDockRowView } from './dock/WorkerDockRow'
 import type { WorkerDockExpandedDetail } from './dock/worker-dock-open'
 
@@ -40,6 +41,11 @@ function providerRowState(row: AgentChildRowModel): WorkerDockRowView['state'] {
     case 'working':
       return 'running'
   }
+}
+
+/** A subagent between tasks only rests; one that settled, or a command that ended, is done. */
+function providerRowFinished(row: AgentChildRowModel): 'done' | undefined {
+  return row.displayState === 'done' ? 'done' : undefined
 }
 
 function workerChildren(row: AgentChildRowModel): AgentChildRowModel[] {
@@ -75,7 +81,7 @@ export function NativeChatBackgroundTasksStatus(liveProps: {
   /** The agent whose view the pane shows. */
   currentAgentId?: string | null
   workerRows?: ReadonlyMap<string, WorkerDockRowView>
-  workerIdentities?: readonly {
+  workerIdentities?: readonly (WorkerDockRowFacts & {
     id: string
     /** Absent on an orchestration worker's identity. */
     kind?: string
@@ -83,7 +89,7 @@ export function NativeChatBackgroundTasksStatus(liveProps: {
     changedAt: number | null
     settlement: string | null
     ownerActionsAvailable: boolean
-  }[]
+  })[]
   sessionId?: string
   onOpenWorker?: (row: WorkerDockRowView, opener: HTMLElement) => void
   expandedWorkerDetail?: WorkerDockExpandedDetail | null
@@ -135,7 +141,8 @@ export function NativeChatBackgroundTasksStatus(liveProps: {
           .map((row) => ({
             id: `${row.kind}:${row.id}`,
             kind: row.kind,
-            state: providerRowState(row)
+            state: providerRowState(row),
+            finished: providerRowFinished(row)
           }))
       )
     ],
@@ -167,6 +174,7 @@ export function NativeChatBackgroundTasksStatus(liveProps: {
               agentChildRowDetailText(row, Date.now()),
             model: row.model ?? null,
             state,
+            finished: providerRowFinished(row),
             changedAt: view?.settledAt ?? row.firstObservedAt ?? null,
             startedAt: row.firstObservedAt || null,
             reason:

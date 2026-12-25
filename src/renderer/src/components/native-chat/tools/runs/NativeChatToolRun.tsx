@@ -1,4 +1,5 @@
 import '../native-chat-tool-flow.css'
+import '../flow/native-chat-flow-wave.css'
 import { useMemo } from 'react'
 import { NativeChatExpandable } from '../../messages/disclosure/NativeChatExpandable'
 import { useNativeChatDisclosure } from '../../messages/disclosure/native-chat-disclosure-store'
@@ -34,6 +35,8 @@ import { nativeChatToolRowVerb } from '../lines/native-chat-tool-line-label'
 import { NativeChatToolRunIcon } from '../lines/NativeChatToolIcon'
 import { NativeChatToolRunCallCounts } from './NativeChatToolRunCallCounts'
 import { NativeChatToolRunMemberList } from './NativeChatToolRunMemberList'
+import { NativeChatFlowWaveLayer } from '../flow/NativeChatFlowWaveLayer'
+import { useNativeChatFlowWave } from '../flow/use-native-chat-flow-wave'
 import { NativeChatBrowserRunPageButton } from './NativeChatBrowserPageButton'
 import { NativeChatImageAttachments } from '../../media/images/NativeChatImageAttachments'
 import { NativeChatMcpApps } from '../../mcp-apps/NativeChatMcpApps'
@@ -174,6 +177,20 @@ export function NativeChatToolRun({
           count: callCount,
           defaultValue_one: '{{count}} tool call'
         })
+  const runWords = runSentence ?? fallbackLabel
+  const peekText = (open ? null : liveLine) ?? (solo ? null : latestCallLabel)
+  const { rowRef, layerRef, onLightPass } = useNativeChatFlowWave<HTMLButtonElement>({
+    live,
+    said: JSON.stringify([
+      solo && soloLabel ? [solo.call.name, soloLabel, solo.call.durationMs, solo.call.exitCode] : 0,
+      runWords,
+      peekText,
+      failedCallCount,
+      interruptedCallCount,
+      runSucceeded,
+      open
+    ])
+  })
 
   // Standalone rosters/tasks have no tool calls for a header to summarize.
   if (blocks.length === 0) {
@@ -200,7 +217,9 @@ export function NativeChatToolRun({
         <div className="flex items-center gap-1">
           {/* Keep one header across live/settled states, so its words change in place. */}
           <button
+            ref={rowRef}
             type="button"
+            onAnimationIteration={onLightPass}
             onClick={() => {
               setOpen(!open)
               if (solo) {
@@ -213,7 +232,8 @@ export function NativeChatToolRun({
             aria-live="polite"
             data-flow-disclosure=""
             data-flow-busy={(solo ? runningCall !== null : live) ? '' : undefined}
-            data-native-chat-tool-run-state={live ? 'live' : 'settled'}
+            data-flow-light={live ? (runningCall !== null ? 'on' : 'between') : undefined}
+            data-native-chat-tool-run-state={live ? 'running' : 'settled'}
           >
             {/* The working pair stands in for the icon while a call runs, and marks the slot it holds. */}
             <span
@@ -228,7 +248,7 @@ export function NativeChatToolRun({
             </span>
             {solo && soloLabel ? (
               <>
-                <span data-flow-tool="verb">
+                <span data-flow-tool="verb" data-flow-words="words">
                   {soloLabel.verb ? (
                     nativeChatToolRowVerb(soloLabel.verb, t)
                   ) : (
@@ -236,7 +256,7 @@ export function NativeChatToolRun({
                   )}
                 </span>
                 {soloLabel.target && soloLabel.target !== '{}' ? (
-                  <span data-flow-tool="object" title={soloLabel.title}>
+                  <span data-flow-tool="object" data-flow-words="words" title={soloLabel.title}>
                     {soloLabel.target}
                   </span>
                 ) : null}
@@ -247,7 +267,9 @@ export function NativeChatToolRun({
                 />
               </>
             ) : (
-              <span data-flow-tool="object">{runSentence ?? fallbackLabel}</span>
+              <span data-flow-tool="object" data-flow-words="words">
+                {runWords}
+              </span>
             )}
             <NativeChatToolRunCallCounts
               // A lone command's exit code already says it failed.
@@ -256,13 +278,14 @@ export function NativeChatToolRun({
             />
             {/* Mark only stated success after settlement; idle gaps between live calls are not completion. */}
             {!solo && !live && runSucceeded ? (
-              <Check aria-hidden className="ml-1.5 size-3 shrink-0" />
+              <span aria-hidden data-flow-aside="" className="ml-1.5 shrink-0">
+                <Check className="size-3" />
+              </span>
             ) : null}
             {!solo && latestCallLabel ? <span className="sr-only">{latestCallLabel}</span> : null}
             <ChevronRight aria-hidden data-flow-tool="chevron" />
-            <NativeChatToolPeek
-              text={(open ? null : liveLine) ?? (solo ? null : latestCallLabel)}
-            />
+            <NativeChatToolPeek text={peekText} />
+            <NativeChatFlowWaveLayer layerRef={layerRef} />
           </button>
           <NativeChatBrowserRunPageButton calls={headerBlocks.filter(isToolCallBlock)} />
         </div>

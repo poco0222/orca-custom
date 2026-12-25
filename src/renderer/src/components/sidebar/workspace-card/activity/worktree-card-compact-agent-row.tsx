@@ -13,6 +13,7 @@ import {
   agentStateProgressLabel,
   type AgentDotState
 } from '@/components/agent/status/AgentStateDot'
+import { agentMarkFor } from '@/components/agent/status/mark/agent-mark'
 import { SidebarLogoProgress, sidebarRowLogo } from './SidebarAgentStatusLogo'
 import { agentChildRowText } from '@/components/agent/status/agent-child-row-text'
 import { SidebarChildDetails, sidebarChildTitle, sidebarMainTitle } from './SidebarChildDetails'
@@ -266,7 +267,7 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
     />
   )
   const statusState = agent.childRow?.displayState ?? dotState
-  // The glass tree turns its own logos; elsewhere a glass row turns on hover.
+  // The glass tree's logos hold still under their marks; elsewhere a glass row turns on hover.
   const logoKey = glass && !inTree ? `tree:${agent.paneKey}` : null
   const logoTurn = useLogoMotion(logoKey, glass ? statusState : undefined, agent.agentType)
   const logoStatusLabel =
@@ -286,8 +287,8 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
         hideIcon={hideIcon}
         tooltipLabel={cliTooltipLabel}
         state={statusState}
+        mark={agentMarkFor(statusState, agent.childRow ? undefined : agent.entry)}
         stateLabel={logoStatusLabel}
-        unread={isUnvisited}
         progress={presentation.progress}
         title={leadingText === primary && short ? short.title : leadingText}
         forked={forkNamed && leadingText === primary}

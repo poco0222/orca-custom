@@ -1,0 +1,128 @@
+/* A working row's words change behind a soft wave (native-chat-flow-wave.ts) under one quiet light.
+   These are handed down by name: inherited, each step of the light would restyle every letter in the row. */
+@property --flow-pass {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+@property --flow-glow {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+@property --flow-dim {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 1;
+}
+
+[data-flow-wave-layer] {
+  display: none;
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+  user-select: none;
+  white-space: pre;
+
+  > [data-flow-wave-group] {
+    position: absolute;
+    inset: 0;
+
+    > i {
+      position: absolute;
+      top: 5px;
+      left: 0;
+      font-style: normal;
+      filter: blur(0);
+
+      &::before {
+        content: attr(data-letter);
+      }
+    }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (prefers-contrast: no-preference) and (forced-colors: none) {
+  :root:not([data-reduce-effects]) {
+    [data-flow-wave] {
+      [data-flow-words] {
+        -webkit-text-fill-color: transparent;
+      }
+
+      > [data-flow-wave-layer] {
+        display: block;
+      }
+    }
+
+    :is([data-flow-light], [data-flow-wave]) {
+      transition:
+        color 300ms ease-out,
+        --flow-dim 300ms ease-out,
+        --flow-glow 420ms ease-in-out;
+
+      > *,
+      :is([data-flow-words='words'], [data-flow-wave-group='words']) {
+        --flow-pass: inherit;
+        --flow-glow: inherit;
+        --flow-dim: inherit;
+      }
+    }
+
+    [data-flow-light]:not(:hover, [aria-expanded='true'], [data-state='open']) {
+      --flow-dim: 0.68;
+
+      &[data-flow-tool='line'],
+      &[data-flow-step] :is([data-flow-words='words'], [data-flow-wave-group='words']) {
+        color: var(--chat-foreground-strong);
+      }
+
+      &[data-flow-light='on'] {
+        --flow-glow: 1;
+      }
+    }
+
+    [data-flow-light] {
+      animation: flow-light-pass 2s linear infinite;
+
+      > [data-flow-tool='peek'],
+      > [data-flow-wave-layer] > [data-flow-wave-group='side'] {
+        color: color-mix(in srgb, var(--chat-foreground-faint) 80%, transparent);
+      }
+    }
+
+    [data-flow-wave]:not([data-flow-light]) [data-flow-wave-group='side'] {
+      color: color-mix(in srgb, var(--chat-foreground-faint) 80%, transparent);
+    }
+
+    /* The words' own texts and the wave's letters lie under the same light: half the words wide, two seconds a pass. */
+    :is([data-flow-light], [data-flow-wave])
+      :is([data-flow-words='words'], [data-flow-wave-group='words']) {
+      --flow-band: max(var(--flow-words, 130px) * 0.5, 44px);
+      mask:
+        linear-gradient(
+            90deg,
+            transparent,
+            rgb(0 0 0 / calc(var(--flow-glow) * 0.15)) 17%,
+            rgb(0 0 0 / calc(var(--flow-glow) * 0.5)) 33%,
+            rgb(0 0 0 / var(--flow-glow)) 50%,
+            rgb(0 0 0 / calc(var(--flow-glow) * 0.5)) 67%,
+            rgb(0 0 0 / calc(var(--flow-glow) * 0.15)) 83%,
+            transparent
+          )
+          no-repeat
+          calc(
+            25px - var(--flow-from, 0px) - var(--flow-band) + var(--flow-pass) *
+              (var(--flow-words, 130px) + var(--flow-band))
+          )
+          0 / var(--flow-band) 100%,
+        linear-gradient(rgb(0 0 0 / var(--flow-dim)) 0 0);
+    }
+  }
+}
+
+@keyframes flow-light-pass {
+  to {
+    --flow-pass: 1;
+  }
+}

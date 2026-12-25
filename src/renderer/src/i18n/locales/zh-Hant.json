@@ -21572,7 +21572,10 @@
         "elsewhereRow_one": "{{chat}}，{{count}} 個工作者正在執行，開啟聊天",
         "elsewhereRowStatic_one": "{{chat}}，{{count}} 個工作者正在執行",
         "elsewhereSpoken_one": "其他聊天中有 {{count}} 個工作者正在執行",
-        "unknownAgent": "代理程式"
+        "unknownAgent": "代理程式",
+        "doneCount": "{{count}} 個已完成",
+        "commandsRunningCount_one": "{{count}} 個命令執行中",
+        "commandsRunningCount_other": "{{count}} 個命令執行中"
       },
       "webhookSetup": {
         "heading": "設定 Webhook",
@@ -23254,6 +23257,11 @@
     "integrations": {
       "statusUnavailable": "無法使用",
       "hostUnreachable": "無法連線到 {{host}}。"
+    },
+    "agentMark": {
+      "command": "命令執行中",
+      "stopped": "已停止",
+      "done": "完成"
     }
   },
   "dashboardPopout": {
@@ -30099,5 +30107,16 @@
       "hostAsleep": "{{host}} 已休眠。喚醒後，這些轉送將恢復正常：在其上開啟終端機即可喚醒。",
       "hostNeedsUpdate": "需要先在 {{machine}} 上更新 {{host}}，這些轉送才能正常運作。"
     }
+  },
+  "keychainWait": {
+    "waitingTitle": "正在等待鑰匙圈回應",
+    "waitingDetail": "如果 macOS 顯示授權視窗，選擇「允許」即可繼續。只允許這一次也可以。",
+    "deniedTitle": "未取得鑰匙圈授權",
+    "deniedDetail": "需要原有的金鑰才能啟動。如果登入鑰匙圈已鎖定，請先解鎖，再重新要求。",
+    "lockedTitle": "暫時無法要求鑰匙圈授權",
+    "lockedDetail": "需要原有的金鑰才能啟動。如果登入鑰匙圈已鎖定，請先解鎖，再重新要求。",
+    "passwordNote": "密碼只在 macOS 系統視窗中輸入",
+    "quit": "結束",
+    "retry": "重新要求"
   }
 }

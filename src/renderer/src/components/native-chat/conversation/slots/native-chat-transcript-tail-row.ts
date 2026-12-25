@@ -10,7 +10,10 @@ import {
 } from '../../../../../../shared/native-chat/transcript/row-content/native-chat-live-line'
 import { structuredAgentLabel } from '@/lib/agent-session/launch/structured-agent-session-launch-label'
 import type { NativeChatDeliveryNotice } from '../../messages/rows/NativeChatMessageRow'
+import type { NativeChatLiveStep } from '../../messages/reasoning/companion/orb/native-chat-activity-look'
+import { useNativeChatLiveStep } from './use-native-chat-live-step'
 import type { useNativeChatShownRows } from './use-native-chat-shown-rows'
+import type { NativeChatTurnRows } from './use-native-chat-turn-membership'
 
 function waitingTargetAgent(
   id: string,
@@ -98,24 +101,41 @@ export function useNativeChatLiveTurnAnswered(
   )
 }
 
+export type NativeChatTranscriptTailRow = ReturnType<typeof transcriptTailRow> & {
+  /** What the live turn's rows show it doing. */
+  liveStep: NativeChatLiveStep | null
+}
+
 /** The tail line for the shown rows; the live turn's output is found once per saved-rows change. */
 export function useNativeChatTranscriptTail(
   isWorking: boolean,
   awaitingInput: NativeChatAwaitingInput | null,
   input: {
     shown: ReturnType<typeof useNativeChatShownRows>
-    liveTurnKey: string | undefined
+    turnRows: Pick<NativeChatTurnRows, 'liveTurnKey' | 'unresolvedRowIds'>
     deliveryNotices: ReadonlyMap<string, NativeChatDeliveryNotice> | undefined
     journalSubmissions?: readonly AgentJournalSubmission[]
     inSubagent: boolean
     agent: AgentType
   }
-): ReturnType<typeof transcriptTailRow> {
+): NativeChatTranscriptTailRow {
   const { messages: rows, structureMessages, turnKeys } = input.shown
+  const { liveTurnKey } = input.turnRows
   const liveTurnAnswered = useNativeChatLiveTurnAnswered(
     structureMessages ?? rows,
     turnKeys,
-    input.liveTurnKey
+    liveTurnKey
   )
-  return transcriptTailRow(isWorking, awaitingInput, { ...input, rows, liveTurnAnswered })
+  const row = transcriptTailRow(isWorking, awaitingInput, {
+    ...input,
+    liveTurnKey,
+    rows,
+    liveTurnAnswered
+  })
+  const liveStep = useNativeChatLiveStep(row.tailRow === 'activity', {
+    ...input.shown,
+    ...input.turnRows,
+    inSubagent: input.inSubagent
+  })
+  return { ...row, liveStep }
 }

@@ -36,7 +36,7 @@
     --tree-title: var(--gt-ink);
   }
 
-  /* ── Logo: turns while the session runs; its badge sits still in a notch, so it needs no backing colour ── */
+  /* ── Logo: its mark is agent-mark.css's; a state nobody can vouch for keeps a badge of its own ── */
   > [data-tree-logo] {
     position: relative;
     display: inline-flex;
@@ -53,54 +53,19 @@
       #000 7.1px
     );
   }
-  [data-tree-logo-spinning] > .worktree-agent-cli-icon > * {
-    animation: tree-logo-turn 3s linear infinite;
-  }
-  [data-tree-logo-spinning][data-animation-offscreen] > .worktree-agent-cli-icon > * {
-    animation-play-state: paused;
-  }
   [data-tree-logo-badge] {
     position: absolute;
     right: -5px;
     bottom: -4px;
     width: 12px;
     height: 12px;
+    color: var(--color-amber-500);
     pointer-events: none;
     > svg {
       display: block;
       width: 12px;
       height: 12px;
       overflow: visible;
-    }
-    &[data-tree-logo-badge='question'] path:first-child {
-      fill: var(--qt-q-fill);
-      stroke: var(--qt-q-fill);
-    }
-    &[data-tree-logo-badge='question'] path:not(:first-child) {
-      stroke: var(--qt-q-ink);
-      stroke-width: 2.5;
-    }
-    &[data-tree-logo-badge='alert'] circle {
-      fill: var(--qt-err-fill);
-      stroke: var(--qt-err-fill);
-    }
-    &[data-tree-logo-badge='alert'] :is(line, path) {
-      stroke: var(--qt-err-ink);
-      stroke-width: 2.5;
-    }
-    &[data-tree-logo-badge='check'] path:first-child {
-      fill: var(--color-emerald-500);
-      stroke: var(--color-emerald-500);
-    }
-    &[data-tree-logo-badge='check'] path:not(:first-child) {
-      stroke: var(--qt-q-ink);
-      stroke-width: 2.5;
-    }
-    &[data-tree-logo-badge='activity'] {
-      color: var(--agent-working-text);
-    }
-    &[data-tree-logo-badge='dashed'] {
-      color: var(--color-amber-500);
     }
   }
 
@@ -327,6 +292,9 @@
     }
   }
   &:is(.worktree-agent-lineage-children *) {
+    > [data-tree-logo] {
+      --agent-mark-in: 1px;
+    }
     @container agent-row (width < 229px) {
       > [data-tree-logo] {
         margin-inline-start: -8px;
@@ -351,23 +319,5 @@
         display: none;
       }
     }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    [data-tree-logo-spinning] > .worktree-agent-cli-icon > * {
-      animation: none;
-    }
-  }
-}
-[data-reduce-effects]
-  [data-glass-tree]
-  [data-tree-logo-spinning]
-  > .worktree-agent-cli-icon:is(.worktree-agent-cli-icon, #glass-tree-wins#glass-tree-wins)
-  > * {
-  animation: none;
-}
-@keyframes tree-logo-turn {
-  to {
-    rotate: 360deg;
   }
 }

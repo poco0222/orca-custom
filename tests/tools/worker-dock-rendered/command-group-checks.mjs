@@ -48,8 +48,8 @@ export async function runCommandGroupChecks({ check, scene, assert, open, shot }
       const text = (await toggle(page).textContent()) ?? ''
       assert(/^2 background commands$/.test(text.trim()), `chip "${text}"`)
       assert(
-        (await toggle(page).locator('[data-worker-dock-terminal]').count()) === 1,
-        'no terminal mark'
+        (await toggle(page).locator('[data-agent-mark="command"]').count()) === 1,
+        'no command pulse'
       )
     })
   )

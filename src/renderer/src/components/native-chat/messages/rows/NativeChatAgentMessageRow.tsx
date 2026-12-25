@@ -1,17 +1,14 @@
 import { useContext, useId, useLayoutEffect, useRef, useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
-import { workerActivityBadgeLabel } from '../../../../../../shared/orchestration/workers/worker-activity-badge'
+import type { AgentMarkKind } from '@/components/agent/status/mark/agent-mark'
+import { agentMarkLabel } from '@/components/agent/status/mark/agent-mark-label'
 import { cn } from '@/lib/class-names'
 import { observeElementsResize } from '@/lib/dom/shared-resize-observer'
 import { useNativeChatDisclosure } from '../disclosure/native-chat-disclosure-store'
 import { NativeChatBotFindUnfoldedContext } from '../../viewport/find/native-chat-find-query'
 import { NativeChatToolRunWindowContext } from '../../tools/runs/native-chat-tool-run-window-context'
-import {
-  NativeChatEventDetails,
-  NativeChatEventIcon,
-  type NativeChatEventBadge
-} from '../events/NativeChatEventRow'
+import { NativeChatEventDetails, NativeChatEventIcon } from '../events/NativeChatEventRow'
 import {
   NativeChatMessageTimestamp,
   useNativeChatMessageTimeLabel
@@ -91,7 +88,8 @@ function previewCutShort(
 export function NativeChatAgentMessageRow({
   icon,
   iconStack = false,
-  badge,
+  mark = null,
+  asksCoordinator = false,
   kind,
   lead,
   names,
@@ -113,7 +111,10 @@ export function NativeChatAgentMessageRow({
   icon: React.ReactNode
   /** True when `icon` is a multi-icon stack that sizes itself instead of a single 14px mark. */
   iconStack?: boolean
-  badge?: NativeChatEventBadge | null
+  /** The sender's own state. */
+  mark?: AgentMarkKind | null
+  /** Its question waits on its coordinator, not on the reader. */
+  asksCoordinator?: boolean
   /** A one-word kind drawn before the name ("Task", "Started"); none for a plain message. */
   kind: string | null
   /** The full lead screen readers hear before the name, e.g. "Message from". */
@@ -186,15 +187,8 @@ export function NativeChatAgentMessageRow({
       actions.disconnect()
     }
   }, [measures, preview])
-  const badgeState =
-    badge === 'running'
-      ? t('components.native-chat.eventRow.running', 'Running')
-      : badge === 'failed'
-        ? t('components.native-chat.eventRow.failed', 'Failed')
-        : badge === 'working' || badge === 'idle' || badge === 'coordinator'
-          ? workerActivityBadgeLabel(badge, t)
-          : null
-  const state = [badgeState, spokenState].filter(Boolean).join(', ') || null
+  const markState = mark && agentMarkLabel(mark, t, asksCoordinator ? 'coordinator' : 'person')
+  const state = [markState, spokenState].filter(Boolean).join(', ') || null
   const head = [lead, spokenNames].filter(Boolean).join(' ')
   const spokenHead = `${head}${state ? `, ${state}` : ''}`
   const previewShown = preview !== '' && !shown
@@ -235,7 +229,7 @@ export function NativeChatAgentMessageRow({
           className={cn(content, 'flex min-h-lh shrink-0 items-center')}
           aria-hidden={toggles || undefined}
         >
-          {iconStack ? icon : <NativeChatEventIcon badge={badge}>{icon}</NativeChatEventIcon>}
+          {iconStack ? icon : <NativeChatEventIcon mark={mark}>{icon}</NativeChatEventIcon>}
         </span>
         {toggles ? null : <span className="sr-only">{`${lead} `}</span>}
         <span

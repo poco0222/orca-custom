@@ -45,7 +45,7 @@ export function NativeChatToolRunCallCounts({
   }
   return (
     /* Keep counts outside truncation so narrow panes cannot hide outcomes. */
-    <span className="ml-1.5 flex shrink-0 items-center">
+    <span data-flow-aside="" className="ml-1.5 flex shrink-0 items-center">
       <span
         aria-label={marks.map((mark) => mark.label).join(', ')}
         className="shrink-0 font-sans text-xs tabular-nums text-chat-foreground-faint transition-colors group-hover/tool-run:text-chat-foreground"

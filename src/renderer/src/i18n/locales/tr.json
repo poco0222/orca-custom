@@ -21585,7 +21585,10 @@
         "subagentCount_other": "{{count}} alt ajan",
         "subagentsAndCommandsRegion": "Alt ajanlar ve arka plan komutları",
         "allMixedRegion": "Çalışanlar, alt ajanlar ve arka plan komutları",
-        "unknownAgent": "Ajan"
+        "unknownAgent": "Ajan",
+        "doneCount": "{{count}} tamamlandı",
+        "commandsRunningCount_one": "{{count}} komut çalışıyor",
+        "commandsRunningCount_other": "{{count}} komut çalışıyor"
       },
       "webhookSetup": {
         "heading": "Webhook kur",
@@ -23245,6 +23248,11 @@
     "integrations": {
       "statusUnavailable": "Kullanılamıyor",
       "hostUnreachable": "{{host}} sunucusuna ulaşılamadı."
+    },
+    "agentMark": {
+      "command": "Komut çalışıyor",
+      "stopped": "Durduruldu",
+      "done": "Tamamlandı"
     }
   },
   "dashboardPopout": {
@@ -30090,5 +30098,16 @@
       "hostAsleep": "{{host}} uyku modunda. Uyandırıldığında bu yönlendirmeler tekrar çalışır: uyandırmak için üzerinde bir terminal açın.",
       "hostNeedsUpdate": "Bu yönlendirmelerin çalışması için {{machine}} üzerinde {{host}} güncellenmelidir."
     }
+  },
+  "keychainWait": {
+    "waitingTitle": "Anahtar zinciri bekleniyor",
+    "waitingDetail": "macOS erişim isterse devam etmek için İzin Ver’i seçin. Yalnızca bu seferlik izin vermek yeterlidir.",
+    "deniedTitle": "Anahtar zinciri erişimi verilmedi",
+    "deniedDetail": "Orca’nın başlaması için mevcut anahtarı gerekir. Oturum açma anahtar zinciriniz kilitliyse kilidini açıp yeniden erişim isteyin.",
+    "lockedTitle": "macOS şu anda erişim isteyemiyor",
+    "lockedDetail": "Orca’nın başlaması için mevcut anahtarı gerekir. Oturum açma anahtar zinciriniz kilitliyse kilidini açıp yeniden erişim isteyin.",
+    "passwordNote": "Parolanızı yalnızca macOS ister",
+    "quit": "Çık",
+    "retry": "Yeniden iste"
   }
 }

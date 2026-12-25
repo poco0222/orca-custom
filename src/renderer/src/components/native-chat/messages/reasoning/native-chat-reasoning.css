@@ -33,22 +33,6 @@
   }
 }
 
-[data-flow-step-gone] {
-  position: absolute;
-  inset: 5px 0 auto 25px;
-  overflow: hidden;
-  color: var(--chat-foreground);
-  text-overflow: ellipsis;
-  pointer-events: none;
-
-  &[hidden] {
-    display: none;
-  }
-  &::before {
-    content: attr(data-words);
-  }
-}
-
 [data-flow-step-chevron] {
   flex: none;
   width: 12px;

@@ -20322,7 +20322,10 @@
         "elsewhereRow_one": "{{chat}}、{{count}} 個のワーカーが実行中、チャットを開く",
         "elsewhereRowStatic_one": "{{chat}}、{{count}} 個のワーカーが実行中",
         "elsewhereSpoken_one": "他のチャットで {{count}} 個のワーカーが実行中",
-        "unknownAgent": "Agent"
+        "unknownAgent": "Agent",
+        "doneCount": "{{count}} 件完了",
+        "commandsRunningCount_one": "コマンド {{count}} 件を実行中",
+        "commandsRunningCount_other": "コマンド {{count}} 件を実行中"
       },
       "webhookSetup": {
         "heading": "Webhook を設定",
@@ -22233,6 +22236,11 @@
     "integrations": {
       "statusUnavailable": "利用不可",
       "hostUnreachable": "{{host}} に接続できませんでした。"
+    },
+    "agentMark": {
+      "command": "コマンド実行中",
+      "stopped": "停止済み",
+      "done": "完了"
     }
   },
   "dashboardPopout": {
@@ -30131,5 +30139,16 @@
       "hostAsleep": "{{host}} はスリープ中です。スリープを解除すると、これらの転送は再び機能します。解除するには、そのホストでターミナルを開いてください。",
       "hostNeedsUpdate": "これらの転送を機能させるには、{{machine}} で {{host}} を更新する必要があります。"
     }
+  },
+  "keychainWait": {
+    "waitingTitle": "キーチェーンの応答を待っています",
+    "waitingDetail": "macOS がアクセスの許可を求めたら、「許可」を選ぶと続行します。今回だけの許可でも構いません。",
+    "deniedTitle": "キーチェーンへのアクセスが許可されていません",
+    "deniedDetail": "起動には既存のキーが必要です。ログインキーチェーンがロックされている場合は、解除してからもう一度リクエストしてください。",
+    "lockedTitle": "現在キーチェーンの許可を求められません",
+    "lockedDetail": "起動には既存のキーが必要です。ログインキーチェーンがロックされている場合は、解除してからもう一度リクエストしてください。",
+    "passwordNote": "パスワードの入力は macOS の画面でのみ行います",
+    "quit": "終了",
+    "retry": "再リクエスト"
   }
 }

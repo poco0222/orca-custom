@@ -11,11 +11,11 @@ export async function runListScrollChecks({ check, scene, assert, shot }) {
   ]) {
     for (const height of [560, 1000]) {
       await check(
-        `shows six rows, scrolls the rest and stays in the pane (${sceneName}, ${height}px tall)`,
+        `shows up to nine rows, scrolls the rest and stays in the pane (${sceneName}, ${height}px tall)`,
         () =>
           scene(sceneName, { width, height }, async (page) => {
             const first = await scrollState(page)
-            assert(first.client <= 6 * 52 + 1, `list is ${first.client}px, more than six rows`)
+            assert(first.client <= 9 * 52 + 1, `list is ${first.client}px, more than nine rows`)
             assert(first.height > first.client, `nothing to scroll: ${JSON.stringify(first)}`)
             const box = await region(page).boundingBox()
             await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)

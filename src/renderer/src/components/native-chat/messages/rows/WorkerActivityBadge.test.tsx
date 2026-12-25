@@ -11,7 +11,7 @@ import { NativeChatAgentMessageCard } from './NativeChatAgentMessageCard'
 
 afterEach(cleanup)
 
-it('shares the live badge and spoken state across the dock, Workers tray and both mail rows', () => {
+it('shares the live state and spoken label across the dock, Workers tray and both mail rows', () => {
   const single = workerMailFixture(1)
   const folded = workerMailFixture(2)
   const worker: OrchestrationSessionWorker = {
@@ -98,15 +98,18 @@ it('shares the live badge and spoken state across the dock, Workers tray and bot
     )
   }
   const { rerender } = render(tree('running', workersInState('running')))
-  for (const [state, badge, spoken] of [
-    ['running', 'working', 'Working'],
-    ['idle', 'idle', 'Idle'],
-    ['coordinator', 'coordinator', 'Waiting on coordinator']
+  for (const [state, mark, badge, spoken] of [
+    ['running', 'running', 'working', 'Working'],
+    ['idle', 'idle', 'idle', 'Idle'],
+    ['coordinator', 'question', 'coordinator', 'Waiting on coordinator']
   ] as const) {
     rerender(tree(state, workersInState(state)))
-    for (const name of ['Dock worker', 'Tray worker']) {
+    for (const [name, drawn] of [
+      ['Dock worker', `[data-agent-mark="${mark}"]`],
+      ['Tray worker', `[data-event-badge="${badge}"]`]
+    ]) {
       const row = screen.getByRole('button', { name: new RegExp(`${name}.*${spoken}`) })
-      expect(row.querySelector(`[data-event-badge="${badge}"]`)).not.toBeNull()
+      expect(row.querySelector(drawn)).not.toBeNull()
     }
     const singleCard = screen.getByTestId('single')
     const foldedCard = screen.getByTestId('folded')
@@ -119,13 +122,13 @@ it('shares the live badge and spoken state across the dock, Workers tray and bot
       })
     ).toBeDefined()
     for (const card of [singleCard, foldedCard]) {
-      expect(card.querySelector(`[data-event-badge="${badge}"]`)).not.toBeNull()
+      expect(card.querySelector(`[data-agent-mark="${mark}"]`)).not.toBeNull()
     }
   }
   rerender(tree('running', [{ ...worker, activity: 'unknown' }]))
   expect(
     screen.getByRole('button', { name: 'Tray worker' }).querySelector('[data-event-badge]')
   ).toBeNull()
-  expect(screen.getByTestId('single').querySelector('[data-event-badge]')).toBeNull()
-  expect(screen.getByTestId('folded').querySelector('[data-event-badge]')).toBeNull()
+  expect(screen.getByTestId('single').querySelector('[data-agent-mark]')).toBeNull()
+  expect(screen.getByTestId('folded').querySelector('[data-agent-mark]')).toBeNull()
 })

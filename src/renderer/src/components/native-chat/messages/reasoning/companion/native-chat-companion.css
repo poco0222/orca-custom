@@ -1,6 +1,6 @@
-/* The dots stand in the scrolled content's own coordinates; the transcript's scroller is their
-   containing block, so they never add to its height or take a pointer. With
-   no `left`, x runs from the column's edge, so a resized pane carries them along. */
+/* The orb stands in the scrolled content's own coordinates; the transcript's scroller is its
+   containing block, so it never adds to its height or takes a pointer. With
+   no `left`, x runs from the column's edge, so a resized pane carries it along. */
 [data-flow-companion] {
   position: absolute;
   top: 0;
@@ -9,48 +9,14 @@
   pointer-events: none;
 }
 
-[data-flow-companion-pair] {
+[data-flow-companion-orb] {
   position: absolute;
   top: 0;
   left: 0;
   width: 16px;
   height: 16px;
-  transition: color 900ms ease-in-out;
 
   &[hidden] {
     display: none;
   }
-  &[data-motion='work'] {
-    color: var(--studio-accent, var(--primary));
-  }
-
-  > i {
-    position: absolute;
-    top: calc(50% - 2.25px);
-    left: calc(50% - 2.25px);
-    width: 4.5px;
-    height: 4.5px;
-    border-radius: 50%;
-    background: currentColor;
-    will-change: transform, opacity;
-  }
-  /* One of the two is the person, in the color of their words. */
-  > i:nth-last-child(-n + 4) {
-    background: color-mix(in srgb, currentColor 25%, var(--foreground));
-  }
-
-  @media (forced-colors: active) {
-    > i {
-      background: CanvasText;
-    }
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  [data-flow-companion-pair] {
-    transition: none;
-  }
-}
-:root[data-reduce-effects] [data-flow-companion-pair] {
-  transition: none;
 }

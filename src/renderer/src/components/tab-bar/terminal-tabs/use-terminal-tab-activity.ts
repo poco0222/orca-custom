@@ -3,6 +3,8 @@ import { useAppStoreEntry, useAppStoreFields } from '@/store/use-app-store-keys'
 import { useLiveRuntimePaneTitles } from '../../../store/keyed-subscriptions/use-keyed-store-hooks'
 import type { TerminalTab } from '../../../../../shared/workspace-layout/terminal-tab-types'
 import { getPaneForegroundAgentsByTabId } from '@/components/sidebar/workspace-card/activity/worktree-card-status-inputs'
+import type { AgentMarkKind } from '@/components/agent/status/mark/agent-mark'
+import { terminalTabAgentMark } from './terminal-tab-agent-mark'
 import {
   getTerminalTabActivityFlags,
   resolveTerminalTabActivityStatus,
@@ -15,6 +17,7 @@ type TerminalTabActivity = {
   activityStatus: TerminalTabActivityStatus
   /** Program-reported 0–100 from the pane driving `activityStatus`, if it reports one. */
   programProgress: number | undefined
+  mark: AgentMarkKind | null
 }
 
 type ActivityStatusInput = Parameters<typeof resolveTerminalTabActivityStatus>[0]
@@ -124,5 +127,9 @@ export function useTerminalTabActivity(
       agentStatusEpoch: s.agentStatusEpoch
     })
   )
-  return { activityStatus, programProgress }
+  const mark = useAppStoreFields(
+    ['agentStatusByPaneKey', 'agentStatusEpoch', 'runtimeAgentOrchestrationByPaneKey'],
+    (s) => terminalTabAgentMark(tab.id, activityStatus, s)
+  )
+  return { activityStatus, programProgress, mark }
 }

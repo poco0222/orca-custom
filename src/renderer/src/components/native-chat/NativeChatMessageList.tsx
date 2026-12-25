@@ -150,9 +150,9 @@ export function NativeChatMessageList({
   const shownKey = isVisible && session.readCurrent !== false ? transcriptKey : undefined
   const fold = useNativeChatFoldingTurn(liveTurnKey, turnWorking, turnStatuses, shownKey)
   // Only unshown prompts need a waiting tail row; prompt cards explain their own wait.
-  const { tailRow, waitingFor, delivering } = useNativeChatTranscriptTail(working, awaitingInput, {
+  const tail = useNativeChatTranscriptTail(working, awaitingInput, {
     shown,
-    liveTurnKey,
+    turnRows,
     deliveryNotices,
     journalSubmissions,
     inSubagent: subagentId !== null,
@@ -183,13 +183,13 @@ export function NativeChatMessageList({
     subagentHeads: scope.heads,
     forkOffer: useNativeChatSideChatForkOffer(latestTurnKey),
     line: {
-      tailRow,
+      tailRow: tail.tailRow,
       thinking: turnStatuses.active?.thinking === true,
       stopping,
       activityText: turnActivity?.text,
       retry: turnActivity?.retry ?? null,
-      waitingFor,
-      delivering
+      waitingFor: tail.waitingFor,
+      delivering: tail.delivering
     }
   })
   useNativeChatSideChatForkPointReport(forkPoint)
@@ -222,7 +222,7 @@ export function NativeChatMessageList({
       holdsBelowFoldRef: fold.holdsBelowRef,
       isVisible,
       isWorking: working,
-      showsTailRow: tailRow !== null,
+      showsTailRow: tail.tailRow !== null,
       // Rail jumps, diff reveals and subagent reveals share one mutually exclusive pin.
       revealIndex: navigationRequest.revealIndex,
       newRowsMarkerIndex: newRows.index,
@@ -386,13 +386,13 @@ export function NativeChatMessageList({
                     isFollowingEnd={transcriptScroll.isFollowingEnd}
                     newRowsMarker={newRows.marker}
                   />
-                  {/* One list shows one chat after another: the next never takes the last one's dots. */}
+                  {/* One list shows one chat after another: the next never takes the last one's orb. */}
                   <NativeChatTranscriptTail
                     key={transcriptKey}
                     liveLine={liveLine}
+                    tail={tail}
                     fold={fold}
                     repeatsTurnBar={repeatsTurnBar}
-                    awaitingInput={tailRow === 'awaiting-input'}
                     last={slots.at(-1)}
                     context={rowContext}
                     switchingAgent={subagentId === null ? session.agent : undefined}
