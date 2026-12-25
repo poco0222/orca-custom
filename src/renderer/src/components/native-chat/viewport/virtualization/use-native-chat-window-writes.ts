@@ -3,6 +3,16 @@ import type { Virtualizer } from '@tanstack/react-virtual'
 import type { ProgrammaticScrollMarks } from '@/lib/list-interaction/virtualized-scrolling/programmatic-scroll-marks'
 import { geometryOf, type ScrollGeometry } from '../scroll/native-chat-autoscroll'
 
+/** Rows measured later this frame compensate from where the view landed, not the last scroll event. */
+function syncVirtualizerOffset(
+  virtualizer: Virtualizer<HTMLDivElement, Element>,
+  landing: number
+): void {
+  if (virtualizer.scrollOffset !== null) {
+    virtualizer.scrollOffset = landing
+  }
+}
+
 /** The application's own scroll writes, each marked so its echo never reads as the reader's. */
 export function useNativeChatWindowWrites({
   scrollRef,
@@ -73,10 +83,7 @@ export function useNativeChatWindowWrites({
       }
       programmaticScrollMarks.mark(landing)
       pendingApplicationGeometryRef.current = geometryOf(container)
-      // Rows measured later this frame compensate from here, not from the last scroll event.
-      if (virtualizer.scrollOffset !== null) {
-        virtualizer.scrollOffset = landing
-      }
+      syncVirtualizerOffset(virtualizer, landing)
     },
     [
       endAlign,

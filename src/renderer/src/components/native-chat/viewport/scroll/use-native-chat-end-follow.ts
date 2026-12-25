@@ -56,7 +56,9 @@ export function useNativeChatEndFollow({
     reduceMotionRef.current = reduceMotion
     isWorkingRef.current = isWorking
     // Stays set once the turn ends: its last words and closing rows still arrive.
-    flowsRef.current ||= isWorking
+    if (isWorking) {
+      flowsRef.current = true
+    }
   }, [isWorking, reduceMotion])
 
   const stop = useCallback(() => {
