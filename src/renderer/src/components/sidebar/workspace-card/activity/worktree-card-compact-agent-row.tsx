@@ -278,6 +278,8 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
       : agentStateProgressLabel(statusState, presentation.progress, agentStateLabel(statusState, t))
   const logo = sidebarRowLogo(agent, statusState, isUnvisited, logoStatusLabel, hideIcon)
 
+  const mark = agentMarkFor(statusState, agent.childRow ? undefined : agent.entry)
+
   const folded = hasChildDisclosure && !childAgentsExpanded
   const signal = folded ? priorityState(statusState, collapsedChildAgentsState) : statusState
   const rowBody =
@@ -287,7 +289,8 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
         hideIcon={hideIcon}
         tooltipLabel={cliTooltipLabel}
         state={statusState}
-        mark={agentMarkFor(statusState, agent.childRow ? undefined : agent.entry)}
+        // Read, a finished session goes back to its whole logo.
+        mark={mark === 'done' && !isUnvisited ? null : mark}
         stateLabel={logoStatusLabel}
         progress={presentation.progress}
         title={leadingText === primary && short ? short.title : leadingText}

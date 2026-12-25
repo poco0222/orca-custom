@@ -128,7 +128,12 @@ export function useTerminalTabActivity(
     })
   )
   const mark = useAppStoreFields(
-    ['agentStatusByPaneKey', 'agentStatusEpoch', 'runtimeAgentOrchestrationByPaneKey'],
+    [
+      'agentStatusByPaneKey',
+      'agentStatusEpoch',
+      'runtimeAgentOrchestrationByPaneKey',
+      'unreadAgentCompletionPanes'
+    ],
     (s) => terminalTabAgentMark(tab.id, activityStatus, s)
   )
   return { activityStatus, programProgress, mark }
