@@ -6679,6 +6679,7 @@
   "src/main/runtime/rpc/server/pairing/runtime-relay-test-invite.ts",
   "src/main/runtime/rpc/server/relayed-browser-settings.test.ts",
   "src/main/runtime/rpc/server/relayed-device-roster.ts",
+  "src/main/runtime/rpc/server/runtime-binary-channels-dispatch.test.ts",
   "src/main/runtime/rpc/server/runtime-client-relay-admission.test.ts",
   "src/main/runtime/rpc/server/runtime-one-link-relay-credentials.test.ts",
   "src/main/runtime/rpc/server/runtime-rpc-bot-share-offers.ts",
