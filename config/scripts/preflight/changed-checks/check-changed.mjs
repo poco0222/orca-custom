@@ -139,15 +139,16 @@ function selectDirectTests(root, related) {
   if (sources.length === 0) {
     return [...direct]
   }
-  // Every supported import has a quote. Beyond a few names, Git's alternation costs more than parsing all tests.
-  const patterns = sources.length > 8 ? [`['"]`] : importerPatterns(sources)
+  // A literal basename is enough for the prefilter. Resolve exact imports below.
+  const names = sources.length <= 32 ? importerPatterns(sources) : []
+  const patterns = names.length && fitsCommandLine(names) ? names : [`'`, '"']
   const grep = spawnSync(
     'git',
     [
       'grep',
       '-l',
       '-z',
-      '-E',
+      '-F',
       ...patterns.flatMap((pattern) => ['-e', pattern]),
       '--',
       '*.test.ts',
