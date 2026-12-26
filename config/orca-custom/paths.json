@@ -5545,6 +5545,7 @@
   "src/main/git/command-runner/hosted-cli/glab-exec-file.ts",
   "src/main/git/command-runner/hosted-cli/hosted-cli-env-forwarding.test.ts",
   "src/main/git/remotes/hosted-remote-url.ts",
+  "src/main/git/remotes/remote-push-upstream-guard-real-git.test.ts",
   "src/main/git/remotes/repo-remote-file-target-real-git.test.ts",
   "src/main/git/remotes/repo-remote-file-target.ts",
   "src/main/git/remotes/repo-remote-queries.ts",

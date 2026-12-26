@@ -1,9 +1,9 @@
 import { execFile, execFileSync } from 'node:child_process'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { cpSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import {
   GitTrackingRefReadError,
   hasConfiguredBranchPushTarget
@@ -25,40 +25,13 @@ const PUSH_MODES = [
 
 describe('Push target guard for branches tracking upstream/base remotes (real Git)', () => {
   const tempPaths: string[] = []
+  let templateRoot: string
+  const heads = { origin: 'main', upstream: 'main', parent: 'develop', contributor: 'main' }
 
-  afterEach(() => {
-    vi.restoreAllMocks()
-    vi.unstubAllEnvs()
-    for (const path of tempPaths.splice(0)) {
-      rmSync(path, { recursive: true, force: true })
-    }
-  })
-
-  function createMultiRemoteRepo() {
-    const root = mkdtempSync(join(tmpdir(), 'orca-push-upstream-guard-'))
-    tempPaths.push(root)
-    const repoPath = join(root, 'repo')
-    const noGlobalConfig = join(root, 'no-global-gitconfig')
-    vi.stubEnv('GIT_CONFIG_GLOBAL', noGlobalConfig)
-    vi.stubEnv('GIT_CONFIG_NOSYSTEM', '1')
-    const env = {
-      ...process.env,
-      HOME: root,
-      GIT_CONFIG_GLOBAL: noGlobalConfig,
-      GIT_CONFIG_NOSYSTEM: '1'
-    }
-    const gitIn = (cwd: string, ...args: string[]): string =>
-      execFileSync('git', args, { cwd, encoding: 'utf8', env, stdio: ['ignore', 'pipe', 'pipe'] })
-    const git = (...args: string[]): string => gitIn(repoPath, ...args)
-    const runGit = (args: string[]): Promise<{ stdout: string }> =>
-      execFileAsync('git', args, { cwd: repoPath, env })
-
+  beforeAll(() => {
+    templateRoot = mkdtempSync(join(tmpdir(), 'orca-push-template-'))
+    const { repoPath, env, git, cfg, createBareRepo } = repoHelpers(templateRoot)
     execFileSync('git', ['init', '-q', '-b', 'main', repoPath], { env })
-    const cfg = (entries: Record<string, string>) => {
-      for (const [k, v] of Object.entries(entries)) {
-        git('config', k, v)
-      }
-    }
     cfg({
       'user.name': 'Orca Test',
       'user.email': 'orca@example.test',
@@ -67,13 +40,6 @@ describe('Push target guard for branches tracking upstream/base remotes (real Gi
     })
     git('commit', '-q', '--allow-empty', '-m', 'init')
 
-    const createBareRepo = (name: string, defaultBranch: string): string => {
-      const barePath = join(root, `${name}.git`)
-      execFileSync('git', ['init', '-q', '--bare', '-b', defaultBranch, barePath], { env })
-      git('push', '-q', barePath, `main:${defaultBranch}`)
-      return barePath
-    }
-    const heads = { origin: 'main', upstream: 'main', parent: 'develop', contributor: 'main' }
     for (const [remote, head] of Object.entries(heads)) {
       git('remote', 'add', remote, createBareRepo(remote, head))
       if (head !== 'main') {
@@ -89,7 +55,62 @@ describe('Push target guard for branches tracking upstream/base remotes (real Gi
     ]) {
       git('push', '-q', ...ref.split(' '))
     }
-    git('fetch', '-q', '--all')
+  })
+
+  afterAll(() => {
+    if (templateRoot) {
+      rmSync(templateRoot, { recursive: true, force: true })
+    }
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllEnvs()
+    for (const path of tempPaths.splice(0)) {
+      rmSync(path, { recursive: true, force: true })
+    }
+  })
+
+  function createMultiRemoteRepo() {
+    const root = mkdtempSync(join(tmpdir(), 'orca-push-upstream-guard-'))
+    tempPaths.push(root)
+    cpSync(templateRoot, root, { recursive: true })
+    const { env, ...repo } = repoHelpers(root)
+    vi.stubEnv('GIT_CONFIG_GLOBAL', env.GIT_CONFIG_GLOBAL)
+    vi.stubEnv('GIT_CONFIG_NOSYSTEM', env.GIT_CONFIG_NOSYSTEM)
+    for (const remote of Object.keys(heads)) {
+      repo.git('remote', 'set-url', remote, join(root, `${remote}.git`))
+    }
+    repo.git('fetch', '-q', '--all')
+    return repo
+  }
+
+  function repoHelpers(root: string) {
+    const repoPath = join(root, 'repo')
+    const noGlobalConfig = join(root, 'no-global-gitconfig')
+    const env = {
+      ...process.env,
+      HOME: root,
+      GIT_CONFIG_GLOBAL: noGlobalConfig,
+      GIT_CONFIG_NOSYSTEM: '1'
+    }
+    const gitIn = (cwd: string, ...args: string[]): string =>
+      execFileSync('git', args, { cwd, encoding: 'utf8', env, stdio: ['ignore', 'pipe', 'pipe'] })
+    const git = (...args: string[]): string => gitIn(repoPath, ...args)
+    const runGit = (args: string[]): Promise<{ stdout: string }> =>
+      execFileAsync('git', args, { cwd: repoPath, env })
+
+    const cfg = (entries: Record<string, string>) => {
+      for (const [k, v] of Object.entries(entries)) {
+        git('config', k, v)
+      }
+    }
+    const createBareRepo = (name: string, defaultBranch: string): string => {
+      const barePath = join(root, `${name}.git`)
+      execFileSync('git', ['init', '-q', '--bare', '-b', defaultBranch, barePath], { env })
+      git('push', '-q', barePath, `main:${defaultBranch}`)
+      return barePath
+    }
 
     const commit = (message: string): string => {
       git('commit', '-q', '--allow-empty', '-m', message)
@@ -144,6 +165,7 @@ describe('Push target guard for branches tracking upstream/base remotes (real Gi
       })
     }
     return {
+      env,
       repoPath,
       git,
       cfg,
