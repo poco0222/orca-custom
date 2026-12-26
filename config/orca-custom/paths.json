@@ -229,6 +229,8 @@
   "config/scripts/static-analysis/renderer-styles/check-has-restyle-scope.mjs",
   "config/scripts/static-analysis/repository-layout/check-readme-local-links.mjs",
   "config/scripts/static-analysis/structural-scan/ast-grep-scan.mjs",
+  "config/scripts/test-runtime/execution-policy/vitest-shared-forks.test.mjs",
+  "config/scripts/test-runtime/execution-policy/vitest-shared-forks.ts",
   "config/scripts/test-runtime/sqlite-admission/vitest-node-runtime-files.mjs",
   "config/scripts/typecheck/e2e-admission/check-e2e-typecheck-ratchet.mjs",
   "config/scripts/typecheck/project-execution/run-typecheck-projects-in-parallel.mjs",

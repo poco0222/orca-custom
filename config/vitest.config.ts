@@ -14,6 +14,7 @@ import { filesSafeToShareWorker } from './scripts/test-runtime/execution-policy/
 import { gitSigningOffEnv } from './scripts/test-runtime/environment/vitest-git-signing-env.mjs'
 import RuntimeSequencer from './scripts/test-runtime/execution-policy/vitest-runtime-sequencer.mjs'
 import { getNodeRuntimeInclude } from './scripts/test-runtime/sqlite-admission/vitest-node-runtime-files.mjs'
+import { sharedForks } from './scripts/test-runtime/execution-policy/vitest-shared-forks.ts'
 import { nodeRuntimePool } from './scripts/test-runtime/node-worker/vitest-node-runtime-pool.ts'
 import { readRunFilters } from './scripts/test-runtime/execution-policy/vitest-run-filters.mjs'
 import { createWorkspaceSourceResolver } from './scripts/workspace/source-exports/workspace-source-exports.mjs'
@@ -237,6 +238,12 @@ export default defineConfig(() => {
               name: `${runtimeProject.test.name}-shared`,
               include: sharedWorkerFiles,
               isolate: false,
+              ...(process.platform === 'darwin' &&
+              process.versions.bun &&
+              !process.env.CI &&
+              process.argv[2] === 'run'
+                ? { pool: sharedForks.name, poolRunner: sharedForks }
+                : {}),
               runner: resolve(
                 'config/scripts/test-runtime/execution-policy/vitest-shared-worker-setup-runner.mjs'
               ),
