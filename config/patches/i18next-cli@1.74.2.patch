@@ -1,5 +1,5 @@
 diff --git a/dist/cjs/extractor/core/extractor.js b/dist/cjs/extractor/core/extractor.js
-index 6d61ade2471..23ad9f5ba49 100644
+index 6d61ade..37a2173 100644
 --- a/dist/cjs/extractor/core/extractor.js
 +++ b/dist/cjs/extractor/core/extractor.js
 @@ -143,6 +143,8 @@ const extractionSiteRegexes = new WeakMap();
@@ -148,17 +148,83 @@ index 6d61ade2471..23ad9f5ba49 100644
          // "Wire up" the visitor's scope method to the context.
          // This avoids a circular dependency while giving plugins access to the scope.
          pluginContext.getVarFromScope = astVisitors.getVarFromScope.bind(astVisitors);
-@@ -344,7 +350,7 @@ async function processFile(file, plugins, astVisitors, pluginContext, config, lo
-  * @param logger - Logger for warnings/errors
-  * @param fileErrors - Optional array to collect per-file error messages
-  */
+@@ -326,30 +332,13 @@ async function processFile(file, plugins, astVisitors, pluginContext, config, lo
+         fileErrors?.push(file);
+     }
+ }
+-/**
+- * Lightweight pre-scan pass for a single file.
+- *
+- * Parses the file and calls `astVisitors.preScanForConstants()` to populate
+- * cross-file shared constant / type-alias / array tables WITHOUT extracting
+- * any translation keys or running plugin hooks.
+- *
+- * Intended to be called for ALL files in a first pass before `processFile` is
+- * called for any file, ensuring that exported identifier references such as
+- * `NS_CALENDAR` from `@core/translations/ns` are resolved in all files
+- * regardless of processing order.
+- *
+- * @param file   - Absolute or CWD-relative path of the source file to pre-scan
+- * @param astVisitors - Shared visitor instance (holds the shared constant tables)
+- * @param config - Extractor configuration (without plugins)
+- * @param logger - Logger for warnings/errors
+- * @param fileErrors - Optional array to collect per-file error messages
+- */
 -async function preScanFile(file, astVisitors, config, logger$1 = new logger.ConsoleLogger(), fileErrors) {
-+async function preScanFile(file, astVisitors, config, logger$1 = new logger.ConsoleLogger(), fileErrors, parsedFiles) {
++// Prepare independently, then apply shared visitor state and diagnostics in source order.
++async function preparePreScan(file) {
      try {
          // Skip directories that happen to match file-extension globs (e.g. a directory named "Foo.tsx")
          const fileStat = await promises.stat(file);
-@@ -396,6 +402,8 @@ async function preScanFile(file, astVisitors, config, logger$1 = new logger.Cons
+         if (fileStat.isDirectory())
+-            return;
++            return null;
+         const code = await promises.readFile(file, 'utf-8');
+         const fileExt = node_path.extname(file).toLowerCase();
+         // Non-native files (e.g. .svelte, .vue) cannot be parsed by SWC in the
+@@ -357,7 +346,7 @@ async function preScanFile(file, astVisitors, config, logger$1 = new logger.Cons
+         // available.  Skip them silently; processFile will handle them correctly.
+         const isNativeExt = ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.mts', '.cts'].includes(fileExt);
+         if (!isNativeExt)
+-            return;
++            return null;
+         const isTypeScriptFile = fileExt === '.ts' || fileExt === '.tsx' || fileExt === '.mts' || fileExt === '.cts';
+         const isTSX = fileExt === '.tsx';
+         const isJSX = fileExt === '.jsx';
+@@ -394,8 +383,40 @@ async function preScanFile(file, astVisitors, config, logger$1 = new logger.Cons
+             }
+         }
          astUtils.normalizeSpansToCharIndices(ast, code);
++        return { ast, code };
++    }
++    catch (error) {
++        return { error };
++    }
++}
++/**
++ * Lightweight pre-scan pass for a single file.
++ *
++ * Parses the file and calls `astVisitors.preScanForConstants()` to populate
++ * cross-file shared constant / type-alias / array tables WITHOUT extracting
++ * any translation keys or running plugin hooks.
++ *
++ * Intended to be called for ALL files in a first pass before `processFile` is
++ * called for any file, ensuring that exported identifier references such as
++ * `NS_CALENDAR` from `@core/translations/ns` are resolved in all files
++ * regardless of processing order.
++ *
++ * @param file   - Absolute or CWD-relative path of the source file to pre-scan
++ * @param astVisitors - Shared visitor instance (holds the shared constant tables)
++ * @param config - Extractor configuration (without plugins)
++ * @param logger - Logger for warnings/errors
++ * @param fileErrors - Optional array to collect per-file error messages
++ */
++async function preScanFile(file, astVisitors, config, logger$1 = new logger.ConsoleLogger(), fileErrors, parsedFiles, prepared) {
++    try {
++        const result = prepared === undefined ? await preparePreScan(file) : prepared;
++        if (!result) return;
++        if ('error' in result) throw result.error;
++        const { ast, code } = result;
          astVisitors.setCurrentFile(file, code);
          astVisitors.preScanForConstants(ast);
 +        if (parsedFiles && mayContainExtractionSite(code, config))
@@ -166,8 +232,17 @@ index 6d61ade2471..23ad9f5ba49 100644
      }
      catch (error) {
          if (error instanceof pluginManager.ConflictError)
+@@ -433,6 +454,7 @@ async function extract(config, { syncPrimaryWithDefaults = false } = {}) {
+ }
+-
++
+ exports.extract = extract;
++exports.preparePreScan = preparePreScan;
+ exports.preScanFile = preScanFile;
+ exports.processFile = processFile;
+ exports.runExtractor = runExtractor;
 diff --git a/dist/cjs/extractor/core/key-finder.js b/dist/cjs/extractor/core/key-finder.js
-index 1411f287157..200b6b974b6 100644
+index 1411f28..2f96e8f 100644
 --- a/dist/cjs/extractor/core/key-finder.js
 +++ b/dist/cjs/extractor/core/key-finder.js
 @@ -40,6 +40,8 @@ async function findKeys(config, logger$1 = new logger.ConsoleLogger(), fileError
@@ -179,16 +254,23 @@ index 1411f287157..200b6b974b6 100644
      // 1. Create the base context with config and logger.
      const pluginContext = pluginManager.createPluginContext(allKeys, plugins, otherConfig, logger$1);
      // 2. Create hooks for plugins to hook into AST
-@@ -92,7 +94,7 @@ async function findKeys(config, logger$1 = new logger.ConsoleLogger(), fileError
+@@ -91,8 +93,14 @@ async function findKeys(config, logger$1 = new logger.ConsoleLogger(), fileError
+     //    such as `useTranslation(NS_CALENDAR)` or `t('key', { ns: NS_SETTINGS })` resolve
      //    correctly even when the defining constants file is processed after the file that
      //    uses the identifier.
++    // Keep at most eight reads/parses in flight. Consume state and errors in source order.
++    const pending = sourceFiles.slice(0, 8).map(extractor.preparePreScan);
++    let next = pending.length;
      for (const file of sourceFiles) {
 -        await extractor.preScanFile(file, astVisitors$1, otherConfig, logger$1, fileErrors);
-+        await extractor.preScanFile(file, astVisitors$1, otherConfig, logger$1, fileErrors, parsedFiles);
++        const prepared = await pending.shift();
++        if (next < sourceFiles.length)
++            pending.push(extractor.preparePreScan(sourceFiles[next++]));
++        await extractor.preScanFile(file, astVisitors$1, otherConfig, logger$1, fileErrors, parsedFiles, prepared);
      }
      // 6b. Mirror declarations onto the local names they were imported as, so that
      //     `import { ResourceStatus as Status }` resolves like the unaliased import.
-@@ -100,7 +102,7 @@ async function findKeys(config, logger$1 = new logger.ConsoleLogger(), fileError
+@@ -100,7 +108,7 @@ async function findKeys(config, logger$1 = new logger.ConsoleLogger(), fileError
      // 7. Extraction pass: all shared tables are now fully populated, so every
      //    identifier reference can be resolved regardless of file order.
      for (const file of sourceFiles) {
@@ -198,7 +280,7 @@ index 1411f287157..200b6b974b6 100644
      // 7. Run onEnd hooks
      for (const plugin of plugins) {
 diff --git a/dist/esm/extractor/core/extractor.js b/dist/esm/extractor/core/extractor.js
-index 910bdb6e25e..a3868d29950 100644
+index 910bdb6..df33f12 100644
 --- a/dist/esm/extractor/core/extractor.js
 +++ b/dist/esm/extractor/core/extractor.js
 @@ -141,6 +141,8 @@ const extractionSiteRegexes = new WeakMap();
@@ -347,17 +429,83 @@ index 910bdb6e25e..a3868d29950 100644
          // "Wire up" the visitor's scope method to the context.
          // This avoids a circular dependency while giving plugins access to the scope.
          pluginContext.getVarFromScope = astVisitors.getVarFromScope.bind(astVisitors);
-@@ -342,7 +348,7 @@ async function processFile(file, plugins, astVisitors, pluginContext, config, lo
-  * @param logger - Logger for warnings/errors
-  * @param fileErrors - Optional array to collect per-file error messages
-  */
+@@ -324,30 +330,13 @@ async function processFile(file, plugins, astVisitors, pluginContext, config, lo
+         fileErrors?.push(file);
+     }
+ }
+-/**
+- * Lightweight pre-scan pass for a single file.
+- *
+- * Parses the file and calls `astVisitors.preScanForConstants()` to populate
+- * cross-file shared constant / type-alias / array tables WITHOUT extracting
+- * any translation keys or running plugin hooks.
+- *
+- * Intended to be called for ALL files in a first pass before `processFile` is
+- * called for any file, ensuring that exported identifier references such as
+- * `NS_CALENDAR` from `@core/translations/ns` are resolved in all files
+- * regardless of processing order.
+- *
+- * @param file   - Absolute or CWD-relative path of the source file to pre-scan
+- * @param astVisitors - Shared visitor instance (holds the shared constant tables)
+- * @param config - Extractor configuration (without plugins)
+- * @param logger - Logger for warnings/errors
+- * @param fileErrors - Optional array to collect per-file error messages
+- */
 -async function preScanFile(file, astVisitors, config, logger = new ConsoleLogger(), fileErrors) {
-+async function preScanFile(file, astVisitors, config, logger = new ConsoleLogger(), fileErrors, parsedFiles) {
++// Prepare independently, then apply shared visitor state and diagnostics in source order.
++async function preparePreScan(file) {
      try {
          // Skip directories that happen to match file-extension globs (e.g. a directory named "Foo.tsx")
          const fileStat = await stat(file);
-@@ -394,6 +400,8 @@ async function preScanFile(file, astVisitors, config, logger = new ConsoleLogger
+         if (fileStat.isDirectory())
+-            return;
++            return null;
+         const code = await readFile(file, 'utf-8');
+         const fileExt = extname(file).toLowerCase();
+         // Non-native files (e.g. .svelte, .vue) cannot be parsed by SWC in the
+@@ -355,7 +344,7 @@ async function preScanFile(file, astVisitors, config, logger = new ConsoleLogger
+         // available.  Skip them silently; processFile will handle them correctly.
+         const isNativeExt = ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.mts', '.cts'].includes(fileExt);
+         if (!isNativeExt)
+-            return;
++            return null;
+         const isTypeScriptFile = fileExt === '.ts' || fileExt === '.tsx' || fileExt === '.mts' || fileExt === '.cts';
+         const isTSX = fileExt === '.tsx';
+         const isJSX = fileExt === '.jsx';
+@@ -392,8 +381,40 @@ async function preScanFile(file, astVisitors, config, logger = new ConsoleLogger
+             }
+         }
          normalizeSpansToCharIndices(ast, code);
++        return { ast, code };
++    }
++    catch (error) {
++        return { error };
++    }
++}
++/**
++ * Lightweight pre-scan pass for a single file.
++ *
++ * Parses the file and calls `astVisitors.preScanForConstants()` to populate
++ * cross-file shared constant / type-alias / array tables WITHOUT extracting
++ * any translation keys or running plugin hooks.
++ *
++ * Intended to be called for ALL files in a first pass before `processFile` is
++ * called for any file, ensuring that exported identifier references such as
++ * `NS_CALENDAR` from `@core/translations/ns` are resolved in all files
++ * regardless of processing order.
++ *
++ * @param file   - Absolute or CWD-relative path of the source file to pre-scan
++ * @param astVisitors - Shared visitor instance (holds the shared constant tables)
++ * @param config - Extractor configuration (without plugins)
++ * @param logger - Logger for warnings/errors
++ * @param fileErrors - Optional array to collect per-file error messages
++ */
++async function preScanFile(file, astVisitors, config, logger = new ConsoleLogger(), fileErrors, parsedFiles, prepared) {
++    try {
++        const result = prepared === undefined ? await preparePreScan(file) : prepared;
++        if (!result) return;
++        if ('error' in result) throw result.error;
++        const { ast, code } = result;
          astVisitors.setCurrentFile(file, code);
          astVisitors.preScanForConstants(ast);
 +        if (parsedFiles && mayContainExtractionSite(code, config))
@@ -365,10 +513,24 @@ index 910bdb6e25e..a3868d29950 100644
      }
      catch (error) {
          if (error instanceof ConflictError)
+@@ -430,4 +451,4 @@ async function extract(config, { syncPrimaryWithDefaults = false } = {}) {
+     return getTranslations(allKeys, objectKeys, config, { syncPrimaryWithDefaults });
+ }
+-
++
+-export { extract, preScanFile, processFile, runExtractor };
++export { extract, preparePreScan, preScanFile, processFile, runExtractor };
 diff --git a/dist/esm/extractor/core/key-finder.js b/dist/esm/extractor/core/key-finder.js
-index 86612731b2d..4e724e84538 100644
+index 8661273..1e4b3b1 100644
 --- a/dist/esm/extractor/core/key-finder.js
 +++ b/dist/esm/extractor/core/key-finder.js
+@@ -1,5 +1,5 @@
+ import { glob } from 'glob';
+-import { preScanFile, processFile } from './extractor.js';
++import { preparePreScan, preScanFile, processFile } from './extractor.js';
+ import { ConsoleLogger } from '../../utils/logger.js';
+ import { createPluginContext, initializePlugins } from '../plugin-manager.js';
+ import { ASTVisitors } from './ast-visitors.js';
 @@ -38,6 +38,8 @@ async function findKeys(config, logger = new ConsoleLogger(), fileErrors) {
      const plugins = pluginsOrUndefined || [];
      const sourceFiles = await processSourceFiles(config);
@@ -378,16 +540,23 @@ index 86612731b2d..4e724e84538 100644
      // 1. Create the base context with config and logger.
      const pluginContext = createPluginContext(allKeys, plugins, otherConfig, logger);
      // 2. Create hooks for plugins to hook into AST
-@@ -90,7 +92,7 @@ async function findKeys(config, logger = new ConsoleLogger(), fileErrors) {
+@@ -89,8 +91,14 @@ async function findKeys(config, logger = new ConsoleLogger(), fileErrors) {
+     //    such as `useTranslation(NS_CALENDAR)` or `t('key', { ns: NS_SETTINGS })` resolve
      //    correctly even when the defining constants file is processed after the file that
      //    uses the identifier.
++    // Keep at most eight reads/parses in flight. Consume state and errors in source order.
++    const pending = sourceFiles.slice(0, 8).map(preparePreScan);
++    let next = pending.length;
      for (const file of sourceFiles) {
 -        await preScanFile(file, astVisitors, otherConfig, logger, fileErrors);
-+        await preScanFile(file, astVisitors, otherConfig, logger, fileErrors, parsedFiles);
++        const prepared = await pending.shift();
++        if (next < sourceFiles.length)
++            pending.push(preparePreScan(sourceFiles[next++]));
++        await preScanFile(file, astVisitors, otherConfig, logger, fileErrors, parsedFiles, prepared);
      }
      // 6b. Mirror declarations onto the local names they were imported as, so that
      //     `import { ResourceStatus as Status }` resolves like the unaliased import.
-@@ -98,7 +100,7 @@ async function findKeys(config, logger = new ConsoleLogger(), fileErrors) {
+@@ -98,7 +106,7 @@ async function findKeys(config, logger = new ConsoleLogger(), fileErrors) {
      // 7. Extraction pass: all shared tables are now fully populated, so every
      //    identifier reference can be resolved regardless of file order.
      for (const file of sourceFiles) {
