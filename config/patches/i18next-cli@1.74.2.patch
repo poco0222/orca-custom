@@ -242,7 +242,7 @@ index 6d61ade..37a2173 100644
  exports.processFile = processFile;
  exports.runExtractor = runExtractor;
 diff --git a/dist/cjs/extractor/core/key-finder.js b/dist/cjs/extractor/core/key-finder.js
-index 1411f28..a31163b 100644
+index 1411f28..2f96e8f 100644
 --- a/dist/cjs/extractor/core/key-finder.js
 +++ b/dist/cjs/extractor/core/key-finder.js
 @@ -40,6 +40,8 @@ async function findKeys(config, logger$1 = new logger.ConsoleLogger(), fileError
@@ -254,22 +254,23 @@ index 1411f28..a31163b 100644
      // 1. Create the base context with config and logger.
      const pluginContext = pluginManager.createPluginContext(allKeys, plugins, otherConfig, logger$1);
      // 2. Create hooks for plugins to hook into AST
-@@ -91,8 +93,12 @@ async function findKeys(config, logger$1 = new logger.ConsoleLogger(), fileError
+@@ -91,8 +93,14 @@ async function findKeys(config, logger$1 = new logger.ConsoleLogger(), fileError
      //    such as `useTranslation(NS_CALENDAR)` or `t('key', { ns: NS_SETTINGS })` resolve
      //    correctly even when the defining constants file is processed after the file that
      //    uses the identifier.
--    for (const file of sourceFiles) {
++    // Keep at most eight reads/parses in flight. Consume state and errors in source order.
++    const pending = sourceFiles.slice(0, 8).map(extractor.preparePreScan);
++    let next = pending.length;
+     for (const file of sourceFiles) {
 -        await extractor.preScanFile(file, astVisitors$1, otherConfig, logger$1, fileErrors);
-+    for (let offset = 0; offset < sourceFiles.length; offset += 8) {
-+        const batch = sourceFiles.slice(offset, offset + 8);
-+        const prepared = await Promise.all(batch.map(extractor.preparePreScan));
-+        for (let index = 0; index < batch.length; index++) {
-+            await extractor.preScanFile(batch[index], astVisitors$1, otherConfig, logger$1, fileErrors, parsedFiles, prepared[index]);
-+        }
++        const prepared = await pending.shift();
++        if (next < sourceFiles.length)
++            pending.push(extractor.preparePreScan(sourceFiles[next++]));
++        await extractor.preScanFile(file, astVisitors$1, otherConfig, logger$1, fileErrors, parsedFiles, prepared);
      }
      // 6b. Mirror declarations onto the local names they were imported as, so that
      //     `import { ResourceStatus as Status }` resolves like the unaliased import.
-@@ -100,7 +106,7 @@ async function findKeys(config, logger$1 = new logger.ConsoleLogger(), fileError
+@@ -100,7 +108,7 @@ async function findKeys(config, logger$1 = new logger.ConsoleLogger(), fileError
      // 7. Extraction pass: all shared tables are now fully populated, so every
      //    identifier reference can be resolved regardless of file order.
      for (const file of sourceFiles) {
@@ -520,7 +521,7 @@ index 910bdb6..df33f12 100644
 -export { extract, preScanFile, processFile, runExtractor };
 +export { extract, preparePreScan, preScanFile, processFile, runExtractor };
 diff --git a/dist/esm/extractor/core/key-finder.js b/dist/esm/extractor/core/key-finder.js
-index 8661273..743bfe8 100644
+index 8661273..1e4b3b1 100644
 --- a/dist/esm/extractor/core/key-finder.js
 +++ b/dist/esm/extractor/core/key-finder.js
 @@ -1,5 +1,5 @@
@@ -539,22 +540,23 @@ index 8661273..743bfe8 100644
      // 1. Create the base context with config and logger.
      const pluginContext = createPluginContext(allKeys, plugins, otherConfig, logger);
      // 2. Create hooks for plugins to hook into AST
-@@ -89,8 +91,12 @@ async function findKeys(config, logger = new ConsoleLogger(), fileErrors) {
+@@ -89,8 +91,14 @@ async function findKeys(config, logger = new ConsoleLogger(), fileErrors) {
      //    such as `useTranslation(NS_CALENDAR)` or `t('key', { ns: NS_SETTINGS })` resolve
      //    correctly even when the defining constants file is processed after the file that
      //    uses the identifier.
--    for (const file of sourceFiles) {
++    // Keep at most eight reads/parses in flight. Consume state and errors in source order.
++    const pending = sourceFiles.slice(0, 8).map(preparePreScan);
++    let next = pending.length;
+     for (const file of sourceFiles) {
 -        await preScanFile(file, astVisitors, otherConfig, logger, fileErrors);
-+    for (let offset = 0; offset < sourceFiles.length; offset += 8) {
-+        const batch = sourceFiles.slice(offset, offset + 8);
-+        const prepared = await Promise.all(batch.map(preparePreScan));
-+        for (let index = 0; index < batch.length; index++) {
-+            await preScanFile(batch[index], astVisitors, otherConfig, logger, fileErrors, parsedFiles, prepared[index]);
-+        }
++        const prepared = await pending.shift();
++        if (next < sourceFiles.length)
++            pending.push(preparePreScan(sourceFiles[next++]));
++        await preScanFile(file, astVisitors, otherConfig, logger, fileErrors, parsedFiles, prepared);
      }
      // 6b. Mirror declarations onto the local names they were imported as, so that
      //     `import { ResourceStatus as Status }` resolves like the unaliased import.
-@@ -98,7 +104,7 @@ async function findKeys(config, logger = new ConsoleLogger(), fileErrors) {
+@@ -98,7 +106,7 @@ async function findKeys(config, logger = new ConsoleLogger(), fileErrors) {
      // 7. Extraction pass: all shared tables are now fully populated, so every
      //    identifier reference can be resolved regardless of file order.
      for (const file of sourceFiles) {

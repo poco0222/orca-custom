@@ -218,7 +218,7 @@ patchedDependencies:
   '@xterm/xterm@6.1.0-beta.340': 7e759ad60b48bd8ffa44e6f5f7a25cf86e7f620af8019781a18c0f2f348c6d6c
   app-builder-lib@26.15.3: 9f0d3984f8674cd743144772dd4585bc787803aa26b3389ec1f5a82ee6bdee52
   electron-updater@6.8.12: 9144575ec23dd46d4c7085df9c564a32ddfbbd19ebc1ce6a1672204b2dccc5df
-  i18next-cli@1.74.2: f62c6c39592c33154bb1d76b4a591feaeccdc41b89c55507c4810c95d2d2c88b
+  i18next-cli@1.74.2: bd88127fcd9166501d3e48ac96f860d37a1e558baaffb4a00abf67b024dec6f0
   lint-staged@16.4.0: b3b398fa76585526ea579cbb07949ce69c2456afb5ab0b49e10de2de4ea76f6d
   marked@17.0.6: 9758c95fa4f1279066cd64484e81668d79021b6d18fdec15703ea82e109d266d
   monaco-editor@0.55.1: 3c6398e9fdb7857b798c8706317ea00b6b4fd7a948f7dcca6e19a7802da619dc
@@ -519,7 +519,7 @@ importers:
         version: 9.1.7
       i18next-cli:
         specifier: 1.74.2
-        version: 1.74.2(patch_hash=f62c6c39592c33154bb1d76b4a591feaeccdc41b89c55507c4810c95d2d2c88b)(@types/node@24.19.5)(@types/react@19.3.3)(react-dom@19.3.1(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(typescript@7.0.2)
+        version: 1.74.2(patch_hash=bd88127fcd9166501d3e48ac96f860d37a1e558baaffb4a00abf67b024dec6f0)(@types/node@24.19.5)(@types/react@19.3.3)(react-dom@19.3.1(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(typescript@7.0.2)
       katex:
         specifier: 0.18.10
         version: 0.18.10
@@ -12254,7 +12254,7 @@ snapshots:
 
   husky@9.1.7: {}
 
-  i18next-cli@1.74.2(patch_hash=f62c6c39592c33154bb1d76b4a591feaeccdc41b89c55507c4810c95d2d2c88b)(@types/node@24.19.5)(@types/react@19.3.3)(react-dom@19.3.1(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(typescript@7.0.2):
+  i18next-cli@1.74.2(patch_hash=bd88127fcd9166501d3e48ac96f860d37a1e558baaffb4a00abf67b024dec6f0)(@types/node@24.19.5)(@types/react@19.3.3)(react-dom@19.3.1(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(typescript@7.0.2):
     dependencies:
       '@croct/json5-parser': 0.2.2
       '@swc/core': 1.16.22
