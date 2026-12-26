@@ -4936,6 +4936,7 @@
   "src/main/acp/options/acp-select-choices.test.ts",
   "src/main/acp/options/acp-select-choices.ts",
   "src/main/acp/options/acp-structured-options.ts",
+  "src/main/acp/process/testing/acp-relay-orderings.test.ts",
   "src/main/acp/session/acp-copilot-model-selection.test.ts",
   "src/main/acp/session/acp-omp-idle-confirmation.test.ts",
   "src/main/acp/session/acp-opencode-reactive-wakeups.test.ts",
