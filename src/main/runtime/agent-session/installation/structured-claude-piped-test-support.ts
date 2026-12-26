@@ -10,8 +10,25 @@ import {
   hostTestMessage,
   HOST_TEST_SESSION as SESSION
 } from '../../../native-chat/agent-session-wire/host/testing/structured-agent-session-host-test-data.test-fixture'
-import { stopStructuredAgentSessionRuntime } from './structured-agent-session-runtime'
-import { ensureTestStructuredAgentSessionHost as ensureStructuredAgentSessionHost } from '../records/agent-session-record-store-test-harness'
+import {
+  ensureStructuredAgentSessionHost,
+  stopStructuredAgentSessionRuntime
+} from './structured-agent-session-runtime'
+import type { StructuredAgentSessionRuntimeDeps } from './structured-agent-session-runtime-contract'
+import { openTestAgentSessionRecordStoreSlot } from '../records/agent-session-record-store-test-harness'
+
+async function ensureTestStructuredAgentSessionHost(
+  deps: StructuredAgentSessionRuntimeDeps
+): ReturnType<typeof ensureStructuredAgentSessionHost> {
+  await openTestAgentSessionRecordStoreSlot({
+    stateDirectory: deps.stateDirectory,
+    hostId: deps.hostId,
+    logger: deps.logger,
+    legacySessionTabIds: deps.legacySessionTabIds ?? [],
+    teammateHomeBots: deps.teammateHomeBots
+  })
+  return ensureStructuredAgentSessionHost(deps)
+}
 
 export async function claudePipedFixture() {
   const directory = await mkdtemp(join(tmpdir(), 'orca-claude-kill-evidence-'))
@@ -45,7 +62,7 @@ export async function claudePipedFixture() {
     }
     throw Object.assign(new Error('no such process'), { code: 'ESRCH' })
   })
-  const host = await ensureStructuredAgentSessionHost({
+  const host = await ensureTestStructuredAgentSessionHost({
     stateDirectory: directory,
     hostId: 'local',
     teammateHomeBots: () => [],
