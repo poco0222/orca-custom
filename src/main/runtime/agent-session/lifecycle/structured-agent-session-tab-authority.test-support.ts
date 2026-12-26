@@ -91,12 +91,12 @@ export class AuthorityRuntime extends OrcaRuntimeService {
   }
 
   protected override structuredAgentCatalogDependencies() {
-    const missing = () => ({ command: join(root, 'agent-not-installed'), prefixArgs: [] })
-    return {
-      ...super.structuredAgentCatalogDependencies(),
-      resolveClaudeCommand: missing,
-      resolveCodexCommand: missing
+    // Report the missing CLI at resolution, before a catalog probe launches a process supervisor.
+    const missing = (): never => {
+      throw Object.assign(new Error('agent-not-installed'), { code: 'ENOENT' })
     }
+    const deps = super.structuredAgentCatalogDependencies()
+    return { ...deps, resolveClaudeCommand: missing, resolveCodexCommand: missing }
   }
 
   protected override continueAfterStartupRestoration(restoration: Promise<void>) {
