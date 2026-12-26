@@ -109,6 +109,10 @@ export { reportRawElementTranslationViolations } from './verify-localization-cat
 function scanLocalizationFile(filePath, sourceText, root = process.cwd(), rawElementViolations) {
   const references = []
   const diagnostics = { translatorAliases: [], keywordSpecs: [] }
+  // Aliases must be introduced in this file. Keep escaped identifiers and imports on the AST path.
+  if (!/\bt\b|translate|searchKeyword|useTranslat|\\/.test(sourceText)) {
+    return { references, translatorAliases: diagnostics.translatorAliases }
+  }
   const tracker = createSearchKeywordImportTracker()
 
   rawElements.scanSourceFileWithRawElementGuard(ts, filePath, sourceText, root, {
@@ -508,15 +512,15 @@ export async function collectLocalizationSourceScan(root, roots = LOCALIZATION_S
 
   for (const sourceRoot of sourceRoots) {
     const files = await collectSourceFiles(root, sourceRoot)
-    for (const filePath of files) {
-      const scan = scanLocalizationFile(
-        filePath,
-        await fs.readFile(filePath, 'utf8'),
-        root,
-        rawElementViolations
-      )
-      references.push(...scan.references)
-      translatorAliases.push(...scan.translatorAliases)
+    // Bound open files and preserve traversal order for diagnostics and fixes.
+    for (let start = 0; start < files.length; start += 32) {
+      const batch = files.slice(start, start + 32)
+      const texts = await Promise.all(batch.map((file) => fs.readFile(file, 'utf8')))
+      for (const [index, filePath] of batch.entries()) {
+        const scan = scanLocalizationFile(filePath, texts[index], root, rawElementViolations)
+        references.push(...scan.references)
+        translatorAliases.push(...scan.translatorAliases)
+      }
     }
   }
 
