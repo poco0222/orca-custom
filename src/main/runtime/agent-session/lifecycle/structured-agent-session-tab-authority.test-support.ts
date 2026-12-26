@@ -1,12 +1,12 @@
 import { randomUUID } from 'node:crypto'
-import type { MockInstance } from 'vitest'
+import * as catalogFixture from './missing-catalog-listing.test-fixture'
 import type { AgentSessionRecordStore } from '../records/agent-session-record-store'
 import type { AgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-record'
 import type { StructuredAgentSessionHost } from '../../../native-chat/agent-session-wire/host/structured-agent-session-host'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, vi } from 'vitest'
+import { afterEach, beforeEach, vi, type MockInstance } from 'vitest'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 import { getDefaultWorkspaceSession } from '../../../../shared/orca-profiles/constants'
 import { structuredAgentSessionTabId } from '../../../../shared/agent-session/view/structured-agent-session-projection'
@@ -52,6 +52,7 @@ async function launchContinuationsSettled(): Promise<void> {
 beforeEach(async () => {
   root = await mkdtemp(join(tmpdir(), 'orca-tab-authority-'))
   testState.dir = root
+  catalogFixture.stubMissingCatalogListing(join(root, 'agent-not-installed'))
   vi.spyOn(console, 'warn').mockImplementation(() => undefined)
 })
 // Every runtime a test opened, a reloaded one's predecessor too: each holds `root`'s orchestration
@@ -91,11 +92,9 @@ export class AuthorityRuntime extends OrcaRuntimeService {
   }
 
   protected override structuredAgentCatalogDependencies() {
-    const missing = () => ({ command: join(root, 'agent-not-installed'), prefixArgs: [] })
     return {
       ...super.structuredAgentCatalogDependencies(),
-      resolveClaudeCommand: missing,
-      resolveCodexCommand: missing
+      ...catalogFixture.missingCatalogCommands(join(root, 'agent-not-installed'))
     }
   }
 
