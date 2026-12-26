@@ -25,10 +25,7 @@ import { vitestReactCompiler } from './build-plugins/vitest-react-compiler.ts'
 
 const filters = readRunFilters()
 const nodeRuntimeInclude = process.versions.bun ? getNodeRuntimeInclude({ filters }) : []
-const matchesTest =
-  filters && !process.argv.some((arg) => /^--project(?:=|$)/.test(arg))
-    ? createRunFilter(filters)
-    : undefined
+const matchesTest = filters ? createRunFilter(filters) : undefined
 // Vitest compiles each include and exclude separately. Group only literal siblings.
 function groupTestPaths(paths: string[]): string[] {
   const groups = new Map<string, string[]>()
