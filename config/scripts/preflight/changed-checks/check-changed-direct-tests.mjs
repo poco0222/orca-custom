@@ -17,34 +17,13 @@ function moduleKey(file) {
   return withoutExtension.replace(/\/index$/, '')
 }
 
-function escapeRegExp(text) {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-}
-
-// Keep each expression below macOS git grep's regex size limit.
-const MAX_NAME_BYTES = 32 * 1024
-
 export function importerPatterns(files) {
   const names = new Set()
   for (const file of files) {
-    names.add(escapeRegExp(path.posix.basename(moduleKey(file))))
-    names.add(escapeRegExp(path.posix.basename(file).replace(SCRIPT_EXTENSION, '')))
+    names.add(path.posix.basename(moduleKey(file)))
+    names.add(path.posix.basename(file).replace(SCRIPT_EXTENSION, ''))
   }
-  const patterns = []
-  let batch = []
-  let bytes = 0
-  for (const name of names) {
-    const size = Buffer.byteLength(name) + 1
-    if (batch.length && bytes + size > MAX_NAME_BYTES) {
-      patterns.push(batch.join('|'))
-      batch = []
-      bytes = 0
-    }
-    batch.push(name)
-    bytes += size
-  }
-  patterns.push(batch.join('|'))
-  return patterns.map((alternatives) => `['"/](${alternatives})(\\.[cm]?[jt]sx?)?['"]`)
+  return [...names]
 }
 
 function resolveSpecifier(testFile, specifier) {
