@@ -160,14 +160,13 @@ export function matchesRunFilter(file, filters) {
 }
 
 // Classify direct SQLite/harness imports only among tests the CLI filters can select.
-export function findSqliteRuntimeTests({ filters } = {}) {
+export function findSqliteRuntimeTests({ filters, candidates = listUnitTestFiles() } = {}) {
   // Reuse unchanged verdicts; full test-source scan costs about a second.
   const version = createHash('sha256')
     .update(readFileSync(import.meta.filename))
     .digest('hex')
   const cached = readCache(version)
   const scoped = Boolean(filters?.length)
-  const candidates = listUnitTestFiles()
   const files = {}
   let changed = false
   for (const path of scoped ? candidates.filter(createRunFilter(filters)) : candidates) {
