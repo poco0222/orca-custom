@@ -18,6 +18,7 @@ import {
 } from './check-changed-direct-tests.mjs'
 import { planChangedChecks } from './check-changed-selection.mjs'
 import { resolveOxcCliInvocation } from '../../tool-invocation/oxc-cli-invocation.mjs'
+import { areWorkspacePackagesCurrent } from '../../workspace-package-build/build-workspace-packages.mjs'
 import { resolvePnpmCliInvocation } from '../../tool-invocation/pnpm-cli-invocation.mjs'
 
 const OUTPUT_TAIL_LINES = 200
@@ -179,6 +180,9 @@ function selectDirectTests(root, related) {
 
 // Why before importing @orca/process-host: its dist is what this builds, and a cache hit skips both.
 function buildWorkspacePackages(root, env) {
+  if (areWorkspacePackagesCurrent(root)) {
+    return
+  }
   const pnpm = resolvePnpmCliInvocation()
   const result = spawnSync(pnpm.command, [...pnpm.prefixArgs, 'run', 'build:packages'], {
     cwd: root,
