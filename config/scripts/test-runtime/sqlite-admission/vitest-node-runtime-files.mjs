@@ -1,4 +1,11 @@
-import { findSqliteRuntimeTests } from './vitest-sqlite-runtime-scan.mjs'
+import { globSync } from 'node:fs'
+import { defaultExclude } from 'vitest/config'
+import {
+  CROSS_VERSION_WIRE_DIR,
+  UNIT_EXCLUDE,
+  UNIT_INCLUDE
+} from '../../ci/unit-selection/dependency-graph/ci-unit-files.mjs'
+import { findSqliteRuntimeTests, listUnitTestFiles } from './vitest-sqlite-runtime-scan.mjs'
 
 // SQLite publication, native bindings, worker IPC, socket liveness, and V8 retention use Node.
 const NODE_RUNTIME_INCLUDE = [
@@ -71,6 +78,28 @@ const NODE_RUNTIME_INCLUDE = [
 ]
 
 /** `filters` limits the SQLite import scan to the tests a filtered CLI run can select. */
-export function getNodeRuntimeInclude({ filters } = {}) {
-  return [...NODE_RUNTIME_INCLUDE, ...findSqliteRuntimeTests({ filters })]
+export function getNodeRuntimeInclude(options = {}) {
+  return [...NODE_RUNTIME_INCLUDE, ...findSqliteRuntimeTests(options)]
+}
+
+export function discoverRuntimeFiles(filters, balancedShards) {
+  const candidates = process.versions.bun ? listUnitTestFiles() : undefined
+  const exclude = [
+    ...(balancedShards ? UNIT_EXCLUDE : defaultExclude),
+    'tests/e2e/.cross-version-checkouts/**'
+  ]
+  return {
+    exclude,
+    nodeRuntimeInclude: candidates ? getNodeRuntimeInclude({ filters, candidates }) : [],
+    sharedCandidates() {
+      if (!candidates) {
+        return globSync(UNIT_INCLUDE, { exclude })
+      }
+      // Bun's matchesGlob includes dot paths that fs.globSync skips.
+      return candidates.filter(
+        (file) =>
+          !file.includes('/.') && !(balancedShards && file.startsWith(CROSS_VERSION_WIRE_DIR))
+      )
+    }
+  }
 }

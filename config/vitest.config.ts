@@ -1,19 +1,19 @@
-import { globSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { availableParallelism } from 'node:os'
 import { resolve } from 'node:path'
 import { normalizePath, type Plugin } from 'vite'
-import { configDefaults, defaultExclude, defineConfig, type ViteUserConfig } from 'vitest/config'
+import { configDefaults, defineConfig, type ViteUserConfig } from 'vitest/config'
 import {
   UNIT_INCLUDE,
-  UNIT_EXCLUDE,
   UNIT_SETUP_FILES
 } from './scripts/ci/unit-selection/dependency-graph/ci-unit-files.mjs'
 import TimingSequencer from './scripts/ci/sharding/ci-unit-sequencer.mjs'
 import { filesSafeToShareWorker } from './scripts/test-runtime/execution-policy/vitest-shared-worker-files.mjs'
 import { gitSigningOffEnv } from './scripts/test-runtime/environment/vitest-git-signing-env.mjs'
 import RuntimeSequencer from './scripts/test-runtime/execution-policy/vitest-runtime-sequencer.mjs'
-import { getNodeRuntimeInclude } from './scripts/test-runtime/sqlite-admission/vitest-node-runtime-files.mjs'
+import { discoverRuntimeFiles } from './scripts/test-runtime/sqlite-admission/vitest-node-runtime-files.mjs'
+import { createRunFilter } from './scripts/test-runtime/sqlite-admission/vitest-sqlite-runtime-scan.mjs'
 import { sharedForks } from './scripts/test-runtime/execution-policy/vitest-shared-forks.ts'
 import { nodeRuntimePool } from './scripts/test-runtime/node-worker/vitest-node-runtime-pool.ts'
 import { readRunFilters } from './scripts/test-runtime/execution-policy/vitest-run-filters.mjs'
@@ -22,9 +22,13 @@ import { moduleCacheResolutionKey } from './scripts/test-runtime/module-cache/vi
 import { createHugeiconsAliasPlugin } from './build-plugins/hugeicons-alias.ts'
 import { vitestReactCompiler } from './build-plugins/vitest-react-compiler.ts'
 
-const nodeRuntimeInclude = process.versions.bun
-  ? getNodeRuntimeInclude({ filters: readRunFilters() })
-  : []
+const filters = readRunFilters()
+const balancedShards = process.env.ORCA_BALANCE_UNIT_SHARDS === '1'
+const { nodeRuntimeInclude, sharedCandidates, exclude } = discoverRuntimeFiles(
+  filters,
+  balancedShards
+)
+const matchesTest = filters ? createRunFilter(filters) : undefined
 // Vitest compiles each include and exclude separately. Group only literal siblings.
 function groupTestPaths(paths: string[]): string[] {
   const groups = new Map<string, string[]>()
@@ -53,7 +57,6 @@ function groupTestPaths(paths: string[]): string[] {
   return patterns
 }
 const nodeRuntimePatterns = groupTestPaths(nodeRuntimeInclude)
-const balancedShards = process.env.ORCA_BALANCE_UNIT_SHARDS === '1'
 // An Orca terminal publishes its WSL hosts gate to children; empty reads as unset, so tests resolve their own.
 // Direct vitest runs must not reveal or focus windows, as `pnpm test` already ensures.
 const testEnv = {
@@ -183,7 +186,7 @@ const testOptions = {
   ],
   setupFiles: UNIT_SETUP_FILES.map((file) => resolve(file)),
   include: UNIT_INCLUDE,
-  exclude: balancedShards ? UNIT_EXCLUDE : defaultExclude,
+  exclude,
   hookTimeout: 60_000,
   testTimeout: 30_000,
   // Each worker holds a large module graph; uncapped local runs exhausted laptop memory.
@@ -248,9 +251,9 @@ export default defineConfig(() => {
       ? []
       : filesSafeToShareWorker(
           process.cwd(),
-          globSync(UNIT_INCLUDE, { exclude: testOptions.exclude })
+          sharedCandidates()
             .map((file) => file.replaceAll('\\', '/'))
-            .filter((file) => !nodeRuntimeFiles.has(file)),
+            .filter((file) => !nodeRuntimeFiles.has(file) && (!matchesTest || matchesTest(file))),
           [
             { find: '@renderer', replacement: resolve('src/renderer/src') },
             { find: '@', replacement: resolve('src/renderer/src') }
