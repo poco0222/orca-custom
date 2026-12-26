@@ -10045,6 +10045,7 @@
   "tests/e2e/cross-version-wire/release-checkouts/release-checkout-tree.ts",
   "tests/e2e/cross-version-wire/release-checkouts/release-checkout.ts",
   "tests/e2e/cross-version-wire/release-checkouts/release-module-locations.ts",
+  "tests/e2e/cross-version-wire/release-checkouts/release-source-cache.ts",
   "tests/e2e/custom-css.spec.ts",
   "tests/e2e/desktop/electron-fixtures/e2e-completed-onboarding-profile.ts",
   "tests/e2e/desktop/electron-fixtures/e2e-test-profile.ts",

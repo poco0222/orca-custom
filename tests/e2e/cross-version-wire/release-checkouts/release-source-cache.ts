@@ -11,12 +11,26 @@ import { pruneSharedReleaseSources, withReleaseSourceLease } from './release-sou
 
 const IMPORTS_FILENAME = 'release-package-imports.json'
 
+const PRIVATE_RELEASE_SOURCE = Symbol('private-release-source')
+type ReleaseSource = string | typeof PRIVATE_RELEASE_SOURCE | undefined
+
 export async function populateReleaseCheckoutSource(
   repoRoot: string,
   staging: string,
   commit: string,
-  sharedCacheRoot: string | undefined
+  sharedCacheRoot: ReleaseSource
 ): Promise<void> {
+  if (sharedCacheRoot === PRIVATE_RELEASE_SOURCE) {
+    const imports = await extractReleaseCheckoutTree(repoRoot, staging, commit, true)
+    await makeTreeReadOnlyAsync(staging)
+    await installMissingPackageStandIns(
+      staging,
+      commit,
+      imports,
+      JSON.parse(await readFile(join(repoRoot, 'package.json'), 'utf8'))
+    )
+    return
+  }
   if (sharedCacheRoot) {
     try {
       await populateFromSharedReleaseSource(repoRoot, staging, commit, sharedCacheRoot)
@@ -138,7 +152,7 @@ export async function copySharedReleaseSource(
 export async function resolveSharedReleaseCacheRoot(
   repoRoot: string,
   isolatedCacheRoot?: string
-): Promise<string | undefined> {
+): Promise<ReleaseSource> {
   if (
     isolatedCacheRoot ||
     process.env.CI ||
@@ -161,6 +175,10 @@ export async function resolveSharedReleaseCacheRoot(
     const common = result.stdout.replace(process.platform === 'win32' ? /\r?\n$/ : /\n$/, '')
     if (!common || common.includes('\n')) {
       return undefined
+    }
+    // A disposable Mac build cannot reuse seeds across builds. Avoid serializing unrelated refs.
+    if (process.platform === 'darwin' && process.env.ORCA_CUSTOM_BUILD === '1') {
+      return PRIVATE_RELEASE_SOURCE
     }
     return join(resolve(repoRoot, common), 'orca-cache', 'release-source')
   } catch {

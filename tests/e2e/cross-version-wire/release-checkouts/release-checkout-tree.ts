@@ -108,28 +108,49 @@ async function prepareExtractedTree(
 ): Promise<void> {
   const resolver = workspacePaths.length > 0 ? createWorkspaceSourceResolver(root) : null
   const rendererRoot = join(root, 'src', 'renderer', 'src')
+  const readBatchSize =
+    process.platform === 'darwin' && process.env.ORCA_CUSTOM_BUILD === '1' && !process.env.CI
+      ? 4
+      : 1
+  const prepareBatch = async (files: string[]): Promise<void> => {
+    // Settle reads before cleanup can start, then surface errors and apply edits in traversal order.
+    const reads = await Promise.allSettled(files.map((file) => readFile(file, 'utf8')))
+    for (const [index, full] of files.entries()) {
+      const read = reads[index]!
+      if (read.status === 'rejected') {
+        throw read.reason
+      }
+      let source = await rewriteRendererAliases(full, read.value, rendererRoot)
+      if (resolver) {
+        source = await rewriteWorkspaceImports(root, full, source, resolver)
+      }
+      collectPackageImports(source, packageImports)
+    }
+    files.length = 0
+  }
   const walk = async (directory: string): Promise<void> => {
+    const pending: string[] = []
     for (const entry of await readdir(directory, { withFileTypes: true })) {
       const full = join(directory, entry.name)
+      if (entry.isFile() && isRewritableSource(entry.name) && !isTestSource(entry.name)) {
+        pending.push(full)
+        if (pending.length === readBatchSize) {
+          await prepareBatch(pending)
+        }
+        continue
+      }
+      if (pending.length) {
+        await prepareBatch(pending)
+      }
       if (entry.isDirectory()) {
         await walk(full)
-        continue
-      }
-      if (!entry.isFile()) {
-        continue
-      }
-      // Why: stale specs must not enter repo-wide tool walks through the cache.
-      if (isTestSource(entry.name)) {
+      } else if (entry.isFile() && isTestSource(entry.name)) {
+        // Why: stale specs must not enter repo-wide tool walks through the cache.
         await rm(full)
-        continue
       }
-      if (isRewritableSource(entry.name)) {
-        let source = await rewriteRendererAliases(full, await readFile(full, 'utf8'), rendererRoot)
-        if (resolver) {
-          source = await rewriteWorkspaceImports(root, full, source, resolver)
-        }
-        collectPackageImports(source, packageImports)
-      }
+    }
+    if (pending.length) {
+      await prepareBatch(pending)
     }
   }
   await walk(join(root, 'src'))
