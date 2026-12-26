@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { stubMissingCatalogListing } from './missing-catalog-listing.test-fixture'
+import * as catalogFixture from './missing-catalog-listing.test-fixture'
 import type { AgentSessionRecordStore } from '../records/agent-session-record-store'
 import type { AgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-record'
 import type { StructuredAgentSessionHost } from '../../../native-chat/agent-session-wire/host/structured-agent-session-host'
@@ -52,7 +52,7 @@ async function launchContinuationsSettled(): Promise<void> {
 beforeEach(async () => {
   root = await mkdtemp(join(tmpdir(), 'orca-tab-authority-'))
   testState.dir = root
-  stubMissingCatalogListing(join(root, 'agent-not-installed'))
+  catalogFixture.stubMissingCatalogListing(join(root, 'agent-not-installed'))
   vi.spyOn(console, 'warn').mockImplementation(() => undefined)
 })
 // Every runtime a test opened, a reloaded one's predecessor too: each holds `root`'s orchestration
@@ -92,9 +92,10 @@ export class AuthorityRuntime extends OrcaRuntimeService {
   }
 
   protected override structuredAgentCatalogDependencies() {
-    const missing = () => ({ command: join(root, 'agent-not-installed'), prefixArgs: [] })
-    const deps = super.structuredAgentCatalogDependencies()
-    return { ...deps, resolveClaudeCommand: missing, resolveCodexCommand: missing }
+    return {
+      ...super.structuredAgentCatalogDependencies(),
+      ...catalogFixture.missingCatalogCommands(join(root, 'agent-not-installed'))
+    }
   }
 
   protected override continueAfterStartupRestoration(restoration: Promise<void>) {
