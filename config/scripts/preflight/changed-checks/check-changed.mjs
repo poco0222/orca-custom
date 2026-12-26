@@ -138,6 +138,8 @@ function selectDirectTests(root, related) {
   if (sources.length === 0) {
     return [...direct]
   }
+  // Every supported import has a quote. Beyond a few names, Git's alternation costs more than parsing all tests.
+  const patterns = sources.length > 8 ? [`['"]`] : importerPatterns(sources)
   const grep = spawnSync(
     'git',
     [
@@ -145,7 +147,7 @@ function selectDirectTests(root, related) {
       '-l',
       '-z',
       '-E',
-      ...importerPatterns(sources).flatMap((pattern) => ['-e', pattern]),
+      ...patterns.flatMap((pattern) => ['-e', pattern]),
       '--',
       '*.test.ts',
       '*.test.tsx',
@@ -162,11 +164,14 @@ function selectDirectTests(root, related) {
   if (grep.status !== 0 && grep.status !== 1) {
     return null
   }
-  const candidates = (grep.stdout ?? '')
-    .split('\0')
-    .filter((file) => isUnitTestFile(file))
-    .map((file) => [file, readFileSync(path.join(root, file), 'utf8')])
-  for (const file of selectImportingTests(sources, candidates)) {
+  function* candidates() {
+    for (const file of (grep.stdout ?? '').split('\0')) {
+      if (isUnitTestFile(file)) {
+        yield [file, readFileSync(path.join(root, file), 'utf8')]
+      }
+    }
+  }
+  for (const file of selectImportingTests(sources, candidates())) {
     direct.add(file)
   }
   return [...direct]
