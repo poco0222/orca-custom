@@ -14,6 +14,7 @@ import { filesSafeToShareWorker } from './scripts/test-runtime/execution-policy/
 import { gitSigningOffEnv } from './scripts/test-runtime/environment/vitest-git-signing-env.mjs'
 import RuntimeSequencer from './scripts/test-runtime/execution-policy/vitest-runtime-sequencer.mjs'
 import { getNodeRuntimeInclude } from './scripts/test-runtime/sqlite-admission/vitest-node-runtime-files.mjs'
+import { createRunFilter } from './scripts/test-runtime/sqlite-admission/vitest-sqlite-runtime-scan.mjs'
 import { sharedForks } from './scripts/test-runtime/execution-policy/vitest-shared-forks.ts'
 import { nodeRuntimePool } from './scripts/test-runtime/node-worker/vitest-node-runtime-pool.ts'
 import { readRunFilters } from './scripts/test-runtime/execution-policy/vitest-run-filters.mjs'
@@ -22,9 +23,12 @@ import { moduleCacheResolutionKey } from './scripts/test-runtime/module-cache/vi
 import { createHugeiconsAliasPlugin } from './build-plugins/hugeicons-alias.ts'
 import { vitestReactCompiler } from './build-plugins/vitest-react-compiler.ts'
 
-const nodeRuntimeInclude = process.versions.bun
-  ? getNodeRuntimeInclude({ filters: readRunFilters() })
-  : []
+const filters = readRunFilters()
+const nodeRuntimeInclude = process.versions.bun ? getNodeRuntimeInclude({ filters }) : []
+const matchesTest =
+  filters && !process.argv.some((arg) => /^--project(?:=|$)/.test(arg))
+    ? createRunFilter(filters)
+    : undefined
 // Vitest compiles each include and exclude separately. Group only literal siblings.
 function groupTestPaths(paths: string[]): string[] {
   const groups = new Map<string, string[]>()
@@ -250,7 +254,7 @@ export default defineConfig(() => {
           process.cwd(),
           globSync(UNIT_INCLUDE, { exclude: testOptions.exclude })
             .map((file) => file.replaceAll('\\', '/'))
-            .filter((file) => !nodeRuntimeFiles.has(file)),
+            .filter((file) => !nodeRuntimeFiles.has(file) && (!matchesTest || matchesTest(file))),
           [
             { find: '@renderer', replacement: resolve('src/renderer/src') },
             { find: '@', replacement: resolve('src/renderer/src') }

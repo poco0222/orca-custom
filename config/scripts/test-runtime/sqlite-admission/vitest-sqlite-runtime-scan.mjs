@@ -126,7 +126,7 @@ export function listUnitTestFiles() {
 }
 
 // Match Vitest's case-insensitive path substrings, also stripping :line so the scan never misses selected tests.
-function createRunFilter(filters) {
+export function createRunFilter(filters) {
   const cwd = process.cwd()
   const prefixes = new Set()
   const fragments = new Set()
