@@ -1,21 +1,18 @@
 // A WSL bridge pane's guest shells on a real PTY, for the exit-marker tests: each launch with the
 // pane's startup files, and the same shell with the wrapper inert (no WSL_DISTRO_NAME).
-import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import * as pty from 'node-pty'
 import { afterAll, beforeAll } from 'vitest'
 import { buildLocalShellReadyWrapperFiles } from '../../providers/local-pty/local-pty-shell-ready-wrapper-fileset'
+import { guestShell, hasGuestShell } from './wsl-guest-shell-bash.test-fixture'
 import { getWslFishInitCommand } from '../../../shared/shell/wsl/wsl-login-shell-command'
 
 // oxlint-disable-next-line no-control-regex -- OSC markers are delimited by ESC and BEL bytes
 export const EXIT_MARKER = /\x1b\]777;orca-shell-exit:(\d+)\x07/g
 // Shell startup on a loaded CI host; each step below waits on output or exit, never on a clock.
 export const SHELL_TEST_TIMEOUT_MS = 20_000
-
-export const has = (shell: string): boolean =>
-  process.platform !== 'win32' && spawnSync(shell, ['--version']).status === 0
 
 export const dirs = { root: '', home: '' }
 
@@ -73,7 +70,7 @@ export type Ended = {
 
 export function startShell(shell: string, wsl: boolean, extraEnv: Record<string, string> = {}) {
   const launch = LAUNCHES[shell](wsl)
-  const proc = pty.spawn(launch.file, launch.args, {
+  const proc = pty.spawn(guestShell(launch.file), launch.args, {
     name: 'xterm',
     cols: 120,
     rows: 30,
@@ -151,4 +148,6 @@ export function startShell(shell: string, wsl: boolean, extraEnv: Record<string,
   }
 }
 
-export const SHELLS = Object.keys(LAUNCHES).filter((shell) => has(LAUNCHES[shell](true).file))
+export const SHELLS = Object.keys(LAUNCHES).filter((shell) =>
+  hasGuestShell(LAUNCHES[shell](true).file)
+)

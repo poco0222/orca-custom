@@ -2,22 +2,19 @@
 // distro hangs up (or TERMs) the shell, and WSL relays a status `exit 1` can give, so a signal, like
 // Ctrl-D, must report nothing and end the shell, and its jobs, exactly as without the hook.
 // Real shells on a real PTY.
-import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import * as pty from 'node-pty'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { buildLocalShellReadyWrapperFiles } from '../../providers/local-pty/local-pty-shell-ready-wrapper-fileset'
+import { guestShell, hasGuestShell } from './wsl-guest-shell-bash.test-fixture'
 import { getWslFishInitCommand } from '../../../shared/shell/wsl/wsl-login-shell-command'
 
 // oxlint-disable-next-line no-control-regex -- OSC markers are delimited by ESC and BEL bytes
 const EXIT_MARKER = /\x1b\]777;orca-shell-exit:(\d+)\x07/g
 // Shell startup on a loaded CI host; each step below waits on output or exit, never on a clock.
 const SHELL_TEST_TIMEOUT_MS = 20_000
-
-const has = (shell: string): boolean =>
-  process.platform !== 'win32' && spawnSync(shell, ['--version']).status === 0
 
 let root = ''
 let home = ''
@@ -67,7 +64,7 @@ type Ended = { exitCode: number; signal: number | undefined; markers: string[]; 
 
 function startShell(shell: string, wsl: boolean) {
   const launch = LAUNCHES[shell](wsl)
-  const proc = pty.spawn(launch.file, launch.args, {
+  const proc = pty.spawn(guestShell(launch.file), launch.args, {
     name: 'xterm',
     cols: 120,
     rows: 30,
@@ -196,7 +193,7 @@ const STOPPED_JOB_STATE: Record<string, string> = {
   fish: 'stopped'
 }
 
-const SHELLS = Object.keys(LAUNCHES).filter((shell) => has(LAUNCHES[shell](true).file))
+const SHELLS = Object.keys(LAUNCHES).filter((shell) => hasGuestShell(LAUNCHES[shell](true).file))
 
 describe.each(SHELLS)('%s in a WSL bridge pane', (shell) => {
   it.each([

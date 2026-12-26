@@ -7,13 +7,11 @@ import { buildAiVaultResumeStartupForWorktree } from './ai-vault-resume-command'
 vi.mock('@/lib/workspace/creation/new-workspace', () => ({ CLIENT_PLATFORM: 'win32' }))
 
 const WORKSPACE = folderWorkspaceKey('scratch')
-const UBUNTU_TRANSCRIPT =
-  '\\\\wsl.localhost\\Ubuntu\\home\\me\\.omp\\agent\\sessions\\-repo\\2026-12-04_01a2.jsonl'
-const LEGACY_WSL_TRANSCRIPT =
-  '\\\\wsl$\\Ubuntu\\home\\me\\.omp\\agent\\sessions\\-repo\\2026-12-04_01a2.jsonl'
-const DEBIAN_TRANSCRIPT =
-  '\\\\wsl.localhost\\Debian\\home\\me\\.omp\\agent\\sessions\\-repo\\2026-12-04_01a2.jsonl'
-const WINDOWS_TRANSCRIPT = 'C:\\Users\\me\\.omp\\agent\\sessions\\-repo\\2026-12-04_01a2.jsonl'
+const DSH_TRANSCRIPT_TAIL = '.dsh\\sessions\\--repo--\\01a2\\session.v4.jsonl.zstd'
+const UBUNTU_TRANSCRIPT = `\\\\wsl.localhost\\Ubuntu\\home\\me\\${DSH_TRANSCRIPT_TAIL}`
+const LEGACY_WSL_TRANSCRIPT = `\\\\wsl$\\Ubuntu\\home\\me\\${DSH_TRANSCRIPT_TAIL}`
+const DEBIAN_TRANSCRIPT = `\\\\wsl.localhost\\Debian\\home\\me\\${DSH_TRANSCRIPT_TAIL}`
+const WINDOWS_TRANSCRIPT = `C:\\Users\\me\\${DSH_TRANSCRIPT_TAIL}`
 
 function stateWithShell(
   terminalWindowsShell: string,
@@ -51,18 +49,12 @@ function stateWithShell(
   } as unknown as AiVaultResumePlatformState
 }
 
-function resumeCommand(terminalWindowsShell: string, filePath: string = UBUNTU_TRANSCRIPT): string {
+function resumeStartup(terminalWindowsShell: string, filePath: string) {
   return buildAiVaultResumeStartupForWorktree({
     state: stateWithShell(terminalWindowsShell),
     worktreeId: WORKSPACE,
-    session: {
-      agent: 'omp',
-      sessionId: '01a2',
-      cwd: '/home/me/repo',
-      codexHome: null,
-      filePath
-    }
-  }).command
+    session: { agent: 'dsh', sessionId: '01a2', cwd: '/home/me/repo', codexHome: null, filePath }
+  })
 }
 
 describe('resuming from a Windows folder workspace', () => {
@@ -75,12 +67,35 @@ describe('resuming from a Windows folder workspace', () => {
         targetState: state
       })
     ).toEqual({ status: 'ready', worktreeId: WORKSPACE })
-    expect(resumeCommand('wsl.exe', UBUNTU_TRANSCRIPT)).toBe(
-      "omp --resume '/home/me/.omp/agent/sessions/-repo/2026-12-04_01a2.jsonl'"
-    )
-    expect(resumeCommand(' C:\\Windows\\System32\\WSL.EXE ', LEGACY_WSL_TRANSCRIPT)).toBe(
-      "omp --resume '/home/me/.omp/agent/sessions/-repo/2026-12-04_01a2.jsonl'"
-    )
+    for (const [shell, transcript] of [
+      ['wsl.exe', UBUNTU_TRANSCRIPT],
+      [' C:\\Windows\\System32\\WSL.EXE ', LEGACY_WSL_TRANSCRIPT]
+    ]) {
+      const startup = resumeStartup(shell, transcript)
+      expect(startup.command).toBe(
+        "DSH_HOME='/home/me/.dsh' dsh-tui . '--backend=dsh' '--resume' '01a2'"
+      )
+      expect(startup.env?.DSH_HOME).toBe('/home/me/.dsh')
+    }
+  })
+
+  it('hands Antigravity the full Linux transcript path in the configured WSL distro', () => {
+    for (const uncRoot of ['\\\\wsl.localhost', '\\\\wsl$']) {
+      const { command } = buildAiVaultResumeStartupForWorktree({
+        state: stateWithShell('wsl.exe', { terminalWindowsWslDistro: 'Ubuntu' }),
+        worktreeId: WORKSPACE,
+        session: {
+          agent: 'antigravity',
+          sessionId: '01a2',
+          cwd: '/home/me/repo',
+          codexHome: null,
+          filePath: `${uncRoot}\\Ubuntu\\home\\me\\.gemini\\antigravity-ide\\brain\\01a2\\.system_generated\\logs\\transcript_full.jsonl`
+        }
+      })
+      expect(command).toContain(
+        'transcript at "/home/me/.gemini/antigravity-ide/brain/01a2/.system_generated/logs/transcript_full.jsonl".'
+      )
+    }
   })
 
   it('enforces the configured terminal WSL distro across standalone and multi-repo folders', () => {
@@ -172,8 +187,24 @@ describe('resuming from a Windows folder workspace', () => {
   })
 
   it('keeps the UNC path and rejects WSL launch targets when tabs open PowerShell or Git Bash', () => {
-    for (const shell of ['powershell.exe', 'git-bash']) {
-      expect(resumeCommand(shell)).toContain('wsl.localhost')
+    // Git Bash double-quotes each backslash so sh and fish both read it literally.
+    const homePins = {
+      'powershell.exe': {
+        current: String.raw`$env:DSH_HOME='\\wsl.localhost\Ubuntu\home\me\.dsh'; dsh-tui `,
+        legacy: String.raw`$env:DSH_HOME='\\wsl$\Ubuntu\home\me\.dsh'; dsh-tui `
+      },
+      'git-bash': {
+        current: String.raw`DSH_HOME="\\""\\"'wsl.localhost'"\\"'Ubuntu'"\\"'home'"\\"'me'"\\"'.dsh' dsh-tui `,
+        legacy: String.raw`DSH_HOME="\\""\\"'wsl$'"\\"'Ubuntu'"\\"'home'"\\"'me'"\\"'.dsh' dsh-tui `
+      }
+    }
+    for (const [shell, pins] of Object.entries(homePins)) {
+      const current = resumeStartup(shell, UBUNTU_TRANSCRIPT)
+      expect(current.command.startsWith(pins.current), current.command).toBe(true)
+      expect(current.env?.DSH_HOME).toBe('\\\\wsl.localhost\\Ubuntu\\home\\me\\.dsh')
+      const legacy = resumeStartup(shell, LEGACY_WSL_TRANSCRIPT)
+      expect(legacy.command.startsWith(pins.legacy), legacy.command).toBe(true)
+      expect(legacy.env?.DSH_HOME).toBe('\\\\wsl$\\Ubuntu\\home\\me\\.dsh')
       expect(
         resolveAiVaultSessionLaunchTarget({
           sessionFilePath: UBUNTU_TRANSCRIPT,

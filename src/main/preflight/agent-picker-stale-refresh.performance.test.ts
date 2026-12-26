@@ -20,6 +20,21 @@ const mockState = vi.hoisted(() => {
   }
 })
 
+// Keep the real PATH and home-directory searches, but don't discover tools installed system-wide.
+vi.mock(
+  import('../../shared/shell/command-resolution/system-cli-install-dirs'),
+  async (original) => {
+    const dirs = await original()
+    return {
+      ...dirs,
+      getSystemCliInstallDirectories: (platform, home) =>
+        dirs
+          .getSystemCliInstallDirectories(platform, home)
+          .filter((dir) => dir.startsWith(home + path.sep))
+    }
+  }
+)
+
 vi.mock('@orca/process-host', () => ({
   spawnProcess: vi.fn(() => {
     mockState.spawnProcessCalls += 1
@@ -182,8 +197,8 @@ describe('passive stale local agent inventory revalidation', () => {
         // Cold initial detection hydrates shell PATH once.
         const initial = await detectAgentsOnHost(HOST_DEFAULT_AGENT_DETECTION)
         expect(mockState.spawnProcessCalls).toBe(1)
-        expect(initial).not.toContain('qwen-code')
-        expect(initial).not.toContain('kimi')
+        expect(initial).not.toContain('grok')
+        expect(initial).not.toContain('gemini')
 
         mockState.spawnProcessCalls = 0
         mockState.captureShellCalls = 0
@@ -220,7 +235,7 @@ describe('passive stale local agent inventory revalidation', () => {
         expect(detectSpy).toHaveBeenCalledTimes(1)
 
         // Newly installed CLI in an already-hydrated PATH dir is detected with 0 login-shell probes and 1 env capture (#66677).
-        await writeFile(path.join(tempBin, 'qwen'), '#!/bin/sh\nexit 0\n', { mode: 0o755 })
+        await writeFile(path.join(tempBin, 'grok'), '#!/bin/sh\nexit 0\n', { mode: 0o755 })
         vi.advanceTimersByTime(60_000)
         const afterPathInstall = await refreshAgentsOnHost(
           HOST_DEFAULT_AGENT_DETECTION,
@@ -228,7 +243,7 @@ describe('passive stale local agent inventory revalidation', () => {
           false,
           { previousAgents: initial }
         )
-        expect(afterPathInstall.agents).toContain('qwen-code')
+        expect(afterPathInstall.agents).toContain('grok')
         expect(mockState.spawnProcessCalls).toBe(0)
         expect(mockState.captureShellCalls).toBe(1)
 
@@ -240,7 +255,7 @@ describe('passive stale local agent inventory revalidation', () => {
         expect(mockState.captureShellCalls).toBe(1)
 
         // Newly installed CLI in a known install dir (~/.local/bin) is also detected with 0 login-shell probes.
-        await writeFile(path.join(tempLocalBin, 'kimi'), '#!/bin/sh\nexit 0\n', { mode: 0o755 })
+        await writeFile(path.join(tempLocalBin, 'gemini'), '#!/bin/sh\nexit 0\n', { mode: 0o755 })
         vi.advanceTimersByTime(60_000)
         const afterInstallDirInstall = await refreshAgentsOnHost(
           HOST_DEFAULT_AGENT_DETECTION,
@@ -248,7 +263,7 @@ describe('passive stale local agent inventory revalidation', () => {
           false,
           { previousAgents: afterPathInstall.agents }
         )
-        expect(afterInstallDirInstall.agents).toContain('kimi')
+        expect(afterInstallDirInstall.agents).toContain('gemini')
         expect(mockState.spawnProcessCalls).toBe(0)
         expect(mockState.captureShellCalls).toBe(2)
 
@@ -341,8 +356,8 @@ describe('passive stale local agent inventory revalidation', () => {
       // Confirm our spy observes Windows Codex app-dir reg.exe probes during cold detection, including failures.
       mockState.failRegExe = true
       const initial = await detectAgentsOnHost(HOST_DEFAULT_AGENT_DETECTION)
-      expect(initial).not.toContain('qwen-code')
-      expect(initial).not.toContain('kimi')
+      expect(initial).not.toContain('grok')
+      expect(initial).not.toContain('gemini')
       expect(
         mockState.runProcessCalls.some((call) => call.program.toLowerCase().endsWith('reg.exe'))
       ).toBe(true)
@@ -362,7 +377,7 @@ describe('passive stale local agent inventory revalidation', () => {
       expect(mockState.runProcessCalls).toHaveLength(0)
 
       // Dropping a CLI into the cached persisted Windows PATH dir is detected with 0 registry reads and 0 reg.exe spawns.
-      await writeFile(path.join(tempWinBin, 'qwen.exe'), '', { mode: 0o755 })
+      await writeFile(path.join(tempWinBin, 'grok.exe'), '', { mode: 0o755 })
       vi.advanceTimersByTime(60_000)
       const afterInstall = await refreshAgentsOnHost(
         HOST_DEFAULT_AGENT_DETECTION,
@@ -370,12 +385,12 @@ describe('passive stale local agent inventory revalidation', () => {
         false,
         { previousAgents: initial }
       )
-      expect(afterInstall.agents).toContain('qwen-code')
+      expect(afterInstall.agents).toContain('grok')
       expect(mockState.nativeRegistryReads).toBe(0)
       expect(mockState.runProcessCalls).toHaveLength(0)
 
       // After WM_SETTINGCHANGE invalidates the persisted Windows PATH cache, passive revalidation heals with 1 read and sees a new PATH dir.
-      await writeFile(path.join(tempNewWinBin, 'kimi.exe'), '', { mode: 0o755 })
+      await writeFile(path.join(tempNewWinBin, 'gemini.exe'), '', { mode: 0o755 })
       mockState.windowsRegistryPath = `${tempWinBin};${tempNewWinBin}`
       invalidatePersistedWindowsPathCache()
       vi.advanceTimersByTime(60_000)
@@ -385,8 +400,8 @@ describe('passive stale local agent inventory revalidation', () => {
         false,
         { previousAgents: afterInstall.agents }
       )
-      expect(afterSettingChange.agents).toContain('qwen-code')
-      expect(afterSettingChange.agents).toContain('kimi')
+      expect(afterSettingChange.agents).toContain('grok')
+      expect(afterSettingChange.agents).toContain('gemini')
       expect(mockState.nativeRegistryReads).toBe(1)
       expect(mockState.runProcessCalls).toHaveLength(0)
 
@@ -402,8 +417,8 @@ describe('passive stale local agent inventory revalidation', () => {
       mockState.nativeRegistryReads = 0
       const refreshed1 = await refreshAgentsOnHost(HOST_DEFAULT_AGENT_DETECTION, undefined, true)
       const refreshed2 = await refreshAgentsOnHost(HOST_DEFAULT_AGENT_DETECTION, undefined, true)
-      expect(refreshed1.agents).toContain('qwen-code')
-      expect(refreshed2.agents).toContain('kimi')
+      expect(refreshed1.agents).toContain('grok')
+      expect(refreshed2.agents).toContain('gemini')
       expect(mockState.nativeRegistryReads).toBe(2)
     } finally {
       await rm(tempRoot, { recursive: true, force: true })
