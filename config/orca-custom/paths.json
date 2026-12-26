@@ -230,6 +230,7 @@
   "config/scripts/static-analysis/repository-layout/check-readme-local-links.mjs",
   "config/scripts/static-analysis/structural-scan/ast-grep-scan.mjs",
   "config/scripts/test-runtime/sqlite-admission/vitest-node-runtime-files.mjs",
+  "config/scripts/test-runtime/sqlite-admission/vitest-sqlite-runtime-scan.mjs",
   "config/scripts/typecheck/e2e-admission/check-e2e-typecheck-ratchet.mjs",
   "config/scripts/typecheck/project-execution/run-typecheck-projects-in-parallel.mjs",
   "config/scripts/windows-apphang-repro/electron-dev-session.mjs",

@@ -126,20 +126,37 @@ export function listUnitTestFiles() {
 }
 
 // Match Vitest's case-insensitive path substrings, also stripping :line so the scan never misses selected tests.
-export function matchesRunFilter(file, filters) {
-  const testFile = file.toLowerCase()
-  const absolute = resolve(root, file).replaceAll('\\', '/')
-  return filters.some((raw) =>
-    [raw, raw.replace(/(?::\d+)+$/, '')].some((filter) => {
+function createRunFilter(filters) {
+  const cwd = process.cwd()
+  const prefixes = new Set()
+  const fragments = new Set()
+  for (const raw of filters) {
+    for (const filter of [raw, raw.replace(/(?::\d+)+$/, '')]) {
       const slashed = filter.replaceAll('\\', '/')
-      const relativePath = relative(process.cwd(), filter).replaceAll('\\', '/')
-      return (
-        (isAbsolute(filter) && absolute.startsWith(slashed)) ||
-        testFile.includes(slashed.toLowerCase()) ||
-        testFile.includes(relativePath.toLowerCase())
-      )
-    })
-  )
+      if (isAbsolute(filter)) {
+        prefixes.add(slashed)
+      }
+      fragments.add(slashed.toLowerCase())
+      fragments.add(relative(cwd, filter).replaceAll('\\', '/').toLowerCase())
+    }
+  }
+  const absolutePrefixes = [...prefixes]
+  const substrings = [...fragments]
+  return (file) => {
+    const testFile = file.toLowerCase()
+    if (substrings.some((fragment) => testFile.includes(fragment))) {
+      return true
+    }
+    if (!absolutePrefixes.length) {
+      return false
+    }
+    const absolute = resolve(root, file).replaceAll('\\', '/')
+    return absolutePrefixes.some((prefix) => absolute.startsWith(prefix))
+  }
+}
+
+export function matchesRunFilter(file, filters) {
+  return createRunFilter(filters)(file)
 }
 
 // Classify direct SQLite/harness imports only among tests the CLI filters can select.
@@ -153,9 +170,7 @@ export function findSqliteRuntimeTests({ filters } = {}) {
   const candidates = listUnitTestFiles()
   const files = {}
   let changed = false
-  for (const path of scoped
-    ? candidates.filter((file) => matchesRunFilter(file, filters))
-    : candidates) {
+  for (const path of scoped ? candidates.filter(createRunFilter(filters)) : candidates) {
     const { mtimeMs, size } = statSync(resolve(root, path))
     const entry = cached[path]
     if (
