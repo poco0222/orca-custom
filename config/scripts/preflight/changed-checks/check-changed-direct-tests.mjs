@@ -20,8 +20,12 @@ function moduleKey(file) {
 export function importerPatterns(files) {
   const names = new Set()
   for (const file of files) {
-    names.add(path.posix.basename(moduleKey(file)))
-    names.add(path.posix.basename(file).replace(SCRIPT_EXTENSION, ''))
+    const name = path.posix.basename(file).replace(SCRIPT_EXTENSION, '')
+    // A relative import of a directory index can consist entirely of dots and slashes.
+    if (name === 'index') {
+      return []
+    }
+    names.add(name)
   }
   return [...names]
 }
