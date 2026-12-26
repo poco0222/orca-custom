@@ -24,6 +24,34 @@ import { vitestReactCompiler } from './build-plugins/vitest-react-compiler.ts'
 const nodeRuntimeInclude = process.versions.bun
   ? getNodeRuntimeInclude({ filters: readRunFilters() })
   : []
+// Vitest compiles each include and exclude separately. Group only literal siblings.
+function groupTestPaths(paths: string[]): string[] {
+  const groups = new Map<string, string[]>()
+  const patterns: string[] = []
+  for (const path of paths) {
+    if (!/^[\w./-]+$/.test(path) || path.includes('..')) {
+      patterns.push(path)
+      continue
+    }
+    const start = path.lastIndexOf('/') + 1
+    const directory = path.slice(0, start)
+    const names = groups.get(directory) ?? []
+    names.push(path.slice(start))
+    groups.set(directory, names)
+  }
+  for (const [directory, names] of groups) {
+    const pattern = `${directory}{${names.join(',')}}`
+    if (names.length > 1 && pattern.length < 32_768) {
+      patterns.push(pattern)
+    } else {
+      for (const name of names) {
+        patterns.push(directory + name)
+      }
+    }
+  }
+  return patterns
+}
+const nodeRuntimePatterns = groupTestPaths(nodeRuntimeInclude)
 const balancedShards = process.env.ORCA_BALANCE_UNIT_SHARDS === '1'
 // An Orca terminal publishes its WSL hosts gate to children; empty reads as unset, so tests resolve their own.
 // Direct vitest runs must not reveal or focus windows, as `pnpm test` already ensures.
@@ -52,12 +80,12 @@ const transforms = {
           const restored = vitest.projects.map((project) => {
             const { include, exclude } = project.config
             if (include && include.length > UNIT_INCLUDE.length) {
-              project.config.include = [`(${include.length} worker-routed files)`]
+              project.config.include = [`(${include.length} worker routing patterns)`]
             }
             if (exclude && exclude.length > testOptions.exclude.length) {
               project.config.exclude = [
                 ...testOptions.exclude,
-                `(${exclude.length - testOptions.exclude.length} worker-routed files)`
+                `(${exclude.length - testOptions.exclude.length} worker routing patterns)`
               ]
             }
             return () => {
@@ -175,7 +203,7 @@ const nodeProject = {
     ...testOptions,
     name: process.versions.bun ? 'node-runtime' : 'node',
     env: { ...testEnv, ORCA_VITEST_RUNTIME: process.versions.bun ? 'node-runtime' : 'node' },
-    include: process.versions.bun ? nodeRuntimeInclude : UNIT_INCLUDE,
+    include: process.versions.bun ? nodeRuntimePatterns : UNIT_INCLUDE,
     sequence: { groupOrder: 1 },
     ...(process.versions.bun
       ? { pool: 'node-runtime', poolRunner: nodeRuntimePool }
@@ -190,7 +218,7 @@ const bunProject = {
     name: 'bun',
     env: { ...testEnv, ORCA_VITEST_RUNTIME: 'bun' },
     pool: 'forks',
-    exclude: [...testOptions.exclude, ...nodeRuntimeInclude],
+    exclude: [...testOptions.exclude, ...nodeRuntimePatterns],
     sequence: { groupOrder: 1 }
   }
 }
@@ -227,6 +255,7 @@ export default defineConfig(() => {
             { find: '@', replacement: resolve('src/renderer/src') }
           ]
         )
+  const sharedPatterns = groupTestPaths(sharedWorkerFiles)
   const sharedProjects =
     sharedWorkerFiles.length > 0
       ? [
@@ -235,7 +264,7 @@ export default defineConfig(() => {
             test: {
               ...runtimeProject.test,
               name: `${runtimeProject.test.name}-shared`,
-              include: sharedWorkerFiles,
+              include: sharedPatterns,
               isolate: false,
               runner: resolve(
                 'config/scripts/test-runtime/execution-policy/vitest-shared-worker-setup-runner.mjs'
@@ -252,7 +281,7 @@ export default defineConfig(() => {
       : []
   runtimeProject.test.exclude = [
     ...(runtimeProject.test.exclude ?? testOptions.exclude),
-    ...sharedWorkerFiles
+    ...sharedPatterns
   ]
   const projects = [...(process.versions.bun ? [bunProject] : []), nodeProject, ...sharedProjects]
 
