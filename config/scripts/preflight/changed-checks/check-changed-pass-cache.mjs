@@ -46,7 +46,7 @@ export function collectChangedFiles(root, mergeBase) {
   return [...new Set([...tracked, ...untracked])].sort()
 }
 
-export function computePassHash(root, mergeBase) {
+export function computePassHash(root, mergeBase, files = collectChangedFiles(root, mergeBase)) {
   const hash = createHash('sha256')
   const field = (label, value) => {
     hash.update(`${label}\0${value.length}\0`)
@@ -57,7 +57,7 @@ export function computePassHash(root, mergeBase) {
   field('base', mergeBase)
   // Base plus each changed path's working-tree bytes pins the tree like the diff does, but stays
   // stable when an edit is staged or committed, so committing a passing change keeps its pass.
-  for (const file of collectChangedFiles(root, mergeBase)) {
+  for (const file of files) {
     field('changed', file)
     field('content', readIfFile(path.join(root, file)) ?? '\0deleted')
   }
