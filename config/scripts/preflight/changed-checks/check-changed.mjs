@@ -328,7 +328,16 @@ export function buildTasks(root, plan, { files, mergeBase, maxWorkers, bun, tran
       ]
     })
   }
-  for (const check of plan.checks) {
+  // Start long scans early so shorter checks can fill the remaining slots.
+  const priority = new Map([
+    ['localization extraction', 3],
+    ['localization catalogs', 2],
+    ['react-compiler-compat-ratchet', 1]
+  ])
+  const ordered = [...plan.checks].sort(
+    (a, b) => (priority.get(b.name) ?? 0) - (priority.get(a.name) ?? 0)
+  )
+  for (const check of ordered) {
     if (coalesceMainBlocking && MAIN_BLOCKING_RATCHET_NAMES.has(check.name)) {
       continue
     }
