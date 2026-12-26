@@ -1,4 +1,5 @@
 import path from 'node:path'
+import { isTestOnlySourcePath } from '../../static-analysis/process-boundaries/test-only-source-path.mjs'
 import { affectsLocalizationExtraction } from '../../localization/extraction-policy/localization-extraction-change-scope.mjs'
 import {
   classifyPrJobs,
@@ -388,6 +389,13 @@ const RATCHET_SHARED_MODULES = {
   ]
 }
 
+// These scans reject test paths before reading files. Import-graph checks can still follow them.
+const PRODUCTION_ONLY_SCANS = new Set([
+  'check-daemon-blocking-call-ratchet.mjs',
+  'check-main-sync-spawn-ratchet.mjs',
+  'check-recurring-timer-ratchet.mjs'
+])
+
 function listRatchetChecks(scriptsDir) {
   const scripts = new Map(listRatchetScripts(scriptsDir).map((file) => [path.basename(file), file]))
   // Local lint runs these outside run-ratchets.mjs.
@@ -404,6 +412,7 @@ function listRatchetChecks(scriptsDir) {
     .map(([script, file]) => ({
       name: script.replace(/^check-|\.mjs$/g, ''),
       args: [`config/scripts/${file.split(path.sep).join('/')}`],
+      productionOnly: PRODUCTION_ONLY_SCANS.has(script),
       inputs: RATCHET_INPUTS[script] ?? SOURCE_ROOTS,
       matches: (files) =>
         files.some(
@@ -418,7 +427,11 @@ function isSelected(check, files, context) {
   const stem = ownScriptStem(check)
   return (
     (stem !== undefined && files.some((file) => file.startsWith(stem))) ||
-    files.some((file) => matchesPrefix(file, check.inputs ?? [])) ||
+    files.some(
+      (file) =>
+        matchesPrefix(file, check.inputs ?? []) &&
+        !(check.productionOnly && file.startsWith('src/') && isTestOnlySourcePath(file))
+    ) ||
     (check.matches?.(files, context) ?? false)
   )
 }
