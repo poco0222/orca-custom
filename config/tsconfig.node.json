@@ -16,6 +16,7 @@
     "./scripts/test-runtime/dom/happy-dom-offscreen-canvas.ts",
     "./scripts/test-runtime/dom/happy-dom-mutation-observer-retention.ts",
     "./scripts/test-runtime/dom/happy-dom-animation-cancel.ts",
+    "./scripts/test-runtime/execution-policy/vitest-shared-forks.ts",
     "./scripts/test-runtime/node-worker/vitest-node-runtime-pool.ts",
     "./scripts/test-runtime/module-cache/vitest-module-cache-resolution-key.ts",
     "../src/main/**/*",

@@ -244,6 +244,7 @@
   "config/scripts/worktree-storage/reclaim-worktree-generated-files.mjs",
   "config/scripts/worktree-storage/reclaim-worktree-generated-files.test.mjs",
   "config/tsconfig.e2e.json",
+  "config/tsconfig.node.json",
   "config/tsconfig.tc.web.json",
   "config/tsconfig.test.mobile-host-declarations.json",
   "config/tsconfig.web.json",
