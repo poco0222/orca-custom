@@ -107,6 +107,10 @@ function walkFiles(directory, files) {
   }
   for (const entry of entries) {
     const path = `${directory}/${entry.name}`
+    // Extracted release trees belong to the cross-version harness, not this checkout's tests.
+    if (path === 'tests/e2e/.cross-version-checkouts') {
+      continue
+    }
     if (!entry.isDirectory()) {
       files.push(path)
     } else if (entry.name !== 'node_modules' && entry.name !== '.git') {
