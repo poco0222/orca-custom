@@ -53,15 +53,9 @@ function findDroppedDuplicateWorkspaces(
       hasOverlap ||= seenPageIds.has(id)
       seenPageIds.add(id)
     }
-    return [
-      {
-        ws,
-        pageIds,
-        hostNamed: pageIds.has(ws.id),
-        hasRemoteEnv: pages.some((page) => Boolean(page.browserRuntimeEnvironmentId?.trim())),
-        index
-      }
-    ]
+    const hostNamed = pageIds.has(ws.id)
+    const hasRemoteEnv = pages.some((page) => Boolean(page.browserRuntimeEnvironmentId?.trim()))
+    return [{ ws, pageIds, hostNamed, hasRemoteEnv, index }]
   })
   if (!hasOverlap || entries.length < 2) {
     return droppedToWinner
@@ -73,13 +67,22 @@ function findDroppedDuplicateWorkspaces(
       Number(b.hasRemoteEnv) - Number(a.hasRemoteEnv) ||
       a.index - b.index
   )
-  const kept: typeof entries = []
+  const keptByPage = new Map<string, typeof entries>()
   for (const entry of entries) {
-    const winner = kept.find((candidate) => isSubsetOf(entry.pageIds, candidate.pageIds))
+    const lists = Array.from(entry.pageIds, (id) => {
+      const list = keptByPage.get(id) ?? []
+      keptByPage.set(id, list)
+      return list
+    })
+    // Every winner appears in the shortest list in priority order.
+    const candidates = lists.reduce((a, b) => (a.length <= b.length ? a : b))
+    const winner = candidates.find((candidate) => isSubsetOf(entry.pageIds, candidate.pageIds))
     if (winner) {
       droppedToWinner.set(entry.ws.id, winner.ws.id)
     } else {
-      kept.push(entry)
+      for (const list of lists) {
+        list.push(entry)
+      }
     }
   }
   return droppedToWinner

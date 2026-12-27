@@ -10034,6 +10034,7 @@
   "src/shared/workspace-layout/wire-samples/README.md",
   "src/shared/workspace-layout/workspace-layout-command-types.ts",
   "src/shared/workspace-layout/workspace-layout-commands.ts",
+  "src/shared/workspace-session/workspace-session-browser-dedupe.ts",
   "src/shared/workspace-session/workspace-session-salvage.test.ts",
   "src/shared/workspace-session/workspace-session-schema.ts",
   "src/shared/workspace-session/workspace-session-tab-filter.ts",
