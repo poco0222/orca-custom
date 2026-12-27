@@ -1,4 +1,5 @@
 import type { Automation } from '../automation-definition'
+import { isKnownTimeZone } from './automation-schedule-calendar'
 import { nextAutomationOccurrenceAfter } from './automation-schedule-occurrences'
 
 /** Hourly and daily schedules land on :00 on every desktop at once; each starts up to this much later. */
@@ -9,6 +10,16 @@ const MIN_SPREAD_GAP_MS = 15 * 60 * 1000
 
 /** How long after its time a scheduled run is still starting on time: its spread plus one 60 s tick. */
 export const SCHEDULED_START_WINDOW_MS = MAX_SCHEDULE_SPREAD_MS + 60 * 1000
+
+let previousSchedule:
+  | {
+      rrule: string
+      dtstart: number
+      occurrence: number
+      timezone: string
+      gapMs?: number
+    }
+  | undefined
 
 /**
  * How long after `occurrence` this automation's scheduled run starts, fixed by its id. `timezone`
@@ -21,9 +32,29 @@ export function automationScheduleSpreadMs(
 ): number {
   let gapMs: number
   try {
-    gapMs =
-      nextAutomationOccurrenceAfter(automation.rrule, automation.dtstart, occurrence, timezone) -
-      occurrence
+    const previous = previousSchedule
+    previousSchedule = undefined
+    const { rrule, dtstart } = automation
+    // Only check zone eligibility once a schedule repeats. Local clocks can change between calls.
+    const repeated =
+      timezone &&
+      previous?.timezone === timezone &&
+      previous.rrule === rrule &&
+      previous.dtstart === dtstart &&
+      previous.occurrence === occurrence &&
+      timezone !== Intl.DateTimeFormat().resolvedOptions().timeZone
+    if (repeated && previous.gapMs !== undefined) {
+      gapMs = previous.gapMs
+      previousSchedule = previous
+    } else {
+      gapMs = nextAutomationOccurrenceAfter(rrule, dtstart, occurrence, timezone) - occurrence
+      if (timezone) {
+        previousSchedule = { rrule, dtstart, occurrence, timezone }
+        if (repeated && isKnownTimeZone(timezone)) {
+          previousSchedule.gapMs = gapMs
+        }
+      }
+    }
   } catch {
     return 0
   }

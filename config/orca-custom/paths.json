@@ -9812,6 +9812,7 @@
   "src/shared/artifacts/artifact-sharing-gate.ts",
   "src/shared/artifacts/artifacts.ts",
   "src/shared/automation-event-triggers.ts",
+  "src/shared/automations/scheduling/automation-schedule-spread.ts",
   "src/shared/backend/backend-integration-ipc-channels.ts",
   "src/shared/backend/backend-runtime-contract.ts",
   "src/shared/backend/backend-service-contract.ts",
