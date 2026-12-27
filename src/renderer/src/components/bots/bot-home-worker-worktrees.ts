@@ -5,6 +5,13 @@ import type { Worktree } from '../../../../shared/worktree/types'
 
 const NO_ROWS: readonly Worktree[] = []
 
+/** Owner keys join ids with NUL, which an id may contain: equal keys only share the text after the last one. */
+function botIdBucket(botId: string): string {
+  // The owner match stringifies too, so a malformed id must not throw here.
+  const id = String(botId)
+  return id.slice(id.lastIndexOf('\0') + 1)
+}
+
 /** Each home's root workers, in `homes` order; `installationIds` lines up with `homes`. */
 export function getWorkersByBotHome(
   homes: readonly { home: FolderWorkspace; bot: BotRef | null }[],
@@ -13,16 +20,17 @@ export function getWorkersByBotHome(
   installationIds: readonly (string | undefined)[]
 ): Worktree[][] {
   // Only narrows the scan: the same bot id can exist on two hosts, so the owner match still decides.
-  const rowsByBotId = new Map<string, Worktree[]>()
+  const rowsByBucket = new Map<string, Worktree[]>()
   for (const row of stampedRows) {
     if (!row.botOwner) {
       continue
     }
-    const rows = rowsByBotId.get(row.botOwner.botId)
+    const bucket = botIdBucket(row.botOwner.botId)
+    const rows = rowsByBucket.get(bucket)
     if (rows) {
       rows.push(row)
     } else {
-      rowsByBotId.set(row.botOwner.botId, [row])
+      rowsByBucket.set(bucket, [row])
     }
   }
   return homes.map(
@@ -32,7 +40,7 @@ export function getWorkersByBotHome(
         childrenByParent,
         bot
           ? {
-              rows: rowsByBotId.get(bot.id) ?? NO_ROWS,
+              rows: rowsByBucket.get(botIdBucket(bot.id)) ?? NO_ROWS,
               owner: {
                 botId: bot.id,
                 hostId: bot.hostId,
