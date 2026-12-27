@@ -167,13 +167,16 @@ async function connect(clientCapabilities: string[]) {
     socket.ws.send(socket.handshake.channel.sealBinary(bytes))
   }
   const reply = (id: string) =>
-    vi.waitFor(() => {
-      const found = texts.find((text) => text.id === id)
-      if (!found) {
-        throw new Error(`no reply to ${id} yet`)
-      }
-      return found
-    })
+    vi.waitFor(
+      () => {
+        const found = texts.find((text) => text.id === id)
+        if (!found) {
+          throw new Error(`no reply to ${id} yet`)
+        }
+        return found
+      },
+      { interval: 2 }
+    )
   const closeSocket = (): void => socket.ws.close()
   return { request, sendBinary, reply, texts, binaries, closeSocket }
 }
