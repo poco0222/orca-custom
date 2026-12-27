@@ -1,6 +1,7 @@
 import * as fs from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { setImmediate as nextTurn } from 'node:timers/promises'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { setAppEnvironment } from '../../../../shared/app-lifecycle/app-environment'
 import type { ProviderRelayAttachResult } from '../../../daemon/protocol/daemon-provider-relay-protocol'
@@ -299,6 +300,39 @@ describe('Pi relay launch and reattach invariants', () => {
     st.relayed.child.releaseOutput()
     await vi.waitFor(() => expect(st.relayed.child.replayAcked()).toBe(true))
     expect(await piSessionKeptOutgrown(st.session, false, async () => false)).toBe(true)
+    // The stale reply is newer than the replay. Let the reader take it before close detaches it.
+    await vi.waitFor(() => expect(st.acks).toContainEqual([1, undefined]))
     await st.session.close()
+  })
+
+  it('ends a relay after the unread tail deadline without acknowledging the abandoned reply', async () => {
+    const r = makeReattached('unread', { attach: () => attachOf() })
+    await r.relayed.child.start(0)
+    r.session.connection.pauseReading()
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      const reqId = `orca-${r.session.connection.requestIdPrefix}-1`
+      r.sink().line('relayData', 1, stateReply(reqId, false))
+      r.relayed.child.releaseOutput()
+      const closing = r.session.close()
+      await nextTurn()
+      expect(r.relayed.child.exited).toEqual({ code: 0, signal: null })
+      expect(r.relayed.child.stdout.readableLength).toBeGreaterThan(0)
+
+      // Exit and close are published on successive real event-loop turns.
+      await vi.advanceTimersByTimeAsync(9_999)
+      await nextTurn()
+      await nextTurn()
+      expect(r.relayed.managed.rootExitObserved).toBe(false)
+      await vi.advanceTimersByTimeAsync(1)
+      await nextTurn()
+      await nextTurn()
+      expect(r.relayed.managed.rootExitObserved).toBe(true)
+      await expect(closing).resolves.toMatchObject({ root: 'exited' })
+      await r.session.drainObservedExit()
+      expect(r.acks).toEqual([])
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

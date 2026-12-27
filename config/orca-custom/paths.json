@@ -6147,6 +6147,7 @@
   "src/main/persistence/window-session-write-cache.test.ts",
   "src/main/persistence/window-session-write.ts",
   "src/main/pi/rpc/prompts/rpc-prompt-delivery.ts",
+  "src/main/pi/rpc/relay/pi-relay-launch.test.ts",
   "src/main/pi/rpc/rpc-managed-stop-admission.test.ts",
   "src/main/pi/rpc/rpc-message-dispatch.ts",
   "src/main/plugins/catalog/plugin-catalog-cached-blobs.ts",
