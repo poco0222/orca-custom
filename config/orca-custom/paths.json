@@ -9922,6 +9922,7 @@
   "src/shared/plugins/appearance/plugin-appearance-settings-types.ts",
   "src/shared/plugins/appearance/plugin-theme-settings.ts",
   "src/shared/plugins/languages/protected-copy-keys.json",
+  "src/shared/quick-open/quick-open-path-search.ts",
   "src/shared/remark-autolink-literal-prose-boundary.test.ts",
   "src/shared/remote-runtime/host-catalog/runtime-environments.ts",
   "src/shared/remote-runtime/host-store/runtime-environment-store-conflict.test.ts",

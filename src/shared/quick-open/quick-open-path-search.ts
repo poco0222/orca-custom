@@ -221,19 +221,19 @@ function scoreQuickOpenTerms(
   for (const { text: term, withoutSeparators } of terms) {
     let termScore = fuzzyMatchIndexedFile(term, file)
     if (termScore === null && withoutSeparators !== undefined) {
-      const filenameStart = file.lowerPath.lastIndexOf('/', file.lowerPath.length - 2) + 1
-      const parentStart = file.lowerPath.lastIndexOf('/', filenameStart - 2) + 1
-      const fallback =
-        fuzzyMatchIndexedFile(term, file, withoutSeparators) ??
-        fuzzyMatchIndexedFile(term, file, withoutSeparators, filenameStart) ??
-        fuzzyMatchIndexedFile(term, file, withoutSeparators, parentStart) ??
-        (fuzzyMatchIndexedFile(withoutSeparators, file) === null
-          ? null
-          : matchQuickOpenSeparatorAlternatives(
-              term,
-              file.lowerPath,
-              identifierBoundaries.get(file)
-            ))
+      let fallback = fuzzyMatchIndexedFile(term, file, withoutSeparators)
+      const boundaries = identifierBoundaries.get(file)
+      // Without zero-width boundaries, the earliest greedy match leaves the longest possible suffix.
+      if (fallback === null && boundaries) {
+        const filenameStart = file.lowerPath.lastIndexOf('/', file.lowerPath.length - 2) + 1
+        const parentStart = file.lowerPath.lastIndexOf('/', filenameStart - 2) + 1
+        fallback =
+          fuzzyMatchIndexedFile(term, file, withoutSeparators, filenameStart) ??
+          fuzzyMatchIndexedFile(term, file, withoutSeparators, parentStart) ??
+          (fuzzyMatchIndexedFile(withoutSeparators, file) === null
+            ? null
+            : matchQuickOpenSeparatorAlternatives(term, file.lowerPath, boundaries))
+      }
       termScore = fallback === null ? null : fallback + 10
     }
     if (termScore === null) {
