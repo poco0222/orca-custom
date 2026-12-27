@@ -16,6 +16,7 @@ import {
   canHidePoppedOut,
   useWindowOwnershipSnapshot
 } from '@/lib/workspace/ownership/window-ownership-client'
+import { getWorkersByBotHome } from './bot-home-worker-worktrees'
 import { useUnownedBotHomeFeedActivityFlags } from './bot-feed-home-status'
 import {
   selectBotStoreInstallationId,
@@ -25,7 +26,6 @@ import {
 import { useBotsStatusWorkers } from '@/lib/bot-own-work'
 import type { BotRef } from '@/lib/bot-hosts'
 import { useOrderHeldWhileEngaged } from '@/components/sidebar/worktree-list/listing/use-order-hold'
-import { getBotWorkerWorktrees } from '../../../../shared/bots/bot-homes'
 import { getFolderWorkspaceHostIdentity } from '../../../../shared/folder-workspaces/folder-workspace-worktree'
 import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folder-workspace-types'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
@@ -75,26 +75,10 @@ export function useBotHomeWorkers(
       .map(({ bot }) => (bot ? (selectBotStoreInstallationId(s, statuses, bot.hostId) ?? '') : ''))
       .join('\n')
   )
-  const workersByHome = useMemo(() => {
-    const installationIds = installationKey.split('\n')
-    return homes.map(
-      ({ home, bot }, index) =>
-        getBotWorkerWorktrees(
-          home,
-          childrenByParent,
-          bot
-            ? {
-                rows: stampedRows,
-                owner: {
-                  botId: bot.id,
-                  hostId: bot.hostId,
-                  installationId: installationIds[index] || undefined
-                }
-              }
-            : undefined
-        ).childWorktrees
-    )
-  }, [homes, childrenByParent, stampedRows, installationKey])
+  const workersByHome = useMemo(
+    () => getWorkersByBotHome(homes, childrenByParent, stampedRows, installationKey.split('\n')),
+    [homes, childrenByParent, stampedRows, installationKey]
+  )
   const statusInputs = useMemo(
     () => homes.map(({ bot }, index) => ({ bot, workers: workersByHome[index]! })),
     [homes, workersByHome]
