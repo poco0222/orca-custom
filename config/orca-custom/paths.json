@@ -6106,6 +6106,7 @@
   "src/main/persistence/existing-profile-default-cohorts.test.ts",
   "src/main/persistence/floating-workspace-default-cohort.test.ts",
   "src/main/persistence/loading-store/profile-loading/loaded-cohort-migrations.ts",
+  "src/main/persistence/loading-store/profile-loading/loaded-state-adaptation.ts",
   "src/main/persistence/loading-store/profile-loading/loaded-state-parsing.ts",
   "src/main/persistence/loading-store/profile-loading/new-profile-cohort-seeds.ts",
   "src/main/persistence/loading-store/profile-loading/normalize-loaded-global-settings.ts",
