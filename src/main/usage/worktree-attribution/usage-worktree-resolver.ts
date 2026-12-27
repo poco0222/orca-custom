@@ -90,9 +90,11 @@ export async function createUsageWorktreeResolver(
       worktreeByPath.set(worktree.canonicalPath, worktree)
     }
   }
-  const posixRoots = canonicalized.every(({ canonicalPath }) => posix.isAbsolute(canonicalPath))
-    ? worktreeByPath
-    : null
+  const posixRoots =
+    canonicalized.length > 1 &&
+    canonicalized.every(({ canonicalPath }) => posix.isAbsolute(canonicalPath))
+      ? worktreeByPath
+      : null
   const worktreeByCwd = new Map<string, UsageScanWorktreeRef | null>()
   return (cwd) => {
     const memoized = worktreeByCwd.get(cwd)
