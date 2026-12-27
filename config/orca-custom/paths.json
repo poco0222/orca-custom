@@ -5945,6 +5945,7 @@
   "src/main/native-chat/agent-session-journal/history-import/journal-codex-history.test.ts",
   "src/main/native-chat/agent-session-journal/journal-domain-consumer-reads.ts",
   "src/main/native-chat/agent-session-journal/journal-domain-dispatch-placement.test.ts",
+  "src/main/native-chat/agent-session-journal/journal-domain-latest-task-list.ts",
   "src/main/native-chat/agent-session-journal/journal-domain-mail-observation.ts",
   "src/main/native-chat/agent-session-journal/journal-domain-queue-batch-body.ts",
   "src/main/native-chat/agent-session-journal/journal-domain-queue-batch.ts",

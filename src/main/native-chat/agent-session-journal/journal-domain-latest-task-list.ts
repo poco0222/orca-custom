@@ -46,9 +46,11 @@ function loadRemovedPlanPositions(
  *  from that turn's newest active task-list call, never an earlier turn's. Read it when that newest
  *  call is the running turn's; a turn that has run no tool yet still answers with the turn before it. */
 export function readJournalDomainLatestTaskList(scope: JournalSqlScope): NativeChatTaskList | null {
+  // SQLite needs the exact IN predicate to use the journal_items_status_tool partial index.
   const rows = scope.db
     .prepare(`SELECT payload_json,turn_item_id,sequence,sequence_index,ordinal FROM journal_items
-    WHERE session_id=? AND epoch=? AND hidden=0 AND root=1 AND kind='tool-call'
+    WHERE session_id=? AND epoch=? AND hidden=0 AND root=1
+      AND kind IN ('tool-call','diff') AND kind='tool-call'
     ORDER BY sequence DESC,sequence_index DESC,ordinal DESC LIMIT ?`)
     .all(...scope.prefix, NEWEST_TOOL_CALLS)
   const turn = rows[0]?.turn_item_id
