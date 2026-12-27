@@ -244,8 +244,15 @@ class Journal {
     this.attachText = new Map()
   }
 
-  read(line: string): void {
-    const params = ChunkLine.safeParse(JSON.parse(line)).data?.params
+  read(line: { params: unknown }): void {
+    // Avoid building Zod errors for long runs of tool progress without a message ID.
+    const body = line.params
+    const update =
+      typeof body === 'object' && body !== null && 'update' in body ? body.update : null
+    if (typeof update !== 'object' || update === null || !('messageId' in update)) {
+      return
+    }
+    const params = ChunkLine.safeParse(line).data?.params
     if (!params) {
       return
     }
@@ -285,9 +292,9 @@ async function run(
     stdout.push = (chunk: unknown) => {
       if (typeof chunk === 'string') {
         const line = chunk.trimEnd()
-        journal.read(line)
         const parsed: unknown = JSON.parse(line)
         if (typeof parsed === 'object' && parsed !== null && 'params' in parsed) {
+          journal.read(parsed)
           turns.observeSessionUpdate(parsed.params)
         }
         if (line.includes(AGENT_TURN_QUIET)) {
