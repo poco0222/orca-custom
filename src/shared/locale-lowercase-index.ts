@@ -63,10 +63,15 @@ export function buildContextualLocaleLowercaseIndex(original: string): LocaleLow
 }
 
 export function buildLocaleLowercaseIndex(text: string, trackOffsets = true): LocaleLowercaseIndex {
-  // ASCII has no contextual casing or multi-unit characters, so every offset stays identical.
-  if (!/[\u0080-\uffff]/.test(text)) {
+  // For BMP Han and punctuation, match the isolated ASCII I even if whole-string locale casing differs.
+  const ascii = !/[\u0080-\uffff]/.test(text)
+  if (
+    ascii ||
+    ('I'.toLocaleLowerCase() === 'i' &&
+      !/[\u0080-\u2fff\u3003-\u33ff\u4dc0-\u4dff\ua000-\uff00\uff20-\uffff]/.test(text))
+  ) {
     return {
-      text: text.toLocaleLowerCase(),
+      text: ascii ? text.toLocaleLowerCase() : text.toLowerCase(),
       originalStartByNormalizedOffset: null,
       originalEndByNormalizedOffset: null
     }

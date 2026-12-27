@@ -9875,6 +9875,7 @@
   "src/shared/keybindings/definitions-core-1.ts",
   "src/shared/keybindings/definitions-core-2.ts",
   "src/shared/keybindings/types.ts",
+  "src/shared/locale-lowercase-index.ts",
   "src/shared/markdown/chat-markdown-math.test.ts",
   "src/shared/markdown/chat-markdown-math.ts",
   "src/shared/markdown/comment-markdown-remark-plugins.ts",
