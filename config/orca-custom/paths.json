@@ -4969,6 +4969,7 @@
   "src/main/agent-launch/retired-agent-launch.test.ts",
   "src/main/ai-vault-search/query/session-search-postings.ts",
   "src/main/ai-vault-search/query/session-search-typo-repair.ts",
+  "src/main/ai-vault-search/storage/session-search-direct-store.ts",
   "src/main/ai-vault-search/storage/session-search-schema.ts",
   "src/main/ai-vault/parse-cache/session-parse-cache-options.ts",
   "src/main/ai-vault/parse-cache/session-parse-cache-persistence.ts",
