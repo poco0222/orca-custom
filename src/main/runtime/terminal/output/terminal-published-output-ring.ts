@@ -101,10 +101,11 @@ export class TerminalPublishedOutputRing {
     }
     const gap: PublishedTerminalOutput[] = []
     for (let index = this.head; index < this.chunks.length; index += 1) {
-      const { size: chunkSize, ...chunk } = this.chunks[index]!
-      if (chunk.seq <= point.seq) {
+      const entry = this.chunks[index]!
+      if (entry.seq <= point.seq) {
         continue
       }
+      const { size: chunkSize, ...chunk } = entry
       // Output written for another grid replays wrong on this one.
       if (!sameSize(chunkSize, size)) {
         return null

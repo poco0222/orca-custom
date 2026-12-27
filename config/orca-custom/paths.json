@@ -6736,6 +6736,7 @@
   "src/main/runtime/terminal/output/tail/terminal-tail-line-controls.ts",
   "src/main/runtime/terminal/output/terminal-ansi-normalization.test.ts",
   "src/main/runtime/terminal/output/terminal-output-path.ts",
+  "src/main/runtime/terminal/output/terminal-published-output-ring.ts",
   "src/main/runtime/terminal/recovery/layout-command-pane-starts.ts",
   "src/main/runtime/terminal/recovery/restored-pane-start.test.ts",
   "src/main/runtime/terminal/recovery/restored-pane-start.ts",
