@@ -79,6 +79,9 @@ function findContainingWorktree(
 export async function createUsageWorktreeResolver(
   worktrees: readonly UsageScanWorktreeRef[]
 ): Promise<UsageWorktreeResolver> {
+  if (worktrees.length === 0) {
+    return () => null
+  }
   const canonicalized = await canonicalizeUsageWorktreePaths(worktrees, canonicalizePath)
   // Most sessions run at a worktree root; skip the linear containment scan for those.
   const worktreeByPath = new Map<string, UsageScanWorktreeRef>()
