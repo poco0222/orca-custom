@@ -107,20 +107,28 @@ function resolveProjectScope(projectKey: string, catalog: SessionSearchScopeCata
       addGroupFolderPaths(paths, projectGroupId, catalog)
     }
   }
+  const reposById = new Map<string, { repo: ScopeRepo; worktreeIds: string[] }>()
+  for (const repo of catalog.repos) {
+    if (!reposById.has(repo.id)) {
+      reposById.set(repo.id, { repo, worktreeIds: [] })
+    }
+  }
   for (const worktreeId in catalog.worktreeMeta) {
     if (!Object.hasOwn(catalog.worktreeMeta, worktreeId)) {
       continue
     }
     const meta = catalog.worktreeMeta[worktreeId]
     const repoId = getRepoIdFromWorktreeId(worktreeId)
+    // A match selects the entire repo, including earlier worktrees from other projects.
+    reposById.get(repoId)?.worktreeIds.push(worktreeId)
     if (toAiVaultProjectKey(meta.projectId ?? null, repoId) === projectKey) {
       repoIds.add(repoId)
     }
   }
   for (const repoId of repoIds) {
-    const repo = repoById(catalog, repoId)
-    if (repo) {
-      addRepoScopePaths(paths, repo, catalog)
+    const entry = reposById.get(repoId)
+    if (entry) {
+      addRepoScopePaths(paths, entry.repo, entry.worktreeIds, catalog)
     }
   }
   return paths.folded()
@@ -159,19 +167,14 @@ function addGroupFolderPaths(
 function addRepoScopePaths(
   paths: ScopePathSet,
   repo: ScopeRepo,
+  worktreeIds: readonly string[],
   catalog: SessionSearchScopeCatalog
 ): void {
   paths.add(repo.path)
   for (const directory of managedWorktreeDirectories(repo, catalog.settings)) {
     paths.add(directory)
   }
-  for (const worktreeId in catalog.worktreeMeta) {
-    if (
-      !Object.hasOwn(catalog.worktreeMeta, worktreeId) ||
-      getRepoIdFromWorktreeId(worktreeId) !== repo.id
-    ) {
-      continue
-    }
+  for (const worktreeId of worktreeIds) {
     addWorkspacePaths(paths, worktreeId, catalog)
   }
 }
