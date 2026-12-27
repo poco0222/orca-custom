@@ -41,10 +41,29 @@ async function canonicalizePath(pathValue: string): Promise<string> {
 }
 
 function findContainingWorktree(
-  cwd: string,
-  worktrees: readonly CanonicalizedUsageWorktreeRef[]
+  normalizedCwd: string,
+  worktrees: readonly CanonicalizedUsageWorktreeRef[],
+  posixRoots: ReadonlyMap<string, UsageScanWorktreeRef> | null
 ): UsageScanWorktreeRef | null {
-  const normalizedCwd = normalizeFsPath(cwd)
+  // Darwin aliases /private/tmp and /tmp for equality only, not for containment.
+  if (
+    posixRoots &&
+    posix.isAbsolute(normalizedCwd) &&
+    !(process.platform === 'darwin' && /^\/(?:private\/)?tmp(?:\/|$)/.test(normalizedCwd))
+  ) {
+    // Bound prefix hashing for unusually deep paths from logs.
+    let path = normalizedCwd
+    for (let depth = 0; depth < 64; depth++) {
+      if (path === posix.sep) {
+        return null
+      }
+      path = posix.dirname(path)
+      const match = posixRoots.get(path)
+      if (match) {
+        return match
+      }
+    }
+  }
   for (const worktree of worktrees) {
     if (areWorktreePathsEqual(worktree.canonicalPath, normalizedCwd)) {
       return worktree
@@ -68,6 +87,9 @@ export async function createUsageWorktreeResolver(
       worktreeByPath.set(worktree.canonicalPath, worktree)
     }
   }
+  const posixRoots = canonicalized.every(({ canonicalPath }) => posix.isAbsolute(canonicalPath))
+    ? worktreeByPath
+    : null
   const worktreeByCwd = new Map<string, UsageScanWorktreeRef | null>()
   return (cwd) => {
     const memoized = worktreeByCwd.get(cwd)
@@ -75,8 +97,10 @@ export async function createUsageWorktreeResolver(
     if (memoized !== undefined) {
       return memoized
     }
+    const normalizedCwd = normalizeFsPath(cwd)
     const resolved =
-      worktreeByPath.get(normalizeFsPath(cwd)) ?? findContainingWorktree(cwd, canonicalized)
+      worktreeByPath.get(normalizedCwd) ??
+      findContainingWorktree(normalizedCwd, canonicalized, posixRoots)
     worktreeByCwd.set(cwd, resolved)
     return resolved
   }
