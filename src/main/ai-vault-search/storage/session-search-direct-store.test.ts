@@ -15,6 +15,11 @@ import {
 } from '../query/session-search-ranked-cursor'
 import { SessionSearchInstance } from '../session-search-instance'
 import { SessionSearchDirectStore } from './session-search-direct-store'
+import {
+  openSessionSearchIndexFile,
+  syntheticCandidate,
+  syntheticSession
+} from './session-search-index-test-fixture'
 
 const cleanups: (() => Promise<void>)[] = []
 
@@ -25,6 +30,37 @@ afterEach(async () => {
 })
 
 describe('in-process session search writer and service invariants', () => {
+  it('refreshes file and per-agent session counts when the message count stays unchanged', async () => {
+    const index = await openSessionSearchIndexFile('orca-direct-counts')
+    cleanups.push(index.close)
+    const store = new SessionSearchDirectStore(index.path, (error) => {
+      throw error
+    })
+    cleanups.push(async () => {
+      store.close()
+      await store.retired()
+    })
+    await store.prepare()
+
+    const candidate = syntheticCandidate()
+    const write = store.beginWrite(candidate, 'replace', 0)!
+    write.add({ role: 'user', text: 'hello', timestamp: null })
+    write.commit({
+      session: syntheticSession({ messageCount: 1 }),
+      byteOffset: 4096,
+      incomplete: false
+    })
+    const current = { current: 1, due: 0, failed: 0, messages: 1, sessionsByAgent: { claude: 1 } }
+    expect(store.stateCounts()).toEqual(current)
+
+    store.setFileState(candidate.file.path, 'due')
+    const due = { ...current, current: 0, due: 1 }
+    expect(store.stateCounts()).toEqual(due)
+
+    index.db.exec("UPDATE sessions SET agent = 'codex'")
+    expect(store.stateCounts()).toEqual({ ...due, sessionsByAgent: { codex: 1 } })
+  })
+
   it('indexes directly in-process, tracks O(1) message counts, and avoids resurrecting fenced writes as failed', async () => {
     const harness: SessionSearchIndexerHarness =
       await openSessionSearchIndexerHarness('orca-direct-search')
