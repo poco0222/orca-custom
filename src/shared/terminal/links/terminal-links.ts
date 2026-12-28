@@ -43,7 +43,8 @@ export type ResolvedTerminalFileLink = Pick<ParsedTerminalFileLink, 'line' | 'co
 // filename tokens that only become links if they resolve against the cwd.
 
 // Match separator paths with optional :line:col or #L10 fragment; preserve route punctuation (app/(shop)/[id]), Japanese middle dots and tildes without swallowing prose.
-const RELATIVE_WORD_ROOT = String.raw`[\p{L}\p{N}\p{M}._-]+[\\/]`
+const RELATIVE_WORD_CHAR = String.raw`[\p{L}\p{N}\p{M}._-]`
+const RELATIVE_WORD_ROOT = String.raw`${RELATIVE_WORD_CHAR}+[\\/]`
 // Why an ASCII boundary: `psql:/a.sql:12` ends a word in `l:`, not drive L; CJK prose (`见C:\a.ts`) still starts a drive.
 const ASCII_WORD_CHAR = '[A-Za-z0-9_]'
 const LOCAL_PATH_ROOTS = String.raw`~[\\/]|[\\/]|\.{1,2}[\\/]|(?<!${ASCII_WORD_CHAR})[A-Za-z]:[\\/]|${RELATIVE_WORD_ROOT}`
@@ -55,10 +56,15 @@ const WINDOWS_ROOTED_DRIVE_ROOT = String.raw`\/[A-Za-z]:\/`
 const UNC_ROOT_SEGMENT = String.raw`[\p{L}\p{N}\p{M}._-]+(?:\$(?=[\\/]|(?!${LOCAL_PATH_CHAR})))?`
 const WINDOWS_UNC_ROOT = String.raw`[\\/]{2}${UNC_ROOT_SEGMENT}[\\/]${UNC_ROOT_SEGMENT}`
 
-const LOCAL_PATH_REGEX = new RegExp(`(?:${LOCAL_PATH_ROOTS})${LOCAL_PATH_BODY}`, 'gu')
-const WINDOWS_HOST_LOCAL_PATH_REGEX = new RegExp(
-  `(?:${WINDOWS_UNC_ROOT}|${WINDOWS_ROOTED_DRIVE_ROOT}|${LOCAL_PATH_ROOTS})${LOCAL_PATH_BODY}`,
-  'gu'
+function createLocalPathRegex(roots: string): RegExp {
+  // Avoid retrying every suffix of a non-path word, but leave a possible drive letter in `见C:\a.ts`.
+  const skipWord = String.raw`${RELATIVE_WORD_CHAR}{2,}(?!:[\\/])`
+  return new RegExp(`(?:${roots})${LOCAL_PATH_BODY}|${skipWord}`, 'gu')
+}
+
+const LOCAL_PATH_REGEX = createLocalPathRegex(LOCAL_PATH_ROOTS)
+const WINDOWS_HOST_LOCAL_PATH_REGEX = createLocalPathRegex(
+  `${WINDOWS_UNC_ROOT}|${WINDOWS_ROOTED_DRIVE_ROOT}|${LOCAL_PATH_ROOTS}`
 )
 
 const SCOPE_MARK_BOUNDARY_PATTERN = /[\s\p{Ps}\p{Pi}"'`]/u
@@ -127,24 +133,23 @@ function readGitDiffUnprefixedRange(
     : null
 }
 
-const URI_PREFIX_CHAR_PATTERN = /^[A-Za-z0-9+./:-]$/
-
-function getImmediateUriPrefix(lineText: string, endIndex: number): string {
-  let start = endIndex
-  while (start > 0 && URI_PREFIX_CHAR_PATTERN.test(lineText[start - 1])) {
-    start -= 1
-  }
-  return lineText.slice(start, endIndex)
-}
-
 function isInsideUriScheme(lineText: string, range: DetectedTerminalFileLinkRange): boolean {
-  const prefix = getImmediateUriPrefix(lineText, range.startIndex)
-  // Why: local-path matching can start at the `//host/path` portion of a URL.
-  return (
-    range.text.includes('://') ||
-    (/[A-Za-z][A-Za-z0-9+.-]*:(?:\/\/)?$/.test(prefix) &&
-      (prefix.endsWith('://') || range.text.startsWith('//')))
-  )
+  if (range.text.includes('://')) {
+    return true
+  }
+  // The path can start at the double slash or immediately after it.
+  let colon = range.startIndex - 1
+  if (lineText.endsWith('://', range.startIndex)) {
+    colon -= 2
+  } else if (lineText[colon] !== ':' || !range.text.startsWith('//')) {
+    return false
+  }
+  // Any ASCII letter can start the scheme. Walk back only to the last one.
+  let index = colon - 1
+  while (index >= 0 && /[0-9+.-]/.test(lineText[index])) {
+    index--
+  }
+  return index >= 0 && /[A-Za-z]/.test(lineText[index])
 }
 
 /** Separator paths plus their spaced extensions, ported from VS Code TerminalLocalLinkDetector. */
@@ -166,13 +171,16 @@ function detectLocalPathLinks(
   let matchEndIndex = 0
   const pathRegex = windowsHost ? WINDOWS_HOST_LOCAL_PATH_REGEX : LOCAL_PATH_REGEX
   for (const match of lineText.matchAll(pathRegex)) {
+    if (!hasPathSeparator(match[0])) {
+      continue
+    }
     const rawStart = match.index ?? 0
     const previousMatchEndIndex = matchEndIndex
     matchEndIndex = rawStart + match[0].length
     const literalRange = trimTerminalPathBoundaryPunctuation(match[0], rawStart)
     const parenthesizedRange = readParenthesizedTerminalPathRange(match[0], rawStart)
     const range = parenthesizedRange ?? literalRange
-    if (!range || !hasPathSeparator(range.text) || isInsideUriScheme(lineText, range)) {
+    if (!range || isInsideUriScheme(lineText, range)) {
       continue
     }
     const link = toParsedTerminalFileLink(range)
