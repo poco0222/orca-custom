@@ -133,7 +133,7 @@ patchedDependencies:
   node-pty@1.1.0: config/patches/node-pty-1.1.0-rc2.patch
   '@xterm/addon-ligatures@0.11.0-beta.334': config/patches/@xterm__addon-ligatures@0.11.0-beta.334.patch
   '@xterm/addon-webgl@0.20.0-beta.333': config/patches/@xterm__addon-webgl@0.20.0-beta.333.patch
-  '@xterm/addon-search@0.17.0-beta.334': config/patches/@xterm__addon-search@0.17.0-beta.334.patch
+  '@xterm/addon-search@0.17.0-beta.334': config/patches/xterm-addon-search-0.17.0-beta.334.patch
   '@xterm/addon-serialize@0.15.0-beta.334': config/patches/@xterm__addon-serialize@0.15.0-beta.334.patch
   '@xterm/xterm@6.1.0-beta.340': config/patches/xterm-6.1.0-beta.340-rc2.patch
   '@xterm/headless@6.1.0-beta.338': config/patches/@xterm__headless@6.1.0-beta.338.patch
