@@ -8,12 +8,7 @@ import { selectExecutionHostDisplayLabel } from '@/runtime/hosts/display/executi
 import { toRuntimeExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import { nativeChatHostOutageKind } from '../host-access/native-chat-host-outage-latch'
 import type { NativeChatRuntimeSessionAttachmentOwner } from '../attachments/uploads/native-chat-attachment-owner'
-import type { NativeChatStagedUploadState } from './native-chat-staged-uploads'
-
-type FailedUpload = Extract<NativeChatStagedUploadState, { status: 'failed' }>
-
-const nativeChatStagedUploadWaitsForHost = (st?: NativeChatStagedUploadState): st is FailedUpload =>
-  st?.status === 'failed' && st.unreachable === true
+import type { NativeChatFailedStagedUpload } from './native-chat-staged-upload-states'
 
 /** "Can't reach <host>", for an upload its host could not take. */
 export function nativeChatStagedUploadHostUnreachableNotice(environmentId: string): string {
@@ -32,16 +27,18 @@ export function nativeChatStagedUploadHostUnreachableNotice(environmentId: strin
 export function failedNativeChatStagedUpload(
   reason: string,
   scope: string,
+  path: string,
   owner: NativeChatRuntimeSessionAttachmentOwner
-): FailedUpload {
+): NativeChatFailedStagedUpload {
   const { environmentId } = owner
   const state = runtimeHostConnectionStateForEntry(readRuntimeHostStatusEntry(environmentId))
   return nativeChatHostOutageKind(state) === null
-    ? { status: 'failed', reason, scope, owner }
+    ? { status: 'failed', reason, scope, path, owner }
     : {
         status: 'failed',
         reason: nativeChatStagedUploadHostUnreachableNotice(environmentId),
         scope,
+        path,
         owner,
         unreachable: true
       }
@@ -49,16 +46,16 @@ export function failedNativeChatStagedUpload(
 
 const regainWatches = new Map<string, () => void>()
 // A failure is retried once per regain; a second regain before the retry starts would repeat it.
-const retried = new WeakSet<FailedUpload>()
+const retried = new WeakSet<NativeChatFailedStagedUpload>()
 
 /** Keeps one contact-regained watch per host that uploads wait on, retrying them when it fires. */
 export function syncNativeChatStagedUploadHostWatches(
-  states: ReadonlyMap<string, NativeChatStagedUploadState>,
-  retry: (path: string) => void
+  failures: ReadonlySet<NativeChatFailedStagedUpload>,
+  retry: (failed: NativeChatFailedStagedUpload) => void
 ): void {
   const hosts = new Set<string>()
-  for (const st of states.values()) {
-    if (nativeChatStagedUploadWaitsForHost(st) && !retried.has(st)) {
+  for (const st of failures) {
+    if (st.unreachable && !retried.has(st)) {
       hosts.add(st.owner.environmentId)
     }
   }
@@ -73,17 +70,13 @@ export function syncNativeChatStagedUploadHostWatches(
       continue
     }
     const onRegained = (): void => {
-      for (const [path, st] of states) {
-        if (
-          nativeChatStagedUploadWaitsForHost(st) &&
-          st.owner.environmentId === environmentId &&
-          !retried.has(st)
-        ) {
+      for (const st of failures) {
+        if (st.unreachable && st.owner.environmentId === environmentId && !retried.has(st)) {
           retried.add(st)
-          retry(path)
+          retry(st)
         }
       }
-      syncNativeChatStagedUploadHostWatches(states, retry)
+      syncNativeChatStagedUploadHostWatches(failures, retry)
     }
     regainWatches.set(environmentId, subscribeRuntimeHostContactRegained(environmentId, onRegained))
   }

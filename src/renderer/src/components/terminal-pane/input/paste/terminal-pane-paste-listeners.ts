@@ -32,7 +32,10 @@ import {
 } from '../keyboard/terminal-keyboard-pane-resolution'
 import type { TerminalPaneCloseController } from '../../layout/close/use-terminal-pane-close-actions'
 import type { TerminalPanePasteExecution } from './terminal-pane-paste-execution'
-import { formatClipboardImagePasteError } from './terminal-paste-errors'
+import {
+  formatClipboardImagePasteError,
+  formatTerminalPasteExecutionError
+} from './terminal-paste-errors'
 
 export function registerTerminalPanePasteListeners({
   container,
@@ -49,6 +52,7 @@ export function registerTerminalPanePasteListeners({
 }): () => void {
   const { keybindings, managerRef, paneTransportsRef, setTerminalError, worktreeId } = controller
   const {
+    capturePanePasteTarget,
     createPaneClipboardCopiedFiles,
     executePanePasteText,
     pasteFromClipboard,
@@ -136,9 +140,9 @@ export function registerTerminalPanePasteListeners({
     if (!pane) {
       return
     }
-    const isUnreadWindowsClipboardFallback = consumeUnreadWindowsClipboardNativePaste(pane)
+    const unreadWindowsClipboardTarget = consumeUnreadWindowsClipboardNativePaste(pane)
     // Reading clipboardData.files encodes bitmaps synchronously in Chromium; only read it on the armed Windows fallback.
-    const eventCopiedFilePaths = isUnreadWindowsClipboardFallback
+    const eventCopiedFilePaths = unreadWindowsClipboardTarget
       ? clipboardEventCopiedFilePaths(event)
       : []
     const eventCarriedFiles = clipboardEventCarriesFiles(event)
@@ -154,14 +158,14 @@ export function registerTerminalPanePasteListeners({
         }),
         eventCopiedFilePaths,
         eventCarriedFiles,
-        isUnreadWindowsClipboardFallback
+        unreadWindowsClipboardTarget
       })
       return
     }
     pasteFromClipboard(pane, 'paste-event', {
       eventCopiedFilePaths,
       eventCarriedFiles,
-      isUnreadWindowsClipboardFallback
+      unreadWindowsClipboardTarget
     })
   }
 
@@ -189,6 +193,7 @@ export function registerTerminalPanePasteListeners({
     if (!pane) {
       return
     }
+    const isTargetCurrent = capturePanePasteTarget(pane)
     const connectionId = getConnectionId(worktreeId) ?? null
     const runtimeEnvironmentId = resolveTerminalPasteRuntimeEnvironmentId(
       useAppStore.getState(),
@@ -204,12 +209,22 @@ export function registerTerminalPanePasteListeners({
       onLocalImagePasted: (path) => recordRecentTerminalImage(pane.terminal, path, true),
       protectedMultilineTextPasteOptions: resolvePaneProtectedMultilinePasteOptions(pane),
       pasteText: (text, options) =>
-        executePanePasteText(pane, 'app-menu', activeElementAtDispatch, text, options),
+        executePanePasteText(
+          pane,
+          'app-menu',
+          activeElementAtDispatch,
+          isTargetCurrent,
+          text,
+          options
+        ),
+      isTargetCurrent,
+      onTargetReplaced: () =>
+        setTerminalError(formatTerminalPasteExecutionError('target-disconnected')),
       onTextPasteError: () =>
         setTerminalError('Paste failed: clipboard text is too large for a safe terminal paste.'),
       onImagePasteError: (error) => setTerminalError(formatClipboardImagePasteError(error))
     })
-      .then((result) => requestNativePasteForUnreadWindowsClipboard(result, pane))
+      .then((result) => requestNativePasteForUnreadWindowsClipboard(result, pane, isTargetCurrent))
       .catch(() => setTerminalError('Paste failed.'))
   }
 

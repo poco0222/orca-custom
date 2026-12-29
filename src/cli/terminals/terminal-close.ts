@@ -91,7 +91,7 @@ export const terminalCloseHandler: CommandHandler = async ({ flags, client, cwd,
     )
   }
   const method = flags.get('tab') === true ? 'terminal.closeTab' : 'terminal.close'
-  const terminal = await getTerminalHandle(flags, cwd, client)
+  const terminal = await getTerminalHandle(flags, cwd, client, { write: true })
   const result = await client
     .call<{ close: RuntimeTerminalClose }>(method, { terminal })
     .catch((error: unknown) => {

@@ -25,7 +25,8 @@ export type RevalidatedCodexBulkRestartResult =
 /** Rechecks a frozen confirmation snapshot without expanding; requires renewed consent if risk escalated. */
 export function revalidateFrozenCodexBulkRestart(
   state: AppState,
-  snapshot: FrozenCodexBulkRestartSnapshot
+  snapshot: FrozenCodexBulkRestartSnapshot,
+  hostAttention?: Parameters<typeof assessCodexBulkCandidateRisk>[3]
 ): RevalidatedCodexBulkRestartResult {
   const lookupCache = createAccountRestartStartupLookupCache(state)
   const tabsByWorktreeAndId = new Map<string, Map<string, TerminalTab>>()
@@ -61,7 +62,7 @@ export function revalidateFrozenCodexBulkRestart(
       !stillBound ||
       !notice ||
       !awaitsCodexRestartAnswer(notice) ||
-      resolveCodexBulkRuntimeLaneKey(frozen.ptyId, notice.laneKey) !== snapshot.runtimeLaneKey ||
+      resolveCodexBulkRuntimeLaneKey(frozen.ptyId, notice.laneKey) !== frozen.runtimeLaneKey ||
       codexDestinationAccountKey(notice) !== snapshot.destinationKey
     ) {
       continue
@@ -76,9 +77,13 @@ export function revalidateFrozenCodexBulkRestart(
         startupCwd: tab.startupCwd ?? null,
         shellOverride: tab.shellOverride
       },
-      lookupCache
+      lookupCache,
+      hostAttention
     )
-    if ((risk.isBusy && !frozen.wasBusyOrUncertain) || (risk.isFresh && !frozen.wasFresh)) {
+    if (
+      ((risk.isBusy || risk.isUncertain) && !frozen.wasBusyOrUncertain) ||
+      (risk.isFresh && !frozen.wasFresh)
+    ) {
       needsRenewedConsent = true
     }
     survivingWorktrees.add(frozen.worktreeId)
@@ -114,8 +119,7 @@ export function revalidateFrozenCodexBulkRestart(
 export function queueValidatedCodexBulkRestarts(
   state: AppState,
   args: {
-    originPtyId: string
-    runtimeLaneKey: string
+    originPtyId: string | null
     destinationAccount: { id?: string | null; label: string }
     survivors: readonly FrozenCodexBulkCandidate[]
   }
@@ -141,7 +145,7 @@ export function queueValidatedCodexBulkRestarts(
         ? {}
         : { nextAccountId: args.destinationAccount.id }),
       nextAccountLabel: args.destinationAccount.label,
-      runtimeLaneKey: args.runtimeLaneKey,
+      runtimeLaneKey: survivor.runtimeLaneKey,
       tabId: survivor.tabId,
       leafId: survivor.leafId,
       wasBusyOrUncertain: survivor.wasBusyOrUncertain,
@@ -195,7 +199,9 @@ export function queueValidatedCodexBulkRestarts(
 
 export function formatCodexBulkConfirmationDetail(
   snapshot: FrozenCodexBulkRestartSnapshot,
-  t: typeof translate
+  t: typeof translate,
+  /** The pane chip has no room to add this beside the other reasons. */
+  alwaysNameUnverified = false
 ): string {
   const parts: string[] = []
   if (snapshot.worktreeCount > 1) {
@@ -220,10 +226,11 @@ export function formatCodexBulkConfirmationDetail(
         count: snapshot.busyCount
       })
     )
-  } else if (
-    snapshot.worktreeCount <= 1 &&
-    snapshot.freshCount === 0 &&
-    snapshot.uncertainCount > 0
+  }
+  if (
+    snapshot.uncertainCount > 0 &&
+    (alwaysNameUnverified ||
+      (snapshot.busyCount === 0 && snapshot.worktreeCount <= 1 && snapshot.freshCount === 0))
   ) {
     parts.push(t('terminal.codexRestart.confirmActivityUnverified', 'Activity unverified'))
   }

@@ -8,7 +8,10 @@ import {
 } from '../../../shared/workspace-cleanup/workspace-cleanup-run'
 import { profileStateWriterFailureOutcome } from '../../persistence/profile-state/writer/profile-state-writer-errors'
 import type { RuntimeStore } from '../../runtime/construction/runtime-store-contract'
-import { resolveWorkspaceCleanupPreviewInput } from './workspace-cleanup-enabled-rules'
+import {
+  listEnabledWorkspaceCleanupRules,
+  resolveWorkspaceCleanupPreviewInput
+} from './workspace-cleanup-enabled-rules'
 import { reusesEvidence } from './workspace-cleanup-run-schedule'
 
 export type WorkspaceCleanupScopedSelection = {
@@ -81,12 +84,21 @@ export class WorkspaceCleanupRunGate {
   current: Promise<WorkspaceCleanupRun> | null = null
   pending: Promise<WorkspaceCleanupApplyResult> | null = null
   reportedRunning = false
+  private applying: { policy: string; entries: ReadonlySet<string> } | null = null
   private currentTrigger: WorkspaceCleanupRunTrigger | null = null
 
   constructor(
     private readonly store: RuntimeStore,
     private readonly signal: AbortSignal
   ) {}
+
+  get applyingEntries(): ReadonlySet<string> | null {
+    if (!this.applying) {
+      return null
+    }
+    const current = normalizeWorkspaceCleanupRules(this.store.getSettings().workspaceCleanupPolicy)
+    return JSON.stringify(current) === this.applying.policy ? this.applying.entries : null
+  }
 
   /** Manual runs wait for scheduled passes, or join a manual run already in flight. */
   async runNow(
@@ -179,6 +191,12 @@ export class WorkspaceCleanupRunGate {
               performance.now() < expiresAt &&
               JSON.stringify(normalizeWorkspaceCleanupRules(current.workspaceCleanupPolicy)) ===
                 expected
+            if (admitted) {
+              this.applying = {
+                policy: JSON.stringify(next),
+                entries: listEnabledWorkspaceCleanupRules(this.store, next)
+              }
+            }
             return admitted
           }
         }
@@ -194,6 +212,8 @@ export class WorkspaceCleanupRunGate {
         throw error
       }
       return { status: 'not-saved' }
+    } finally {
+      this.applying = null
     }
     if (!admitted || worktreeIds.length === 0) {
       return admitted

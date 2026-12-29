@@ -218,18 +218,28 @@ export class DshHookService {
     const remoteScriptPath = `${remoteHome.replace(/\/$/, '')}/.orca/agent-hooks/dsh-hook.sh`
     const remoteManagedHooksPath = getDshRemoteManagedHooksPath(remoteHome)
     try {
-      const body = (await readTextFileRemote(sftp, remoteConfigPath)) ?? ''
+      let body = await readTextFileRemote(sftp, remoteConfigPath)
       await writeManagedScriptRemote(sftp, remoteScriptPath, getManagedScript('posix'))
       await writeTextFileRemoteAtomic(
         sftp,
         remoteManagedHooksPath,
         buildDshManagedHooksFile(getDshRemoteManagedCommand(remoteScriptPath))
       )
-      const nextText = applyManagedDshPatch(body, remoteManagedHooksPath)
-      if (nextText === null) {
-        return status(remoteConfigPath, 'error', FLOW_STYLE_DETAIL)
+      for (let attempt = 0; ; attempt++) {
+        const nextText = applyManagedDshPatch(body ?? '', remoteManagedHooksPath)
+        if (nextText === null) {
+          return status(remoteConfigPath, 'error', FLOW_STYLE_DETAIL)
+        }
+        if (
+          await writeTextFileRemoteAtomic(sftp, remoteConfigPath, nextText, { computedFrom: body })
+        ) {
+          break
+        }
+        if (attempt === 2) {
+          return status(remoteConfigPath, 'error', 'DSH patch kept changing while Orca updated it')
+        }
+        body = await readTextFileRemote(sftp, remoteConfigPath)
       }
-      await writeTextFileRemoteAtomic(sftp, remoteConfigPath, nextText)
       const remoteDshHome = `${remoteHome.replace(/\/$/, '')}/.dsh`
       const packagesDetail = await describeRemoteDshProfilesMissingHookPackages(sftp, remoteDshHome)
       return status(

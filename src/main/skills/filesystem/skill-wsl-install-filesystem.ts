@@ -142,6 +142,10 @@ export class WslSkillInstallFilesystem implements SkillInstallFilesystem {
     await this.run(RENAME_SCRIPT, [this.requireAllowed(source), this.requireAllowed(target)])
   }
 
+  async removeEmptyDirectory(path: string): Promise<void> {
+    await this.run('rmdir -- "$1"', [this.requireAllowed(path)])
+  }
+
   async remove(path: string): Promise<void> {
     await this.run(REMOVE_SCRIPT, [this.requireAllowed(path)])
   }

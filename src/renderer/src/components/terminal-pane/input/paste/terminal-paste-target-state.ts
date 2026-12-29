@@ -47,6 +47,35 @@ export function isTerminalPanePasteTargetCurrent({
   )
 }
 
+/** Call before a paste's first await and recheck through the write: a later read would adopt whichever terminal replaced its target. */
+export function captureTerminalPanePasteTarget({
+  managerRef,
+  paneTransportsRef,
+  pane
+}: {
+  managerRef: { readonly current: TerminalPastePaneManager | null }
+  paneTransportsRef: { readonly current: ReadonlyMap<number, TerminalPasteTransport> }
+  pane: TerminalPastePaneIdentity
+}): () => boolean {
+  const { id, leafId } = pane
+  const transport = paneTransportsRef.current.get(id)
+  let ptyId = transport?.getPtyId() ?? null
+  return () => {
+    if (
+      !transport ||
+      paneTransportsRef.current.get(id) !== transport ||
+      !managerRef.current?.getPanes().some((live) => live.id === id && live.leafId === leafId)
+    ) {
+      return false
+    }
+    const livePtyId = transport.getPtyId()
+    // A paste made before the first bind belongs to the PTY that bind produces.
+    ptyId ??= livePtyId
+    // A reattach clears the id and may bind another PTY, so held input is no proof of the same target.
+    return livePtyId === ptyId
+  }
+}
+
 export type TerminalPanePasteFocusState = {
   requireSameFocusedElement: boolean
   activeElementAtDispatch: Element | null

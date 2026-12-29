@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+const readFailure = vi.hoisted(() => ({ path: '', remaining: 0 }))
 const diskFull = vi.hoisted(() => ({ on: false }))
 
 // A full disk lets part of the bytes land, then fails the write.
@@ -16,7 +17,15 @@ vi.mock('node:fs', async (importOriginal) => {
     }
     actual.writeFileSync(file, data, options)
   }
-  return { ...actual, default: { ...actual, writeFileSync }, writeFileSync }
+  const readFileSync = new Proxy(actual.readFileSync, {
+    apply(target, receiver, args) {
+      if (args[0] === readFailure.path && --readFailure.remaining === 0) {
+        throw Object.assign(new Error('read failed'), { code: 'EIO' })
+      }
+      return Reflect.apply(target, receiver, args)
+    }
+  })
+  return { ...actual, readFileSync, default: { ...actual, writeFileSync }, writeFileSync }
 })
 
 import { jcodeHookService } from './hook-service'
@@ -35,6 +44,30 @@ describe('jcode hook install', () => {
     diskFull.on = false
     process.env = { ...env }
     rmSync(home, { recursive: true, force: true })
+  })
+
+  it('does not replace user settings when a second config read fails', () => {
+    const path = join(home, '.jcode', 'config.toml')
+    writeFileSync(path, 'theme = "mine"\n')
+    Object.assign(readFailure, { path, remaining: 2 })
+    expect(jcodeHookService.install().state).toBe('error')
+    expect(readFileSync(path, 'utf8')).toBe('theme = "mine"\n')
+  })
+
+  it.each(['install', 'remove'] as const)('reports a read failure during %s', (action) => {
+    const path = join(home, '.jcode', 'config.toml')
+    writeFileSync(path, 'theme = "mine"\n')
+    Object.assign(readFailure, { path, remaining: 1 })
+    expect(jcodeHookService[action]().state).toBe('error')
+    expect(readFileSync(path, 'utf8')).toBe('theme = "mine"\n')
+  })
+
+  it('can install into a missing config and remove just the managed entries', () => {
+    const path = join(home, '.jcode', 'config.toml')
+    expect(jcodeHookService.install().state).toBe('installed')
+    writeFileSync(path, `theme = "mine"\n${readFileSync(path, 'utf8')}`)
+    expect(jcodeHookService.remove().state).toBe('not_installed')
+    expect(readFileSync(path, 'utf8')).toContain('theme = "mine"')
   })
 
   it('keeps the user config.toml whole when the rewrite fails partway', () => {

@@ -1,7 +1,6 @@
 import { useRef } from 'react'
 import type { IDisposable } from '@xterm/xterm'
 import type { TerminalPaneVisibilitySnapshot } from '../viewport/pane-visibility-identity'
-import type { ReplayingPanesRef } from '../snapshots/replay-guard'
 import type { installTerminalLinkPointerGesture } from '../links/gestures/terminal-link-pointer-gesture'
 import type { installHttpLinkClickFallback } from '../links/http/terminal-url-link-hit-testing'
 
@@ -29,9 +28,6 @@ export function useTerminalPaneLifecycleRefs() {
   const imeNativeTextForwarderDisposablesRef = useRef(new Map<number, IDisposable>())
   const queuedInitialCwdRef = useRef<string | null | undefined>(undefined)
   const restoredViewportBlankingPanesRef = useRef(new Set<number>())
-  const replayingPanesRef = useRef<Map<number, number>>(
-    new Map<number, number>()
-  ) as ReplayingPanesRef
   return {
     systemPrefersDarkRef,
     previousVisibleForReconcileRef,
@@ -50,8 +46,7 @@ export function useTerminalPaneLifecycleRefs() {
     imeCompositionDisposablesRef,
     imeNativeTextForwarderDisposablesRef,
     queuedInitialCwdRef,
-    restoredViewportBlankingPanesRef,
-    replayingPanesRef
+    restoredViewportBlankingPanesRef
   }
 }
 

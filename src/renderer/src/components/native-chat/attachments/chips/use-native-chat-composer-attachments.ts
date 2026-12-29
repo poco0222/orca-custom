@@ -21,10 +21,12 @@ import {
   appendNativeChatAttachmentsAfterPending,
   clearNativeChatPendingAttachments,
   settleNativeChatPendingAttachment,
-  settleNativeChatPendingAttachmentReferences,
-  nativeChatPendingAttachmentSnapshot
+  settleNativeChatPendingAttachmentReferences
 } from './native-chat-pending-attachment-cache'
-import { nativeChatPendingAttachmentScope } from './native-chat-pending-attachment-scopes'
+import {
+  hasNativeChatPendingAttachment,
+  nativeChatPendingAttachmentScope
+} from './native-chat-pending-attachment-scopes'
 import { useNativeChatComposerImageChips } from './use-native-chat-composer-image-chips'
 import { createNonSecureContextUuid as createUuidV4 } from '../../../../../../shared/identifiers/non-secure-context-uuid'
 import {
@@ -260,12 +262,9 @@ export function useNativeChatComposerAttachments({
   )
 
   const revealPendingImageAttachment = useCallback(
-    (id: string, previewUrl?: string) => {
-      if (nativeChatPendingAttachmentSnapshot(destinationScope()).some((chip) => chip.id === id)) {
-        setPreview(id, previewUrl)
-      }
-    },
-    [destinationScope, setPreview]
+    (id: string, previewUrl?: string) =>
+      void (hasNativeChatPendingAttachment(id) && setPreview(id, previewUrl)),
+    [setPreview]
   )
 
   // Unsaved pending-chip removal must not modify the draft, even from a replaced composer.
@@ -288,6 +287,7 @@ export function useNativeChatComposerAttachments({
   const pendingChips = useMemo(
     (): NativeChatPendingAttachmentChips => ({
       begin: beginPendingImageAttachment,
+      has: hasNativeChatPendingAttachment,
       resolve: resolvePendingImageAttachment,
       drop: dropPendingImageAttachment,
       // Use the caret while mounted; persist into the scope draft through IME composition and unmounts.

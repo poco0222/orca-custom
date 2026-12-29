@@ -4,9 +4,13 @@ import {
 } from '@/components/status-bar/accounts/codex-restart-status-summary'
 import { resolveAgentAccountRestartResumeStartup } from '@/lib/agent-session/accounts/agent-account-restart-startup'
 import { isLocalCodexSelectionLaneKey } from '@/lib/agent-session/accounts/codex-pane-selection-lane'
-import { classifyPaneLocalIdleState } from '@/lib/provider-accounts/account-switch-prompt'
+import {
+  classifyPaneLocalIdleState,
+  isHostAttentionBusyForIdlePane
+} from '@/lib/provider-accounts/account-switch-prompt'
 import type { AppState } from '@/store/types'
 import { makePaneKey } from '../../../../../shared/workspace-layout/stable-pane-id'
+import type { CodexClaimHostCheck } from './codex-claim-host-check'
 import type { LocatedCodexPane } from './detached/located-codex-pane'
 
 function readSettingsActiveCodexAccountIdForLane(
@@ -36,7 +40,9 @@ export function verifyCodexBulkRestartConsentAtClaim(
     leafId: string | null
     startupCwd: string | null
     shellOverride?: string
-  }
+  },
+  /** The host's answer about a pane consented as idle; absent before it is asked. */
+  hostCheck?: CodexClaimHostCheck
 ): { allowed: boolean; focusOnRestart: boolean } {
   const notice = state.codexRestartNoticeByPtyId[args.ptyId]
   const consent = notice?.restartConsent
@@ -67,7 +73,14 @@ export function verifyCodexBulkRestartConsentAtClaim(
   if (
     !consent.wasBusyOrUncertain &&
     args.leafId !== null &&
-    classifyPaneLocalIdleState(state, 'codex', makePaneKey(args.tabId, args.leafId)) === 'busy'
+    (classifyPaneLocalIdleState(state, 'codex', makePaneKey(args.tabId, args.leafId)) !== 'idle' ||
+      (hostCheck !== undefined &&
+        (hostCheck.attention === null ||
+          isHostAttentionBusyForIdlePane(
+            state,
+            makePaneKey(args.tabId, args.leafId),
+            hostCheck.attention
+          ))))
   ) {
     return { allowed: false, focusOnRestart: false }
   }
@@ -91,19 +104,24 @@ export function verifyCodexBulkRestartConsentAtClaim(
 export function allowDetachedCodexPaneClaim(
   state: AppState,
   located: LocatedCodexPane,
-  ptyId: string
+  ptyId: string,
+  hostCheck?: CodexClaimHostCheck
 ): boolean {
   if (state.pendingPaneAccountRestarts[ptyId] !== 'codex') {
     return true
   }
-  const { allowed } = verifyCodexBulkRestartConsentAtClaim(state, {
-    ptyId,
-    worktreeId: located.worktreeId,
-    tabId: located.tab.id,
-    leafId: located.leafId,
-    startupCwd: located.tab.startupCwd ?? null,
-    shellOverride: located.tab.shellOverride
-  })
+  const { allowed } = verifyCodexBulkRestartConsentAtClaim(
+    state,
+    {
+      ptyId,
+      worktreeId: located.worktreeId,
+      tabId: located.tab.id,
+      leafId: located.leafId,
+      startupCwd: located.tab.startupCwd ?? null,
+      shellOverride: located.tab.shellOverride
+    },
+    hostCheck
+  )
   if (!allowed) {
     state.reopenCodexRestartPrompt(ptyId)
   }

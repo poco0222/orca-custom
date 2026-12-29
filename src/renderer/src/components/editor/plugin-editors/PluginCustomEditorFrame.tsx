@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { createNonSecureContextUuid as createBrowserUuid } from '../../../../../shared/identifiers/non-secure-context-uuid'
 import {
@@ -23,6 +23,8 @@ import {
 } from './use-custom-editor-outside-merge'
 import { registerEditorFrameFlush } from '../save/flush/editor-pending-flush'
 import { useCustomEditorReloadFlush } from './use-custom-editor-reload-flush'
+import { changesNotReturnedText, useUnreturnedEditsMark } from './use-unreturned-edits-mark'
+import { Button } from '../../ui/button'
 import { PluginEditorNeedsDesktopNotice } from './PluginEditorNeedsDesktopNotice'
 import {
   usePluginEditorCaptureReport,
@@ -37,13 +39,11 @@ import type {
 type PluginCustomEditorFrameProps = {
   editor: ActivePluginCustomEditor
   /** The tab's file id; every save of it first flushes this frame. */
-  fileId?: string
+  fileId: string
   content: string
   readOnly: boolean
   onContentChange: (content: string) => void
   onSave: (content: string) => Promise<boolean>
-  /** Marks the tab dirty while the frame holds edits the buffer lacks. */
-  onDirtyHint?: (dirty: boolean) => void
   /** Set for a binary editor: its bytes once loaded (null before). Text props are then unused. */
   binaryDocument?: CustomEditorBinaryDocument | null
   onBytesChange?: (document: CustomEditorBinaryDocument) => void
@@ -65,13 +65,13 @@ export default function PluginCustomEditorFrame({
   readOnly,
   onContentChange,
   onSave,
-  onDirtyHint,
   binaryDocument,
   onBytesChange
 }: PluginCustomEditorFrameProps): React.JSX.Element {
   const t = useTranslate()
   const [refusal, setRefusal] = useState<CustomEditorEditRefusal | null>(null)
   const [saveBlocked, setSaveBlocked] = useState(false)
+  const [changesLost, setChangesLost] = useState(false)
   const frameRef = useRef<PluginFrameElement | null>(null)
   // Why random: window.name is readable inside the frame, so it must not carry the file's path.
   const [frameName] = useState(
@@ -83,7 +83,6 @@ export default function PluginCustomEditorFrame({
     readOnly,
     onContentChange,
     onSave,
-    onDirtyHint,
     binaryDocument,
     onBytesChange
   })
@@ -93,12 +92,12 @@ export default function PluginCustomEditorFrame({
       readOnly,
       onContentChange,
       onSave,
-      onDirtyHint,
       binaryDocument,
       onBytesChange
     }
   })
   const isBinary = binaryDocument !== undefined
+  const unreturned = useUnreturnedEditsMark(fileId, isBinary, editor.title)
   // Why code units for text: a byte count would re-encode the whole document on every edit.
   const isLarge =
     (binaryDocument?.bytes.byteLength ?? content.length) > CUSTOM_EDITOR_LARGE_DOCUMENT_BYTES
@@ -113,6 +112,12 @@ export default function PluginCustomEditorFrame({
   const countedRef = useRef(false)
 
   const host = useMemo(() => {
+    const noteEdit = (): void => {
+      setRefusal(null)
+      setSaveBlocked(false)
+      setChangesLost(false)
+      unreturned.edited()
+    }
     const created = createCustomEditorHost({
       getFrameWindow: () => pluginFrameWindowOf(frameRef.current),
       getDocument: () => ({
@@ -121,19 +126,17 @@ export default function PluginCustomEditorFrame({
       }),
       ...(isBinary ? { getBinaryDocument: () => latestRef.current.binaryDocument ?? null } : {}),
       onEdit: (text) => {
-        setRefusal(null)
-        setSaveBlocked(false)
+        noteEdit()
         latestRef.current.onContentChange(text)
       },
       onBytesEdit: (document) => {
-        setRefusal(null)
-        setSaveBlocked(false)
+        noteEdit()
         latestRef.current.onBytesChange?.(document)
       },
       onEditRefused: setRefusal,
       onUnappliedEdit: (state) => {
         if (state !== null) {
-          latestRef.current.onDirtyHint?.(true)
+          unreturned.mark()
         }
       },
       onFrameProgress: (step) => progressRef.current(step),
@@ -153,9 +156,20 @@ export default function PluginCustomEditorFrame({
       }
     })
     return created
-  }, [isBinary])
+  }, [isBinary, unreturned])
 
-  const entry = useCustomEditorReloadFlush(liveEntry, host.flush)
+  const flushHost = useCallback(async () => {
+    const flushed = await host.flush()
+    setSaveBlocked(!flushed)
+    if (flushed) {
+      unreturned.clear()
+    } else {
+      unreturned.mark()
+    }
+    return flushed
+  }, [host, unreturned])
+  const reload = useCustomEditorReloadFlush(liveEntry, flushHost)
+  const { entry, flush: flushFrame } = reload
   const { captureLoad, captureSize } = usePluginEditorCaptureView(fileId)
   const frameKey =
     entry.status === 'ready' ? `${editor.key}:${entry.revision}:${captureLoad}` : null
@@ -177,7 +191,7 @@ export default function PluginCustomEditorFrame({
     progressRef.current = reportProgress
     // Counts this view once while its session merges; text editors only.
     mergingRef.current = (merging) => {
-      if (fileId !== undefined && !isBinary && merging !== countedRef.current) {
+      if (!isBinary && merging !== countedRef.current) {
         countedRef.current = merging
         countCustomEditorMergingView(fileId, merging ? 1 : -1)
       }
@@ -185,17 +199,35 @@ export default function PluginCustomEditorFrame({
   })
   useCustomEditorOutsideMerge(isBinary ? undefined : fileId, host, content)
 
+  const reloadWithoutEdits = (): void => {
+    setSaveBlocked(false)
+    unreturned.clear()
+    reload.release()
+  }
+  /** Drops a frame that can no longer answer; true when a newer entry takes its place. */
+  const dropDeadFrame = (): boolean => {
+    if (host.mayHoldEdits()) {
+      setChangesLost(true)
+    }
+    host.reset()
+    reload.release()
+    return reload.waiting && liveEntry.status === 'ready'
+  }
   const { onFrameLoad } = usePluginFrameHost({
     surface: 'editor',
     frameRef,
     frameKey,
     sessionToken: entry.status === 'ready' ? entry.sessionToken : null,
     editor: host.channel,
-    onUnresponsive: markUnresponsive,
+    onUnresponsive: () => {
+      if (!dropDeadFrame()) {
+        markUnresponsive()
+      }
+    },
     onGuestGone: () => {
-      // A dead guest cannot answer the reload's flush.
-      host.reset()
-      remountGone()
+      if (!dropDeadFrame()) {
+        remountGone()
+      }
     }
   })
 
@@ -213,16 +245,7 @@ export default function PluginCustomEditorFrame({
     host.syncDocument()
   }, [content, readOnly, binaryDocument, host])
 
-  useEffect(() => {
-    if (fileId === undefined) {
-      return
-    }
-    return registerEditorFrameFlush(fileId, async () => {
-      const flushed = await host.flush()
-      setSaveBlocked(!flushed)
-      return flushed
-    })
-  }, [fileId, host])
+  useEffect(() => registerEditorFrameFlush(fileId, flushFrame), [fileId, flushFrame])
 
   if (entry.status === 'loading') {
     return (
@@ -239,6 +262,7 @@ export default function PluginCustomEditorFrame({
           '{{value0}} stopped responding. Switch to Source to keep editing.',
           { value0: editor.title }
         )}
+        {changesLost ? <> {changesNotReturnedText(editor.title)}</> : null}
       </FrameMessage>
     )
   }
@@ -247,11 +271,7 @@ export default function PluginCustomEditorFrame({
     return (
       <PluginEditorNeedsDesktopNotice
         title={editor.title}
-        onOpenSource={
-          fileId === undefined
-            ? undefined
-            : () => useCustomEditorViewStore.getState().setChoice(fileId, 'source')
-        }
+        onOpenSource={() => useCustomEditorViewStore.getState().setChoice(fileId, 'source')}
       />
     )
   }
@@ -272,7 +292,30 @@ export default function PluginCustomEditorFrame({
       style={captureSize ?? undefined}
       data-plugin-editor-surface={fileId}
     >
-      {saveBlocked ? (
+      {reload.refused ? (
+        <div className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-1.5 text-xs text-destructive">
+          <span className="min-w-0 flex-1">
+            {t(
+              'auto.components.editor.PluginCustomEditorFrame.reloadWaiting',
+              "{{value0}} needs to reload, but it hasn't handed over its latest changes.",
+              { value0: editor.title }
+            )}
+          </span>
+          <Button type="button" size="xs" variant="outline" onClick={() => void flushFrame()}>
+            {t('auto.components.editor.PluginCustomEditorFrame.retryFlush', 'Try again')}
+          </Button>
+          <Button type="button" size="xs" variant="ghost" onClick={reloadWithoutEdits}>
+            {t(
+              'auto.components.editor.PluginCustomEditorFrame.reloadAnyway',
+              'Reload without them'
+            )}
+          </Button>
+        </div>
+      ) : changesLost ? (
+        <div className="border-b border-border px-3 py-1.5 text-xs text-destructive">
+          {changesNotReturnedText(editor.title)}
+        </div>
+      ) : saveBlocked ? (
         <div className="border-b border-border px-3 py-1.5 text-xs text-destructive">
           {t(
             'auto.components.editor.PluginCustomEditorFrame.saveBlocked',

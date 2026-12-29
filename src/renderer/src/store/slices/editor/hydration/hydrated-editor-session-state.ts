@@ -3,7 +3,10 @@ import type { WorkspaceVisibleTabType } from '../../../../../../shared/workspace
 import type { WorkspaceSessionState } from '../../../../../../shared/workspace-session/workspace-session-state-types'
 import type { AppState } from '../../../types'
 import {
+  splitClosedDraftFiles,
   strandedDraftFiles,
+  unrestoredDraftFiles,
+  withAddedStrandedDrafts,
   type StrandedEditorDrafts
 } from '@/lib/workspace/persistence/stranded-editor-drafts'
 import type { OpenFile } from '../types/open-file'
@@ -95,8 +98,8 @@ export function buildHydratedEditorSessionState(
         Object.entries(scoped!.current.editorDrafts).filter(([id]) => keptFileIds.has(id))
       )
     : {}
-  const strandedEditorDrafts: StrandedEditorDrafts = replaceKeys
-    ? { ...scoped!.current.strandedEditorDrafts }
+  let strandedEditorDrafts: StrandedEditorDrafts = replaceKeys
+    ? scoped!.current.strandedEditorDrafts
     : {}
   const usedOpenFileIds = new Set<string>(keptFileIds)
   const legacyFileIndex = new LegacyHydratedEditorFileIndex()
@@ -114,15 +117,26 @@ export function buildHydratedEditorSessionState(
     if (replaceKeys && !replaceKeys.has(worktreeId)) {
       continue
     }
-    if (!validWorktreeIds.has(worktreeId)) {
+    const restoresTabs = validWorktreeIds.has(worktreeId)
+    // A session saved before the unified strip lists no tabs, so none of its files count as closed.
+    const { open, closed } =
+      restoresTabs && session.unifiedTabs
+        ? splitClosedDraftFiles(worktreeId, files, session.unifiedTabs[worktreeId] ?? [])
+        : { open: files, closed: [] }
+    if (!movedOwnerKeys.has(worktreeId)) {
       // Why: unsaved text is never dropped automatically; keep it for recovery and later saves.
-      const drafts = movedOwnerKeys.has(worktreeId) ? [] : strandedDraftFiles(files)
-      if (drafts.length > 0) {
-        strandedEditorDrafts[worktreeId] = drafts
-      }
+      strandedEditorDrafts = withAddedStrandedDrafts(
+        strandedEditorDrafts,
+        worktreeId,
+        restoresTabs
+          ? [...unrestoredDraftFiles(open), ...strandedDraftFiles(closed)]
+          : strandedDraftFiles(files)
+      )
+    }
+    if (!restoresTabs) {
       continue
     }
-    for (const pf of files) {
+    for (const pf of open) {
       // Split tabs share one OpenFile; repeated records for the same owner are corruption.
       if (legacyFileIndex.hasOwner(pf, worktreeId)) {
         continue

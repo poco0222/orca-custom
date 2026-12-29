@@ -1,6 +1,9 @@
 import type { CommandSpec } from '../discovery/command-spec'
 import { LOCAL_COMMAND_FLAGS } from '../arguments/args'
 
+const LOCAL_SERVE_NOTE =
+  'Runs only on this machine. Inherited server settings are ignored. Only --environment local is accepted, and --pairing-code is refused.'
+
 export const SERVE_COMMAND_SPECS: CommandSpec[] = [
   {
     path: ['serve'],
@@ -25,6 +28,7 @@ export const SERVE_COMMAND_SPECS: CommandSpec[] = [
       'yes'
     ],
     notes: [
+      LOCAL_SERVE_NOTE,
       'Runs in the foreground and prints the bound endpoint, advertised endpoint, and pairing status. Stop it with Ctrl+C.',
       'Set ORCA_USER_DATA_PATH to a private, persistent directory on local disk if your home filesystem cannot host Unix sockets or SQLite shared memory. This selects a separate profile. --data-root only applies to --reclaim-stale-lock.',
       'With --port, serve exits with an error when that port is already in use. Without it, serve uses 6768 and moves to another port when 6768 is taken.',
@@ -59,6 +63,7 @@ export const SERVE_COMMAND_SPECS: CommandSpec[] = [
     usage: 'orca serve restore resume [--json]',
     allowedFlags: [...LOCAL_COMMAND_FLAGS],
     notes: [
+      LOCAL_SERVE_NOTE,
       'After its terminal host stops unexpectedly, or while it is overloaded, Orca keeps restored agent sessions asleep instead of starting them all at once. Each one resumes when you open it.',
       'This clears that pause so automatic restores start again, within the normal limits. It talks to the Orca running on this machine and never starts a server.',
       'It also lists restores from an older Orca client that this host refused, with the command that resumes each one.'
@@ -71,6 +76,7 @@ export const SERVE_COMMAND_SPECS: CommandSpec[] = [
     usage: 'orca serve reset-identity [--yes] [--json]',
     allowedFlags: [...LOCAL_COMMAND_FLAGS, 'yes'],
     notes: [
+      LOCAL_SERVE_NOTE,
       'Replaces the pairing key and installation id and removes every paired device, so clients must pair again. Use it on each copy of a machine image that was made after Orca had run, so the copies stop sharing one identity.',
       'Asks for confirmation in a terminal; pass --yes to skip it. Stop Orca (the desktop app or `orca serve`) for this profile first; the command refuses while it runs.',
       'To have each copy rotate on its own instead, start `orca serve` with ORCA_INSTANCE_ID set to a value unique to that instance (for example the cloud-init instance id). When the value differs from the one recorded with the current identity, Orca rotates it at startup. The first value seen is only recorded, and an unset variable never rotates anything.'
@@ -93,6 +99,7 @@ export const SERVE_COMMAND_SPECS: CommandSpec[] = [
       'dry-run'
     ],
     notes: [
+      LOCAL_SERVE_NOTE,
       'macOS writes a LaunchAgent; Linux writes a systemd user unit. Both run `orca serve --supervise --no-pairing` for this profile, so the server restarts with growing delays and gives up after repeated failures instead of looping.',
       'The service never prints a pairing link to its log.',
       'On Linux the service stops at logout unless lingering is on (`loginctl enable-linger`); install reports it.',
@@ -111,6 +118,7 @@ export const SERVE_COMMAND_SPECS: CommandSpec[] = [
     usage: 'orca serve service status [--json]',
     allowedFlags: [...LOCAL_COMMAND_FLAGS],
     notes: [
+      LOCAL_SERVE_NOTE,
       'Reports live, exited, or unverifiable (when the service manager cannot be asked), plus why the supervisor gave up if it did.'
     ],
     examples: ['orca serve service status', 'orca serve service status --json']
@@ -121,6 +129,7 @@ export const SERVE_COMMAND_SPECS: CommandSpec[] = [
     usage: 'orca serve service uninstall [--json]',
     allowedFlags: [...LOCAL_COMMAND_FLAGS],
     notes: [
+      LOCAL_SERVE_NOTE,
       'Stops the service and removes its unit file. The terminal daemon and its sessions keep running.'
     ],
     examples: ['orca serve service uninstall']

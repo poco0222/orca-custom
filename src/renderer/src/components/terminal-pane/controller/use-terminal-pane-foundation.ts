@@ -12,7 +12,7 @@ import type { TerminalKittyKeyboardModeTracker } from '../../../../../shared/ter
 import type { PaneManager } from '@/lib/pane-manager/pane-manager'
 import type { PtyTransport } from '../pty-transport/pty-transport-types'
 import type { SearchState } from '../input/keyboard/terminal-keyboard-shortcut-matching'
-import type { CloseTerminalDialogCopyKind } from '../layout/close/CloseTerminalDialog'
+import type { TerminalPaneClosePrompt } from '../layout/close/terminal-pane-close-requests'
 
 import type { TerminalLinkActionRequest } from '../links/terminal-link-action-request'
 import { closeLinkActionRequest as closeTerminalLinkActionRequest } from '@/components/link-actions/link-action-request'
@@ -120,10 +120,8 @@ export function useTerminalPaneFoundation(props: TerminalPaneProps) {
     searchInputRef.current?.focus()
     searchInputRef.current?.select()
   }, [])
-  const [pendingCloseConfirmation, setPendingCloseConfirmation] = useState<{
-    paneId: number
-    copyKind: CloseTerminalDialogCopyKind
-  } | null>(null)
+  const [pendingCloseConfirmation, setPendingCloseConfirmation] =
+    useState<TerminalPaneClosePrompt | null>(null)
   const [quickCommandEditorOpen, setQuickCommandEditorOpen] = useState(false)
   const [quickCommandEditorHostId, setQuickCommandEditorHostId] =
     useState<ExecutionHostId>(LOCAL_EXECUTION_HOST_ID)

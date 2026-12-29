@@ -2,6 +2,8 @@ import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import type { BotItemsRemote } from '../../bots/bot-items-ops'
+import type { Automation } from '../../../shared/automations/automation-definition'
 import { OrchestrationDb } from '../../runtime/orchestration/db/orchestration-db'
 import { removeWorktree } from '../../git/worktrees/removal/worktree-removal'
 import { WorkspaceLifecycleQueue } from '../../runtime/workspaces/lifecycle/workspace-lifecycle-queue'
@@ -133,6 +135,11 @@ export async function runCleanupScenario(args: {
   branch: string
   pr: PRInfo
   worktreeBaseRef?: string
+  botItems?: {
+    itemWrites: { value: number }
+    existingStore: () => Promise<Pick<BotItemsRemote, 'activeCleanupHolds'>>
+  }
+  listAutomations?: () => Automation[]
   beforeRemove?: (removal: {
     worktreeId: string
     worktreePath: string
@@ -173,6 +180,7 @@ export async function runCleanupScenario(args: {
   } as unknown as RuntimeWorktreePsSummary
   const prData = { ...args.pr, headSha: args.pr.headSha ?? prHead }
   const store = partialRuntimeStore({
+    listAutomations: args.listAutomations,
     getRepos: () => [repo],
     getWorktreeMeta: () => undefined,
     getGitHubCache: () => ({
@@ -206,6 +214,7 @@ export async function runCleanupScenario(args: {
   let ptysStopped = false
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test stub exposes only cleanup host methods and delegates deletion to real removeWorktree.
   const runtime = {
+    botItems: args.botItems,
     getWorktreePs: () =>
       Promise.resolve({
         truncated: false,

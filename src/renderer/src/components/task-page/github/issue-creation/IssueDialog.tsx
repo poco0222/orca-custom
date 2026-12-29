@@ -80,8 +80,16 @@ export function TaskPageGitHubIssueDialog({
     >
       <DialogContent
         className="sm:max-w-2xl"
+        // A held Enter must not submit again once a failed create unlocks the form.
+        onKeyDownCapture={(event) => {
+          if (event.repeat && isScreenSubmitShortcut(event)) {
+            event.preventDefault()
+            event.stopPropagation()
+          }
+        }}
         onKeyDown={(event) => {
-          if (isScreenSubmitShortcut(event)) {
+          // The title field already submitted on this press.
+          if (!event.defaultPrevented && isScreenSubmitShortcut(event)) {
             event.preventDefault()
             submit()
           }
@@ -201,7 +209,9 @@ export function TaskPageGitHubIssueDialog({
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
                   e.preventDefault()
-                  submit()
+                  if (!e.repeat) {
+                    submit()
+                  }
                 }
               }}
               placeholder={t('auto.components.TaskPage.578f730c16', 'Short summary')}
@@ -272,6 +282,11 @@ export function TaskPageGitHubIssueDialog({
           </Button>
           <Button
             onClick={submit}
+            onKeyDown={(event) => {
+              if (event.repeat && event.key === 'Enter') {
+                event.preventDefault()
+              }
+            }}
             disabled={
               !newIssueTargetRepo || !newIssueTitle.trim() || newIssueSubmitting || uploading
             }

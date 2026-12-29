@@ -52,6 +52,7 @@ import * as worktreeRemovalSafety from '../../../workspaces/removal/worktree-rem
 
 vi.mock('../../../workspaces/removal/worktree-removal-safety', { spy: true })
 import {
+  collectWorktreeTrashSweepRoots,
   sweepStaleWorktreeTrash,
   WORKTREE_TRASH_DIR_NAME
 } from '../../../workspaces/removal/worktree-trash'
@@ -550,15 +551,15 @@ describe('worktree removal against the real Git binary', () => {
   })
 
   it('sweeps trash an older release left behind', async () => {
-    const stalePath = join(
-      workspaceRoot,
-      'repo',
-      WORKTREE_TRASH_DIR_NAME,
-      'wt-1700000000000-deadbeef'
-    )
+    const legacy = join(workspaceRoot, 'repo', WORKTREE_TRASH_DIR_NAME)
+    const stalePath = join(legacy, 'wt-1700000000000-deadbeef')
     await mkdir(join(stalePath, 'node_modules'), { recursive: true })
 
-    await sweepStaleWorktreeTrash([workspaceRoot])
+    const roots = await collectWorktreeTrashSweepRoots(
+      [{ id: 'repo', path: repoPath, displayName: 'app', badgeColor: '#000', addedAt: 1 }],
+      { workspaceDir: workspaceRoot, nestWorkspaces: false }
+    )
+    await sweepStaleWorktreeTrash(roots)
 
     expect(existsSync(stalePath)).toBe(false)
     expect(existsSync(worktreePath)).toBe(true)

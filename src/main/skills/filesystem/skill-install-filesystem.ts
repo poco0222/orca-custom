@@ -1,5 +1,5 @@
 import type { Dirent, Stats } from 'node:fs'
-import { lstat, readdir, realpath, rm, stat } from 'node:fs/promises'
+import { lstat, readdir, realpath, rm, rmdir, stat } from 'node:fs/promises'
 import type { SkillPackageManifestV1 } from '../../../shared/skills/packages/skill-package-manifest'
 import { renameSkillPathWithWindowsRetry } from './skill-windows-rename-retry'
 import { runSkillCandidateTasks } from './skill-candidate-concurrency'
@@ -35,6 +35,7 @@ export type SkillInstallFilesystem = {
     files?: readonly SkillInstalledFileMode[]
   ): Promise<ObservedSkillPackage>
   rename(source: string, target: string): Promise<void>
+  removeEmptyDirectory?(path: string): Promise<void>
   remove(path: string): Promise<void>
   createAlias?(canonicalPath: string, destinationPath: string): Promise<void>
   aliasTargets?(canonicalPath: string, destinationPath: string): Promise<boolean>
@@ -51,6 +52,7 @@ export const nativeSkillInstallFilesystem: SkillInstallFilesystem = {
         : undefined
     ),
   rename: renameSkillPathWithWindowsRetry,
+  removeEmptyDirectory: (path) => rmdir(path),
   remove: (path) => rm(path, { recursive: true, force: true }),
   // Bound metadata fan-out across the full discovery root set, as discovery does.
   listEntries: async (directories) =>
@@ -79,7 +81,14 @@ export const nativeSkillInstallFilesystem: SkillInstallFilesystem = {
         paths.map((path) => async (): Promise<[string, SkillPathInspection]> => [
           path,
           {
-            kind: statKind(await lstat(path).catch(() => null)),
+            kind: statKind(
+              await lstat(path).catch((error: NodeJS.ErrnoException) => {
+                if (error.code === 'ENOENT' || error.code === 'ENOTDIR') {
+                  return null
+                }
+                throw error
+              })
+            ),
             realpath: await realpath(path).catch(() => null),
             mtimeMs: (await stat(path).catch(() => null))?.mtimeMs ?? null
           }

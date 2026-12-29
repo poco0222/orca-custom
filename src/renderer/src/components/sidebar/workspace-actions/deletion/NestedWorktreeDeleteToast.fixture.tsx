@@ -48,7 +48,11 @@ function NestedRefusalToast({ hostId }: { hostId: ExecutionHostId | null }): Rea
       worktreeId: WORKTREE_ID,
       executionHostId: hostId,
       worktreeName: 'react-use-effects',
-      nestedRemovalTarget: { id: WORKTREE_ID, executionHostId: hostId }
+      nestedRemovalTarget: {
+        id: WORKTREE_ID,
+        hostId: hostId ?? undefined,
+        branch: plan[1].branch
+      }
     })
     return () => {
       toast.dismiss()

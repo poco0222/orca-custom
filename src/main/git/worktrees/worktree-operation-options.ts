@@ -8,7 +8,10 @@ import type { GitAdmissionTier } from '../../../shared/rpc-contract/source-contr
 import type { GitWorktreeInfo } from '../../../shared/worktree/types'
 import type { WorktreeCheckoutProgressListener } from './creation/worktree-checkout-progress'
 
+export type CreatedWorktreeBranch = { branch: string; startPoint: string; oid?: string }
+
 export type AddWorktreeResult = {
+  createdBranch?: CreatedWorktreeBranch
   localBaseRefRefresh?: LocalBaseRefRefreshResult
   localBaseRefUpdateSuggestion?: LocalBaseRefUpdateSuggestion
   upstreamWarning?: string

@@ -1,3 +1,4 @@
+import { isLocalEnvironmentSelector } from '../hosts/local-environment-selector'
 import { RuntimeClientError } from '../runtime/connection/types'
 import { resolveInvokedCliCommand } from '../orchestration/recovery/runtime-compatibility'
 import { unknownCommandData, unknownFlagData } from '../discovery/command-suggestion'
@@ -123,6 +124,15 @@ export function parseArgs(
   const flags = new Map<string, string | boolean>()
   for (const [name, value] of flagEntries) {
     if (typeof value === 'string') {
+      // A trailing local pin must not hide a conflicting serve target.
+      if (
+        commandPath[0] === 'serve' &&
+        name === 'environment' &&
+        flags.has(name) &&
+        isLocalEnvironmentSelector(value)
+      ) {
+        continue
+      }
       setFlagValue(flags, name, value, repeatable)
     } else if (value) {
       // Why: a later bare switch must not hide `--secure=false` from the does-not-take-a-value check.
@@ -263,6 +273,15 @@ export function validateCommandAndFlags(specs: CommandSpec[], parsed: ParsedArgs
   const pageAllowed = supportsBrowserPageFlag(spec)
   const repeatable = new Set(spec.repeatableFlags)
   for (const [flag, value] of parsed.flags) {
+    if (
+      spec.path[0] === 'serve' &&
+      (flag === 'pairing-code' || (flag === 'environment' && !isLocalEnvironmentSelector(value)))
+    ) {
+      throw new RuntimeClientError(
+        'invalid_argument',
+        `The serve command runs locally. Remove --${flag} and run it on the intended machine.`
+      )
+    }
     const isGlobalFlag = GLOBAL_FLAGS.includes(flag)
     if (GLOBAL_VALUE_FLAGS.has(flag) && (typeof value !== 'string' || value.length === 0)) {
       throw new RuntimeClientError('invalid_argument', `Flag --${flag} requires a value.`)

@@ -55,7 +55,10 @@ async function removeStaleLegacyLock(path: string): Promise<void> {
   if (!lockStat?.isFile()) {
     return
   }
-  const owner = await readSkillInstallLockOwner(path)
+  const owner = await readSkillInstallLockOwner(path).catch(() => undefined)
+  if (owner === undefined) {
+    return
+  }
   if (owner ? ownerIsReclaimable(owner) : Date.now() - lockStat.mtimeMs >= LOCK_STALE_MS) {
     await removeObservedLegacyFile(path)
   }
@@ -83,13 +86,16 @@ async function removeStaleLockDirectory(path: string, incompleteStaleMs = 0): Pr
       continue
     }
     const ownerPath = join(path, entry.name)
-    const owner = await readSkillInstallLockOwner(ownerPath)
+    const owner = await readSkillInstallLockOwner(ownerPath).catch(() => undefined)
+    if (owner === undefined || (owner && owner.token !== match[1])) {
+      return
+    }
     const ownerStat = owner ? null : await stat(ownerPath).catch(() => null)
     const reclaimable =
       releasedTokens.has(match[1]) ||
       (owner
         ? ownerIsReclaimable(owner)
-        : Boolean(ownerStat && Date.now() - ownerStat.mtimeMs >= incompleteStaleMs))
+        : Boolean(ownerStat && Date.now() - ownerStat.mtimeMs >= LOCK_STALE_MS))
     if (!reclaimable) {
       return
     }
@@ -183,15 +189,6 @@ async function writeOwnerRecord(path: string, value: string): Promise<void> {
   }
 }
 
-async function markReleased(path: string): Promise<void> {
-  const handle = await open(path, 'wx', 0o600)
-  try {
-    await handle.sync()
-  } finally {
-    await handle.close()
-  }
-}
-
 export async function acquireSkillInstallLock(input: {
   path: string
   timeoutMs?: number
@@ -207,7 +204,6 @@ export async function acquireSkillInstallLock(input: {
   const candidatePath = `${input.path}.${owner.token}.candidate`
   const candidateOwnerPath = join(candidatePath, `${owner.token}.owner`)
   const ownerPath = join(input.path, `${owner.token}.owner`)
-  const releasedPath = `${input.path}.${owner.token}.released`
   await mkdir(candidatePath, { mode: 0o700 })
   activeLockTokens.add(owner.token)
   let published = false
@@ -249,19 +245,11 @@ export async function acquireSkillInstallLock(input: {
   return () => {
     releasePromise ??= (async () => {
       try {
-        if ((await readSkillInstallLockOwner(ownerPath))?.token !== owner.token) {
+        if ((await readSkillInstallLockOwner(ownerPath).catch(() => null))?.token !== owner.token) {
           return
         }
-        await markReleased(join(input.path, `${owner.token}.released`))
-        try {
-          await rename(input.path, releasedPath)
-        } catch (error) {
-          if ((await readSkillInstallLockOwner(ownerPath))?.token === owner.token) {
-            throw error
-          }
-          return
-        }
-        await cleanupReleasedSkillInstallLock(releasedPath, owner.token)
+        // A reclaimer may already have published a successor at the same path.
+        await cleanupReleasedSkillInstallLock(input.path, owner.token)
       } finally {
         activeLockTokens.delete(owner.token)
       }

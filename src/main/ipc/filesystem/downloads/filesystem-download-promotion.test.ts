@@ -9,7 +9,10 @@ vi.mock('node:fs/promises', async (original) => {
 })
 
 import { link, lstat, open } from 'node:fs/promises'
-import { promoteDownloadedFileWithoutOverwrite } from './filesystem-download-promotion'
+import {
+  promoteDownloadedFile,
+  promoteDownloadedFileWithoutOverwrite
+} from './filesystem-download-promotion'
 
 const fs = await vi.importActual<typeof FsPromises>('node:fs/promises')
 const dirs: string[] = []
@@ -231,5 +234,46 @@ describe('moving a download into Downloads on a volume without hard links', () =
       expect(targetClosed).toBe(true)
       expect(outcome.error?.message).toBe(stoppedPartway(destinationPath, WRITE_ERROR))
     })
+  })
+})
+
+describe('saving a download at the selected name', () => {
+  it.each([true, false])('allows just one concurrent creator (hard links: %s)', async (links) => {
+    if (!links) {
+      vi.mocked(link).mockRejectedValue(ioError('no links', 'ENOTSUP'))
+    }
+    const dir = await fs.mkdtemp(path.join(tmpdir(), 'download-promotion-'))
+    dirs.push(dir)
+    const destination = path.join(dir, 'file')
+    const parts = ['first', 'second'].map((name) => path.join(dir, name))
+    await Promise.all(parts.map((part) => fs.writeFile(part, path.basename(part))))
+    const results = await Promise.allSettled(
+      parts.map((part) => promoteDownloadedFile(part, destination, false))
+    )
+    const winner = results.findIndex((result) => result.status === 'fulfilled')
+    expect(winner).toBeGreaterThanOrEqual(0)
+    expect(results[1 - winner]).toMatchObject({
+      status: 'rejected',
+      reason: { message: 'Destination file appeared before download completed' }
+    })
+    expect(await fs.readFile(destination, 'utf8')).toBe(path.basename(parts[winner]))
+    expect(await fs.readFile(parts[1 - winner], 'utf8')).toBe(path.basename(parts[1 - winner]))
+    expect(await fs.readdir(dir)).toHaveLength(2)
+  })
+
+  it('restores a confirmed overwrite on failure and replaces it on success', async () => {
+    const dir = await fs.mkdtemp(path.join(tmpdir(), 'download-promotion-'))
+    dirs.push(dir)
+    const destination = path.join(dir, 'file')
+    const staged = path.join(dir, 'part')
+    await fs.writeFile(destination, 'old')
+    await expect(promoteDownloadedFile(staged, destination, true)).rejects.toMatchObject({
+      code: 'ENOENT'
+    })
+    expect(await fs.readFile(destination, 'utf8')).toBe('old')
+    await fs.writeFile(staged, 'new')
+    await promoteDownloadedFile(staged, destination, true)
+    expect(await fs.readFile(destination, 'utf8')).toBe('new')
+    expect(await fs.readdir(dir)).toEqual(['file'])
   })
 })

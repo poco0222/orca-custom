@@ -3,6 +3,7 @@ import type { NativeChatRuntimeSessionAttachmentOwner } from '../attachments/upl
 import type { NativeChatComposerDraft } from './native-chat-composer-draft-storage'
 import { releaseBrowserAttachmentFiles } from '@/lib/files/drop/browser-attachment-files'
 import * as stagedUploads from './native-chat-staged-uploads'
+import * as uploadStates from './native-chat-staged-upload-states'
 import * as queue from './native-chat-staged-upload-queue'
 
 export {
@@ -33,15 +34,13 @@ type StagedFiles = {
   textReferences: Set<string>
   movedTo?: StagedFiles
   uploads: Map<string, Map<string, Promise<string>>>
-  activeRequests: Map<string, Set<string>>
+  activeRequests: queue.StagedUploadRequests
 }
 const staged = new Map<string, StagedFiles>()
 
 const currentFiles = (f: StagedFiles): StagedFiles => (f.movedTo ? currentFiles(f.movedTo) : f)
 
-export const isNativeChatStagedUploadPath = (path: string): boolean =>
-  stagedUploads.getNativeChatStagedUploadState(path) !== undefined ||
-  queue.hasTrackedStagedPath(path)
+export const isNativeChatStagedUploadPath = queue.hasTrackedStagedPath
 
 export const getNativeChatStagedFilePaths = (s: string): string[] => [
   ...(staged.get(s)?.paths ?? [])
@@ -51,7 +50,10 @@ export const getNativeChatStagedFilePaths = (s: string): string[] => [
 export const detachNativeChatStagedFiles = (scope: string): void => {
   const files = staged.get(scope)
   if (files) {
-    files.paths.forEach((path) => queue.adjustTrackedPath(files.paths, path, false))
+    files.paths.forEach((path) => {
+      queue.adjustTrackedPath(files.paths, path, false)
+      uploadStates.clearStagedUploadState(scope, path)
+    })
     staged.delete(scope)
     queue.syncStagedScopePaths(scope)
   }
@@ -108,18 +110,13 @@ export function moveNativeChatStagedFiles(from: string, to: string): void {
       files.uploads.set(target, held)
     }
     for (const [path, requests] of existing.activeRequests) {
-      const held = files.activeRequests.get(path) ?? new Set<string>()
-      requests.forEach((id) => held.add(id))
+      const held = files.activeRequests.get(path) ?? new Map<string, string>()
+      requests.forEach((target, id) => held.set(id, target))
       files.activeRequests.set(path, held)
     }
     existing.movedTo = files
   }
-  files.paths.forEach((path) => {
-    const state = stagedUploads.getNativeChatStagedUploadState(path)
-    if (state?.status === 'failed' && state.scope === from) {
-      stagedUploads.setNativeChatStagedUploadState(path, { ...state, scope: to })
-    }
-  })
+  uploadStates.moveStagedUploadStates(from, to, files.paths)
   files.scope = to
   staged.set(to, files)
   staged.delete(from)
@@ -206,9 +203,7 @@ function releaseFiles(files: StagedFiles, paths: string[]): void {
     files.draftPaths.delete(path)
     files.textReferences.delete(path)
     files.uploads.forEach((uploads) => uploads.delete(path))
-    if (!queue.hasTrackedStagedPath(path) && stagedUploads.getNativeChatStagedUploadState(path)) {
-      stagedUploads.setNativeChatStagedUploadState(path, undefined)
-    }
+    uploadStates.clearStagedUploadState(files.scope, path)
   }
   if (!files.paths.size) {
     staged.forEach((held, key) => {
@@ -239,7 +234,7 @@ export function startNativeChatStagedUploads(
     : Promise.resolve()
 }
 
-stagedUploads.setNativeChatStagedUploadRetryHandler(
+uploadStates.setNativeChatStagedUploadRetryHandler(
   (s, o, p) => void startNativeChatStagedUploads(s, o, [p])
 )
 

@@ -26,13 +26,6 @@ export function noteViewportOnlyDebuggerAttach(webContents: WebContents): void {
   viewportOnlyAttaches.add(webContents)
 }
 
-/** Another client now relies on the attachment, so it no longer holds viewport emulation alone. */
-export function forgetViewportOnlyDebuggerAttach(webContents: WebContents): void {
-  if (viewportOnlyAttaches.delete(webContents)) {
-    invalidateBrowserGuestDiscardProtection(webContents)
-  }
-}
-
 /** Freeing such a page loses nothing: its revived guest gets the viewport back on load. */
 export function isDebuggerHeldOnlyForViewport(webContents: WebContents): boolean {
   return viewportOnlyAttaches.has(webContents) && !debuggerLeases.has(webContents)

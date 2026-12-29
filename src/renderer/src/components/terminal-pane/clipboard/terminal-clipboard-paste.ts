@@ -30,6 +30,9 @@ type PasteTerminalClipboardDeps = {
   /** Paths from a DOM paste event; Chromium reads CF_HDROP-only copies (e.g. Zoom) that main cannot. */
   eventCopiedFilePaths?: string[]
   pasteText: (text: string, options?: TerminalPasteTextOptions) => boolean | Promise<boolean>
+  /** Captured before the paste began; the clipboard and upload awaits can outlive its terminal. */
+  isTargetCurrent: () => boolean
+  onTargetReplaced?: () => void
   connectionId?: string | null
   runtimeEnvironmentId?: string | null
   protectedMultilineTextPasteOptions?: TerminalPasteTextOptions
@@ -46,6 +49,7 @@ export type TerminalClipboardPasteResult =
         | 'empty'
         | 'image-paste-failed'
         | 'image-paste-rejected'
+        | 'target-replaced'
         | 'text-paste-failed'
         | 'text-paste-rejected'
         | 'text-too-large'
@@ -57,6 +61,8 @@ export async function pasteTerminalClipboard({
   copiedFiles,
   eventCopiedFilePaths = [],
   pasteText,
+  isTargetCurrent,
+  onTargetReplaced,
   connectionId,
   runtimeEnvironmentId,
   protectedMultilineTextPasteOptions,
@@ -64,6 +70,10 @@ export async function pasteTerminalClipboard({
   onImagePasteError,
   onLocalImagePasted
 }: PasteTerminalClipboardDeps): Promise<TerminalClipboardPasteResult> {
+  const skipReplacedTarget = (): TerminalClipboardPasteResult => {
+    onTargetReplaced?.()
+    return { status: 'skipped', reason: 'target-replaced' }
+  }
   // File-manager copies carry the file names as text; one read returns the file list beside it.
   let content: ClipboardPasteContent = {
     text: '',
@@ -86,13 +96,16 @@ export async function pasteTerminalClipboard({
   const { text } = content
   const copiedFilePaths = content.filePaths.length > 0 ? content.filePaths : eventCopiedFilePaths
   // Unlabelled files beside a picture (screenshot tools, Windows image files) keep the image path.
-  if (
+  const pastesCopiedFiles =
     copiedFiles &&
     copiedFilePaths.length > 0 &&
     (text
       ? textOnlyLabelsCopiedFiles(text, copiedFilePaths)
       : !(content.hasImage ?? (await copiedFiles.hasImage().catch(() => false))))
-  ) {
+  if (!isTargetCurrent()) {
+    return skipReplacedTarget()
+  }
+  if (pastesCopiedFiles) {
     await copiedFiles.paste(copiedFilePaths)
     return { status: 'pasted', kind: 'file-paths' }
   }
@@ -113,6 +126,9 @@ export async function pasteTerminalClipboard({
 
   try {
     const filePath = await saveClipboardImageAsTempFile({ connectionId, runtimeEnvironmentId })
+    if (!isTargetCurrent()) {
+      return skipReplacedTarget()
+    }
     if (!filePath) {
       return { status: 'skipped', reason: 'empty' }
     }

@@ -9,6 +9,7 @@ import {
   type AgentDefaultEnvDraftInvalidReason
 } from './agent-default-env-draft'
 import { useAgentLaunchFieldWrite } from './use-agent-launch-field-write'
+import { useCommitOnBlur } from './use-commit-on-blur'
 import { AgentArgsChoiceChips } from './AgentArgsChoiceChips'
 import type { AgentArgsChoice } from './agent-args-choice'
 
@@ -48,6 +49,7 @@ export function AgentCommandOverrideInput({
     }
   }
 
+  const leaving = useCommitOnBlur(commitCmd)
   const commandLabel = t('auto.components.settings.AgentsPane.2e45ca29b6', 'Command')
 
   return (
@@ -60,18 +62,18 @@ export function AgentCommandOverrideInput({
           disabled={disabled}
           readOnly={pending}
           onChange={(event) => setCmdDraft(event.target.value)}
-          onBlur={commitCmd}
+          onBlur={leaving.onBlur}
           onKeyDown={(event) => {
             if (disabled || pending) {
               return
             }
             if (event.key === 'Enter') {
               commitCmd()
-              event.currentTarget.blur()
+              leaving.blurAfterKey(event.currentTarget)
             }
             if (event.key === 'Escape') {
               setCmdDraft(draftSeed)
-              event.currentTarget.blur()
+              leaving.blurAfterKey(event.currentTarget)
             }
           }}
           placeholder={defaultCmd}
@@ -109,15 +111,11 @@ export function AgentDefaultArgsInput({
   note,
   disabled = false,
   onDraftChange,
-  placeholder,
-  onResetArgs,
   hideLabel = false,
   onDiscardArgs,
   containsFocus
 }: {
   defaultArgs: string
-  placeholder?: string
-  onResetArgs?: () => void | Promise<void>
   containsFocus?: (target: EventTarget | null) => boolean
   onDiscardArgs?: () => void
   argsOverride: string
@@ -171,6 +169,7 @@ export function AgentDefaultArgsInput({
       () => setDraft((current) => (current === draft ? null : current))
     )
   }
+  const leaving = useCommitOnBlur(commitArgs)
 
   return (
     <div className="flex min-w-0 flex-col gap-1">
@@ -188,7 +187,7 @@ export function AgentDefaultArgsInput({
                 ? containsFocus(event.relatedTarget)
                 : event.currentTarget.contains(event.relatedTarget))
             ) {
-              commitArgs()
+              leaving.onBlur()
             }
           }}
           onClick={(event) => {
@@ -246,7 +245,7 @@ export function AgentDefaultArgsInput({
               if (event.key === 'Enter') {
                 event.preventDefault()
                 commitArgs()
-                event.currentTarget.blur()
+                leaving.blurAfterKey(event.currentTarget)
               }
               if (event.key === 'Escape') {
                 setDraft(null)
@@ -256,17 +255,14 @@ export function AgentDefaultArgsInput({
             placeholder={
               choiceChips?.length
                 ? undefined
-                : placeholder ||
-                  defaultArgs ||
+                : defaultArgs ||
                   t('auto.components.settings.AgentsPane.6f99bf5dd0', 'No default arguments')
             }
             spellCheck={false}
             className="block min-h-5 max-w-full [field-sizing:content] [overflow-wrap:anywhere]"
           />
         </div>
-        {(argsOverride !== defaultArgs ||
-          argsDraft !== defaultArgs ||
-          Boolean(onResetArgs && choiceChips?.length)) && (
+        {(argsOverride !== defaultArgs || argsDraft !== defaultArgs) && (
           <Button
             type="button"
             variant="ghost"
@@ -278,7 +274,7 @@ export function AgentDefaultArgsInput({
               }
               write(
                 defaultArgs,
-                () => (onResetArgs ? onResetArgs() : onSaveArgs?.(defaultArgs)),
+                () => onSaveArgs?.(defaultArgs),
                 () => setDraft((current) => (current === argsDraft ? null : current))
               )
             }}
@@ -330,6 +326,7 @@ export function AgentDefaultEnvInput({
     }
   }
 
+  const leaving = useCommitOnBlur(commitEnv)
   const environmentLabel = t('auto.components.settings.AgentsPane.8fbe1f37c1', 'Environment')
 
   return (
@@ -346,11 +343,11 @@ export function AgentDefaultEnvInput({
               setEnvDraftError(null)
             }
           }}
-          onBlur={commitEnv}
+          onBlur={leaving.onBlur}
           onKeyDown={(event) => {
             if (event.key === 'Enter') {
               commitEnv()
-              event.currentTarget.blur()
+              leaving.blurAfterKey(event.currentTarget)
             }
             if (event.key === 'Escape') {
               setDraft(null)

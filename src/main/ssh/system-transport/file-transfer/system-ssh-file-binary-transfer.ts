@@ -2,7 +2,6 @@ import { constants, createWriteStream } from 'node:fs'
 import { lstat, mkdtemp, open, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import type { Writable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import type { SshTarget } from '../../../../shared/remote-runtime/ssh/ssh-types'
 import { quotePosixShell } from '../../../../shared/shell/launch/shell-argument-quoting'
@@ -89,9 +88,9 @@ export async function writeBufferViaSystemSsh(
         totalBytes: contents.length,
         readChunk: (offset, maxBytes) =>
           Promise.resolve(contents.subarray(offset, Math.min(offset + maxBytes, contents.length))),
-        withLocalFile: (send) => withTemporaryLocalFile(contents, send)
+        withLocalFile: (send) => withTemporaryLocalFile(contents, send, options.signal)
       },
-      options ?? {}
+      options
     )
     return
   }
@@ -138,16 +137,38 @@ export async function uploadFileViaSystemSsh(
     throwIfAborted(options?.signal)
 
     if (options?.hostPlatform && isWindowsRemoteHost(options.hostPlatform)) {
+      if (openedStat.mtimeMs !== sourceStat.mtimeMs) {
+        throw new Error(`File changed during upload: ${localPath}`)
+      }
+      const readChunk: WindowsWriteSource['readChunk'] = async (offset, maxBytes) => {
+        const buffer = Buffer.allocUnsafe(Math.min(maxBytes, openedStat.size - offset))
+        const { bytesRead } = await handle.read(buffer, 0, buffer.length, offset)
+        return buffer.subarray(0, bytesRead)
+      }
+      async function* snapshot(): AsyncGenerator<Buffer> {
+        let offset = 0
+        while (offset < openedStat.size) {
+          throwIfAborted(options?.signal)
+          const chunk = await readChunk(offset, 256 * 1024)
+          if (!chunk.length) {
+            throw new Error(`File changed during upload: ${localPath}`)
+          }
+          offset += chunk.length
+          yield chunk
+        }
+        const current = await handle.stat()
+        if (current.size !== offset || current.mtimeMs !== openedStat.mtimeMs) {
+          throw new Error(`File changed during upload: ${localPath}`)
+        }
+      }
+
       const source: WindowsWriteSource = {
         totalBytes: openedStat.size,
-        readChunk: async (offset, maxBytes) => {
-          const buffer = Buffer.allocUnsafe(Math.min(maxBytes, openedStat.size - offset))
-          const { bytesRead } = await handle.read(buffer, 0, buffer.length, offset)
-          return buffer.subarray(0, bytesRead)
-        },
-        withLocalFile: (send) => send(localPath)
+        readChunk,
+        withLocalFile: (send) =>
+          withTemporaryLocalFile(snapshot(), send, options.signal, openedStat.size)
       }
-      await writeWindowsRemoteFile(target, remotePath, source, options ?? {})
+      await writeWindowsRemoteFile(target, remotePath, source, options)
       return
     }
 
@@ -166,7 +187,7 @@ export async function uploadFileViaSystemSsh(
         },
         Promise.all([
           waitForChannelClose(channel, `upload ${remotePath}`),
-          pipeline(input, channel.stdin as Writable)
+          pipeline(input, channel.stdin)
         ])
       )
     } catch (error) {
@@ -183,14 +204,21 @@ export async function uploadFileViaSystemSsh(
 
 /** SFTP requires a local file even when the source is an in-memory buffer. */
 async function withTemporaryLocalFile<T>(
-  contents: Buffer,
-  send: (localPath: string) => Promise<T>
+  contents: Buffer | AsyncIterable<Buffer>,
+  send: (localPath: string) => Promise<T>,
+  signal?: AbortSignal,
+  expectedBytes?: number
 ): Promise<T> {
+  throwIfAborted(signal)
   const directory = await mkdtemp(join(tmpdir(), 'orca-win-upload-'))
   const localPath = join(directory, 'payload.bin')
   try {
     // Repository payloads in shared temp directories must be private from creation.
-    await writeFile(localPath, contents, { mode: 0o600 })
+    await writeFile(localPath, contents, { mode: 0o600, flag: 'wx', signal })
+    throwIfAborted(signal)
+    if (expectedBytes !== undefined && (await lstat(localPath)).size !== expectedBytes) {
+      throw new Error('Incomplete upload snapshot')
+    }
     return await send(localPath)
   } finally {
     await rm(directory, { recursive: true, force: true }).catch(() => {})

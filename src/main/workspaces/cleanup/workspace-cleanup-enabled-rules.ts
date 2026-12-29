@@ -135,8 +135,11 @@ export function isWorkspaceCleanupRulesChangeEvent(event: RuntimeClientEvent): b
 }
 
 /** One entry per rule on in a project this process cleans; a new entry means a rule was turned on or changed. */
-export function listEnabledWorkspaceCleanupRules(store: RuntimeStore): Set<string> {
-  const settings = store.getSettings()
+export function listEnabledWorkspaceCleanupRules(
+  store: RuntimeStore,
+  workspaceCleanupPolicy = store.getSettings().workspaceCleanupPolicy
+): Set<string> {
+  const settings = { workspaceCleanupPolicy }
   const enabled = new Set<string>()
   for (const repo of listWorkspaceCleanupOwnedRepos(store).values()) {
     const { rules } = resolveWorkspaceCleanupPolicy(settings, repo)

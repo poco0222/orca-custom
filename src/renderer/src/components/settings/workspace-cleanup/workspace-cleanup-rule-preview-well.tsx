@@ -6,7 +6,10 @@ import { formatBytes } from '../../../../../shared/text/format-bytes'
 import type { WorkspaceCleanupPreviewRow } from '../../../../../shared/workspace-cleanup/workspace-cleanup-run'
 import { Collapse } from '@/components/ui/collapse'
 import { Label } from '../../ui/label'
-import { workspaceCleanupRowKey } from './workspace-cleanup-workspace-line'
+import {
+  WorkspaceCleanupBranchLine,
+  workspaceCleanupRowKey
+} from './workspace-cleanup-workspace-line'
 
 export type WorkspaceCleanupRuleMatches = {
   rows: WorkspaceCleanupPreviewRow[]
@@ -259,6 +262,7 @@ export function WorkspaceCleanupRuleRowCard({
                           >
                             {row.repoName}
                           </div>
+                          {canPin ? <WorkspaceCleanupBranchLine workspace={row} /> : null}
                         </div>
                         <span
                           className={cn(

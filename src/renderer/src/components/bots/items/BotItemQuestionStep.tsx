@@ -88,6 +88,7 @@ export function BotItemQuestionStep({
   shape,
   answered,
   steps,
+  boxScope,
   actions,
   drafts,
   onDraftChange
@@ -96,6 +97,8 @@ export function BotItemQuestionStep({
   /** Per line, the words a posted comment, or a send on its way, answered it with. */
   answered: readonly (string | null)[]
   steps: BotItemQuestionSteps
+  /** The item's comment box draft, which holds a picked answer's files. */
+  boxScope?: string
   actions: BotItemQuickReplyActions
   /** Per line, words typed in Other… and not held yet: kept by the ask's store, past a remount. */
   drafts: readonly string[]
@@ -294,6 +297,7 @@ export function BotItemQuestionStep({
               <BotItemFoldedLine
                 question={decision.question}
                 answer={words}
+                boxScope={boxScope}
                 onOpen={pick ? () => change(index, pick) : undefined}
               />
             ) : (

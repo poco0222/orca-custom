@@ -382,6 +382,7 @@ export function NativeChatImageAttachments({
             key={key}
             block={image}
             runtimeContext={contextOf(image)}
+            stagedScope={stagedScope}
             remoteLoaded={
               remote
                 ? loadedRemoteUrls.has(remote.url) || isApprovedRemoteChatImageUrl(remote.url)

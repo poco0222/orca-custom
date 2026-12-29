@@ -90,20 +90,28 @@ export function createLaunchedAgentWriteGuard(
       }
     })
     try {
-      const foreground: LaunchedAgentForeground = await runtime.readLaunchedAgentForeground(
-        ptyId,
-        agent
-      )
-      if (
-        disposed ||
-        current !== watch ||
-        runtime.launchedAgentTerminalIdentity?.(ptyId) !== identity ||
-        (identity &&
-          typeof identity === 'object' &&
-          'incarnationId' in identity &&
-          identity.incarnationId !== incarnation)
-      ) {
-        throw new Error('request_aborted')
+      let foreground: LaunchedAgentForeground
+      // Agents also enable bracketed paste at startup. Allow one uninterrupted recheck.
+      for (let attempt = 0; ; attempt++) {
+        watch.shellMayHaveReturned = false
+        foreground = await runtime.readLaunchedAgentForeground(ptyId, agent)
+        if (
+          disposed ||
+          current !== watch ||
+          runtime.launchedAgentTerminalIdentity?.(ptyId) !== identity ||
+          (identity &&
+            typeof identity === 'object' &&
+            'incarnationId' in identity &&
+            identity.incarnationId !== incarnation)
+        ) {
+          throw new Error('request_aborted')
+        }
+        if (!watch.shellMayHaveReturned || foreground === 'shell') {
+          break
+        }
+        if (attempt > 0) {
+          throw new Error('agent_not_in_foreground')
+        }
       }
       if (foreground === 'agent') {
         watch.proven = true

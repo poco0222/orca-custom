@@ -346,6 +346,10 @@ export function TerminalPaneSurface({
       <CloseTerminalDialog
         open={pendingCloseConfirmation !== null}
         copyKind={pendingCloseConfirmation?.copyKind}
+        // Unticks "Don't ask again" when the next queued pane takes over the open dialog.
+        {...(pendingCloseConfirmation
+          ? { subjectKey: String(pendingCloseConfirmation.requestId) }
+          : {})}
         onCancel={handleCancelClose}
         onConfirm={handleConfirmClose}
       />

@@ -1,3 +1,4 @@
+import { RuntimeClientError } from '../runtime/connection/types'
 import type { RuntimeClient } from '../runtime/client'
 import { getPresentStringFlag } from '../arguments/flags'
 import type { WorkspaceSelectionPurpose } from '../workspace-selection/caller-host-worktree-selection'
@@ -8,9 +9,19 @@ export async function getTerminalHandle(
   flags: Map<string, string | boolean>,
   cwd: string,
   client: RuntimeClient,
-  options: { requireUnambiguous?: boolean; purpose?: WorkspaceSelectionPurpose } = {}
+  options: {
+    write?: boolean
+    requireUnambiguous?: boolean
+    purpose?: WorkspaceSelectionPurpose
+  } = {}
 ): Promise<string> {
   const explicit = getPresentStringFlag(flags, 'terminal')
+  if (options.write && client.isRemote && !explicit?.trim()) {
+    throw new RuntimeClientError(
+      'invalid_argument',
+      'Specify --terminal <handle> on a remote server. Use terminal list on that server to find the handle.'
+    )
+  }
   if (explicit) {
     return await resolveTerminalReference(client, explicit)
   }

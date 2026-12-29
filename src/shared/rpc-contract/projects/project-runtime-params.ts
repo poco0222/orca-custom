@@ -225,15 +225,16 @@ export const ProjectSecretBindingSet = lazyZodSchema(() =>
       kind: z.literal('aws-secrets-manager'),
       secretId: requiredString('Missing AWS secret ID'),
       jsonKey: OptionalString,
-      region: OptionalString,
-      profile: OptionalString
+      // An empty string explicitly resets an override. Omission preserves it.
+      region: OptionalPlainString,
+      profile: OptionalPlainString
     }),
     z.object({
       projectId: requiredString('Missing project ID'),
       name: requiredString('Missing secret name'),
       kind: z.literal('onepassword'),
       reference: requiredString('Missing 1Password reference'),
-      account: OptionalString
+      account: OptionalPlainString
     }),
     z.object({
       projectId: requiredString('Missing project ID'),

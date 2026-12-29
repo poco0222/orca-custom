@@ -1,21 +1,28 @@
 import type { HandlerContext } from '../dispatch/dispatch'
 import { quoteCliCommandArgument } from '../arguments/shell-command-quote'
 
-/** The caller's exact command with `--approve <fingerprint>`, so nothing else changes on re-run. */
-export function approvalRerunCommand(rawArgs: readonly string[], fingerprint: string): string {
-  const kept: string[] = []
+// Keep an explicit, nonempty remote selector even when the hint is pasted unchanged.
+export function pluginRerunCommand(rawArgs: readonly string[], fingerprint?: string): string {
+  const kept = ['orca']
   for (let index = 0; index < rawArgs.length; index += 1) {
     const arg = rawArgs[index]
-    if (arg === '--approve') {
+    if (arg === '--pairing-code' || arg.startsWith('--pairing-code=')) {
+      kept.push('--pairing-code', '<same pairing code>')
+    } else if (
+      fingerprint === undefined ||
+      (arg !== '--approve' && !arg.startsWith('--approve='))
+    ) {
+      kept.push(arg)
+      continue
+    }
+    if (!arg.includes('=') && !rawArgs[index + 1]?.startsWith('--')) {
       index += 1
-      continue
     }
-    if (arg.startsWith('--approve=')) {
-      continue
-    }
-    kept.push(arg)
   }
-  return ['orca', ...kept, '--approve', fingerprint].map(quoteCliCommandArgument).join(' ')
+  if (fingerprint !== undefined) {
+    kept.push('--approve', fingerprint)
+  }
+  return kept.map(quoteCliCommandArgument).join(' ')
 }
 
 export function approvalFingerprintOf(data: unknown): string | null {
@@ -25,15 +32,6 @@ export function approvalFingerprintOf(data: unknown): string | null {
     typeof data.approvalFingerprint === 'string'
     ? data.approvalFingerprint
     : null
-}
-
-export function nextStepsOf(data: unknown): string[] {
-  return typeof data === 'object' &&
-    data !== null &&
-    'nextSteps' in data &&
-    Array.isArray(data.nextSteps)
-    ? data.nextSteps.filter((step): step is string => typeof step === 'string')
-    : []
 }
 
 /** The entries of a host's error-data list whose `fields` are all strings. */
@@ -77,14 +75,14 @@ export function perPluginApprovalCommands(
 ): string[] {
   return approvals.map(
     (approval) =>
-      `To approve ${approval.pluginKey}, run: ${approvalRerunCommand(perPluginArgs(ctx, approval.pluginKey), approval.approvalFingerprint)}`
+      `To approve ${approval.pluginKey}, run: ${pluginRerunCommand(perPluginArgs(ctx, approval.pluginKey), approval.approvalFingerprint)}`
   )
 }
 
 /** A failed plugin's own update reports its error with the steps to fix it. */
 export function perPluginFailureCommands(ctx: HandlerContext, failed: UpdateFailure[]): string[] {
   return failed.map((failure) => {
-    const command = ['orca', ...perPluginArgs(ctx, failure.pluginKey)]
-    return `To retry ${failure.pluginKey} and see how to fix it, run: ${command.map(quoteCliCommandArgument).join(' ')}`
+    const command = pluginRerunCommand(perPluginArgs(ctx, failure.pluginKey))
+    return `To retry ${failure.pluginKey} and see how to fix it, run: ${command}`
   })
 }

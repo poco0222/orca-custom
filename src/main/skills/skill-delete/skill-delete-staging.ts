@@ -61,7 +61,7 @@ export async function stageSkillDeleteMoves(input: {
       await input.filesystem.rename(move.sourcePath, move.stagedPath)
       staged.push(move)
     } catch (error) {
-      const unrestored = await rollbackSkillDeleteMoves(staged, input.filesystem)
+      const unrestored = await rollbackSkillDeleteMoves([...staged, move], input.filesystem)
       return unrestored.length > 0
         ? { status: 'partial', error, stagedPaths: unrestored }
         : { status: 'rolled-back', error }
@@ -79,7 +79,14 @@ export async function rollbackSkillDeleteMoves(
   for (let index = staged.length - 1; index >= 0; index -= 1) {
     const move = staged[index]
     try {
-      await filesystem.rename(move.stagedPath, move.sourcePath)
+      const paths = await filesystem.inspectPaths?.([move.sourcePath, move.stagedPath])
+      const source = paths?.get(move.sourcePath)
+      const parked = paths?.get(move.stagedPath)
+      if (!source || !parked || (source.kind === 'missing') === (parked.kind === 'missing')) {
+        unrestored.push(move.stagedPath)
+      } else if (source.kind === 'missing') {
+        await filesystem.rename(move.stagedPath, move.sourcePath)
+      }
     } catch {
       // Report partial with its parked path; failed would imply nothing changed.
       unrestored.push(move.stagedPath)
@@ -102,25 +109,13 @@ export async function removeStagedSkillDeleteMoves(
       await filesystem.remove(move.stagedPath)
       removedPaths.push(move.sourcePath)
       if (move.kind === 'alias-file') {
-        await removeDirectoryIfEmpty(path.dirname(move.sourcePath), filesystem)
+        await filesystem
+          .removeEmptyDirectory?.(path.dirname(move.sourcePath))
+          .catch(() => undefined)
       }
     } catch {
       unremoved.push(move.stagedPath)
     }
   }
   return { removedPaths, unremoved }
-}
-
-/** Remove alias directories only when empty; unshared placement does not imply no unrelated files. */
-async function removeDirectoryIfEmpty(
-  directory: string,
-  filesystem: SkillInstallFilesystem
-): Promise<void> {
-  if (!filesystem.listEntries) {
-    return
-  }
-  const listing = await filesystem.listEntries([directory]).catch(() => null)
-  if (listing?.get(directory)?.length === 0) {
-    await filesystem.remove(directory).catch(() => undefined)
-  }
 }

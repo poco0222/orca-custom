@@ -1,6 +1,6 @@
 import { captureTerminalPaneNoticeRetirement } from '../../mounting/terminal-pane-notice-retirement'
 import { useTerminalSelectionSearch } from '../../search/use-terminal-selection-search'
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { onActiveTerminalPaneCloseRequest } from './request-active-terminal-pane-close'
 import { registerMountedTerminalLeafCloser } from './mounted-terminal-leaf-close-registry'
 import { closeTerminalTab } from '../../../terminal/tab-lifecycle/terminal-tab-actions'
@@ -14,7 +14,11 @@ import { probePtyRunningWork } from '../../../terminal/tab-lifecycle/pty-running
 import { clearPaneTerminalError } from '../../errors/terminal-error-accumulation'
 import type { TerminalPaneBindingController } from '../ownership/use-terminal-pane-layout-bindings'
 import { retireUnboundIpcTerminalPane } from './retire-unbound-ipc-terminal-pane'
-import { capturePendingTerminalPaneClose } from './terminal-pane-close-admission'
+import {
+  captureTerminalPaneCloseTarget,
+  type TerminalPaneCloseTarget
+} from './terminal-pane-close-admission'
+import { createTerminalPaneCloseRequests } from './terminal-pane-close-requests'
 import { commitTerminalSurfaceClose } from '@/store/terminals/retirement/terminal-surface-close-intent'
 import { noteAgentLaunchPaneClosedByUser } from '../../../../lib/agent-session/launch/pane/agent-launch-pane-closes'
 import { sendUserPaneCloseToLayoutOwner } from './layout-owner-pane-close-command'
@@ -22,7 +26,6 @@ import type { TerminalTabCloseIntent } from '../../../terminal/tab-lifecycle/ter
 import type { useTerminalPaneTabDetachActions } from '../detach/use-terminal-pane-tab-detach-actions'
 
 export function useTerminalPaneCloseActions(controller: TerminalPaneBindingController) {
-  const confirmedCloseRef = useRef<(() => void) | null>(null)
   const {
     clearSessionRestoredBannerForPane,
     managerRef,
@@ -37,17 +40,26 @@ export function useTerminalPaneCloseActions(controller: TerminalPaneBindingContr
     updateSettings,
     worktreeId
   } = controller
+  const [closeRequests] = useState(() =>
+    createTerminalPaneCloseRequests(setPendingCloseConfirmation)
+  )
+  useEffect(() => () => closeRequests.dispose(), [closeRequests])
   // The window's half of a split pane's close: its transport, status and pane go.
   const closePaneLocally = useCallback(
-    (paneId: number, committedLeafId: string | undefined, reason: TerminalTabCloseIntent) => {
+    (
+      paneId: number,
+      committedLeafId: string | undefined,
+      reason: TerminalTabCloseIntent,
+      closeLastPane: () => void = () => onCloseTab(reason)
+    ) => {
       const manager = managerRef.current
       // Why the pane check: main's answer can land after the pane already went.
       if (!manager || (committedLeafId && manager.getLeafId(paneId) !== committedLeafId)) {
         return
       }
       // A sibling went while main answered: this pane is now the tab's last, so its close closes the tab.
-      if (committedLeafId && manager.getPanes().length <= 1) {
-        onCloseTab(reason)
+      if (manager.getPanes().length <= 1) {
+        closeLastPane()
         return
       }
       const ptyId = paneTransportsRef.current.get(paneId)?.getPtyId() ?? null
@@ -102,48 +114,74 @@ export function useTerminalPaneCloseActions(controller: TerminalPaneBindingContr
       setTerminalErrorsByPaneId
     ]
   )
-  const executeClosePane = useCallback(
-    (paneId: number, reason: TerminalTabCloseIntent) => {
+  const captureCloseTarget = useCallback(
+    (paneId: number) =>
+      captureTerminalPaneCloseTarget(
+        { managerRef, paneTransportsRef, tabId },
+        paneId,
+        useAppStore.getState
+      ),
+    [managerRef, paneTransportsRef, tabId]
+  )
+  /** Closes a target just captured or rechecked; main's later answers are checked against it too. */
+  const closeTarget = useCallback(
+    (
+      target: TerminalPaneCloseTarget,
+      reason: TerminalTabCloseIntent,
+      // The user's answer to a split pane's prompt: it never agreed to close the tab.
+      options?: { keepLastPane: boolean }
+    ) => {
       const manager = managerRef.current
       if (!manager) {
         return
       }
+      const closeLastPane = (): void => {
+        if (!options?.keepLastPane) {
+          onCloseTab(reason)
+        }
+      }
       if (manager.getPanes().length <= 1) {
-        onCloseTab(reason)
+        closeLastPane()
         return
       }
-      const leafId = manager.getLeafId(paneId)
+      const { leafId, paneId } = target
       const transport = paneTransportsRef.current.get(paneId)
-      const retireNotice = leafId
-        ? captureTerminalPaneNoticeRetirement({
-            tabId,
-            worktreeId,
-            leafId,
-            transport,
-            ptyId:
-              transport?.getPtyId() ??
-              useAppStore.getState().terminalLayoutsByTabId[tabId]?.ptyIdsByLeafId?.[leafId],
-            getTransports: () => paneTransportsRef.current
-          })
-        : undefined
+      const retireNotice = captureTerminalPaneNoticeRetirement({
+        tabId,
+        worktreeId,
+        leafId,
+        transport,
+        ptyId:
+          transport?.getPtyId() ??
+          useAppStore.getState().terminalLayoutsByTabId[tabId]?.ptyIdsByLeafId?.[leafId],
+        getTransports: () => paneTransportsRef.current
+      })
       // Main closes the pane first; the window removes it when main's frame does.
       if (
-        leafId &&
         sendUserPaneCloseToLayoutOwner(
-          { worktreeId, tabId, leafId, paneId },
+          { worktreeId, tabId, target },
           {
             onAcceptedClose: retireNotice,
-            getManager: () => managerRef.current,
-            closeTab: () => onCloseTab(reason),
-            closePaneLocally: (id, committedLeafId) => closePaneLocally(id, committedLeafId, reason)
+            closeTab: closeLastPane,
+            closePaneLocally: (id, committedLeafId) =>
+              closePaneLocally(id, committedLeafId, reason, closeLastPane)
           }
         )
       ) {
         return
       }
-      closePaneLocally(paneId, undefined, reason)
+      closePaneLocally(paneId, undefined, reason, closeLastPane)
     },
     [closePaneLocally, onCloseTab, tabId, worktreeId, managerRef, paneTransportsRef]
+  )
+  const executeClosePane = useCallback(
+    (paneId: number, reason: TerminalTabCloseIntent) => {
+      const target = captureCloseTarget(paneId)
+      if (target) {
+        closeTarget(target, reason)
+      }
+    },
+    [captureCloseTarget, closeTarget]
   )
   const getCloseDialogCopyKind = useCallback(
     (paneId: number) => resolveLeafCloseCopyKind(tabId, managerRef.current?.getLeafId(paneId)),
@@ -151,72 +189,54 @@ export function useTerminalPaneCloseActions(controller: TerminalPaneBindingContr
   )
   const handleRequestClosePane = useCallback(
     (paneId: number) => {
-      if ((managerRef.current?.getPanes().length ?? 0) <= 1) {
-        executeClosePane(paneId, 'user')
+      const target = captureCloseTarget(paneId)
+      if (!target) {
         return
       }
-      const transport = paneTransportsRef.current.get(paneId)
-      const pending = capturePendingTerminalPaneClose(controller, paneId, useAppStore.getState)
-      const ptyId = transport?.getPtyId() ?? pending?.ptyId
-      if (!ptyId) {
-        executeClosePane(paneId, 'user')
+      const { ptyId, unbound } = target
+      if (!ptyId || (managerRef.current?.getPanes().length ?? 0) <= 1) {
+        closeRequests.drop(target.leafId)
+        closeTarget(target, 'user')
         return
       }
-      const settings = useAppStore.getState().settings
-      const close = (): void => {
-        if (!pending || pending.isCurrent()) {
-          executeClosePane(paneId, 'user')
-        }
+      const request = closeRequests.start({
+        target,
+        copyKind: () => getCloseDialogCopyKind(paneId),
+        closePane: (prompted) => closeTarget(target, 'user', { keepLastPane: prompted }),
+        closeTab: () => onCloseTab('user')
+      })
+      if (!request) {
+        return
       }
-      let decided = false
-      const decide = (act: () => void): void => {
-        if (decided) {
-          return
+      const optedOut = (): boolean =>
+        useAppStore.getState().settings?.skipCloseTerminalWithRunningProcessConfirm === true
+      const probeTimeout = setTimeout(() => {
+        if (unbound && optedOut()) {
+          request.close()
+        } else {
+          request.ask({ asksDespiteOptOut: !unbound })
         }
-        decided = true
-        act()
-      }
-      const confirmClose = (): void => {
-        if (pending && !pending.isCurrent()) {
-          return
-        }
-        confirmedCloseRef.current = close
-        setPendingCloseConfirmation({
-          paneId,
-          copyKind: getCloseDialogCopyKind(paneId)
-        })
-      }
-      const probeTimeout = setTimeout(
-        () =>
-          decide(
-            pending && settings?.skipCloseTerminalWithRunningProcessConfirm ? close : confirmClose
-          ),
-        RUNNING_CLOSE_PROBE_TIMEOUT_MS
-      )
+      }, RUNNING_CLOSE_PROBE_TIMEOUT_MS)
       // Reuse tab-close admission so unanswered-host behavior cannot drift between split and tab closes.
       void probePtyRunningWork([ptyId], { timeoutMs: RUNNING_CLOSE_PROBE_TIMEOUT_MS })
         .then((probes) => {
           clearTimeout(probeTimeout)
-          decide(() => {
-            if (
-              probes[0]?.verdict === 'exited' ||
-              settings?.skipCloseTerminalWithRunningProcessConfirm
-            ) {
-              close()
-            } else {
-              confirmClose()
-            }
-          })
+          if (probes[0]?.verdict === 'exited' || optedOut()) {
+            request.close()
+          } else {
+            request.ask()
+          }
         })
         .catch(() => {
           clearTimeout(probeTimeout)
-          decide(
-            pending && !settings?.skipCloseTerminalWithRunningProcessConfirm ? confirmClose : close
-          )
+          if (unbound && !optedOut()) {
+            request.ask()
+          } else {
+            request.close()
+          }
         })
     },
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- Preserve the pre-split dependency contract.
-    [executeClosePane, getCloseDialogCopyKind]
+    [captureCloseTarget, closeRequests, closeTarget, getCloseDialogCopyKind, managerRef, onCloseTab]
   )
 
   const closeActivePane = useCallback((): void => {
@@ -252,27 +272,27 @@ export function useTerminalPaneCloseActions(controller: TerminalPaneBindingContr
   )
   useEffect(() => registerMountedTerminalLeafCloser(tabId, closeLeafById), [closeLeafById, tabId])
   const { handleSearchSelectedText } = useTerminalSelectionSearch()
+  // Bound to the prompt this render shows, so a late second click cannot answer the next one.
+  const promptId = pendingCloseConfirmation?.requestId
   const handleConfirmClose = useCallback(
     (dontAskAgain: boolean) => {
-      if (pendingCloseConfirmation === null || confirmedCloseRef.current === null) {
+      if (promptId === undefined) {
         return
       }
-      const confirmedClose = confirmedCloseRef.current
-      confirmedCloseRef.current = null
-      setPendingCloseConfirmation(null)
-      if (dontAskAgain) {
-        void updateSettings({
-          skipCloseTerminalWithRunningProcessConfirm: true
-        })
-      }
-      confirmedClose()
+      closeRequests.confirm(
+        promptId,
+        dontAskAgain
+          ? () => void updateSettings({ skipCloseTerminalWithRunningProcessConfirm: true })
+          : undefined
+      )
     },
-    [pendingCloseConfirmation, updateSettings, setPendingCloseConfirmation]
+    [closeRequests, promptId, updateSettings]
   )
   const handleCancelClose = useCallback(() => {
-    confirmedCloseRef.current = null
-    setPendingCloseConfirmation(null)
-  }, [setPendingCloseConfirmation])
+    if (promptId !== undefined) {
+      closeRequests.cancel(promptId)
+    }
+  }, [closeRequests, promptId])
 
   return {
     closePaneLocally,

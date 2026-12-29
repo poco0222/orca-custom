@@ -33,6 +33,7 @@ import {
   recordWorktreeRemoval,
   setWorktreeRemovalRecordsDirectory
 } from './worktree-removal-table'
+import { setWorktreeRemovalBlocked, worktreeRemovalBlocked } from './worktree-removal-readiness'
 import { worktreeRemovalLifetime } from './worktree-removal-lifetime'
 
 export type BackgroundWorktreeRemovalJob = {
@@ -53,9 +54,21 @@ export async function loadWorktreeRemovalRecords(
   directory: string,
   hasRepo: (repoId: string) => boolean = () => true
 ): Promise<void> {
+  setWorktreeRemovalBlocked(true)
+  setWorktreeRemovalRecordsDirectory(null)
+  let records: WorktreeRemovalRecord[]
+  try {
+    records = await readWorktreeRemovalRecords(directory)
+  } catch (error) {
+    console.warn(
+      '[worktrees] Cannot read deletion records. Local workspace deletion and recovery are paused until restart.',
+      error
+    )
+    return
+  }
   setWorktreeRemovalRecordsDirectory(directory)
   let droppedFailure = false
-  for (const record of await readWorktreeRemovalRecords(directory)) {
+  for (const record of records) {
     if (record.failure) {
       // Removed repos have no listing to clear a failed-removal record.
       if (hasRepo(record.repoId)) {
@@ -78,6 +91,7 @@ export async function loadWorktreeRemovalRecords(
       }
     }
   }
+  setWorktreeRemovalBlocked(false)
   if (droppedFailure) {
     await persistWorktreeRemovalRecords()
   }
@@ -176,7 +190,7 @@ export function retryFailedWorktreeRemoval(
 export function resumeInterruptedWorktreeRemovals(
   jobFor: (record: WorktreeRemovalRecord) => BackgroundWorktreeRemovalJob
 ): void {
-  if (worktreeRemovalLifetime.closing) {
+  if (worktreeRemovalLifetime.closing || worktreeRemovalBlocked()) {
     return
   }
   for (const record of pendingWorktreeRemovals.values()) {

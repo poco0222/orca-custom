@@ -1,6 +1,7 @@
 // Persist runtime pane membership before spawning through the same layout model used by client commands.
 
 import { randomUUID } from 'node:crypto'
+import { editorFileKey } from '../../../../shared/workspace-layout/editor-tabs/workspace-layout-editor-tab-file'
 import type { WorkspaceSessionPartitionId } from '../../../../shared/workspace-session/teammate-homes-session-partition'
 import type { WorkspaceSessionState } from '../../../../shared/workspace-session/workspace-session-state-types'
 import { locatePane } from '../../../../shared/workspace-layout/commands/workspace-layout-command-steps'
@@ -234,6 +235,8 @@ function applyToSession(
   }
   const applied = applyLayoutCommand(loaded.layout, command, {
     ...live,
+    hasEditorDraft: (key, file) =>
+      loaded.desktopView.editorDrafts[key]?.[editorFileKey(file)]?.dirtyDraftContent !== undefined,
     mintId:
       import.meta.env.MODE === 'e2e' || import.meta.env.MODE === 'test' ? oracleMintId : randomUUID,
     mintLeafId:

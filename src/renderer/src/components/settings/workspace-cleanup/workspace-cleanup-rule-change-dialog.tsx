@@ -41,7 +41,15 @@ export function WorkspaceCleanupRuleChangeDialog({
   const [shownRequest, setShownRequest] = useState(request)
   if (request && request !== shownRequest) {
     setShownRequest(request)
-    setKept(new Set())
+  }
+  // Pins survive a list refreshed mid-confirm, never into the next change.
+  const open = request !== null
+  const [wasOpen, setWasOpen] = useState(open)
+  if (open !== wasOpen) {
+    setWasOpen(open)
+    if (open) {
+      setKept(new Set())
+    }
   }
   const rows = shownRequest?.rows ?? []
   const disablingProtection = shownRequest?.kind === 'disable-ignored-files'
@@ -77,9 +85,9 @@ export function WorkspaceCleanupRuleChangeDialog({
 
   return (
     <Dialog
-      open={request !== null}
+      open={open}
       // Pins may already be written; backing out mid-confirm would leave the change half done.
-      onOpenChange={(open) => (!open && !confirming ? onCancel() : undefined)}
+      onOpenChange={(nextOpen) => (!nextOpen && !confirming ? onCancel() : undefined)}
     >
       <DialogContent
         surface="security"

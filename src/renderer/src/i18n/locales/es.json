@@ -2211,6 +2211,7 @@
         "removeSecret": "Quitar secreto",
         "removeFailed": "No se pudo quitar el secreto {{name}}. Inténtalo de nuevo.",
         "removePartialHosts": "Se quitó {{name}}, pero no se pudieron borrar los valores guardados en: {{hosts}}",
+        "hostHidesSettings": "Orca en {{host}} es una versión anterior que no puede informar de todos los ajustes guardados de {{name}}, así que al guardar podrían perderse algunos. Actualiza Orca allí o borra el valor y vuelve a definirlo.",
         "saveFailed": "No se pudo guardar el secreto {{name}}. Inténtalo de nuevo.",
         "providerDisconnected": "Desconectado",
         "declaredInYaml": "Declarado en orca.yaml",
@@ -16935,7 +16936,13 @@
           "editTooLarge": "Este archivo es demasiado grande para que {{value0}} guarde cambios. Usa Código fuente.",
           "saveBlocked": "No se pudieron guardar los últimos cambios de {{value0}}.",
           "editsHeld": "{{value0}} envía cambios demasiado rápido; Orca aplicará el más reciente en breve.",
-          "largeFile": "Archivo grande: puede tardar un momento."
+          "largeFile": "Archivo grande: puede tardar un momento.",
+          "reloadWaiting": "{{value0}} necesita recargarse, pero aún no ha entregado sus últimos cambios.",
+          "retryFlush": "Reintentar",
+          "reloadAnyway": "Recargar sin ellos",
+          "changesNotReturned": "{{value0}} se cerró antes de entregar sus últimos cambios. Orca conservó los últimos que recibió.",
+          "switchBlocked": "Este editor aún no ha entregado sus últimos cambios, así que Orca lo mantuvo abierto.",
+          "switchAnyway": "Cambiar sin ellos"
         },
         "PluginBytesCustomEditorSurface": {
           "retry": "Reintentar",

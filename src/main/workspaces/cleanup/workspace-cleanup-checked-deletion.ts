@@ -23,7 +23,10 @@ import {
   type BotOrchestrationSnapshot
 } from './workspace-cleanup-bot-orchestration'
 import type { WorkspaceCleanupWorkspace } from './workspace-cleanup-run-evidence'
-import type { BotAutomationIndex } from './workspace-cleanup-bot-holds'
+import {
+  buildBotAutomationIndex,
+  type BotAutomationIndex
+} from './workspace-cleanup-bot-automation-index'
 import { isFullGitObjectId } from '../../git/refs/resolution/commit-object-ref'
 import type { VerifiedMergedBranchHead } from '../../git/worktrees/worktree-operation-options'
 import { worktreeBaseRefFamily } from '../../../shared/worktree/base-refs/base-ref'
@@ -138,42 +141,53 @@ export async function deleteCheckedWorkspace(args: {
     const itemProfile = itemHost ? getProfileUserDataPath() : undefined
     const itemWrites = itemHost?.itemWrites.value
     const checkedQuery = queryFor(beforeItems)
-    const items = await readBotItemsCleanupHolds({
-      ...checkedQuery,
-      existingStore: itemHost ? () => itemHost.existingStore(false) : undefined
-    })
-    assertCleanupRunning(signal)
-    if (items.status === 'unverified') {
-      throw new WorkspaceCleanupHold('bot-storage-unverified')
-    }
-    if (items.status === 'ok') {
-      if (items.dispatches.size || items.prsLower.size || items.automations.size) {
-        throw new WorkspaceCleanupHold('bot-work-active')
+    const readItems = () =>
+      readBotItemsCleanupHolds({
+        ...checkedQuery,
+        existingStore: itemHost ? () => itemHost.existingStore(false) : undefined
+      })
+    const assertBotSafety = (
+      items: Awaited<ReturnType<typeof readItems>>,
+      final: boolean
+    ): void => {
+      assertCleanupRunning(signal)
+      if (items.status === 'unverified') {
+        throw new WorkspaceCleanupHold('bot-storage-unverified')
       }
-      if (items.heldWorktreePaths.has(path)) {
+      if (items.status === 'ok') {
+        if (items.dispatches.size || items.prsLower.size || items.automations.size) {
+          throw new WorkspaceCleanupHold('bot-work-active')
+        }
+        if (items.heldWorktreePaths.has(path)) {
+          throw new WorkspaceCleanupHold('bot-workspace-shared')
+        }
+      }
+      // Verify that neither the worker's item snapshot nor its lookup keys changed across the await.
+      const current = readOrchestration()
+      assertNoOrchestrationHold(current, worktreeId)
+      if (
+        JSON.stringify(checkedQuery) !== JSON.stringify(queryFor(current)) ||
+        runtime.botItems !== itemHost ||
+        itemHost?.itemWrites.value !== itemWrites ||
+        (itemHost && itemProfile !== getProfileUserDataPath())
+      ) {
+        throw new WorkspaceCleanupHold('bot-storage-unverified')
+      }
+      const automationIndex = final ? buildBotAutomationIndex(store) : readAutomationIndex()
+      if (automationIndex.status === 'unverified') {
+        throw new WorkspaceCleanupHold('bot-storage-unverified')
+      }
+      if (automationIndex.recurringTargetWorktreeIds.has(worktreeId)) {
         throw new WorkspaceCleanupHold('bot-workspace-shared')
       }
     }
-    // Verify that neither the worker's item snapshot nor its lookup keys changed across the await.
-    const current = readOrchestration()
-    assertNoOrchestrationHold(current, worktreeId)
-    if (
-      JSON.stringify(checkedQuery) !== JSON.stringify(queryFor(current)) ||
-      runtime.botItems !== itemHost ||
-      itemHost?.itemWrites.value !== itemWrites ||
-      (itemHost && itemProfile !== getProfileUserDataPath())
-    ) {
-      throw new WorkspaceCleanupHold('bot-storage-unverified')
-    }
-    const automationIndex = readAutomationIndex()
-    if (automationIndex.status === 'unverified') {
-      throw new WorkspaceCleanupHold('bot-storage-unverified')
-    }
-    if (automationIndex.recurringTargetWorktreeIds.has(worktreeId)) {
-      throw new WorkspaceCleanupHold('bot-workspace-shared')
-    }
+    // Missing checkouts are pruned without a PTY veto.
+    assertBotSafety(await readItems(), Boolean(workspace.input.git.missingCheckout))
     // A terminal can resume while removal waits for its turn and does its Git checks; read it again last.
     const beforePtyStop = async (): Promise<void> => {
+      assertCleanupRunning(signal)
+      const items = await readItems()
+      assertCleanupRunning(signal)
       const evidence = await readWorkspaceCleanupRemovalEvidence(runtime, worktreeId)
       assertCleanupRunning(signal)
       if (!evidence) {
@@ -192,8 +206,7 @@ export async function deleteCheckedWorkspace(args: {
       if (evaluation.action === 'keep') {
         throw new WorkspaceCleanupHold(evaluation.cause)
       }
-      // An open dispatch can keep an idle terminal alive without changing its process evidence.
-      assertNoOrchestrationHold(readOrchestration(), worktreeId)
+      assertBotSafety(items, true)
     }
     if (recheck.action === 'archive') {
       const archived = await runtime.archiveManagedWorktree(selector, { hostId, beforePtyStop })

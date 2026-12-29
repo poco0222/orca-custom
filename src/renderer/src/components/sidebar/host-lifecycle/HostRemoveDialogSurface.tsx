@@ -2,6 +2,7 @@ import React, { useMemo, useRef, useState } from 'react'
 import { ChevronDown, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { cn } from '@/lib/class-names'
+import { Collapse } from '@/components/ui/collapse'
 import {
   Dialog,
   DialogContent,
@@ -120,8 +121,14 @@ function HostRemoveDialogBody({
     })
   }, [target, repos, worktreesByRepo])
 
+  const workspaceCount = sshResolution?.workspaceCount ?? 0
+  const hasWorkspaces = workspaceCount > 0
+  // Folding Advanced away withdraws the choice: nothing irreversible may run from a hidden switch.
+  const removesWorkspaces =
+    allowWorkspaceCleanup && hasWorkspaces && advancedOpen && deleteWorkspaces
+
   const unsavedTargets = useMemo(() => {
-    if (!sshResolution || !deleteWorkspaces || !worktreesByRepo || !detectedWorktreesByRepo) {
+    if (!sshResolution || !removesWorkspaces || !worktreesByRepo || !detectedWorktreesByRepo) {
       return []
     }
     const hostId = toSshExecutionHostId(sshResolution.targetId)
@@ -132,10 +139,7 @@ function HostRemoveDialogBody({
         sshResolution.hostRepoIds.map((repoId) => ({ repoId, hostId }))
       )
     ]
-  }, [deleteWorkspaces, detectedWorktreesByRepo, sshResolution, worktreesByRepo])
-
-  const workspaceCount = sshResolution?.workspaceCount ?? 0
-  const hasWorkspaces = workspaceCount > 0
+  }, [removesWorkspaces, detectedWorktreesByRepo, sshResolution, worktreesByRepo])
 
   // Drop orphaned label overrides so reused host IDs cannot inherit stale names.
   const dropOverridesForHost = (): void => {
@@ -175,7 +179,7 @@ function HostRemoveDialogBody({
             const result = await removeSshHostAndWorkspaces({
               targetId: target.targetId,
               clearWorkspaces:
-                allowWorkspaceCleanup && deleteWorkspaces && sshResolution
+                removesWorkspaces && sshResolution
                   ? () => clearSshHostWorkspaces(sshResolution, confirmedDiscards)
                   : null,
               isCancelled: isStale,
@@ -226,7 +230,7 @@ function HostRemoveDialogBody({
             'auto.components.sidebar.HostRemoveDialog.4d5e6f7a8b',
             'This opens the Orca servers settings where you can remove this server.'
           )
-        : hasWorkspaces
+        : hasWorkspaces && !removesWorkspaces
           ? t(
               'auto.components.sidebar.HostRemoveDialog.hostKeepsWorkspaces',
               'Removes {{host}} and its credentials from this computer. Its {{count}} workspaces stay in Orca — remote files are not touched.',
@@ -265,6 +269,7 @@ function HostRemoveDialogBody({
             type="button"
             variant="ghost"
             size="sm"
+            disabled={busy}
             onClick={() => setAdvancedOpen((v) => !v)}
             aria-expanded={advancedOpen}
             className="-ml-2 text-xs"
@@ -274,36 +279,30 @@ function HostRemoveDialogBody({
               className={cn('size-4 transition-transform', advancedOpen && 'rotate-180')}
             />
           </Button>
-          <div
-            className={cn(
-              'grid overflow-hidden transition-[grid-template-rows] duration-200 ease-out',
-              advancedOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
-            )}
-            aria-hidden={!advancedOpen}
-          >
-            <div className="min-h-0">
-              <div className="flex items-start gap-3 px-1 pt-1">
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={deleteWorkspaces}
-                  onClick={() => setDeleteWorkspaces((v) => !v)}
-                  className="group mt-0.5 flex shrink-0 cursor-pointer items-center rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                >
-                  <SwitchIndicator checked={deleteWorkspaces} />
-                </button>
-                <span className="min-w-0 flex-1 text-xs leading-snug">
-                  <span className="font-medium text-foreground">{deleteOptionLabel}</span>
-                  <span className="mt-0.5 block text-muted-foreground">
-                    {t(
-                      'auto.components.sidebar.HostRemoveDialog.alsoForgetLocalHint',
-                      'Clears them from Orca only. Remote files, worktrees, and branches are left untouched.'
-                    )}
-                  </span>
+          <Collapse open={advancedOpen} keepMounted>
+            <div className="flex items-start gap-3 px-1 pt-1">
+              <button
+                type="button"
+                role="switch"
+                aria-checked={deleteWorkspaces}
+                aria-label={deleteOptionLabel}
+                disabled={busy}
+                onClick={() => setDeleteWorkspaces((v) => !v)}
+                className="group mt-0.5 flex shrink-0 cursor-pointer items-center rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-default disabled:opacity-50"
+              >
+                <SwitchIndicator checked={deleteWorkspaces} />
+              </button>
+              <span className="min-w-0 flex-1 text-xs leading-snug">
+                <span className="font-medium text-foreground">{deleteOptionLabel}</span>
+                <span className="mt-0.5 block text-muted-foreground">
+                  {t(
+                    'auto.components.sidebar.HostRemoveDialog.alsoForgetLocalHint',
+                    'Clears them from Orca only. Remote files, worktrees, and branches are left untouched.'
+                  )}
                 </span>
-              </div>
+              </span>
             </div>
-          </div>
+          </Collapse>
         </div>
       ) : null}
 

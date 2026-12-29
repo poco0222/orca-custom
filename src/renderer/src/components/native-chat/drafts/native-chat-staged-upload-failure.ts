@@ -1,7 +1,10 @@
 // Failed staged-upload states. The host-aware half loads lazily: it reads the store, which statically imports the staged uploads.
 import type * as HostWait from './native-chat-staged-upload-host-wait'
 import type { NativeChatRuntimeSessionAttachmentOwner } from '../attachments/uploads/native-chat-attachment-owner'
-import type { NativeChatStagedUploadState } from './native-chat-staged-uploads'
+import type {
+  NativeChatFailedStagedUpload,
+  NativeChatStagedUploadState
+} from './native-chat-staged-upload-states'
 
 let hostWait: typeof HostWait | null = null
 const hostAnswered = new WeakSet<object>()
@@ -22,16 +25,17 @@ export function hostAnsweredUploadError(message: string): Error {
 export function failedState(
   reason: string,
   scope: string,
+  path: string,
   owner: NativeChatRuntimeSessionAttachmentOwner,
   cause?: unknown
-): NativeChatStagedUploadState {
+): NativeChatFailedStagedUpload {
   const answered = typeof cause === 'object' && cause !== null && hostAnswered.has(cause)
   return hostWait && !answered
-    ? hostWait.failedNativeChatStagedUpload(reason, scope, owner)
-    : { status: 'failed', reason, scope, owner }
+    ? hostWait.failedNativeChatStagedUpload(reason, scope, path, owner)
+    : { status: 'failed', reason, scope, path, owner }
 }
 
-/** Re-syncs the regain watches when a path enters or leaves waiting on its host. */
+/** Re-syncs the regain watches when an upload enters or leaves waiting on its host. */
 export function syncHostWatches(
   prev: NativeChatStagedUploadState | undefined,
   next: NativeChatStagedUploadState | undefined,

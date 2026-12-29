@@ -16,9 +16,10 @@ export async function adoptEditorSaveText(
   const survivor = editorBufferViewIds(store.getState(), recordId).find((id) => open.has(id))
   if (survivor !== undefined) {
     // Flush view-held typing before deciding whether the formatter's input is still current.
-    await flushEditorViewsForSave(store.getState, survivor)
+    const flushed = await flushEditorViewsForSave(store.getState, survivor)
     beforeAdopt?.()
-    if (store.getState().editorDrafts[survivor] === before) {
+    // A frame still owing edits would lose them to a document it never saw.
+    if (flushed && store.getState().editorDrafts[survivor] === before) {
       store.getState().setEditorDraft(survivor, after)
     }
   }

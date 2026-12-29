@@ -122,6 +122,7 @@ export function sameOverlayDraft(a: PersistedOpenFile | undefined, b: PersistedO
     a.worktreeId === b.worktreeId &&
     a.language === b.language &&
     a.isPreview === b.isPreview &&
+    a.readOnly === b.readOnly &&
     a.lastKnownDiskSignature === b.lastKnownDiskSignature
   )
 }

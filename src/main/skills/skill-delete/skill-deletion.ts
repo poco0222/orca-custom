@@ -1,3 +1,5 @@
+import { isDeepStrictEqual } from 'node:util'
+import { guardSkillJournals } from '../transaction-state/skill-journal-guard'
 import { rm } from 'node:fs/promises'
 import { posix as pathPosix, win32 as pathWin32 } from 'node:path'
 import type { Repo } from '../../../shared/repository/repo-types'
@@ -14,7 +16,7 @@ import {
   recoverSkillDeleteTransaction,
   skillDeleteJournalPath,
   writeSkillDeleteJournal,
-  type SkillDeleteJournalMove,
+  readSkillDeleteRecoveryJournal,
   type SkillDeleteJournalV1
 } from './skill-delete-recovery'
 import {
@@ -30,7 +32,10 @@ import {
   acquireSkillInstallLock,
   skillInstallLockPath
 } from '../transaction-state/skill-install-lock'
-import { removeSkillInstallReceipt } from '../transaction-state/skill-install-provenance'
+import {
+  readSkillInstallReceiptStrict,
+  removeSkillInstallReceipt
+} from '../transaction-state/skill-install-provenance'
 import type { SkillInstallFilesystem } from '../filesystem/skill-install-filesystem'
 import type { SkillProviderRootOverrides } from '../providers/skill-provider-destinations'
 import { recordSkillDeleteOperation } from '../observability/skill-operation-observability'
@@ -59,7 +64,7 @@ export async function previewSkillDeletion(
 export async function deleteSkills(input: SkillDeleteServiceInput): Promise<SkillDeleteResult> {
   const resolved = await buildSkillDeletePlan(input)
   const skills: SkillDeleteResultEntry[] = []
-  for (const entry of resolved.plan.skills) {
+  for (const [index, entry] of resolved.plan.skills.entries()) {
     skills.push(
       entry.blocked
         ? {
@@ -69,7 +74,7 @@ export async function deleteSkills(input: SkillDeleteServiceInput): Promise<Skil
             blocked: entry.blocked,
             removedPaths: []
           }
-        : await deleteOneSkill(entry, resolved, input)
+        : await deleteOneSkill(entry, resolved, input, index)
     )
   }
   // Clear coalesced, per-root and retained pre-delete answers or the removed skill row reappears.
@@ -90,17 +95,22 @@ export async function deleteSkills(input: SkillDeleteServiceInput): Promise<Skil
   return { operationId: resolved.plan.operationId, skills }
 }
 
-async function deleteOneSkill(
-  entry: SkillDeletePlanEntry,
-  resolved: ResolvedSkillDeletePlan,
-  input: SkillDeleteServiceInput
-): Promise<SkillDeleteResultEntry> {
+function deletionLockKey(entry: SkillDeletePlanEntry, resolved: ResolvedSkillDeletePlan): string {
   const api = nativeSkillPathSemantics().sep === '\\' ? pathWin32 : pathPosix
   const canonical = entry.placements.find((placement) => placement.kind === 'canonical')
   // Install locks literal placement paths, so realpath keys would not contend under symlinked homes. Without canonical placement, prefer an owned alias over external content.
-  const lockKeyPath = resolved.toFilesystemPath(
+  return resolved.toFilesystemPath(
     canonical?.path ?? entry.placements[0]?.path ?? api.dirname(entry.canonicalPath)
   )
+}
+
+async function deleteOneSkill(
+  entry: SkillDeletePlanEntry,
+  resolved: ResolvedSkillDeletePlan,
+  input: SkillDeleteServiceInput,
+  index: number
+): Promise<SkillDeleteResultEntry> {
+  const lockKeyPath = deletionLockKey(entry, resolved)
   let releaseLock: (() => Promise<void>) | undefined
   try {
     releaseLock = await acquireSkillInstallLock({
@@ -111,11 +121,38 @@ async function deleteOneSkill(
     return { id: entry.id, name: entry.name, status: 'busy', removedPaths: [] }
   }
   try {
-    return await runStagedDeletion(entry, resolved, input, lockKeyPath)
+    await guardSkillJournals(input.stateDirectory, lockKeyPath, 'delete')
+    await recoverSkillDeleteTransaction(input.stateDirectory, lockKeyPath, input.filesystem)
+    if (await readSkillDeleteRecoveryJournal(input.stateDirectory, lockKeyPath)) {
+      throw new Error('skill-delete-recovery-conflict')
+    }
+    const fresh = await buildSkillDeletePlan({
+      ...input,
+      request: { ...input.request, skills: [input.request.skills[index]] }
+    })
+    const latest = fresh.plan.skills[0]
+    if (
+      latest.blocked ||
+      fresh.observedTimes[0] !== resolved.observedTimes[index] ||
+      latest.canonicalPath !== entry.canonicalPath ||
+      deletionLockKey(latest, fresh) !== lockKeyPath ||
+      !isDeepStrictEqual(latest.placements, entry.placements)
+    ) {
+      return {
+        id: entry.id,
+        name: entry.name,
+        status: 'skipped',
+        blocked: latest.blocked ?? 'stale',
+        removedPaths: []
+      }
+    }
+    try {
+      return await runStagedDeletion(latest, fresh, input, lockKeyPath)
+    } catch (error) {
+      await recoverSkillDeleteTransaction(input.stateDirectory, lockKeyPath, input.filesystem)
+      throw error
+    }
   } catch {
-    await recoverSkillDeleteTransaction(input.stateDirectory, lockKeyPath, input.filesystem).catch(
-      () => undefined
-    )
     return { id: entry.id, name: entry.name, status: 'failed', removedPaths: [] }
   } finally {
     await releaseLock()
@@ -128,6 +165,7 @@ async function runStagedDeletion(
   input: SkillDeleteServiceInput,
   lockKeyPath: string
 ): Promise<SkillDeleteResultEntry> {
+  const receipt = await readSkillInstallReceiptStrict(input.stateDirectory, lockKeyPath)
   const moves = planSkillDeleteMoves(entry.placements, resolved.toFilesystemPath)
   const journal = (
     phase: SkillDeleteJournalV1['phase'],
@@ -139,6 +177,7 @@ async function runStagedDeletion(
     canonicalPath: lockKeyPath,
     wslDistro: input.wslDistro ?? null,
     allowedRoots: resolved.rootPaths.map(resolved.toFilesystemPath),
+    receipt,
     movedCount,
     moves
   })
@@ -167,7 +206,17 @@ async function runStagedDeletion(
   const removal = await removeStagedSkillDeleteMoves(moves, input.filesystem)
   let receiptRemoved = true
   try {
-    await removeSkillInstallReceipt(input.stateDirectory, lockKeyPath)
+    if (
+      !isDeepStrictEqual(
+        receipt,
+        await readSkillInstallReceiptStrict(input.stateDirectory, lockKeyPath)
+      )
+    ) {
+      throw new Error('skill-delete-recovery-conflict')
+    }
+    if (receipt) {
+      await removeSkillInstallReceipt(input.stateDirectory, lockKeyPath)
+    }
   } catch {
     receiptRemoved = false
   }
@@ -179,7 +228,7 @@ async function runStagedDeletion(
     name: entry.name,
     // Full staging removes discovered content; receipt-cleanup failure keeps its retry journal.
     status: removal.unremoved.length > 0 ? 'partial' : 'deleted',
-    removedPaths: sourcePathsFor(moves, removal.removedPaths),
+    removedPaths: removal.removedPaths,
     ...(removal.unremoved.length > 0 ? { stagedPaths: removal.unremoved } : {})
   }
 }
@@ -191,12 +240,4 @@ async function failedStagingResult(
 ): Promise<SkillDeleteResultEntry> {
   await rm(skillDeleteJournalPath(stateDirectory, lockKeyPath), { force: true })
   return { id: entry.id, name: entry.name, status: 'failed', removedPaths: [] }
-}
-
-function sourcePathsFor(
-  moves: readonly SkillDeleteJournalMove[],
-  removedSourcePaths: readonly string[]
-): string[] {
-  const removed = new Set(removedSourcePaths)
-  return moves.filter((move) => removed.has(move.sourcePath)).map((move) => move.sourcePath)
 }

@@ -25,6 +25,8 @@ export function enqueueFederationRelay(
     settleRemoteOutcome?: WorkerReportOutcome
     answerSenderReport?: unknown
     remoteQuestion?: true
+    /** Retire superseded items in this write before counting pending items. Skipped on replay. */
+    beforeQuotaCheck?: () => void
     onInserted?: (sequence: number) => void
   }
 ): FederationRelayItemRow {
@@ -102,6 +104,7 @@ export function enqueueFederationRelay(
         return identicalReport
       }
     }
+    params.beforeQuotaCheck?.()
     const quota = this.db
       .prepare(
         `SELECT COUNT(*) AS count, COALESCE(SUM(byte_count), 0) AS bytes

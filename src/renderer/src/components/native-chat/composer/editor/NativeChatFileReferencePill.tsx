@@ -25,7 +25,7 @@ import {
   retryNativeChatStagedUpload,
   uploadProgressPercent,
   useNativeChatStagedUploadState
-} from '../../drafts/native-chat-staged-uploads'
+} from '../../drafts/native-chat-staged-upload-states'
 import {
   explainNativeChatVideoNotesUnavailable,
   isNativeChatVideoPath
@@ -74,7 +74,7 @@ export function NativeChatFileReferencePill({ node, selected }: NodeViewProps): 
   )
   const unsaved = state === 'unsaved'
   const pasted = unsaved || Boolean(pasteId) || isNativeChatPastedTextPath(path)
-  const uploadState = useNativeChatStagedUploadState(path || undefined)
+  const uploadState = useNativeChatStagedUploadState(scope, path)
   const uploadProgress = uploadProgressPercent(uploadState)
   const uploadFailed = uploadState?.status === 'failed'
   // A video in the message box opens as any file does; notes on its frames are made from a link in
@@ -159,7 +159,7 @@ export function NativeChatFileReferencePill({ node, selected }: NodeViewProps): 
           onMouseDown={(e) => e.preventDefault()}
           onClick={(e) => {
             e.stopPropagation()
-            retryNativeChatStagedUpload(path)
+            retryNativeChatStagedUpload(uploadState)
           }}
           title={uploadState.reason}
           aria-label={t('components.native-chat.composer.retryUpload', 'Retry upload')}

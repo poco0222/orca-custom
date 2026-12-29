@@ -8,11 +8,13 @@ import type { CodexRestartNotice } from '@/store/terminals/terminal-contracts'
 import { shouldFocusMobileDriverAction } from '../mobile-driver/mobile-driver-overlay-focus'
 import {
   codexDestinationAccountKey,
-  collectCodexBulkHostAttention,
-  collectCodexBulkRestartGroup,
+  selectCodexBulkRestartPeerCount
+} from '@/components/status-bar/accounts/codex-restart-status-summary'
+import { collectCodexBulkRestartGroup } from './codex-bulk-restart-group'
+import {
+  collectCodexIdleCandidateAttention,
   evaluateCodexBulkRestartPlan,
   freezeCodexBulkRestartSnapshot,
-  selectCodexBulkRestartPeerCount,
   type FrozenCodexBulkRestartSnapshot
 } from './codex-bulk-restart-scope'
 import {
@@ -151,20 +153,14 @@ function LoudRestartOverlay({
       onRestart()
       return
     }
-    const plan = evaluateCodexBulkRestartPlan(state, group)
-    if (plan.requiresConfirmation) {
-      setConfirmSnapshot(freezeCodexBulkRestartSnapshot(ptyId, plan))
-      rootRef.current?.focus()
-      return
-    }
-    const singleWorktreeId = group.candidates[0]?.worktreeId
-    if (!singleWorktreeId) {
-      return
-    }
+    const checked = freezeCodexBulkRestartSnapshot(
+      ptyId,
+      evaluateCodexBulkRestartPlan(state, group)
+    )
     const expectedDestinationKey = group.destinationKey
     const requestGen = ++bulkCheckGenRef.current
     setCheckingBulk(true)
-    void collectCodexBulkHostAttention(state, singleWorktreeId).then((hostAttention) => {
+    void collectCodexIdleCandidateAttention(state, checked.candidates).then((hostAttention) => {
       if (bulkCheckGenRef.current !== requestGen) {
         return
       }
@@ -191,7 +187,6 @@ function LoudRestartOverlay({
       }
       queueValidatedCodexBulkRestarts(latestState, {
         originPtyId: ptyId,
-        runtimeLaneKey: verifiedPlan.runtimeLaneKey,
         destinationAccount: verifiedPlan.destinationAccount,
         survivors: snapshot.candidates
       })
@@ -217,7 +212,6 @@ function LoudRestartOverlay({
     setConfirmSnapshot(null)
     queueValidatedCodexBulkRestarts(state, {
       originPtyId: ptyId,
-      runtimeLaneKey: activeConfirmSnapshot.runtimeLaneKey,
       destinationAccount: activeConfirmSnapshot.destinationAccount,
       survivors: revalidated.survivors
     })

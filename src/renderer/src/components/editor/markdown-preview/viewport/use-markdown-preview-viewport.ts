@@ -53,7 +53,6 @@ export function useMarkdownPreviewViewport({
     activeAnnotationBlockKeyRef,
     annotationSelectionRef,
     setActiveAnnotationBlockKey,
-    reviewNotesCopiedResetTimerRef,
     copiedReviewNoteResetTimerRef,
     reviewNotesCopyMountedRef,
     attentionReviewCommentTimeoutRef,
@@ -100,13 +99,6 @@ export function useMarkdownPreviewViewport({
     setActiveMatchIndex(-1)
   }, [setActiveMatchIndex, setIsSearchOpen, setQuery])
 
-  const clearReviewNotesCopiedResetTimer = useCallback((): void => {
-    if (reviewNotesCopiedResetTimerRef.current !== null) {
-      window.clearTimeout(reviewNotesCopiedResetTimerRef.current)
-      reviewNotesCopiedResetTimerRef.current = null
-    }
-  }, [reviewNotesCopiedResetTimerRef])
-
   const clearCopiedReviewNoteResetTimer = useCallback((): void => {
     if (copiedReviewNoteResetTimerRef.current !== null) {
       window.clearTimeout(copiedReviewNoteResetTimerRef.current)
@@ -121,13 +113,11 @@ export function useMarkdownPreviewViewport({
     const reviewTimeouts = pendingReviewActionTimeoutIdsRef.current
     pendingReviewActionTimeoutIdsRef.current = []
     clearMarkdownPreviewReviewTimers(attentionReviewCommentTimeoutRef, reviewTimeouts)
-    clearReviewNotesCopiedResetTimer()
     clearCopiedReviewNoteResetTimer()
     cancelMarkdownPreviewEditorRevealFrames({ current: reviewFrames })
   }, [
     attentionReviewCommentTimeoutRef,
     clearCopiedReviewNoteResetTimer,
-    clearReviewNotesCopiedResetTimer,
     pendingReviewActionFrameIdsRef,
     pendingReviewActionTimeoutIdsRef,
     reviewActionFrameGenerationRef
@@ -307,7 +297,6 @@ export function useMarkdownPreviewViewport({
   return {
     moveToMatch,
     closeSearch,
-    clearReviewNotesCopiedResetTimer,
     clearCopiedReviewNoteResetTimer,
     setRootRef,
     scrollToAnchor,

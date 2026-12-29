@@ -8,6 +8,7 @@ import {
 } from '@/lib/editor/file-operations/editor-file-operation-provenance'
 import { createUntitledMarkdownFile } from '@/lib/editor/file-operations/create-untitled-markdown'
 import { translate } from '@/i18n/i18n'
+import { afterPendingEntityTabs } from '@/runtime/workspace-layout/intents/layout-owner-pending-tabs'
 import { getDiskBaselineSignature } from '../../../../../../shared/file-write/disk-baseline-signature'
 import {
   recordSelfWrite,
@@ -97,6 +98,11 @@ export async function reopenClosedUnsavedFiles(
         store.setLastKnownDiskSignature(fileId, getDiskBaselineSignature(''))
         store.setEditorDraft(fileId, file.content)
         store.markFileDirty(fileId, true)
+        // Why: a refused open closes the file and its draft with it, so the text is not recovered yet.
+        await new Promise<void>((resolve) => afterPendingEntityTabs(worktreeId, fileId, resolve))
+        if (!useAppStore.getState().openFiles.some((open) => open.id === fileId)) {
+          failed.push(file)
+        }
       }
     } catch (error) {
       failed.push(file)

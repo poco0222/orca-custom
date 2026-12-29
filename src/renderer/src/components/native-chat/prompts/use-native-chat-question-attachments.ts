@@ -1,4 +1,11 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, type ClipboardEvent } from 'react'
+import {
+  useCallback,
+  useContext,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  type ClipboardEvent
+} from 'react'
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
@@ -8,6 +15,8 @@ import { AGENT_SESSION_QUESTION_ANSWER_MAX_ATTACHMENTS } from '../../../../../sh
 import { clipboardEventImageFile } from '../../../../../shared/native-chat/input/composer/native-chat-clipboard-event'
 import {
   KEPT_PROMPT_VIEWS,
+  NativeChatViewTabContext,
+  readNativeChatViewMemory,
   useNativeChatViewState
 } from '../pane/ownership/native-chat-view-memory'
 import { useNativeChatFileDrops } from '../attachments/intake/use-native-chat-file-drops'
@@ -74,8 +83,10 @@ export function useNativeChatQuestionAttachments({
   disabled: boolean
   collapsed: boolean
 }): NativeChatQuestionAttachments {
+  const viewKey = memoryKey === undefined ? undefined : `question-attachments:${memoryKey}`
+  const viewTab = useContext(NativeChatViewTabContext)
   const [items, setItems] = useNativeChatViewState<NativeChatQuestionAttachment[]>(
-    memoryKey === undefined ? undefined : `question-attachments:${memoryKey}`,
+    viewKey,
     [],
     KEPT_PROMPT_VIEWS
   )
@@ -116,6 +127,18 @@ export function useNativeChatQuestionAttachments({
       return true
     },
     [write]
+  )
+
+  // From the tab's memory: a view that replaced this one may have removed the file meanwhile.
+  const has = useCallback(
+    (id: string): boolean => {
+      const kept =
+        viewTab && viewKey !== undefined
+          ? readNativeChatViewMemory<NativeChatQuestionAttachment[]>(viewTab, viewKey)
+          : itemsRef.current
+      return kept?.some((item) => item.id === id && item.path === null) === true
+    },
+    [viewKey, viewTab]
   )
 
   const begin = useCallback(
@@ -162,12 +185,13 @@ export function useNativeChatQuestionAttachments({
   const pendingChips = useMemo<NativeChatPendingAttachmentChips>(
     () => ({
       begin: (_previewUrl, pendingName) => begin(pendingName ?? pastedImageName()),
+      has,
       resolve: (id, path, connectionId) => update(id, path, connectionId),
       drop: (id) => update(id, null),
       attachReferences: (references) =>
         references.map(({ id, path }) => update(id, path)).some(Boolean)
     }),
-    [begin, update]
+    [begin, has, update]
   )
 
   // Local files skip the upload: the intake hands their paths here, through its chips when it has them.

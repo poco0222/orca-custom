@@ -10,6 +10,7 @@ import {
   resolveTerminalPasteRuntimeEnvironmentId
 } from './terminal-paste-runtime'
 import {
+  captureTerminalPanePasteTarget,
   isTerminalPanePasteFocusCurrent,
   isTerminalPanePasteTargetCurrent
 } from './terminal-paste-target-state'
@@ -66,11 +67,14 @@ export function createTerminalPanePasteExecution(
     pane: ManagedPane,
     source: TerminalPasteSource,
     activeElementAtDispatch: Element | null,
+    isTargetCurrent: () => boolean,
     text: string,
     options?: TerminalPasteTextOptions
   ): Promise<boolean> => {
     const transport = paneTransportsRef.current.get(pane.id)
     const ptyId = transport?.getPtyId() ?? null
+    const isTargetMounted = (): boolean =>
+      isTargetCurrent() && isPanePasteTargetMounted(pane, transport, ptyId)
     const keyboardOwnedPaste =
       source === 'keyboard' || source === 'paste-event' || source === 'app-menu'
     const execution = await pasteTextIntoTerminalPane({
@@ -87,7 +91,7 @@ export function createTerminalPanePasteExecution(
       transport,
       inputKind: 'driving',
       isTargetCurrent: () => {
-        if (!isPanePasteTargetMounted(pane, transport, ptyId)) {
+        if (!isTargetMounted()) {
           return false
         }
         return isTerminalPanePasteFocusCurrent({
@@ -96,7 +100,7 @@ export function createTerminalPanePasteExecution(
           paneContainer: pane.container
         })
       },
-      canContinue: () => isPanePasteTargetMounted(pane, transport, ptyId),
+      canContinue: isTargetMounted,
       planOptions: options
     })
     if (execution.status !== 'pasted') {
@@ -134,6 +138,9 @@ export function createTerminalPanePasteExecution(
       : undefined
   }
 
+  const capturePanePasteTarget = (pane: ManagedPane): (() => boolean) =>
+    captureTerminalPanePasteTarget({ managerRef, paneTransportsRef, pane })
+
   const createPaneClipboardCopiedFiles = (pane: ManagedPane) =>
     createTerminalClipboardCopiedFiles({
       managerRef,
@@ -151,16 +158,18 @@ export function createTerminalPanePasteExecution(
       readClipboardContent = window.api.ui.readClipboardPasteContent,
       eventCopiedFilePaths,
       eventCarriedFiles = false,
-      isUnreadWindowsClipboardFallback = false
+      unreadWindowsClipboardTarget = null
     }: {
       readClipboardContent?: (
         options: ReadClipboardPasteContentOptions
       ) => Promise<ClipboardPasteContent>
       eventCopiedFilePaths?: string[]
       eventCarriedFiles?: boolean
-      isUnreadWindowsClipboardFallback?: boolean
+      /** This event continues an earlier paste, so it keeps that paste's target. */
+      unreadWindowsClipboardTarget?: (() => boolean) | null
     } = {}
   ): void => {
+    const isTargetCurrent = unreadWindowsClipboardTarget ?? capturePanePasteTarget(pane)
     const connectionId = getConnectionId(worktreeId) ?? null
     const runtimeEnvironmentId = resolveTerminalPasteRuntimeEnvironmentId(
       useAppStore.getState(),
@@ -178,7 +187,10 @@ export function createTerminalPanePasteExecution(
       onLocalImagePasted: (path) => recordRecentTerminalImage(pane.terminal, path, true),
       protectedMultilineTextPasteOptions: resolvePaneProtectedMultilinePasteOptions(pane),
       pasteText: (text, options) =>
-        executePanePasteText(pane, source, activeElementAtDispatch, text, options),
+        executePanePasteText(pane, source, activeElementAtDispatch, isTargetCurrent, text, options),
+      isTargetCurrent,
+      onTargetReplaced: () =>
+        setTerminalError(formatTerminalPasteExecutionError('target-disconnected')),
       onTextPasteError: () =>
         setTerminalError(formatTerminalPasteExecutionError('payload-too-large')),
       onImagePasteError: (error) => setTerminalError(formatClipboardImagePasteError(error))
@@ -186,11 +198,11 @@ export function createTerminalPanePasteExecution(
       .then((result) => {
         // The paste event this may trigger must not fall back again.
         if (source === 'keyboard') {
-          requestNativePasteForUnreadWindowsClipboard(result, pane)
+          requestNativePasteForUnreadWindowsClipboard(result, pane, isTargetCurrent)
         } else if (
-          isUnreadWindowsClipboardFallback ||
+          unreadWindowsClipboardTarget ||
           !eventCarriedFiles ||
-          !requestNativePasteForUnreadWindowsClipboard(result, pane)
+          !requestNativePasteForUnreadWindowsClipboard(result, pane, isTargetCurrent)
         ) {
           reportUnpastedClipboardEventFiles(result, eventCarriedFiles)
         }
@@ -201,6 +213,7 @@ export function createTerminalPanePasteExecution(
   }
 
   return {
+    capturePanePasteTarget,
     createPaneClipboardCopiedFiles,
     executePanePasteText,
     pasteFromClipboard,

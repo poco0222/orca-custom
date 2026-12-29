@@ -5,7 +5,10 @@ import {
   type WslMoveCutoverPhase,
   WSL_MOVE_CUTOVER_PHASES
 } from '../../../../shared/wsl-move/wsl-move-cutover'
-import { scanWslMoveCutovers } from '../cutover-recovery/wsl-move-cutover-journal'
+import {
+  scanWslMoveCutovers,
+  partitionWslMoveChains
+} from '../cutover-recovery/wsl-move-cutover-journal'
 import { comparableWslPath } from '../manifest-scope/wsl-move-comparable-path'
 import type { WslMappedDrive } from '../../../../shared/wsl-move/wsl-mapped-drive-paths'
 import { wslMoveScopeRootPaths } from '../manifest-scope/wsl-move-scope-roots'
@@ -89,6 +92,8 @@ export function withWslDriveUncConversions(
 export function wslMoveFenceFromCutovers(
   cutovers: readonly Readonly<WslMoveCutover>[]
 ): WslMoveFenceState {
+  // A broken chain still proves its surviving scopes. Keep committed rows hidden and freeze all known sessions.
+  const { incomplete } = partitionWslMoveChains(cutovers)
   const fenced = { repoIds: new Set<string>(), folderWorkspaceIds: new Set<string>() }
   const hidden = { repoIds: new Set<string>(), folderWorkspaceIds: new Set<string>() }
   const sessionFrozen = { repoIds: new Set<string>(), folderWorkspaceIds: new Set<string>() }
@@ -99,12 +104,13 @@ export function wslMoveFenceFromCutovers(
   const fencedRoots: WslMoveFencedRoots[] = []
   for (const cutover of cutovers) {
     const index = phaseIndex(cutover.phase)
-    const target = index >= HIDDEN_FROM ? hidden : index >= FENCED_FROM ? fenced : null
+    const broken = incomplete.has(cutover.journalKey)
+    const target = index >= HIDDEN_FROM ? hidden : broken || index >= FENCED_FROM ? fenced : null
     if (!target) {
       continue
     }
     addScope(target, cutover)
-    if (target === fenced) {
+    if (broken || target === fenced) {
       fencedRoots.push(fencedRootsOf(cutover))
     }
     if (target === hidden) {
@@ -113,7 +119,7 @@ export function wslMoveFenceFromCutovers(
       scopeFolderWorkspaceIds.forEach((id) => hostDistro.folderWorkspaceIds.set(id, distro))
     }
     // Keep retained sessions frozen even after the destination commits.
-    if (index >= SESSION_FROZEN_FROM) {
+    if (broken || index >= SESSION_FROZEN_FROM) {
       addScope(sessionFrozen, cutover)
     }
   }

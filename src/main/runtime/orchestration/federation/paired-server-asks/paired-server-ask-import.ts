@@ -13,6 +13,7 @@ import {
 import type { PeerMailSender } from '../../../../../shared/rpc-contract/orchestration/orchestration-peer-mail-params'
 import { botOfAddress, parseBotAddress } from '../../../../../shared/bot-roster'
 import { toSafeDisplayLine } from '../../../../../shared/text/display-text-safety'
+import { safeJson } from '../peer-mail/peer-mail-json'
 import { queuePeerMailReply } from '../peer-mail/peer-mail-delivery'
 import { notifyPeerMailQueued } from '../peer-mail/peer-mail-waiters'
 import { peerMailSenderSnapshot } from '../peer-mail/peer-mail-sender-snapshot'
@@ -251,16 +252,20 @@ export async function importPairedServerItem(
   const json = safeJson(item.payload)
   if (item.kind === 'client_ask_withdraw') {
     const withdrawn = Withdrawn.safeParse(json)
-    const card = withdrawn.success ? getPairedServerAsk(db, withdrawn.data.requestId) : undefined
+    const held = withdrawn.success ? getPairedServerAsk(db, withdrawn.data.requestId) : undefined
     // Only the server and conversation that sent it can take it back.
     if (
-      card &&
-      card.environment_id === asks.environmentId &&
-      card.conversation_id === item.conversationId &&
-      dropPairedServerAsk(db, card.message_id, 'card')
+      held &&
+      held.environment_id === asks.environmentId &&
+      held.conversation_id === item.conversationId &&
+      held.server_key === asks.serverKey &&
+      knownConversation(db, asks, item.conversationId) &&
+      dropPairedServerAsk(db, held.message_id)
     ) {
       // The server's prompt may move to the agent its next waiting ask names.
-      notifyPairedServerCardsChanged(runtime)
+      if (held.state === 'card') {
+        notifyPairedServerCardsChanged(runtime)
+      }
     }
     return { card: false }
   }
@@ -328,12 +333,4 @@ function isHeld(db: OrchestrationDb, messageId: string, state?: 'card'): boolean
       )
       .get(messageId, state ?? null) !== undefined
   )
-}
-
-export function safeJson(value: string): unknown {
-  try {
-    return JSON.parse(value)
-  } catch {
-    return null
-  }
 }

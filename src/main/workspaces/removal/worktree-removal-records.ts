@@ -1,11 +1,13 @@
 // The sidecar persists before deletion without waiting for batched profile writes or entering profile exports.
+import { lstat, readFile } from 'node:fs/promises'
+import { getErrorCode } from '../../git/worktrees/worktree-operation-options'
+import { getPathOps } from './worktree-removal-home-guard'
 import {
-  readSidecarSnapshot,
   sidecarSnapshotFile,
   withSidecarSnapshotQueue,
   writeSidecarSnapshot
 } from '../../filesystem/sidecar-snapshot-file'
-import { isWorktreeTrashPath } from './worktree-trash'
+import { isWorktreeTrashPath } from './worktree-trash-rename'
 
 const RECORDS_FILE_NAME = 'orca-worktree-removals.json'
 const RECORDS_VERSION = 1
@@ -49,9 +51,22 @@ function parseFailure(value: unknown): WorktreeRemovalFailure | null | undefined
   if (value === undefined) {
     return undefined
   }
-  return isRecord(value) && typeof value.message === 'string' && typeof value.failedAt === 'number'
+  return isRecord(value) &&
+    typeof value.message === 'string' &&
+    typeof value.failedAt === 'number' &&
+    Number.isFinite(value.failedAt)
     ? { message: value.message, failedAt: value.failedAt }
     : null
+}
+
+function isTrashSibling(path: string, trash: string): boolean {
+  const ops = getPathOps(path)
+  return (
+    isWorktreeTrashPath(trash) &&
+    ops.isAbsolute(trash) &&
+    ops.relative(path, trash) !== '' &&
+    ops.relative(ops.dirname(ops.resolve(path)), ops.dirname(ops.resolve(trash))) === ''
+  )
 }
 
 function parseRecord(value: unknown): WorktreeRemovalRecord | null {
@@ -64,12 +79,19 @@ function parseRecord(value: unknown): WorktreeRemovalRecord | null {
     typeof value.repoPath !== 'string' ||
     typeof value.worktreePath !== 'string' ||
     (value.trashPath !== undefined &&
-      (typeof value.trashPath !== 'string' || !isWorktreeTrashPath(value.trashPath))) ||
+      (typeof value.trashPath !== 'string' ||
+        !isTrashSibling(value.worktreePath, value.trashPath))) ||
+    !value.worktreeId ||
+    !value.repoId ||
+    !getPathOps(value.repoPath).isAbsolute(value.repoPath) ||
+    !getPathOps(value.worktreePath).isAbsolute(value.worktreePath) ||
+    (value.gitdir !== undefined && (typeof value.gitdir !== 'string' || !value.gitdir)) ||
     typeof value.branch !== 'string' ||
     typeof value.head !== 'string' ||
     typeof value.deleteBranch !== 'boolean' ||
     typeof value.force !== 'boolean' ||
-    typeof value.requestedAt !== 'number'
+    typeof value.requestedAt !== 'number' ||
+    !Number.isFinite(value.requestedAt)
   ) {
     return null
   }
@@ -96,11 +118,43 @@ export function worktreeRemovalRecordsFile(directory: string): string {
 export async function readWorktreeRemovalRecords(
   directory: string
 ): Promise<WorktreeRemovalRecord[]> {
-  const parsed = await readSidecarSnapshot(worktreeRemovalRecordsFile(directory))
-  if (!isRecord(parsed) || parsed.version !== RECORDS_VERSION || !Array.isArray(parsed.removals)) {
-    return []
+  const file = worktreeRemovalRecordsFile(directory)
+  let raw: string
+  try {
+    raw = new TextDecoder('utf-8', { fatal: true }).decode(await readFile(file))
+  } catch (error) {
+    if (getErrorCode(error) === 'ENOENT') {
+      // A dangling link or transient read failure must not authorize overwriting the journal.
+      try {
+        await lstat(file)
+      } catch (probeError) {
+        if (getErrorCode(probeError) === 'ENOENT') {
+          return []
+        }
+        throw probeError
+      }
+    }
+    throw error
   }
-  return parsed.removals.flatMap((entry) => parseRecord(entry) ?? [])
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(raw)
+  } catch {
+    // JSON.parse diagnostics may quote the contents of the journal.
+    throw new Error('Malformed workspace deletion journal')
+  }
+  if (!isRecord(parsed) || parsed.version !== RECORDS_VERSION || !Array.isArray(parsed.removals)) {
+    throw new Error('Invalid or unsupported workspace deletion journal')
+  }
+  const ids = new Set<string>()
+  return parsed.removals.map((entry: unknown) => {
+    const record = parseRecord(entry)
+    if (!record || ids.has(record.worktreeId)) {
+      throw new Error('Invalid workspace deletion record')
+    }
+    ids.add(record.worktreeId)
+    return record
+  })
 }
 
 /** Read current records when the queued write runs so newer state wins; returning null skips a redundant write. */

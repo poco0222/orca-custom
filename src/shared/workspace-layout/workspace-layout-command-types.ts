@@ -352,6 +352,8 @@ export type LayoutApplyReply = (
 ) & { frameSeq?: number }
 
 export type LayoutContext = {
+  /** Read-only tabs can carry another buffer's unsaved text in the desktop view. */
+  hasEditorDraft?: (workspace: string, file: LayoutModel.LayoutEditorFile) => boolean
   visibility?: LayoutClientVisibility
   mintId: () => string
   /** Pane ids must be UUIDs (pane keys and PTY env carry them). */

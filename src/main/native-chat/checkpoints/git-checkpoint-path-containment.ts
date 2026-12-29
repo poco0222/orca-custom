@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import type { BigIntStats } from 'node:fs'
 import { lstat, readdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { parseWslUncPath, toWindowsWslUncPath } from '../../../shared/file-access/wsl-paths'
@@ -110,19 +111,52 @@ async function isBareGitRepoDir(dirPath: string, names: readonly string[]): Prom
   if (!names.includes('HEAD') || !names.includes('objects') || !names.includes('refs')) {
     return false
   }
-  try {
-    const [headInfo, objInfo, refsInfo] = await Promise.all([
-      lstat(path.join(dirPath, 'HEAD')),
-      lstat(path.join(dirPath, 'objects')),
-      lstat(path.join(dirPath, 'refs'))
-    ])
-    if (!headInfo.isFile() || !objInfo.isDirectory() || !refsInfo.isDirectory()) {
-      return false
-    }
-    const head = (await readFile(path.join(dirPath, 'HEAD'), 'utf8')).trim()
-    return head.startsWith('ref:') || /^[0-9a-f]{40,64}$/.test(head)
-  } catch {
+  const [headInfo, objInfo, refsInfo] = await Promise.all([
+    lstat(path.join(dirPath, 'HEAD')),
+    lstat(path.join(dirPath, 'objects')),
+    lstat(path.join(dirPath, 'refs'))
+  ])
+  if (!headInfo.isFile() || !objInfo.isDirectory() || !refsInfo.isDirectory()) {
     return false
+  }
+  const head = (await readFile(path.join(dirPath, 'HEAD'), 'utf8')).trim()
+  return head.startsWith('ref:') || /^[0-9a-f]{40,64}$/.test(head)
+}
+
+export class CleanDirectoryHistory {
+  private readonly parents = new Map<string, BigIntStats>()
+
+  constructor(private readonly startedAtNs: bigint) {}
+
+  unchanged(current: string, info: BigIntStats, isRoot = false): boolean {
+    const prior = this.parents.get(current)
+    if (!prior) {
+      return isRoot || (info.mtimeNs <= this.startedAtNs && info.ctimeNs <= this.startedAtNs)
+    }
+    return (
+      info.isDirectory() &&
+      info.dev === prior.dev &&
+      info.ino === prior.ino &&
+      info.mode === prior.mode &&
+      info.size === prior.size &&
+      info.mtimeNs === prior.mtimeNs &&
+      info.ctimeNs === prior.ctimeNs
+    )
+  }
+
+  // A rename changes only the direct parent. Never bless a change predating our move.
+  async trackParent(parent: string) {
+    const before = await lstat(parent, { bigint: true })
+    if (!before.isDirectory() || !this.unchanged(parent, before)) {
+      return undefined
+    }
+    return async () => {
+      const after = await lstat(parent, { bigint: true })
+      if (before.dev !== after.dev || before.ino !== after.ino || before.mode !== after.mode) {
+        throw new Error(`Directory replaced during rewind: ${parent}`)
+      }
+      this.parents.set(parent, after)
+    }
   }
 }
 
@@ -136,7 +170,8 @@ export type DirectoryTreeSnapshot = {
  * (without following symlinks) plus bare-repo detection so post-rename verification detects swaps/additions.
  */
 export async function snapshotDirectoryTree(
-  hostDirPath: string
+  hostDirPath: string,
+  clean?: CleanDirectoryHistory
 ): Promise<DirectoryTreeSnapshot | null> {
   try {
     const hash = createHash('sha256')
@@ -144,6 +179,10 @@ export async function snapshotDirectoryTree(
     const walk = async (current: string, relPrefix: string, isRoot: boolean): Promise<boolean> => {
       const info = await lstat(current, { bigint: true })
       if (isRoot && !info.isDirectory()) {
+        return false
+      }
+      // A save can preserve mtime. Check ctime too, before the first snapshot becomes our baseline.
+      if (clean !== undefined && !clean.unchanged(current, info, isRoot)) {
         return false
       }
       // Omit ctimeNs on the root dir because rename() updates the moved directory's ctime when relinking `..`.
@@ -156,6 +195,9 @@ export async function snapshotDirectoryTree(
         return true
       }
       const names = (await readdir(current)).toSorted()
+      if (clean !== undefined && names.some((name) => name.toLowerCase() === '.git')) {
+        return false
+      }
       if (!hasBareGitRepo && (await isBareGitRepoDir(current, names))) {
         hasBareGitRepo = true
       }
@@ -214,7 +256,12 @@ export async function snapshotPolicyFilesForPath(
       try {
         const info = await lstat(file, { bigint: true })
         return `${info.dev}:${info.ino}:${info.size}:${info.mtimeNs}:${info.ctimeNs}`
-      } catch {
+      } catch (error) {
+        const code =
+          typeof error === 'object' && error !== null && 'code' in error ? error.code : undefined
+        if (code !== 'ENOENT' && code !== 'ENOTDIR') {
+          throw error
+        }
         return '-'
       }
     })

@@ -12,6 +12,7 @@ import {
   stripPeerMailSenderBotIdentity,
   type PeerMailSenderSnapshotOptions
 } from './peer-mail-sender-snapshot'
+import { safeJson } from './peer-mail-json'
 import { settlePeerQuestionsOut } from './peer-questions-out'
 
 /** Stores a reply on a conversation this Orca opened, once; a replay finds the stored row. Pulled
@@ -87,12 +88,4 @@ export function storePulledPeerReply(
     return undefined
   }
   return storePeerReply(runtime, db, conversation, item.messageId, payload.data, options)
-}
-
-function safeJson(value: string): unknown {
-  try {
-    return JSON.parse(value)
-  } catch {
-    return null
-  }
 }

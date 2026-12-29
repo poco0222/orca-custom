@@ -8,7 +8,7 @@ import type { Repo } from '../../../../../../shared/repository/repo-types'
 import type { Worktree } from '../../../../../../shared/worktree/types'
 import type { useDeleteWorktreeDirtyChanges } from './use-delete-worktree-dirty-changes'
 import type { DeleteWorktreeLocalFilesState } from './use-delete-worktree-at-risk-local-files'
-import { isFolderWorkspaceDelete } from './delete-worktree-dialog-copy'
+import { isFolderWorkspaceDelete } from './delete-worktree-target-repos'
 import { deleteWorktreeUnsavedLossText } from './DeleteWorktreeChangesFileList'
 import {
   DeleteWorktreeLineageRow,
@@ -22,7 +22,7 @@ export function DeleteWorktreeLineageReview({
   parent,
   descendants,
   directChildIdentities,
-  repoMap,
+  repos,
   dirtyChanges,
   atRiskLocalFilesByIdentity,
   unsavedFiles,
@@ -31,7 +31,7 @@ export function DeleteWorktreeLineageReview({
   parent: Worktree
   descendants: readonly Worktree[]
   directChildIdentities: ReadonlySet<string>
-  repoMap: ReadonlyMap<string, Repo>
+  repos: readonly Repo[]
   dirtyChanges: ReturnType<typeof useDeleteWorktreeDirtyChanges>
   atRiskLocalFilesByIdentity: ReadonlyMap<string, DeleteWorktreeLocalFilesState>
   unsavedFiles: readonly OpenFile[]
@@ -46,7 +46,7 @@ export function DeleteWorktreeLineageReview({
     const changeKey = worktree.hostId ? identity : worktree.id
     const isParent = worktree === parent
     const kept = !isParent && (keepChildren || worktree.isMainWorktree)
-    const isFolder = isFolderWorkspaceDelete(repoMap, worktree)
+    const isFolder = isFolderWorkspaceDelete(repos, worktree)
     return {
       worktree,
       identity,

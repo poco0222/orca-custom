@@ -1,5 +1,8 @@
 import type { editor } from 'monaco-editor'
-import type { ReadClipboardTextOptions } from '../../../../../shared/clipboard/clipboard-text'
+import {
+  isClipboardTextTooLargeError,
+  type ReadClipboardTextOptions
+} from '../../../../../shared/clipboard/clipboard-text'
 import { measureTextControlPasteByteLength } from '@/lib/text-input/paste/text-control-paste'
 import {
   MONACO_PASTE_DIRECT_MAX_BYTES,
@@ -32,6 +35,8 @@ export type OrcaContextMenuPasteDeps = {
   emptySelectionClipboardOptionId: editor.EditorOption
   readOnlyOptionId: editor.EditorOption
   onTooLarge?: () => void
+  /** The paste stopped because its target changed; `partial` when some of the text was already written. */
+  onCancelled?: (details: { partial: boolean }) => void
   onReadError?: (error: unknown) => void
 }
 
@@ -85,6 +90,10 @@ async function performOrcaContextMenuPaste(
     text = await deps.readClipboardText({ maxBytes: MONACO_PASTE_MAX_BYTES })
   } catch (error) {
     // Report oversized/rejected IPC reads like DOM paste instead of inserting truncated text.
+    if (isClipboardTextTooLargeError(error)) {
+      deps.onTooLarge?.()
+      return { status: 'noop', reason: 'too-large' }
+    }
     deps.onReadError?.(error)
     return { status: 'noop', reason: 'read-failed' }
   }
@@ -96,6 +105,7 @@ async function performOrcaContextMenuPaste(
     !isMonacoPasteTargetCurrent(editorInstance, snapshot) ||
     editorInstance.getOption(deps.readOnlyOptionId)
   ) {
+    deps.onCancelled?.({ partial: false })
     return { status: 'noop', reason: 'target-lost' }
   }
 
@@ -103,13 +113,20 @@ async function performOrcaContextMenuPaste(
   const directMeasurement = measureTextControlPasteByteLength(text, {
     stopAfterBytes: MONACO_PASTE_DIRECT_MAX_BYTES
   })
-  if (directMeasurement.exceededLimit) {
-    const result = await executeMonacoLargeTextPaste(editorInstance, text, { readOnly: false })
+  // Chunks write at one cursor, so several cursors take Monaco's own paste, as the shortcut does.
+  if (directMeasurement.exceededLimit && snapshot.selections.length === 1) {
+    const result = await executeMonacoLargeTextPaste(
+      editorInstance,
+      text,
+      { readOnly: false },
+      snapshot
+    )
     if (result.status === 'rejected' && result.reason === 'too-large') {
       deps.onTooLarge?.()
       return { status: 'noop', reason: 'too-large' }
     }
     if (result.status !== 'pasted') {
+      deps.onCancelled?.({ partial: result.chunksWritten > 0 })
       return { status: 'noop', reason: 'target-lost' }
     }
     return { status: 'pasted', mode: 'chunked' }

@@ -115,6 +115,7 @@ export function BotItemQuestionLines({
     return (
       <div data-bot-item-question="waiting" className={spacing}>
         <BotItemQuestionStep
+          boxScope={boxScope}
           key={steps.askId}
           shape={shape}
           answered={answered}
@@ -182,7 +183,11 @@ export function BotItemQuestionLines({
                     }
                   }}
                 />
-                <BotItemHeldAnswerAttachments images={shown.images} files={shown.files} />
+                <BotItemHeldAnswerAttachments
+                  images={shown.images}
+                  files={shown.files}
+                  boxScope={boxScope}
+                />
               </div>
             )
           }

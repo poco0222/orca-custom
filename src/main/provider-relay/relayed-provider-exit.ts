@@ -30,10 +30,6 @@ export class RelayedProviderExitCleanup {
     private readonly relayId: string
   ) {}
 
-  get isRemoved(): boolean {
-    return this.removed
-  }
-
   get isCloseUnproven(): boolean {
     return this.closeUnproven
   }

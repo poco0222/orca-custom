@@ -78,7 +78,7 @@ export type OrcadMigrationTerminalHistoryInstall = {
 
 /**
  * Idempotent: a session folder that already holds `meta.json` is the pane's own by now (restored,
- * or written since), so the blob is only deleted. A write failure keeps every blob for the retry.
+ * or written since), so the blob is only deleted. Failed files stay staged for the next install.
  */
 export async function installOrcadMigrationTerminalHistory(
   install: OrcadMigrationTerminalHistoryInstall
@@ -93,38 +93,55 @@ export async function installOrcadMigrationTerminalHistory(
       key
     })
   )
-  if (blobs.length === 0) {
-    return
-  }
+  const completed: string[] = []
+  let firstError: unknown = null
   for (const path of blobs) {
-    let document: OrcadMigrationTerminalHistoryDocument | null = null
     try {
-      document = decodeDocument(await readFile(path))
+      const bytes = await readFile(path)
+      const document = decodeStagedHistory(bytes, install.migration.migrationId)
+      const worktreeId = document ? install.paneWorktreeId(document.paneKey) : null
+      const cwd = worktreeId ? (document?.cwd ?? install.workspacePath(worktreeId)) : null
+      if (document && worktreeId && cwd) {
+        await writeSessionFolder(
+          install.historyRoot,
+          movedPaneHistorySessionId(worktreeId, document.paneKey),
+          { ...document, cwd },
+          install.now
+        )
+      }
+      completed.push(path)
     } catch (error) {
-      // The pre-commit check passed these bytes, so only a damaged file lands here; the pane
-      // starts fresh rather than holding back the rest of the move.
-      console.error(
-        `[orcad-migration] dropped unreadable terminal history for ${install.migration.migrationId}:`,
-        error
-      )
-    }
-    const worktreeId = document ? install.paneWorktreeId(document.paneKey) : null
-    const cwd = worktreeId ? (document?.cwd ?? install.workspacePath(worktreeId)) : null
-    if (document && worktreeId && cwd) {
-      await writeSessionFolder(
-        install.historyRoot,
-        movedPaneHistorySessionId(worktreeId, document.paneKey),
-        { ...document, cwd },
-        install.now
-      )
+      firstError ??= error
     }
   }
-  // Why: each session folder's own entry must reach disk before its only other copy is deleted.
-  await syncDirectory(install.historyRoot)
-  for (const path of blobs) {
-    await rm(path, { force: true })
+  if (completed.length > 0) {
+    // Each session folder's own entry must reach disk before its only other copy is deleted.
+    await syncDirectory(install.historyRoot)
+    for (const path of completed) {
+      try {
+        await rm(path, { force: true })
+      } catch (error) {
+        firstError ??= error
+      }
+    }
+    await syncDirectory(dirname(completed[0]))
   }
-  await syncDirectory(dirname(blobs[0]))
+  if (firstError !== null) {
+    throw firstError
+  }
+}
+
+function decodeStagedHistory(
+  bytes: Uint8Array,
+  migrationId: string
+): OrcadMigrationTerminalHistoryDocument | null {
+  try {
+    return decodeDocument(bytes)
+  } catch (error) {
+    // Only damaged content can be discarded; a failed read must remain retryable.
+    console.error(`[orcad-migration] dropped damaged terminal history for ${migrationId}:`, error)
+    return null
+  }
 }
 
 async function writeSessionFolder(
@@ -162,7 +179,12 @@ async function writeSessionFolder(
 function pathExists(path: string): Promise<boolean> {
   return access(path).then(
     () => true,
-    () => false
+    (error: NodeJS.ErrnoException) => {
+      if (error.code === 'ENOENT') {
+        return false
+      }
+      throw error
+    }
   )
 }
 

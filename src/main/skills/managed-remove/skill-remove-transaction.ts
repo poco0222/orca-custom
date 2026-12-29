@@ -1,3 +1,5 @@
+import { guardSkillJournals } from '../transaction-state/skill-journal-guard'
+import { isDeepStrictEqual } from 'node:util'
 import { randomUUID } from 'node:crypto'
 import { lstat } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
@@ -11,6 +13,7 @@ import {
 } from '../transaction-state/skill-install-lock'
 import {
   readSkillInstallReceipt,
+  readSkillInstallReceiptStrict,
   removeSkillInstallReceipt,
   writeSkillStateFile,
   type SkillInstallReceiptV1
@@ -63,8 +66,19 @@ async function inspectCanonicalRemoval(
   input: LocalSkillRemovalInput,
   receipt: SkillInstallReceiptV1 | null
 ): Promise<'missing' | 'owned' | 'modified' | 'unowned' | 'external-link' | 'name-collision'> {
-  const stat = await lstat(input.canonicalPath).catch(() => null)
+  const stat = await lstat(input.canonicalPath).catch((error: NodeJS.ErrnoException) => {
+    if (error.code === 'ENOENT') {
+      return null
+    }
+    throw error
+  })
   if (!stat) {
+    if (receipt?.wslDistro) {
+      const paths = await input.filesystem?.inspectPaths?.([input.canonicalPath])
+      if (paths?.get(input.canonicalPath)?.kind !== 'missing') {
+        throw new Error('skill-removal-recovery-conflict')
+      }
+    }
     return receipt ? 'missing' : 'unowned'
   }
   if (!receipt) {
@@ -89,7 +103,9 @@ export async function removeLocalSharedSkill(
   const releaseLock = await acquireSkillInstallLock({
     path: skillInstallLockPath(input.stateDirectory, input.canonicalPath)
   })
+  let started = false
   try {
+    await guardSkillJournals(input.stateDirectory, input.canonicalPath, 'managed')
     const historicalReceipt = await readSkillInstallReceipt(
       input.stateDirectory,
       input.canonicalPath
@@ -189,12 +205,21 @@ export async function removeLocalSharedSkill(
     }
     const statePath = skillRemovalJournalPath(input.stateDirectory, input.canonicalPath)
     await writeSkillStateFile(statePath, journal)
+    started = true
     for (const move of moves) {
       journal.movedCount += 1
       journal.phase = 'moving'
       await writeSkillStateFile(statePath, journal)
       await filesystem.rename(move.sourcePath, move.backupPath)
       removedPlacements.push({ ...move.placement, status: 'removed' })
+    }
+    if (
+      !isDeepStrictEqual(
+        receipt,
+        await readSkillInstallReceiptStrict(input.stateDirectory, input.canonicalPath)
+      )
+    ) {
+      throw new Error('skill-removal-recovery-conflict')
     }
     await removeSkillInstallReceipt(input.stateDirectory, input.canonicalPath)
     journal.phase = 'receipt-removed'
@@ -209,6 +234,9 @@ export async function removeLocalSharedSkill(
       placements: [...removedPlacements, ...skippedPlacements]
     }
   } catch (error) {
+    if (!started) {
+      throw error
+    }
     await recoverSkillRemovalTransaction(
       input.stateDirectory,
       input.canonicalPath,

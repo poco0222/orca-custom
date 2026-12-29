@@ -59,14 +59,62 @@ export function listOrcadMigrationCutoverChainForTarget(
   userDataPath: string,
   sshTargetId: string
 ): OrcadMigrationSourceCutover[] {
-  const matches = listOrcadMigrationSourceCutovers(userDataPath).filter(
-    (cutover) => cutover.sshTargetId === sshTargetId
+  return orderOrcadTargetJournals(
+    listOrcadMigrationSourceCutovers(userDataPath),
+    sshTargetId,
+    'complete'
   )
+}
+
+/** A retired host can have lost the oldest record during older builds' unordered cleanup. */
+export function findUnownedOrcadMigrationJournal(
+  userDataPath: string,
+  sshTargetId: string
+): OrcadMigrationSourceCutover | null {
+  return (
+    orderOrcadTargetJournals(
+      listOrcadMigrationSourceCutovers(userDataPath),
+      sshTargetId,
+      'retired-suffix'
+    ).at(-1) ?? null
+  )
+}
+
+export function orderOrcadTargetJournals(
+  records: OrcadMigrationSourceCutover[],
+  sshTargetId: string,
+  mode: 'complete' | 'retired-suffix' = 'complete'
+): OrcadMigrationSourceCutover[] {
+  const matches = records.filter((cutover) => cutover.sshTargetId === sshTargetId)
+  if (
+    matches.some(
+      (entry) =>
+        entry.destinationEnvironmentId !== matches[0].destinationEnvironmentId ||
+        entry.sshTargetGeneration !== matches[0].sshTargetGeneration
+    )
+  ) {
+    throw new OrcadMigrationCutoverJournalUnreadableError(
+      'SSH journals name different destinations or registrations'
+    )
+  }
   return orderMigrationJournalChain(
     matches,
     (detail) => new OrcadMigrationCutoverJournalUnreadableError(detail),
-    `SSH target ${sshTargetId}`
+    `SSH target ${sshTargetId}`,
+    mode
   )
+}
+
+export function findVerifiedOrcadMigrationCutover(
+  userDataPath: string,
+  migrationId: string
+): OrcadMigrationSourceCutover | undefined {
+  const records = listOrcadMigrationSourceCutovers(userDataPath)
+  const cutover = records.find((entry) => entry.migrationId === migrationId)
+  if (cutover) {
+    orderOrcadTargetJournals(records, cutover.sshTargetId, 'complete')
+  }
+  return cutover
 }
 
 /** Flush before returning so later fence writes always have a durable journal. */
@@ -98,9 +146,26 @@ export function removeOrcadMigrationJournalsForDestination(
   sshTargetId: string,
   environmentId: string
 ): void {
-  for (const cutover of listOrcadMigrationSourceCutovers(userDataPath)) {
-    if (cutover.sshTargetId === sshTargetId && cutover.destinationEnvironmentId === environmentId) {
-      removeOrcadMigrationSourceCutover(userDataPath, cutover.migrationId)
-    }
+  const target = listOrcadMigrationSourceCutovers(userDataPath).filter(
+    (entry) => entry.sshTargetId === sshTargetId
+  )
+  const matches = target.filter((entry) => entry.destinationEnvironmentId === environmentId)
+  const ids = new Set(matches.map((entry) => entry.migrationId))
+  if (
+    target.some(
+      (entry) =>
+        entry.destinationEnvironmentId !== environmentId &&
+        entry.supersedesMigrationId &&
+        ids.has(entry.supersedesMigrationId)
+    )
+  ) {
+    throw new OrcadMigrationCutoverJournalUnreadableError(
+      'another destination depends on these journals'
+    )
+  }
+  const chain = orderOrcadTargetJournals(matches, sshTargetId, 'retired-suffix')
+  // Each removal is durable. An interruption must leave a readable prefix.
+  for (const cutover of chain.toReversed()) {
+    removeOrcadMigrationSourceCutover(userDataPath, cutover.migrationId)
   }
 }

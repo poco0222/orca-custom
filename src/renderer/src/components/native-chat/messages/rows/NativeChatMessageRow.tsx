@@ -99,6 +99,8 @@ export type MessageRowProps = {
   /** Align this message's top to the top of the scroll viewport. */
   onScrollMessageToTop: (el: HTMLElement) => void
   deliveryNotice?: NativeChatDeliveryNotice
+  /** The draft a row still sending came from, when it isn't this chat's own. */
+  stagedScope?: string
   /** On a roster row: opens one of its subagents in its own view. */
   onOpenSubagent?: (agentId: string) => void
   structuredAttachments?: boolean
@@ -368,6 +370,7 @@ function MessageRowContent(props: MessageRowProps): React.JSX.Element | null {
         structuredAttachments={props.structuredAttachments}
         rewind={rewind}
         deliveryNotice={deliveryNotice}
+        stagedScope={props.stagedScope}
       />
     )
   }

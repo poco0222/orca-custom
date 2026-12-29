@@ -5,13 +5,13 @@ import type {
 } from '../../shared/workspace-cleanup/workspace-cleanup-run'
 import type { RuntimeRpcSuccess } from '../../shared/remote-runtime/rpc/runtime-rpc-envelope'
 import type { CommandHandler, HandlerContext } from '../dispatch/dispatch'
+import { HISTORY_NOTICE } from '../specs/workspace-cleanup'
 import { printResult } from '../output/command-result-output'
 import { RuntimeClientError } from '../runtime/connection/types'
 import {
   formatWorkspaceCleanupPreview,
   formatWorkspaceCleanupReport,
-  formatWorkspaceCleanupRun,
-  NO_WORKSPACE_CLEANUP_RULE_ON
+  formatWorkspaceCleanupRun
 } from './workspace-cleanup-format'
 
 // Preview reads Git for every workspace; a run also re-checks and removes each match before it answers.
@@ -53,10 +53,14 @@ async function callWorkspaceCleanup<TResult>(
 
 export const WORKSPACE_CLEANUP_HANDLERS: Record<string, CommandHandler> = {
   'workspace cleanup preview': async ({ client, json }) => {
+    const response = await callWorkspaceCleanup<WorkspaceCleanupPreview>(
+      client,
+      'workspaceCleanup.preview'
+    )
     printResult(
-      await callWorkspaceCleanup<WorkspaceCleanupPreview>(client, 'workspaceCleanup.preview'),
+      { ...response, result: { ...response.result, historyNotice: HISTORY_NOTICE } },
       json,
-      formatWorkspaceCleanupPreview
+      (preview) => `${preview.historyNotice}\n\n${formatWorkspaceCleanupPreview(preview)}`
     )
   },
   'workspace cleanup run': async ({ client, json }) => {
@@ -65,19 +69,7 @@ export const WORKSPACE_CLEANUP_HANDLERS: Record<string, CommandHandler> = {
       'workspaceCleanup.runNow',
       { trigger: 'cli' }
     )
-    // A run with no rule on watches nothing, so its receipt is empty. The lookup only picks the wording,
-    // so a failed one prints the receipt rather than discarding a run that finished.
-    const rulesOff =
-      !json &&
-      response.result.rows.length === 0 &&
-      !response.result.error &&
-      (await callWorkspaceCleanup<WorkspaceCleanupReport>(client, 'workspaceCleanup.report').then(
-        (report) => report.result.nextRunAt === null,
-        () => false
-      ))
-    printResult(response, json, (run) =>
-      rulesOff ? NO_WORKSPACE_CLEANUP_RULE_ON : formatWorkspaceCleanupRun(run)
-    )
+    printResult(response, json, formatWorkspaceCleanupRun)
   },
   'workspace cleanup report': async ({ client, json }) => {
     printResult(

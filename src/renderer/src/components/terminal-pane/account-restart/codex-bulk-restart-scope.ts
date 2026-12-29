@@ -1,9 +1,4 @@
 import {
-  codexDestinationAccountKey,
-  resolveCodexBulkRuntimeLaneKey,
-  selectCodexBulkRestartPeerCount
-} from '@/components/status-bar/accounts/codex-restart-status-summary'
-import {
   createAccountRestartStartupLookupCache,
   resolveAgentAccountRestartResumeStartup,
   type AccountRestartStartupLookupCache
@@ -18,37 +13,11 @@ import {
   classifyPaneLocalIdleState,
   isHostAttentionBusyForIdlePane
 } from '@/lib/provider-accounts/account-switch-prompt'
-import { ownWorkspaceEntries } from '@/lib/workspace/ownership/own-workspace-entries'
 import { hasRegisteredRuntimeTerminalTab } from '@/runtime/hosted-terminals/mounted-surfaces/mounted-terminal-tab-registry'
 import type { AppState } from '@/store/types'
-import {
-  isTerminalLeafId,
-  makePaneKey
-} from '../../../../../shared/workspace-layout/stable-pane-id'
+import { makePaneKey } from '../../../../../shared/workspace-layout/stable-pane-id'
 import { ptyDataHandlers } from '../pty-transport/shutdown/pty-shutdown-data-suspension'
-import { awaitsCodexRestartAnswer } from './codex-restart-notice-state'
-
-export {
-  codexDestinationAccountKey,
-  resolveCodexBulkRuntimeLaneKey,
-  selectCodexBulkRestartPeerCount
-}
-
-export type CodexBulkRestartCandidate = {
-  ptyId: string
-  worktreeId: string
-  tabId: string
-  leafId: string | null
-  startupCwd: string | null
-  shellOverride?: string
-}
-
-export type CodexBulkRestartGroup = {
-  runtimeLaneKey: string
-  destinationAccount: { id?: string | null; label: string }
-  destinationKey: string
-  candidates: CodexBulkRestartCandidate[]
-}
+import type { CodexBulkRestartCandidate, CodexBulkRestartGroup } from './codex-bulk-restart-group'
 
 export type CodexBulkCandidateRisk = {
   isFresh: boolean
@@ -63,7 +32,6 @@ export type CodexBulkCandidateAssessment = CodexBulkCandidateRisk & {
 }
 
 export type CodexBulkRestartPlan = {
-  runtimeLaneKey: string
   destinationAccount: { id?: string | null; label: string }
   destinationKey: string
   assessments: CodexBulkCandidateAssessment[]
@@ -71,11 +39,14 @@ export type CodexBulkRestartPlan = {
   freshCount: number
   busyCount: number
   uncertainCount: number
+  /** A restart could stop work or lose a chat, however many workspaces it spans. */
+  hasRisk: boolean
   requiresConfirmation: boolean
 }
 
 export type FrozenCodexBulkCandidate = {
   ptyId: string
+  runtimeLaneKey: string
   worktreeId: string
   tabId: string
   leafId: string | null
@@ -84,8 +55,8 @@ export type FrozenCodexBulkCandidate = {
 }
 
 export type FrozenCodexBulkRestartSnapshot = {
-  originPtyId: string
-  runtimeLaneKey: string
+  /** The pane whose chip asked; null when no pane did, so none takes focus. */
+  originPtyId: string | null
   destinationAccount: { id?: string | null; label: string }
   destinationKey: string
   candidates: readonly FrozenCodexBulkCandidate[]
@@ -111,25 +82,10 @@ export function isUnmountedForeignCodexPane(
   )
 }
 
-function buildLeafIdByPtyId(
-  ptyIdsByLeafId: Record<string, string> | undefined
-): ReadonlyMap<string, string> | null {
-  if (!ptyIdsByLeafId) {
-    return null
-  }
-  const byPtyId = new Map<string, string>()
-  for (const [leafId, boundPtyId] of Object.entries(ptyIdsByLeafId)) {
-    if (isTerminalLeafId(leafId) && !byPtyId.has(boundPtyId)) {
-      byPtyId.set(boundPtyId, leafId)
-    }
-  }
-  return byPtyId
-}
-
 /** Shared single-pane risk assessment used by both initial gating and confirm-time revalidation. */
 export function assessCodexBulkCandidateRisk(
   state: AppState,
-  candidate: CodexBulkRestartCandidate,
+  candidate: Omit<CodexBulkRestartCandidate, 'runtimeLaneKey'>,
   lookupCache: AccountRestartStartupLookupCache,
   hostAttention?: Pick<HostPtyEvidence, 'attentionByWorktreeId'>
 ): CodexBulkCandidateRisk {
@@ -165,65 +121,6 @@ export function assessCodexBulkCandidateRisk(
   return { isFresh, isBusy, isUncertain }
 }
 
-/** Collects owned-workspace panes matching originPtyId's provider, destination account, and runtime+selection lane. */
-export function collectCodexBulkRestartGroup(
-  state: AppState,
-  originPtyId: string
-): CodexBulkRestartGroup | null {
-  const originNotice = state.codexRestartNoticeByPtyId[originPtyId]
-  if (!originNotice || !awaitsCodexRestartAnswer(originNotice)) {
-    return null
-  }
-  const runtimeLaneKey = resolveCodexBulkRuntimeLaneKey(originPtyId, originNotice.laneKey)
-  if (!runtimeLaneKey) {
-    return null
-  }
-  const destinationKey = codexDestinationAccountKey(originNotice)
-  const candidates: CodexBulkRestartCandidate[] = []
-  const seenPtyIds = new Set<string>()
-  for (const [worktreeId, tabs] of ownWorkspaceEntries(state.tabsByWorktree)) {
-    for (const tab of tabs) {
-      let leafIdByPtyId: ReadonlyMap<string, string> | null | undefined
-      for (const ptyId of state.ptyIdsByTabId[tab.id] ?? []) {
-        if (seenPtyIds.has(ptyId)) {
-          continue
-        }
-        const notice = state.codexRestartNoticeByPtyId[ptyId]
-        if (
-          !notice ||
-          !awaitsCodexRestartAnswer(notice) ||
-          resolveCodexBulkRuntimeLaneKey(ptyId, notice.laneKey) !== runtimeLaneKey ||
-          codexDestinationAccountKey(notice) !== destinationKey
-        ) {
-          continue
-        }
-        seenPtyIds.add(ptyId)
-        if (leafIdByPtyId === undefined) {
-          const layout = state.terminalLayoutsByTabId[tab.id]
-          leafIdByPtyId = buildLeafIdByPtyId(layout?.ptyIdsByLeafId)
-        }
-        candidates.push({
-          ptyId,
-          worktreeId,
-          tabId: tab.id,
-          leafId: leafIdByPtyId?.get(ptyId) ?? null,
-          startupCwd: tab.startupCwd ?? null,
-          shellOverride: tab.shellOverride
-        })
-      }
-    }
-  }
-  return {
-    runtimeLaneKey,
-    destinationAccount: {
-      ...(originNotice.nextAccountId === undefined ? {} : { id: originNotice.nextAccountId }),
-      label: originNotice.nextAccountLabel
-    },
-    destinationKey,
-    candidates
-  }
-}
-
 /** Evaluates workspace span, fresh/non-resumable relaunches, and busy/uncertain risk in O(N + R + P). */
 export function evaluateCodexBulkRestartPlan(
   state: AppState,
@@ -252,10 +149,8 @@ export function evaluateCodexBulkRestartPlan(
   }
 
   const worktreeCount = worktreeIds.size
-  const requiresConfirmation =
-    worktreeCount > 1 || freshCount > 0 || busyCount > 0 || uncertainCount > 0
+  const hasRisk = freshCount > 0 || busyCount > 0 || uncertainCount > 0
   return {
-    runtimeLaneKey: group.runtimeLaneKey,
     destinationAccount: group.destinationAccount,
     destinationKey: group.destinationKey,
     assessments,
@@ -263,32 +158,50 @@ export function evaluateCodexBulkRestartPlan(
     freshCount,
     busyCount,
     uncertainCount,
-    requiresConfirmation
+    hasRisk,
+    requiresConfirmation: worktreeCount > 1 || hasRisk
   }
 }
 
 export async function collectCodexBulkHostAttention(
   state: AppState,
-  worktreeId: string
+  worktreeId: string,
+  onlyPaneKey?: string
 ): Promise<Pick<HostPtyEvidence, 'attentionByWorktreeId'>> {
   try {
-    return await collectHostPtyEvidence(state, worktreeId)
+    return await collectHostPtyEvidence(state, worktreeId, onlyPaneKey)
   } catch {
     return EMPTY_HOST_ATTENTION
   }
 }
 
+/** Asks each workspace's host about the panes that look idle here; one that does not answer leaves its panes unverified. */
+export async function collectCodexIdleCandidateAttention(
+  state: AppState,
+  candidates: readonly { worktreeId: string; wasBusyOrUncertain: boolean }[]
+): Promise<Pick<HostPtyEvidence, 'attentionByWorktreeId'>> {
+  const worktreeIds = new Set(
+    candidates.filter((c) => !c.wasBusyOrUncertain).map((c) => c.worktreeId)
+  )
+  const evidence = await Promise.all(
+    [...worktreeIds].map((worktreeId) => collectCodexBulkHostAttention(state, worktreeId))
+  )
+  return {
+    attentionByWorktreeId: Object.assign({}, ...evidence.map((e) => e.attentionByWorktreeId))
+  }
+}
+
 export function freezeCodexBulkRestartSnapshot(
-  originPtyId: string,
+  originPtyId: string | null,
   plan: CodexBulkRestartPlan
 ): FrozenCodexBulkRestartSnapshot {
   return {
     originPtyId,
-    runtimeLaneKey: plan.runtimeLaneKey,
     destinationAccount: plan.destinationAccount,
     destinationKey: plan.destinationKey,
     candidates: plan.assessments.map((a) => ({
       ptyId: a.candidate.ptyId,
+      runtimeLaneKey: a.candidate.runtimeLaneKey,
       worktreeId: a.candidate.worktreeId,
       tabId: a.candidate.tabId,
       leafId: a.candidate.leafId,

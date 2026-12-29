@@ -1,8 +1,5 @@
 import { useEffect, useEffectEvent, useState } from 'react'
 import { useAppStore } from '@/store'
-import { useAppStoreKey } from '@/store/use-app-store-keys'
-import { getConnectionId } from '@/lib/workspace/ownership/connection-context'
-import { runtimeTargetForWorkspaceOwner } from '@/lib/workspace/ownership/resolve-owner'
 import { ipcOrRuntimeTargetForHostId } from '@/runtime/rpc/targets/runtime-client-target'
 import {
   getTaskFolderStatus,
@@ -12,28 +9,31 @@ import { PrioritySemaphore } from '../../../../../../shared/concurrency/priority
 import { parseStatusChar } from '../../../../../../shared/git/status/git-status-porcelain-parser'
 import { getRuntimeGitStatus } from '@/runtime/source-control/git/runtime-git-status-client'
 import type { RuntimeGitContext } from '@/runtime/source-control/git/runtime-git-client-context'
-import { findRepoForHost } from '@/store/repos/repo-host-identity'
+import {
+  getRepoExecutionHostId,
+  getRepoSshConnectionId,
+  getSshTargetIdForExecutionHost,
+  toRuntimeExecutionHostId
+} from '../../../../../../shared/execution-host/execution-host'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import type { Worktree } from '../../../../../../shared/worktree/types'
 import type { GitStatusResult } from '../../../../../../shared/git/status/git-status-types'
 import { getWorktreeHostIdentity } from '../../../../../../shared/worktree/host-qualified-identity'
-import { isFolderWorkspaceDelete } from './delete-worktree-dialog-copy'
-import {
-  getTrustedStoreGitStatus,
-  orderDeleteWorktreeStatusHydrationTargets
-} from './delete-worktree-dirty-change-counts'
+import { findDeleteTargetRepos, isFolderWorkspaceDelete } from './delete-worktree-target-repos'
+import { orderDeleteWorktreeStatusHydrationTargets } from './delete-worktree-dirty-change-counts'
 
 /** Routes a delete target's git reads to its owning host; null when no host can serve it. */
 export function resolveDeleteTargetGitContext(
   target: Worktree,
   repos: readonly Repo[]
 ): RuntimeGitContext | null {
-  const owner = target.hostId
-    ? findRepoForHost(repos, target.repoId, { hostId: target.hostId })
-    : undefined
-  const ownerTarget = target.hostId
-    ? ipcOrRuntimeTargetForHostId(target.hostId)
-    : runtimeTargetForWorkspaceOwner(useAppStore.getState(), { workspaceId: target.id })
+  const owner = findDeleteTargetRepos(repos, target).at(0)
+  const environmentId = target.runtimeOwnerEnvironmentId?.trim()
+  // A paired server's nested SSH row is read by that server, never by this app's own SSH.
+  const hostId = environmentId
+    ? toRuntimeExecutionHostId(environmentId)
+    : (target.hostId ?? (owner && getRepoExecutionHostId(owner)))
+  const ownerTarget = ipcOrRuntimeTargetForHostId(hostId)
   if (!ownerTarget) {
     return null
   }
@@ -41,9 +41,10 @@ export function resolveDeleteTargetGitContext(
     target: ownerTarget,
     worktreeId: target.id,
     worktreePath: target.path,
-    connectionId: target.hostId
-      ? (owner?.connectionId ?? undefined)
-      : (getConnectionId(target.id) ?? undefined)
+    connectionId:
+      getSshTargetIdForExecutionHost(target.hostId) ??
+      (owner && getRepoSshConnectionId(owner)) ??
+      undefined
   }
 }
 
@@ -101,14 +102,13 @@ export function useDeleteWorktreeStatusHydration({
   isOpen,
   deleteTargets,
   visibleTargets,
-  repoMap
+  repos
 }: {
   isOpen: boolean
   deleteTargets: readonly Worktree[]
   visibleTargets: readonly Worktree[]
-  repoMap: ReadonlyMap<string, Repo>
+  repos: readonly Repo[]
 }): ReadonlyMap<string, GitStatusResult['entries'] | null> {
-  const repos = useAppStoreKey('repos')
   const generation = isOpen
     ? deleteTargets
         .map((target) =>
@@ -120,7 +120,7 @@ export function useDeleteWorktreeStatusHydration({
               memberId,
               checkoutPath
             ]),
-            isFolderWorkspace: isFolderWorkspaceDelete(repoMap, target),
+            isFolderWorkspace: isFolderWorkspaceDelete(repos, target),
             context: resolveDeleteTargetGitContext(target, repos)
           })
         )
@@ -135,7 +135,7 @@ export function useDeleteWorktreeStatusHydration({
     const currentState = useAppStore.getState()
     const targets = orderDeleteWorktreeStatusHydrationTargets({
       targets: deleteTargets.filter(
-        (target) => !target.isMainWorktree && !isFolderWorkspaceDelete(repoMap, target)
+        (target) => !target.isMainWorktree && !isFolderWorkspaceDelete(repos, target)
       ),
       visibleTargets,
       activeWorktreeId: currentState.activeWorktreeId,
@@ -159,11 +159,6 @@ export function useDeleteWorktreeStatusHydration({
               publish(entries)
             }
           })
-        continue
-      }
-      const existingStatus = getTrustedStoreGitStatus(target, currentState)
-      if (existingStatus) {
-        publish(existingStatus)
         continue
       }
       const gitContext = resolveDeleteTargetGitContext(target, repos)

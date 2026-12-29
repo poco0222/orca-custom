@@ -1,5 +1,5 @@
 import type { TaskPageWorkspaceActionsModel } from '../../use-task-page-workspace-actions'
-import { useCallback } from 'react'
+import { useCallback, useRef } from 'react'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import { useAppStore } from '@/store/index'
 import { toast } from 'sonner'
@@ -55,14 +55,17 @@ export function useTaskPageGitHubIssueCreation<Model extends TaskPageGitHubIssue
     newIssueSourceContext,
     newIssueRuntimeTarget
   } = model
+  // State updates too late to stop a second submit from the same render.
+  const createInFlight = useRef(false)
   const handleCreateNewIssue = useCallback(async (): Promise<void> => {
     if (!newIssueTargetRepo) {
       return
     }
     const title = newIssueTitle.trim()
-    if (!title || newIssueSubmitting) {
+    if (!title || newIssueSubmitting || createInFlight.current) {
       return
     }
+    createInFlight.current = true
     setNewIssueSubmitting(true)
     try {
       const sourceReady = await useAppStore
@@ -212,6 +215,7 @@ export function useTaskPageGitHubIssueCreation<Model extends TaskPageGitHubIssue
         })
         .catch(() => {})
     } finally {
+      createInFlight.current = false
       setNewIssueSubmitting(false)
     }
   }, [

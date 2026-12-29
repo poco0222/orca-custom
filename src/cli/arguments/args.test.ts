@@ -189,3 +189,19 @@ describe('parseArgs', () => {
     expect(parsed.positionalFlagConflicts).toEqual([])
   })
 })
+
+it.each(
+  COMMAND_SPECS.filter((spec) => spec.path[0] === 'serve').map((spec) => ({ path: spec.path }))
+)('keeps $path local even with global flags', ({ path }) => {
+  const paths = COMMAND_SPECS.map((spec) => spec.path)
+  const validate = (...args: string[]) =>
+    validateCommandAndFlags(COMMAND_SPECS, parseArgs([...args, ...path], paths, COMMAND_SPECS))
+  expect(() => validate('--environment', 'remote')).toThrow('--environment')
+  expect(() => validate('--pairing-code=example')).toThrow('--pairing-code')
+  expect(() => validate('--environment=local', '--pairing-code', 'example')).toThrow(
+    '--pairing-code'
+  )
+  expect(() => validate('--environment=remote', '--environment=local')).toThrow('--environment')
+  expect(() => validate('--environment=local')).not.toThrow()
+  expect(() => validate()).not.toThrow()
+})

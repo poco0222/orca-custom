@@ -1,3 +1,4 @@
+import { guardSkillJournals } from './skill-journal-guard'
 import { readdir } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { readNodeFileWithinLimit } from '../../../shared/file-content/node-bounded-file-reader'
@@ -200,6 +201,7 @@ async function recoverPendingSkillTransactionsUnobserved(
       releaseLock = await acquireSkillInstallLock({
         path: skillInstallLockPath(stateDirectory, pendingTransaction.canonicalPath)
       })
+      await guardSkillJournals(stateDirectory, pendingTransaction.canonicalPath, 'startup')
       const installJournal = pendingTransaction.install
         ? await readSkillInstallRecoveryJournal(stateDirectory, pendingTransaction.canonicalPath)
         : null

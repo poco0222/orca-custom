@@ -103,18 +103,29 @@ const SUBSYSTEM_REFUSED_PATTERN = /subsystem request failed|no such file or dire
 
 type SftpBatchOptions = SystemSshBuildArgsOptions & { signal?: AbortSignal }
 
-/** Feed the local SFTP client, avoiding remote PowerShell redirected-stdin reads. */
-export async function runSftpBatch(
+export function prepareSftpBatch(
   target: SshTarget,
-  commands: readonly string[],
   options?: SftpBatchOptions
-): Promise<void> {
+): {
+  sftpPath: string
+  args: string[]
+} {
   throwIfAborted(options?.signal)
   const sftpPath = findSystemSftp()
   if (!sftpPath) {
     throw new SftpSubsystemUnavailableError('no sftp client binary found alongside ssh')
   }
   const args = withSftpKeepalive(translateSshArgsToSftpArgs(buildSshArgs(target, options)))
+  return { sftpPath, args }
+}
+
+/** Feed the local SFTP client, avoiding remote PowerShell redirected-stdin reads. */
+export async function runSftpBatch(
+  { sftpPath, args }: ReturnType<typeof prepareSftpBatch>,
+  commands: readonly string[],
+  options?: SftpBatchOptions
+): Promise<void> {
+  throwIfAborted(options?.signal)
   let result
   try {
     result = await runProcess({
@@ -126,6 +137,7 @@ export async function runSftpBatch(
       signal: options?.signal
     })
   } catch (error) {
+    throwIfAborted(options?.signal)
     // A client that cannot start moved no payload; permit fallback.
     throw new SftpSubsystemUnavailableError(
       `sftp client at ${sftpPath} could not be started: ${error instanceof Error ? error.message : String(error)}`
@@ -150,7 +162,7 @@ const CONTACT_LOST_PATTERN =
   /connection (?:closed|reset|lost|timed out|refused)|broken pipe|timeout, server .* not responding/i
 
 /** Prefix mkdir with - so an already-existing directory does not abort the idempotent batch. */
-export function makeDirectoriesViaSftp(
+export async function makeDirectoriesViaSftp(
   target: SshTarget,
   remoteDirectories: readonly string[],
   options?: SftpBatchOptions
@@ -159,7 +171,7 @@ export function makeDirectoriesViaSftp(
     (directory) => `-mkdir ${quoteSftpBatchArgument(toSftpRemotePath(directory))}`
   )
   if (commands.length === 0) {
-    return Promise.resolve()
+    return
   }
-  return runSftpBatch(target, commands, options)
+  return runSftpBatch(prepareSftpBatch(target, options), commands, options)
 }

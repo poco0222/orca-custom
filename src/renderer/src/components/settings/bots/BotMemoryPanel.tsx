@@ -11,8 +11,9 @@ import {
 } from '@/lib/bot-catalog'
 import { parseBotMemoryFacts } from '../../../../../shared/bot-memory-lines'
 import { BotMemoryHistory } from './BotMemoryHistory'
-import { type BotMemoryEdits, BotMemoryList } from './BotMemoryList'
+import { BotMemoryList } from './BotMemoryList'
 import type { BotHomeFile } from './use-bot-home-file'
+import type { BotMemoryEdits } from './use-bot-memory-drafts'
 
 /** A bot's memory in Settings: what it knows, and every change to it with Undo. */
 export function BotMemoryPanel({

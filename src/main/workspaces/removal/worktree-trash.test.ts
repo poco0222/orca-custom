@@ -6,6 +6,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type * as AsarTransparentFs from '../../filesystem/asar-transparent-fs'
 
+// Synthetic directory fixtures have no Git catalog.
+vi.mock('../../git/worktrees/catalog/worktree-listing', () => ({
+  listWorktreesStrict: async () => []
+}))
+
 type RmOverride = (
   actualRm: (path: string, options?: Parameters<typeof rm>[1]) => Promise<void>,
   path: string,
@@ -54,6 +59,51 @@ describe('worktree-trash legacy sweep roots', () => {
     rmOverride.current = null
     await rm(scratchDir, { recursive: true, force: true })
   })
+
+  it.each(['file', 'directory', 'folder', 'metadata', 'unreadable'])(
+    'keeps a flat workspace matching the repo name (%s)',
+    async (kind) => {
+      const base = join(scratchDir, 'flat')
+      const target = join(base, 'app')
+      const marker = join(target, '.git')
+      const entry = join(target, WORKTREE_TRASH_DIR_NAME, 'wt-123-deadbeef')
+      await mkdir(entry, { recursive: true })
+      const repos = [makeLocalRepo(join(scratchDir, 'repos', 'app'))]
+      if (kind === 'folder') {
+        repos.push(makeLocalRepo(target, { id: 'folder', kind: 'folder' }))
+      }
+      if (kind === 'file') {
+        await writeFile(marker, 'gitdir: ../other')
+      }
+      if (kind === 'directory') {
+        await mkdir(marker)
+      }
+      const roots = await collectWorktreeTrashSweepRoots(
+        repos,
+        { workspaceDir: base, nestWorkspaces: false },
+        {
+          localWorktreeIds: () =>
+            kind === 'metadata'
+              ? [`folder::${target}::workspace:11111111-2222-4333-8444-555555555555`]
+              : []
+        }
+      )
+      const fs = await import('../../filesystem/asar-transparent-fs')
+      const original = fs.lstat
+      const probe = vi.spyOn(fs, 'lstat').mockImplementation(async (path) => {
+        if (kind === 'unreadable' && path.endsWith('.git') && path.includes('app')) {
+          throw Object.assign(new Error('unreadable'), { code: 'EIO' })
+        }
+        return original(path)
+      })
+      try {
+        expect(await sweepStaleWorktreeTrash(roots)).toEqual({ removed: 0 })
+        expect(existsSync(entry)).toBe(true)
+      } finally {
+        probe.mockRestore()
+      }
+    }
+  )
 
   it('never follows a symlinked repo-name folder into another tree', async () => {
     const repoPath = join(scratchDir, 'repos', 'app')

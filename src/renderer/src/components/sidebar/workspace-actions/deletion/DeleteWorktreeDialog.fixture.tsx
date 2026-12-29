@@ -112,8 +112,6 @@ const manyAtRiskLocalFiles: WorktreeAtRiskLocalFiles = {
   complete: true
 }
 
-let defaultGitStatus: typeof window.api.git.status | undefined
-
 function dialogFixture(
   options: {
     target?: Worktree
@@ -142,9 +140,6 @@ function dialogFixture(
     store: {
       repos: [options.folder ? { ...repo, kind: 'folder' } : repo],
       worktreesByRepo: { [repo.id]: all },
-      gitStatusByWorktree: unchecked
-        ? {}
-        : Object.fromEntries(all.map((item) => [item.id, entries])),
       openFiles: options.unsaved
         ? [unsavedFile(target.id, 'src/login.ts'), unsavedFile(target.id, 'src/session.ts')]
         : [],
@@ -155,7 +150,6 @@ function dialogFixture(
         : { worktreeId: target.id }
     },
     setup: () => {
-      defaultGitStatus ??= window.api.git.status
       window.api.git.status = options.incomplete
         ? async () => {
             throw new Error('Fixture: Git scan unavailable')
@@ -168,7 +162,7 @@ function dialogFixture(
                 conflictOperation: 'unknown',
                 readError: 'fatal: not a git repository'
               })
-            : defaultGitStatus
+            : async () => ({ entries, conflictOperation: 'unknown' })
       window.api.git.atRiskLocalFiles = () => {
         if (options.localFiles === 'pending') {
           return new Promise(() => {})

@@ -154,9 +154,18 @@ function markChangedRetainedSources(
 ): void {
   for (const target of store.getSshTargets()) {
     const fence = target.orcadFence
-    const chain = fence ? listOrcadMigrationCutoverChainForTarget(userDataPath, target.id) : []
+    if (!fence) {
+      continue
+    }
+    let chain: OrcadMigrationSourceCutover[]
+    try {
+      chain = listOrcadMigrationCutoverChainForTarget(userDataPath, target.id)
+    } catch (error) {
+      console.warn('[ssh] Could not reconcile this retained source:', error)
+      continue
+    }
     const head = chain.at(-1)
-    if (!fence || !head || fence.environmentId !== head.destinationEnvironmentId) {
+    if (!head || fence.environmentId !== head.destinationEnvironmentId) {
       continue
     }
     // Restore an interrupted delta's changed mark so reconnect resumes its journal.

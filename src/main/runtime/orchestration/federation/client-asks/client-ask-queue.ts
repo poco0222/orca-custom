@@ -133,9 +133,7 @@ function settleRemovedClientDevice(
   )
 }
 
-/** A chat that asked agents on paired computers was deleted: asks not taken yet are dropped, and
- *  each one taken is withdrawn there, so a card waiting for a person goes. Its questions are
- *  forgotten, since no one is left to tell. A failure is logged, never thrown: the chat is gone. */
+/** Even an unacknowledged ask may already be waiting for approval on the paired computer. */
 export function withdrawClientAsksOf(runtime: OrcaRuntimeService, askers: readonly string[]): void {
   try {
     const db = runtime.getOrchestrationDb()
@@ -148,7 +146,11 @@ export function withdrawClientAsksOf(runtime: OrcaRuntimeService, askers: readon
         .all(asker, `${CLIENT_ENVIRONMENT_PREFIX}%`)
         .map((row) => String(row.conversation_id))
       for (const conversationId of conversations) {
-        withdrawConversationAsks(db, conversationId)
+        try {
+          withdrawConversationAsks(db, conversationId)
+        } catch (error) {
+          console.warn("[orchestration] Withdrawing a conversation's asks failed:", error)
+        }
       }
     }
   } catch (error) {
@@ -157,30 +159,31 @@ export function withdrawClientAsksOf(runtime: OrcaRuntimeService, askers: readon
 }
 
 function withdrawConversationAsks(db: OrchestrationDb, conversationId: string): void {
+  // Replace pending asks first, so the queue quota for older withdrawals never rolls them back.
   const asks = db.db
     .prepare(
-      `SELECT message_id, acked_at FROM federation_relay_items
-       WHERE dispatch_id = ? AND direction = 'to_worker' AND kind = 'client_ask'`
+      `SELECT message_id FROM federation_relay_items
+       WHERE dispatch_id = ? AND direction = 'to_worker' AND kind = 'client_ask'
+       ORDER BY acked_at IS NOT NULL, sequence`
     )
     .all(conversationId)
+  const retire = db.db.prepare(
+    `UPDATE federation_relay_items SET acked_at = datetime('now')
+     WHERE dispatch_id = ? AND direction = 'to_worker' AND message_id = ? AND acked_at IS NULL`
+  )
   for (const ask of asks) {
     const messageId = String(ask.message_id)
-    forgetPeerQuestionOut(db, messageId)
-    if (ask.acked_at === null) {
-      db.db
-        .prepare(
-          `UPDATE federation_relay_items SET acked_at = datetime('now')
-           WHERE dispatch_id = ? AND direction = 'to_worker' AND message_id = ?`
-        )
-        .run(conversationId, messageId)
-      continue
-    }
-    // A stable id, so a second deletion pass queues nothing new.
-    queueClientItem(db, {
-      conversationId,
+    db.enqueueFederationRelay({
+      dispatchId: conversationId,
+      direction: 'to_worker',
       messageId: `withdraw:${messageId}`,
       kind: 'client_ask_withdraw',
-      payload: { requestId: messageId }
+      payload: JSON.stringify({ requestId: messageId }),
+      beforeQuotaCheck: () => {
+        retire.run(conversationId, messageId)
+        forgetPeerQuestionOut(db, messageId)
+      }
     })
+    notifyPeerMailQueued(db.db)
   }
 }

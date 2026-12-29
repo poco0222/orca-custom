@@ -6,7 +6,10 @@ import { selectFolderWorkspaces } from '@/store/workspaces/catalog/workspace-rec
 import { formatBytes } from '../../../../../shared/text/format-bytes'
 import { folderIdOfSelector } from '../../../../../shared/workspace/identity/workspace-scope'
 import type { WorkspaceCleanupPreviewRow } from '../../../../../shared/workspace-cleanup/workspace-cleanup-run'
-import { workspaceCleanupRowKey } from './workspace-cleanup-workspace-line'
+import {
+  WorkspaceCleanupBranchLine,
+  workspaceCleanupRowKey
+} from './workspace-cleanup-workspace-line'
 import { WorkspaceCleanupReasonChip } from './workspace-cleanup-reason-chip'
 
 type DialogListEntry =
@@ -79,6 +82,7 @@ function ConfirmWorkspaceRow({
         <div title={row.repoName} className="truncate text-xs text-muted-foreground">
           {row.repoName}
         </div>
+        <WorkspaceCleanupBranchLine workspace={row} />
       </div>
       <div className="shrink-0">
         {row.evaluation.action !== 'keep' ? (

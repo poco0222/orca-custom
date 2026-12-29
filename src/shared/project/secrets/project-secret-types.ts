@@ -48,6 +48,9 @@ export type ProjectSecretBindingSummary = {
   kind: ProjectSecretProviderKind
   /** Non-secret external reference display (e.g. `op://...` or AWS secretId/jsonKey). */
   referenceDisplay?: string
+  /** Null inherits the connector default. Older hosts omit the provider's selector. */
+  region?: string | null
+  account?: string | null
   updatedAt: number
 }
 
@@ -87,6 +90,7 @@ export function summarizeSecretBinding(
       return {
         name: binding.name,
         kind: value.kind,
+        region: value.region || null,
         referenceDisplay: value.jsonKey ? `${value.secretId}#${value.jsonKey}` : value.secretId,
         updatedAt: binding.updatedAt
       }
@@ -94,6 +98,7 @@ export function summarizeSecretBinding(
       return {
         name: binding.name,
         kind: value.kind,
+        account: value.account || null,
         referenceDisplay: value.reference,
         updatedAt: binding.updatedAt
       }

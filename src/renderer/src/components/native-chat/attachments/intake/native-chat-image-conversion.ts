@@ -8,7 +8,12 @@ import {
   isAgentConvertibleImagePath,
   type ConvertedImageDestination
 } from '../../../../../../shared/native-chat/input/composer/agent-inline-image-types'
-import type { NativeChatReservedAttachment } from './native-chat-session-attachment-drop'
+import {
+  nativeChatAttachmentStillWanted,
+  type NativeChatPendingAttachmentChips,
+  type NativeChatReservedAttachment
+} from './native-chat-session-attachment-drop'
+import { nativeChatAttachmentOwnerChangedNotice } from './native-chat-attachment-notices'
 import type { AgentImageConvertResponse } from './conversion/agent-image-convert.worker'
 
 // Phone photos are a few MB; large scans stay well under this.
@@ -50,7 +55,15 @@ function convertInWorker(bytes: ArrayBuffer): Promise<ArrayBuffer> {
   }).finally(() => worker.terminate())
 }
 
-async function convertOne(path: string, destination: ConvertedImageDestination): Promise<string> {
+/** Null once `stillWanted` says no: nothing more is decoded or written for it. */
+async function convertOne(
+  path: string,
+  destination: ConvertedImageDestination,
+  stillWanted: () => boolean
+): Promise<string | null> {
+  if (!stillWanted()) {
+    return null
+  }
   // A hung mount never settles the read; past the deadline the queue moves on and the file attaches as is.
   const read = await withTimeout(
     readRuntimeFileBytes(
@@ -63,7 +76,10 @@ async function convertOne(path: string, destination: ConvertedImageDestination):
   if (read.kind !== 'ok') {
     throw new Error('Image file is unreadable or too large')
   }
-  const jpeg = await convertInWorker(read.bytes.buffer)
+  const jpeg = stillWanted() ? await convertInWorker(read.bytes.buffer) : null
+  if (!jpeg || !stillWanted()) {
+    return null
+  }
   return window.api.fs.saveConvertedImage({
     name: basename(path),
     bytes: new Uint8Array(jpeg),
@@ -77,7 +93,9 @@ export async function attachConvertingImages(
   picked: NativeChatReservedAttachment[],
   args: {
     destination: ConvertedImageDestination
+    chips: Pick<NativeChatPendingAttachmentChips, 'has' | 'drop'>
     isAbandoned: () => boolean
+    ownerStillCurrent: () => boolean
     attach: (
       reserved: NativeChatReservedAttachment[],
       setNotice: (notice: string | null) => void
@@ -88,38 +106,43 @@ export async function attachConvertingImages(
   const refused: Record<'pages' | 'failed', string[]> = { pages: [], failed: [] }
   const converted: NativeChatReservedAttachment[] = []
   const temporary: string[] = []
+  let ownerChanged = false
   for (const entry of picked) {
+    const stillWanted = (): boolean => nativeChatAttachmentStillWanted(args, entry.chipId)
     // A browser-held file (web client) has no local path to read; it attaches as picked.
-    if (
-      args.isAbandoned() ||
-      !isAgentConvertibleImagePath(entry.path) ||
-      readBrowserAttachmentFile(entry.path)
-    ) {
+    if (!isAgentConvertibleImagePath(entry.path) || readBrowserAttachmentFile(entry.path)) {
       converted.push(entry)
       continue
     }
-    // Checked again once the queue reaches it: a closed draft must not decode or write anything.
-    const run: Promise<string | null> = conversions.then(() =>
-      args.isAbandoned() ? null : convertOne(entry.path, args.destination)
-    )
+    const run = conversions.then(() => convertOne(entry.path, args.destination, stillWanted))
     conversions = run.catch(() => {})
     try {
       const path = await run
-      converted.push(path ? { ...entry, path } : entry)
       if (path && args.destination === 'temp') {
         temporary.push(path)
       }
+      if (!path || !stillWanted()) {
+        ownerChanged ||= !args.isAbandoned() && !args.ownerStillCurrent()
+        args.chips.drop(entry.chipId)
+        continue
+      }
+      converted.push({ ...entry, path })
     } catch (error) {
-      refused[error instanceof PagesRefused ? 'pages' : 'failed'].push(basename(entry.path))
+      // One no longer wanted attaches as nothing, so it needs no notice; `attach` drops it.
+      if (stillWanted()) {
+        refused[error instanceof PagesRefused ? 'pages' : 'failed'].push(basename(entry.path))
+      }
       converted.push(entry)
     }
   }
   let noticed = false
   try {
-    await args.attach(converted, (next) => {
-      noticed ||= next !== null
-      args.setNotice(next)
-    })
+    if (converted.length > 0) {
+      await args.attach(converted, (next) => {
+        noticed ||= next !== null
+        args.setNotice(next)
+      })
+    }
   } finally {
     if (temporary.length > 0) {
       void window.api.fs.discardConvertedImages(temporary)
@@ -127,6 +150,7 @@ export async function attachConvertingImages(
   }
   const { pages, failed } = refused
   const notice = [
+    ownerChanged ? nativeChatAttachmentOwnerChangedNotice() : '',
     pages.length
       ? translate(
           'components.native-chat.composer.imageConversionPages',

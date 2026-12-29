@@ -13,7 +13,8 @@ import {
   listPairedServerAsks,
   type PairedServerAskRow
 } from '../../db/federation/paired-server-asks-store'
-import { declineHeldPairedServerAsk, safeJson } from './paired-server-ask-import'
+import { safeJson } from '../peer-mail/peer-mail-json'
+import { declineHeldPairedServerAsk } from './paired-server-ask-import'
 import { toSafeDisplayLine } from '../../../../../shared/text/display-text-safety'
 import { pairedServerLabel } from './paired-server-display-name'
 

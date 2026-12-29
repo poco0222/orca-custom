@@ -315,7 +315,6 @@ export function EditorEditFileSurface({
       readOnly={activeFile.readOnly === true}
       onContentChange={handleContentChange}
       onSave={handleSave}
-      onDirtyHint={handleDirtyStateHint}
     />
   ) : isMarkdown ? (
     <EditorMarkdownFileSurface

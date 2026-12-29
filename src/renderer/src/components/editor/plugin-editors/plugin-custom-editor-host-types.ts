@@ -43,9 +43,11 @@ export type CustomEditorHost = {
   channel: PluginFrameEditorChannel
   /** Push the buffer when it changed outside the frame (reload, revert, Source edits). */
   syncDocument: () => void
-  /** Waits for edits still in the frame's debounce window; false on timeout or when an edit
-   *  never reached the buffer, so a save must not mark the tab clean. */
+  /** Waits for edits still in the frame's debounce window; false on timeout, when the frame goes
+   *  away first, or when an edit never reached the buffer, so a save must not mark the tab clean. */
   flush: () => Promise<boolean>
+  /** The mounted frame took an editable document, so it may hold edits Orca never received. */
+  mayHoldEdits: () => boolean
   /** The newest text either side holds: the frame's last edit or the buffer last sent. */
   currentText: () => string
   /** A new document mounted in the frame; it must announce ready again. */

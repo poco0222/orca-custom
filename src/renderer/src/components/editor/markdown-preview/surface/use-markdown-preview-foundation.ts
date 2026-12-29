@@ -89,9 +89,7 @@ export function useMarkdownPreviewFoundation({
     }
     setActiveAnnotationBlockKey(null)
   }, [activeAnnotationBlockKey, renderedContent, rootRef])
-  const [reviewNotesCopied, setReviewNotesCopied] = useState(false)
   const [copiedReviewNoteId, setCopiedReviewNoteId] = useState<string | null>(null)
-  const reviewNotesCopiedResetTimerRef = useRef<number | null>(null)
   const copiedReviewNoteResetTimerRef = useRef<number | null>(null)
   const reviewNotesCopyMountedRef = useRef(false)
   const [activeReviewCommentId, setActiveReviewCommentId] = useState<string | null>(null)
@@ -133,11 +131,8 @@ export function useMarkdownPreviewFoundation({
     setActiveAnnotationBlockKey,
     activeAnnotationBlockKeyRef,
     annotationSelectionRef,
-    reviewNotesCopied,
-    setReviewNotesCopied,
     copiedReviewNoteId,
     setCopiedReviewNoteId,
-    reviewNotesCopiedResetTimerRef,
     copiedReviewNoteResetTimerRef,
     reviewNotesCopyMountedRef,
     activeReviewCommentId,

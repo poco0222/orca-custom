@@ -9,11 +9,13 @@ import type { TerminalClipboardPasteResult } from '../../clipboard/terminal-clip
 // late native paste still consumes the token instead of re-requesting (unbounded retry); a stale token
 // costs at most one extra files read. WeakRef keeps it from pinning a disposed terminal.
 let pendingNativePasteTerminal: WeakRef<ManagedPane['terminal']> | null = null
+const pendingNativePasteTargets = new WeakMap<ManagedPane['terminal'], () => boolean>()
 
 /** Main cannot read CF_HDROP-only Windows copies (e.g. Zoom); a native paste event lists their files for the pane's paste listener. */
 export function requestNativePasteForUnreadWindowsClipboard(
   result: TerminalClipboardPasteResult,
-  pane: ManagedPane
+  pane: ManagedPane,
+  isTargetCurrent: () => boolean
 ): boolean {
   if (
     result.status === 'skipped' &&
@@ -24,6 +26,7 @@ export function requestNativePasteForUnreadWindowsClipboard(
     document.activeElement === pane.terminal.textarea
   ) {
     pendingNativePasteTerminal = new WeakRef(pane.terminal)
+    pendingNativePasteTargets.set(pane.terminal, isTargetCurrent)
     try {
       window.api.ui.performNativePaste()
     } catch (error) {
@@ -35,13 +38,15 @@ export function requestNativePasteForUnreadWindowsClipboard(
   return false
 }
 
-/** Consume the one-shot fallback armed after main's clipboard read returned empty on Windows. */
-export function consumeUnreadWindowsClipboardNativePaste(pane: ManagedPane): boolean {
+/** Consume the one-shot fallback armed after main's clipboard read returned empty on Windows; returns its paste's target check. */
+export function consumeUnreadWindowsClipboardNativePaste(
+  pane: ManagedPane
+): (() => boolean) | null {
   if (pendingNativePasteTerminal?.deref() !== pane.terminal) {
-    return false
+    return null
   }
   pendingNativePasteTerminal = null
-  return true
+  return pendingNativePasteTargets.get(pane.terminal) ?? null
 }
 
 /** Snapshot during dispatch: clipboardData is unreadable once the paste event returns. */

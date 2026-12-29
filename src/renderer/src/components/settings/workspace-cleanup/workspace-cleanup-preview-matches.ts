@@ -35,6 +35,36 @@ export function newRemovals(
   )
 }
 
+/**
+ * Whether the user reviewed everything `fresh` would remove: the same branch and action on each
+ * row, and no folder that lost a member, since a member kept there also held the others.
+ */
+export function wereRemovalsReviewed(
+  fresh: readonly WorkspaceCleanupPreviewRow[],
+  reviewed: readonly WorkspaceCleanupPreviewRow[]
+): boolean {
+  const reviewedByKey = new Map(reviewed.map((row) => [workspaceCleanupRowKey(row), row]))
+  const freshKeys = new Set(fresh.map(workspaceCleanupRowKey))
+  const freshFolders = new Set(fresh.map((row) => row.folderKey))
+  return (
+    fresh.every((row) => {
+      const seen = reviewedByKey.get(workspaceCleanupRowKey(row))
+      return (
+        seen !== undefined &&
+        seen.branch === row.branch &&
+        seen.evaluation.action === row.evaluation.action &&
+        seen.folderKey === row.folderKey
+      )
+    }) &&
+    reviewed.every(
+      (row) =>
+        !row.folderKey ||
+        !freshFolders.has(row.folderKey) ||
+        freshKeys.has(workspaceCleanupRowKey(row))
+    )
+  )
+}
+
 export function summarizeMatches(
   preview: WorkspaceCleanupPreview | null
 ): Partial<Record<WorkspaceCleanupRuleKey, WorkspaceCleanupRuleMatches>> | undefined {

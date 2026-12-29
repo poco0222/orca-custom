@@ -1,7 +1,7 @@
 // The window uses bare file paths or owner-qualified IDs for contested, floating or moved files.
 
 import { ownedEditorFileId } from '../../workspace-session/workspace-session-pane-ownership'
-import type { LayoutEditorFile } from '../workspace-layout-model'
+import type { LayoutEditorFile, WorkspaceLayout } from '../workspace-layout-model'
 
 type FileOwner = Pick<LayoutEditorFile, 'filePath' | 'runtimeEnvironmentId'>
 
@@ -237,4 +237,18 @@ export function keptAfterEditorClose<F extends FileOwner>(
     }
   }
   return (file) => !closed.has(file) || shown.has(file)
+}
+
+/** An unplaced read-only file can hold stranded text but must not appear as an open file in frames. */
+export function openEditorFiles(workspace: WorkspaceLayout): LayoutEditorFile[] {
+  const files = workspace.editorFiles ?? []
+  if (!files.some((file) => file.readOnly)) {
+    return files
+  }
+  const shown = new Set(
+    workspace.tabs.flatMap((tab) =>
+      tab.kind === 'editor' ? [editorTabFile(workspace, tab.entityId)] : []
+    )
+  )
+  return files.filter((file) => !file.readOnly || shown.has(file))
 }

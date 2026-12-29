@@ -6,7 +6,19 @@ import {
   resolveWorktreeOperationRoute,
   resolveWorktreeOperationRouteForHost
 } from '@/lib/workspace/ownership/worktree-operation-route'
-import type { WorktreeRemovalTarget } from '../../../../../../shared/worktree/removal/removal'
+import {
+  toWorktreeRemovalTarget,
+  type WorktreeRemovalTarget
+} from '../../../../../../shared/worktree/removal/removal'
+import { getWorktreeHostIdentity } from '../../../../../../shared/worktree/host-qualified-identity'
+import { getWorktreeOnHostFromState } from '@/store/workspaces/selection/worktree-on-host-selector'
+import {
+  isStillConfirmed,
+  matchConfirmedWorktree,
+  type ConfirmedWorktree
+} from '../confirmed-worktree'
+import { abandonChangedRemoval, guardConfirmedRemoval } from './confirmed-removal-dispatch'
+import { getDeleteWorktreeModalTarget } from './delete-worktree-modal-data'
 import { showDeleteWorktreeFailureToast } from './delete-worktree-failure-toast'
 import type { WorktreeDeleteWithToastOptions } from './worktree-delete-request'
 import { getDeleteStateForWorktreeHost } from './worktree-delete-state-host-match'
@@ -27,20 +39,54 @@ function viewWorktreeDiff(
   state.setRightSidebarOpen(true)
 }
 
+/** Unstamped rows cannot show the refused checkout is still there, so the user reviews the current one. */
+function reconfirmDelete(
+  confirmed: ConfirmedWorktree,
+  retry: { allowFailedArchiveHook?: boolean },
+  options: WorktreeDeleteWithToastOptions
+): void {
+  const state = useAppStore.getState()
+  const current = getWorktreeOnHostFromState(state, confirmed.id, confirmed.hostId)
+  if (!current) {
+    abandonChangedRemoval(confirmed)
+    return
+  }
+  // The delete state stays: its error and Force Delete are what the user is reviewing.
+  state.openModal('delete-worktree', {
+    ...getDeleteWorktreeModalTarget(state, current).modalData,
+    allowSkipConfirm: false,
+    ...(options.force === true || !retry.allowFailedArchiveHook ? {} : { forceOnConfirm: false }),
+    ...(retry.allowFailedArchiveHook
+      ? { archiveHookWaivedFor: getWorktreeHostIdentity(current) }
+      : {}),
+    onDeleted: (targets: WorktreeRemovalTarget[]) => {
+      for (const deleted of targets) {
+        options.onForceDeleted?.(deleted)
+      }
+    }
+  })
+}
+
 export function runWorktreeDeleteWithToast(
-  target: WorktreeRemovalTarget,
+  confirmed: ConfirmedWorktree,
   worktreeName: string,
   options: WorktreeDeleteWithToastOptions = {}
 ): Promise<boolean> {
+  const target = toWorktreeRemovalTarget(confirmed)
   const worktreeId = target.id
   const deleteTarget = { id: worktreeId, hostId: target.executionHostId ?? undefined }
   const removeWorktree = useAppStore.getState().removeWorktree
 
+  const isCurrent = (): boolean => isStillConfirmed(useAppStore.getState(), confirmed)
+  const dispatch = guardConfirmedRemoval(isCurrent, options.assertBeforeDispatch)
   const removeOptions = {
     ...(options.suppressPreservedBranchToast ? { suppressPreservedBranchToast: true } : {}),
     ...(options.snapshotPruneBatchId ? { snapshotPruneBatchId: options.snapshotPruneBatchId } : {}),
     ...(options.confirmedDiscards ? { confirmedDiscards: options.confirmedDiscards } : {}),
-    ...(options.assertBeforeDispatch ? { assertBeforeDispatch: options.assertBeforeDispatch } : {})
+    ...(options.archiveHookWaivedFor === getWorktreeHostIdentity(confirmed)
+      ? { allowFailedArchiveHook: true }
+      : {}),
+    assertBeforeDispatch: dispatch.assertBeforeDispatch
   }
   const showFailureToast = (
     error: string,
@@ -52,6 +98,10 @@ export function runWorktreeDeleteWithToast(
       : resolveWorktreeOperationRoute(currentState, worktreeId)
     const hasKnownChanges =
       (useAppStore.getState().gitStatusByWorktree[worktreeId]?.length ?? 0) > 0
+    // Only these leftovers can leave the list and still need their directory or registration removed.
+    const mayBeUnlisted =
+      state?.forceDeleteReason === 'orphan-directory' ||
+      state?.forceDeleteReason === 'missing-registration'
     showDeleteWorktreeFailureToast({
       error,
       canForceDelete: state?.canForceDelete ?? false,
@@ -64,12 +114,17 @@ export function runWorktreeDeleteWithToast(
         useAppStore.getState().updateSettingsOrThrow({ alwaysForceDeleteWorktrees: true }),
       // Waive archive-hook failure only after explicit refusal review; force alone does not imply consent.
       onDeleteAnyway: () =>
-        retryFromToast({ force: options.force === true, allowFailedArchiveHook: true }),
+        retryFromToast({
+          force: options.force === true,
+          allowFailedArchiveHook: true,
+          mayBeUnlisted
+        }),
       // The explicit Force Delete retry may waive an unverified PTY-stop proof.
       onForceDelete: () =>
         retryFromToast({
           force: true,
           allowUnverifiedPtyStop: true,
+          mayBeUnlisted,
           failedTitle: translate(
             'auto.components.sidebar.delete.worktree.flow.4f3876c0f5',
             'Force delete failed'
@@ -79,7 +134,7 @@ export function runWorktreeDeleteWithToast(
       worktreeId,
       executionHostId: target.executionHostId,
       worktreeName,
-      nestedRemovalTarget: route ? target : undefined,
+      nestedRemovalTarget: route ? confirmed : undefined,
       onNestedDeleted: () => options.onForceDeleted?.(target)
     })
   }
@@ -89,6 +144,7 @@ export function runWorktreeDeleteWithToast(
     force: boolean
     allowUnverifiedPtyStop?: boolean
     allowFailedArchiveHook?: boolean
+    mayBeUnlisted: boolean
     failedTitle?: string
     withViewAction?: boolean
   }): void => {
@@ -119,21 +175,38 @@ export function runWorktreeDeleteWithToast(
         { description, ...viewAction }
       )
     }
+    const match = matchConfirmedWorktree(useAppStore.getState(), confirmed)
+    if (match.kind === 'unproven') {
+      reconfirmDelete(confirmed, retry, options)
+      return
+    }
+    if (match.kind === 'replaced' || (match.kind === 'missing' && !retry.mayBeUnlisted)) {
+      abandonChangedRemoval(confirmed)
+      return
+    }
     // Why: edits made since the first attempt would close unlisted; refuse until saved or closed.
     if (blockRemovalForUnsavedFiles(useAppStore.getState, [deleteTarget], worktreeName)) {
       return
     }
+    const isMissing = (): boolean =>
+      matchConfirmedWorktree(useAppStore.getState(), confirmed).kind === 'missing'
+    const retryDispatch = guardConfirmedRemoval(
+      () => isCurrent() || (match.kind === 'missing' && isMissing()),
+      options.assertBeforeDispatch
+    )
     const retryRemoval = useAppStore.getState().removeWorktree(target, retry.force, {
       ...(retry.allowUnverifiedPtyStop ? { allowUnverifiedPtyStop: true } : {}),
       ...(retry.allowFailedArchiveHook ? { allowFailedArchiveHook: true } : {}),
-      ...(options.assertBeforeDispatch
-        ? { assertBeforeDispatch: options.assertBeforeDispatch }
-        : {})
+      assertBeforeDispatch: retryDispatch.assertBeforeDispatch
     })
     leaveActiveWorktreeBeingDeleted([deleteTarget])
     retryRemoval
       .then((result) => {
         if (!result.ok) {
+          if (retryDispatch.refused()) {
+            abandonChangedRemoval(confirmed)
+            return
+          }
           failed(result.error)
           return
         }
@@ -146,11 +219,7 @@ export function runWorktreeDeleteWithToast(
       .catch((err: unknown) => failed(err instanceof Error ? err.message : String(err)))
   }
 
-  const removal =
-    Object.keys(removeOptions).length > 0
-      ? removeWorktree(target, options.force === true, removeOptions)
-      : removeWorktree(target, options.force === true)
-  return removal
+  return removeWorktree(target, options.force === true, removeOptions)
     .then((result) => {
       if (result.ok) {
         if (result.replacementCheckoutAtPath) {
@@ -168,6 +237,10 @@ export function runWorktreeDeleteWithToast(
           })
         }
         return true
+      }
+      if (dispatch.refused()) {
+        abandonChangedRemoval(confirmed)
+        return false
       }
       showFailureToast(
         result.error,

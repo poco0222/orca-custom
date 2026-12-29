@@ -1,5 +1,4 @@
 /** Execute accepted Codex/Claude account restarts for unmounted local panes so input cannot stay blocked until reveal. */
-import { isTerminalLeafId } from '../../../../../../shared/workspace-layout/stable-pane-id'
 import { useAppStore } from '@/store/index'
 import { singlePaneLayoutSnapshot } from '@/store/terminals/layout/terminal-single-pane-layout'
 import { hasRegisteredRuntimeTerminalTab } from '@/runtime/hosted-terminals/mounted-surfaces/mounted-terminal-tab-registry'
@@ -29,11 +28,11 @@ import {
   releaseReplacedCodexPanePty
 } from './detached-pane-restart-pty-release'
 import type { TerminalLayoutSnapshot } from '../../../../../../shared/workspace-layout/terminal-tab-types'
-import type { LocatedCodexPane } from './located-codex-pane'
+import { locateCodexPane, type LocatedCodexPane } from './located-codex-pane'
 import type { AppState } from '@/store/types'
 import type { AccountRestartAgent } from '@/store/terminals/terminal-contracts'
-import { ownWorkspaceEntries } from '@/lib/workspace/ownership/own-workspace-entries'
 import { allowDetachedCodexPaneClaim } from '../codex-bulk-restart-claim'
+import { checkCodexClaimHost, codexConsentDueHostCheck } from '../codex-claim-host-check'
 
 const inFlightPtyIds = new Set<string>()
 
@@ -78,10 +77,6 @@ async function restartUnclaimedPane(ptyId: string, onSettled?: () => void): Prom
     if (!allowDetachedCodexPaneClaim(useAppStore.getState(), located, ptyId)) {
       return
     }
-    const agent = useAppStore.getState().consumePendingPaneAccountRestart(ptyId)
-    if (!agent) {
-      return
-    }
     inFlightPtyIds.add(ptyId)
     const claimedPane = located
     releaseSlot = holdDetachedRestartSlot(ptyId, () => {
@@ -90,7 +85,26 @@ async function restartUnclaimedPane(ptyId: string, onSettled?: () => void): Prom
       reopenCurrentCodexRestartPrompt(claimedPane, ptyId)
       onSettled?.()
     })
-    await executeDetachedCodexPaneRestart(located, ptyId, agent)
+    const consent = codexConsentDueHostCheck(state, ptyId)
+    if (consent) {
+      const hostCheck = await checkCodexClaimHost(state, consent, located.worktreeId)
+      const current = useAppStore.getState()
+      located = locateCodexPane(current, ptyId)
+      // A pane cancelled, asked for anew or mounted meanwhile is no longer this claim's.
+      if (
+        !located ||
+        codexConsentDueHostCheck(current, ptyId) !== consent ||
+        ptyDataHandlers.has(ptyId) ||
+        hasRegisteredRuntimeTerminalTab(located.tab.id, located.worktreeId) ||
+        !allowDetachedCodexPaneClaim(current, located, ptyId, hostCheck)
+      ) {
+        return
+      }
+    }
+    const agent = useAppStore.getState().consumePendingPaneAccountRestart(ptyId)
+    if (agent) {
+      await executeDetachedCodexPaneRestart(located, ptyId, agent)
+    }
   } catch (err) {
     if (err instanceof Error && err.message.includes(CODEX_WINDOWS_RESTART_UNAVAILABLE)) {
       showWindowsCodexRestartRefusal(ptyId)
@@ -110,28 +124,6 @@ async function restartUnclaimedPane(ptyId: string, onSettled?: () => void): Prom
       onSettled?.()
     }
   }
-}
-
-function locateCodexPane(state: AppState, ptyId: string): LocatedCodexPane | null {
-  for (const [worktreeId, tabs] of ownWorkspaceEntries(state.tabsByWorktree)) {
-    for (const tab of tabs) {
-      if (tab.ptyId !== ptyId && !(state.ptyIdsByTabId[tab.id] ?? []).includes(ptyId)) {
-        continue
-      }
-      const leafId =
-        Object.entries(state.terminalLayoutsByTabId[tab.id]?.ptyIdsByLeafId ?? {}).find(
-          ([, boundPtyId]) => boundPtyId === ptyId
-        )?.[0] ?? null
-      // Reject legacy numeric leaves because pane-key environment and main binding require UUIDs.
-      return {
-        worktreeId,
-        tab,
-        leafId: leafId !== null && isTerminalLeafId(leafId) ? leafId : null,
-        generation: tab.generation ?? 0
-      }
-    }
-  }
-  return null
 }
 
 async function executeDetachedCodexPaneRestart(

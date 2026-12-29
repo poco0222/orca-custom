@@ -225,9 +225,7 @@ export async function removeWorkspacesForCleanup<TRef>(args: {
             globalRules: args.globalRules(),
             now: args.now(),
             reviewNow: args.now,
-            ...(folderKey
-              ? { folderKey }
-              : { worktreeId: workspace.ref.worktreeId, withFolderSiblings: false }),
+            ...(folderKey ? { folderKey } : { worktreeId: workspace.ref.worktreeId }),
             // Always re-read connected paired servers before removal so newly attached members hold the folder.
             readPairedFolderChildren: () => readPairedFolderChildren(runtime),
             readAutomationIndex,

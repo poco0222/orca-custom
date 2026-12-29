@@ -4232,6 +4232,7 @@
         "removeSecret": "Remover segredo",
         "removeFailed": "Não foi possível remover o segredo {{name}}. Tente novamente.",
         "removePartialHosts": "{{name}} removido, mas não foi possível limpar os valores armazenados em: {{hosts}}",
+        "hostHidesSettings": "O Orca em {{host}} é uma versão mais antiga que não consegue informar todas as configurações salvas de {{name}}, então salvar pode perder algumas. Atualize o Orca nesse host ou limpe o valor e defina-o novamente.",
         "saveFailed": "Não foi possível salvar o segredo {{name}}. Tente novamente.",
         "providerDisconnected": "Desconectado",
         "declaredInYaml": "Declarado em orca.yaml",
@@ -15881,7 +15882,13 @@
           "editTooLarge": "Este arquivo é grande demais para {{value0}} salvar alterações. Use Código-fonte.",
           "saveBlocked": "Não foi possível salvar as alterações mais recentes de {{value0}}.",
           "editsHeld": "{{value0}} está enviando alterações rápido demais; o Orca aplicará a mais recente em breve.",
-          "largeFile": "Arquivo grande — pode levar um momento."
+          "largeFile": "Arquivo grande — pode levar um momento.",
+          "reloadWaiting": "{{value0}} precisa ser recarregado, mas ainda não entregou as alterações mais recentes.",
+          "retryFlush": "Tentar novamente",
+          "reloadAnyway": "Recarregar sem elas",
+          "changesNotReturned": "{{value0}} foi fechado antes de entregar as alterações mais recentes. O Orca manteve as últimas que recebeu.",
+          "switchBlocked": "Este editor ainda não entregou as alterações mais recentes, então o Orca o manteve aberto.",
+          "switchAnyway": "Alternar sem elas"
         },
         "PluginBytesCustomEditorSurface": {
           "retry": "Tentar novamente",

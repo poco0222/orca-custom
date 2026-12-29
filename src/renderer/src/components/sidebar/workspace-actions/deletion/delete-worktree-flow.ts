@@ -1,13 +1,11 @@
-import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
 import { useAppStore } from '@/store/index'
-import { getIndexedAllWorktrees } from '@/store/slices/worktrees/listing/worktree-catalog-index'
 import { getWorktreeOnHostFromState } from '@/store/workspaces/selection/worktree-on-host-selector'
 import { findRepoForHost } from '@/store/repos/repo-host-identity'
 import {
   showNoDeletableWorkspacesToast,
   showWorkspaceListChangedToast
 } from '../../worktree-list/listing/stale-workspace-list-toast'
-import { getWorkspaceDeleteLineage } from './workspace-delete-lineage'
+import { getDeleteWorktreeModalTarget } from './delete-worktree-modal-data'
 import { resolveSshWorkspaceForget } from './ssh-workspace-forget-resolution'
 import { resolveWorktreeOperationRouteForHost } from '@/lib/workspace/ownership/worktree-operation-route'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
@@ -86,12 +84,7 @@ export function runWorktreeDelete(worktreeId: string, options: WorktreeDeleteOpt
     return
   }
 
-  const deleteLineage = getWorkspaceDeleteLineage(
-    target,
-    getIndexedAllWorktrees(selectWorktreesByRepo(state)),
-    state.worktreeLineageById
-  )
-  const hasLineageChildren = deleteLineage.descendants.length > 0
+  const { hasLineageChildren, modalData } = getDeleteWorktreeModalTarget(state, target)
   // Skip-confirm preferences never authorize discarding unsaved editor text.
   const skipConfirm =
     !target.taskFolderRoot &&
@@ -101,20 +94,7 @@ export function runWorktreeDelete(worktreeId: string, options: WorktreeDeleteOpt
     void runWorktreeDeletesInParallel([target])
     return
   }
-  state.openModal('delete-worktree', {
-    worktreeId,
-    worktreeDeleteIdentities: toWorktreeDeleteIdentities([target]),
-    ...(hasLineageChildren
-      ? {
-          lineageDeleteIdentities: toWorktreeDeleteIdentities(deleteLineage.deleteAllTargets),
-          lineagePreserveIdentities: toWorktreeDeleteIdentities([
-            target,
-            ...deleteLineage.descendants
-          ])
-        }
-      : {}),
-    ...(hasLineageChildren ? { allowSkipConfirm: false } : {})
-  })
+  state.openModal('delete-worktree', modalData)
 }
 
 export function runWorktreeBatchDelete(
@@ -144,20 +124,12 @@ export function runWorktreeBatchDelete(
   }
 
   // Bulk removal can destroy multiple directories; retain explicit confirmation.
-  const singleTargetLineage =
-    targets.length === 1
-      ? getWorkspaceDeleteLineage(
-          targets[0],
-          getIndexedAllWorktrees(selectWorktreesByRepo(state)),
-          state.worktreeLineageById
-        )
-      : null
-  const singleTargetHasLineageChildren = (singleTargetLineage?.descendants.length ?? 0) > 0
+  const singleTarget = targets.length === 1 ? getDeleteWorktreeModalTarget(state, targets[0]) : null
   const skipConfirm =
     !options.forceConfirm &&
-    targets.length === 1 &&
+    singleTarget !== null &&
     !targets[0].taskFolderRoot &&
-    !singleTargetHasLineageChildren &&
+    !singleTarget.hasLineageChildren &&
     (state.settings?.skipDeleteWorktreeConfirm ?? false) &&
     collectRemovalUnsavedFiles(useAppStore.getState, targets).length === 0
   if (skipConfirm) {
@@ -171,24 +143,10 @@ export function runWorktreeBatchDelete(
     return true
   }
 
-  if (targets.length === 1) {
+  if (singleTarget) {
     state.openModal('delete-worktree', {
-      worktreeId: targets[0].id,
-      worktreeDeleteIdentities: toWorktreeDeleteIdentities(targets),
-      ...(singleTargetHasLineageChildren && singleTargetLineage
-        ? {
-            lineageDeleteIdentities: toWorktreeDeleteIdentities(
-              singleTargetLineage.deleteAllTargets
-            ),
-            lineagePreserveIdentities: toWorktreeDeleteIdentities([
-              targets[0],
-              ...singleTargetLineage.descendants
-            ])
-          }
-        : {}),
-      ...(options.forceConfirm || singleTargetHasLineageChildren
-        ? { allowSkipConfirm: false }
-        : {}),
+      ...singleTarget.modalData,
+      ...(options.forceConfirm ? { allowSkipConfirm: false } : {}),
       ...(options.onDeleted ? { onDeleted: options.onDeleted } : {}),
       ...(options.forceOnConfirm === false ? { forceOnConfirm: false } : {})
     })

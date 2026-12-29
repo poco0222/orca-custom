@@ -158,25 +158,10 @@ export async function isProvenOrphanLeftover(
     return false
   }
   // Recursive removal would follow a symlinked root into whatever it points at.
-  if (!isRealDirectory(await lstat(worktreePath).catch(() => null))) {
+  if (!(await lstat(worktreePath).catch(() => null))?.isDirectory()) {
     return false
   }
   return canSafelyRemoveOrphanedWorktreeDirectory(worktreePath, repoPath, CLIENT_REMOVAL_HOME)
-}
-
-/** lstat-style entry: a symlink never reads as a directory. */
-function isRealDirectory(entry: unknown): boolean {
-  if (!entry || typeof entry !== 'object') {
-    return false
-  }
-  if ('type' in entry) {
-    return entry.type === 'directory'
-  }
-  return (
-    'isDirectory' in entry &&
-    typeof entry.isDirectory === 'function' &&
-    entry.isDirectory() === true
-  )
 }
 
 /** Remove an empty markerless folder if present, verify no `.git` checkout appeared, and refuse non-empty leftovers of a live worktree removal. */

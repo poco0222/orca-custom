@@ -15,7 +15,10 @@ import {
   resolveTerminalPasteRuntime,
   resolveTerminalPasteRuntimeEnvironmentId
 } from './terminal-paste-runtime'
-import { isTerminalPanePasteTargetCurrent } from './terminal-paste-target-state'
+import {
+  captureTerminalPanePasteTarget,
+  isTerminalPanePasteTargetCurrent
+} from './terminal-paste-target-state'
 import { pasteTextIntoTerminalPane } from './terminal-pane-paste-dispatch'
 import { useAppStore } from '@/store/index'
 import { readRuntimeStatuses } from '@/store/slices/runtime-status/views/runtime-status-owner'
@@ -55,12 +58,14 @@ export const executeTerminalPaneMenuPasteText = async (
   context: TerminalPaneMenuPasteContext,
   pane: ManagedPane,
   source: TerminalPasteSource,
+  isTargetCurrent: () => boolean,
   text: string,
   options?: TerminalPasteTextOptions
 ): Promise<boolean> => {
   const transport = context.paneTransportsRef.current.get(pane.id)
   const ptyId = transport?.getPtyId() ?? null
-  const isTargetMounted = (): boolean => isPanePasteTargetMounted(context, pane, transport, ptyId)
+  const isTargetMounted = (): boolean =>
+    isTargetCurrent() && isPanePasteTargetMounted(context, pane, transport, ptyId)
   const execution = await pasteTextIntoTerminalPane({
     pane,
     text,
@@ -100,6 +105,7 @@ export const pasteTerminalPaneMenuClipboard = async (
     return
   }
   const { tabId, worktreeId, forceBracketedMultilineTextPaste, onPasteError } = context
+  const isTargetCurrent = captureTerminalPanePasteTarget({ ...context, pane })
   const connectionId = getConnectionId(worktreeId) ?? null
   const state = useAppStore.getState()
   const transport = context.paneTransportsRef.current.get(pane.id) ?? null
@@ -137,14 +143,18 @@ export const pasteTerminalPaneMenuClipboard = async (
       leafId: pane.leafId
     }),
     pasteText: (text, options) =>
-      executeTerminalPaneMenuPasteText(context, pane, source, text, options),
+      executeTerminalPaneMenuPasteText(context, pane, source, isTargetCurrent, text, options),
+    isTargetCurrent,
+    onTargetReplaced: () => onPasteError(formatTerminalPasteExecutionError('target-disconnected')),
     onTextPasteError: () => onPasteError(formatTerminalPasteExecutionError('payload-too-large')),
     onImagePasteError: (error) => onPasteError(formatClipboardImagePasteError(error))
   })
   if (result.status !== 'pasted') {
-    requestNativePasteForUnreadWindowsClipboard(result, pane)
+    requestNativePasteForUnreadWindowsClipboard(result, pane, isTargetCurrent)
     return
   }
   // Refocus after completed paste only; a rejected async target must not steal focus from a newer control.
-  pane.terminal.focus()
+  if (isTargetCurrent()) {
+    pane.terminal.focus()
+  }
 }

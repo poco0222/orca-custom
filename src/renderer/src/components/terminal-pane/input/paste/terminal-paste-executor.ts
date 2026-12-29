@@ -68,17 +68,25 @@ async function executeTerminalPastePlanNow(
   if (isTargetCurrent && !isTargetCurrent()) {
     return finish('cancelled', 0, 'stale-target')
   }
+  // Operations start a microtask late, so each rechecks its target in the same turn as its write.
   if (plan.mode !== 'chunked') {
-    const pasteResult = await runTerminalPasteOperationWithTimeout(() => {
-      return pasteText(plan.payload.plainText, {
+    const pasteResult = await runTerminalPasteOperationWithTimeout(async () => {
+      if (isTargetCurrent && !isTargetCurrent()) {
+        return 'stale-target'
+      }
+      await pasteText(plan.payload.plainText, {
         forceBracketedPaste: plan.mode === 'bracketed-terminal',
         ...(plan.windowsInputRecordNewline
           ? { windowsInputRecordNewline: plan.windowsInputRecordNewline }
           : {})
       })
+      return 'pasted'
     }, operationTimeoutMs)
     if (pasteResult.timedOut) {
       return finish('cancelled', 0, 'operation-timeout')
+    }
+    if (pasteResult.value === 'stale-target') {
+      return finish('cancelled', 0, 'stale-target')
     }
     return finish('pasted', 1)
   }
@@ -94,12 +102,9 @@ async function executeTerminalPastePlanNow(
       return { timedOut: false }
     }
     bracketedPasteOpen = false
-    if (canContinue && !canContinue()) {
-      return { timedOut: false }
-    }
     try {
       const closeResult = await runTerminalPasteOperationWithTimeout(
-        (signal) => writePty(BRACKETED_PASTE_END, signal),
+        (signal) => (canContinue?.() ?? true) && writePty(BRACKETED_PASTE_END, signal),
         operationTimeoutMs
       )
       if (closeResult.timedOut) {
@@ -114,14 +119,19 @@ async function executeTerminalPastePlanNow(
     return { timedOut: false }
   }
 
+  const findCancelReason = (): 'stale-target' | 'target-disconnected' | null => {
+    if (isTargetCurrent && !isTargetCurrent()) {
+      return 'stale-target'
+    }
+    return canContinue && !canContinue() ? 'target-disconnected' : null
+  }
+
   const writeChunks = async (): Promise<ChunkedPasteOutcome> => {
     const chunks = iterateTerminalPastePlanChunks(plan)
     for (const chunk of chunks) {
-      if (isTargetCurrent && !isTargetCurrent()) {
-        return { status: 'cancelled', reason: 'stale-target' }
-      }
-      if (canContinue && !canContinue()) {
-        return { status: 'cancelled', reason: 'target-disconnected' }
+      const cancelReason = findCancelReason()
+      if (cancelReason) {
+        return { status: 'cancelled', reason: cancelReason }
       }
       if (
         plan.target.ptyId &&
@@ -134,9 +144,12 @@ async function executeTerminalPastePlanNow(
         }
         const remaining = [chunk, ...chunks]
         const batchResult = await runTerminalPasteOperationWithTimeout(
-          (signal) => writePtyBatch(remaining, signal),
+          (signal) => findCancelReason() ?? writePtyBatch(remaining, signal),
           operationTimeoutMs
         )
+        if (!batchResult.timedOut && typeof batchResult.value === 'string') {
+          return { status: 'cancelled', reason: batchResult.value }
+        }
         // Remaining chunks already include any closing bracket; skip duplicate closer in finally.
         bracketedPasteOpen = false
         if (batchResult.timedOut) {
@@ -149,9 +162,13 @@ async function executeTerminalPastePlanNow(
         return { status: 'pasted' }
       }
       const writeResult = await runTerminalPasteOperationWithTimeout(
-        (signal) => writePty(chunk, signal),
+        (signal) => findCancelReason() ?? writePty(chunk, signal),
         operationTimeoutMs
       )
+      // Nothing was written, so an open frame still needs its close.
+      if (!writeResult.timedOut && typeof writeResult.value === 'string') {
+        return { status: 'cancelled', reason: writeResult.value }
+      }
       // Why: a failed close chunk is already the close attempt; retrying would emit a stray end.
       if (writeResult.timedOut) {
         bracketedPasteOpen = bracketedPasteOpen && chunk !== BRACKETED_PASTE_END

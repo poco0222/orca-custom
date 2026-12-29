@@ -59,7 +59,7 @@ export const terminalSendHandler: CommandHandler = async ({ flags, client, cwd, 
     )
   }
   const params = {
-    terminal: await getTerminalHandle(flags, cwd, client),
+    terminal: await getTerminalHandle(flags, cwd, client, { write: true }),
     text,
     enter,
     interrupt,

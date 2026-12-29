@@ -223,7 +223,9 @@ function switcherFixture(
             codexRestartNoticeByPtyId: {
               pty1: {
                 previousAccountLabel: 'echo@example.com',
-                nextAccountLabel: 'jinjing@example.com'
+                nextAccountLabel: 'jinjing@example.com',
+                nextAccountId: active.id,
+                laneKey: 'host'
               }
             }
           }
@@ -310,6 +312,26 @@ export const resetConfirmation = defineFixture({
 export const systemDefaultOnly = switcherFixture(BASE_ACCOUNTS.slice(1, 2), false, false, true)
 
 export const staleSession = switcherFixture(BASE_ACCOUNTS, false, true)
+
+const twoAccountStaleSession = switcherFixture(BASE_ACCOUNTS.slice(0, 2), false, true)
+
+/** Nothing reports on the session, so its restart is asked about over the open menu. */
+export const restartConfirmation = defineFixture({
+  ...twoAccountStaleSession,
+  interact: async (frame) => {
+    await twoAccountStaleSession.interact?.(frame)
+    for (let attempt = 0; attempt < 50; attempt++) {
+      const restart = frame.ownerDocument.querySelector<HTMLElement>(
+        '[data-slot="dropdown-menu-item"][aria-busy]'
+      )
+      if (restart) {
+        restart.click()
+        return
+      }
+      await new Promise((resolve) => setTimeout(resolve, 20))
+    }
+  }
+})
 
 export const longList = switcherFixture([...BASE_ACCOUNTS, ...EXTRA_ACCOUNTS])
 

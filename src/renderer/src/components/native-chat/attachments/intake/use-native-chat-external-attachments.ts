@@ -188,7 +188,9 @@ export function useNativeChatExternalAttachments({
               : owner.kind === 'local' && owner.structuredSessionId
                 ? 'chat-store'
                 : 'paste-folder',
+          chips,
           isAbandoned: abandoned,
+          ownerStillCurrent,
           attach: dispatch,
           setNotice
         })

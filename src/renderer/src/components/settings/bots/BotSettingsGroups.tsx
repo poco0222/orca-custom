@@ -282,7 +282,7 @@ function LocalPairedServers(): React.JSX.Element | null {
   const labelOf = new Map(sharedIds.map((id, index) => [id, sharedLabels[index]]))
   return (
     <PairedServerAgentAccessSection
-      servers={[...servers.values()].map((server) =>
+      servers={servers.map((server) =>
         server.sharedAgentName && labelOf.get(server.environmentId)
           ? { ...server, serverName: labelOf.get(server.environmentId)! }
           : server

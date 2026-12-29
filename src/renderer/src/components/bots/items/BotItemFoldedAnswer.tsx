@@ -53,11 +53,13 @@ export function BotItemFoldedLine({
   question,
   answer = '',
   skipped = false,
+  boxScope,
   onOpen
 }: {
   question: string
   answer?: BotItemHeldAnswer | string
   skipped?: boolean
+  boxScope?: string
   onOpen?: () => void
 }): React.JSX.Element {
   const t = useTranslate()
@@ -105,7 +107,12 @@ export function BotItemFoldedLine({
         ) : null}
       </div>
       {/* Under the answer, past the check. */}
-      <BotItemHeldAnswerAttachments images={images} files={files} className="pl-7" />
+      <BotItemHeldAnswerAttachments
+        images={images}
+        files={files}
+        boxScope={boxScope}
+        className="pl-7"
+      />
     </div>
   )
 }
@@ -113,10 +120,13 @@ export function BotItemFoldedLine({
 export function BotItemHeldAnswerAttachments({
   images,
   files,
+  boxScope,
   className
 }: {
   images: readonly string[]
   files: readonly string[]
+  /** The comment box's draft, which still holds the answer's files and uploads them. */
+  boxScope?: string
   className?: string
 }): React.JSX.Element | null {
   const target = useContext(NativeChatMarkdownImageOwnerContext)?.runtimeContext?.target
@@ -133,6 +143,7 @@ export function BotItemHeldAnswerAttachments({
               key={path}
               attachment={{ id: path, path }}
               hostEnvironmentId={hostEnvironmentId}
+              uploadScopeKey={boxScope}
               number={index + 1}
             />
           ))}

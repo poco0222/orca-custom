@@ -19,6 +19,7 @@ import {
   folderIdOfSelector,
   folderWorkspaceKey
 } from '../../shared/workspace/identity/workspace-scope'
+import { followUpServerFlag } from '../hosts/remote-server-selection'
 import { formatWorktreeShow } from './workspace-format'
 import { printHookWarning } from './worktree-removal-warnings'
 import { printResult } from '../output/command-result-output'
@@ -69,10 +70,11 @@ async function assertUniqueIdMutationSupported(client: RuntimeClient): Promise<R
   return status.result
 }
 
-function folderGone(folderId: string): RuntimeClientError {
+function folderGone(folderId: string, flags: Flags): RuntimeClientError {
+  const server = followUpServerFlag(flags)
   return new RuntimeClientError(
     'selector_not_found',
-    `Folder workspace ${folderWorkspaceKey(folderId)} no longer exists. Run orca worktree ps --json to list workspaces.`
+    `Folder workspace ${folderWorkspaceKey(folderId)} no longer exists. Run orca worktree ps${server ? ` ${server}` : ''} --json to list workspaces.`
   )
 }
 
@@ -134,7 +136,7 @@ async function setFolderWorkspace(
     }
   )
   if (!updated.result.folderWorkspace) {
-    throw folderGone(folderId)
+    throw folderGone(folderId, flags)
   }
   return showFolderWorkspace(client, folderId)
 }
@@ -209,7 +211,7 @@ async function removeFolderWorkspace(
   )
   const { stopsCaller } = removal.result
   if (!removal.result.deleted && !stopsCaller) {
-    throw folderGone(folderId)
+    throw folderGone(folderId, flags)
   }
   return {
     ...removal,

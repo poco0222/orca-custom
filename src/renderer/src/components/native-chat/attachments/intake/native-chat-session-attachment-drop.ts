@@ -1,6 +1,7 @@
 import { basename } from '@/lib/path'
 import { extractIpcErrorMessage } from '@/runtime/errors/ipc-error'
 import { describeDropSkipReason } from '@/lib/files/drop/drop-skip-reason-copy'
+import { AGENT_SESSION_ATTACHMENT_UPLOAD_FILE_CONCURRENCY } from '../../../../../../shared/agent-session/agent-session-attachment-upload-pipeline'
 import { isAgentInlineImagePath } from '../../../../../../shared/native-chat/input/composer/agent-inline-image-types'
 import type { NativeChatAttachmentFocusOptions } from '../uploads/native-chat-resolved-path-ownership'
 import {
@@ -32,6 +33,8 @@ export type NativeChatPendingAttachmentChips = {
     connectionId?: string | null,
     options?: NativeChatPendingAttachmentOptions
   ) => boolean
+  /** Whether the chip still waits for its file; false once the user removed it. */
+  has: (id: string) => boolean
   /** Removes the chip; false when the user already removed it, so its file must not attach. */
   drop: (id: string) => boolean
   /** Persist @path references in the draft through IME composition and remounts. */
@@ -42,6 +45,18 @@ export type NativeChatPendingAttachmentChips = {
 }
 
 export type NativeChatReservedAttachment = { path: string; chipId: string }
+
+export type NativeChatAttachmentAdmission = {
+  chips: Pick<NativeChatPendingAttachmentChips, 'has'>
+  isAbandoned: () => boolean
+  ownerStillCurrent: () => boolean
+}
+
+/** Read again before each file is converted or sent: a queue can outlast its chip, chat or host. */
+export const nativeChatAttachmentStillWanted = (
+  { chips, isAbandoned, ownerStillCurrent }: NativeChatAttachmentAdmission,
+  chipId: string
+): boolean => !isAbandoned() && ownerStillCurrent() && chips.has(chipId)
 
 /** One named pending chip per file; a path without one was refused and the composer said why. */
 export function reserveNativeChatAttachmentChips(
@@ -61,19 +76,47 @@ type NativeChatAttachmentUploadResult = {
   failed: { sourcePath: string; reason: string; sourceIndex?: number }[]
 }
 
+type NativeChatAttachmentSender = {
+  /** Files per call; the host takes this many at once, so none waits after its check. */
+  batchSize: number
+  send: (paths: string[]) => Promise<NativeChatAttachmentUploadResult>
+}
+
 type PendingUploadOutcome = { kind: 'uploaded'; path: string } | { kind: 'failed'; reason: string }
 
-function pushQueuedOutcome(
-  queues: Map<string, PendingUploadOutcome[]>,
-  sourcePath: string,
-  outcome: PendingUploadOutcome
-): void {
-  const existing = queues.get(sourcePath)
-  if (existing) {
-    existing.push(outcome)
-  } else {
-    queues.set(sourcePath, [outcome])
+/** One outcome per path in order; `sourceIndex` tells apart a file attached twice. */
+async function sendNativeChatAttachmentBatch(
+  { send }: NativeChatAttachmentSender,
+  paths: string[]
+): Promise<(PendingUploadOutcome | undefined)[]> {
+  let result: NativeChatAttachmentUploadResult
+  try {
+    result = await send(paths)
+  } catch (error) {
+    const reason = extractIpcErrorMessage(error, '')
+    return paths.map(() => ({ kind: 'failed', reason }))
   }
+  const byIndex = new Map<number, PendingUploadOutcome>()
+  const byPath = new Map<string, PendingUploadOutcome[]>()
+  const record = (
+    { sourcePath, sourceIndex }: { sourcePath: string; sourceIndex?: number },
+    outcome: PendingUploadOutcome
+  ): void => {
+    if (sourceIndex !== undefined && sourceIndex >= 0 && sourceIndex < paths.length) {
+      byIndex.set(sourceIndex, outcome)
+    } else {
+      byPath.set(sourcePath, [...(byPath.get(sourcePath) ?? []), outcome])
+    }
+  }
+  result.uploaded.forEach((file) => record(file, { kind: 'uploaded', path: file.path }))
+  result.skipped.forEach((file) =>
+    record(file, {
+      kind: 'failed',
+      reason: describeDropSkipReason(file.reason) ?? file.reason
+    })
+  )
+  result.failed.forEach((file) => record(file, { kind: 'failed', reason: file.reason }))
+  return paths.map((path, index) => byIndex.get(index) ?? byPath.get(path)?.shift())
 }
 
 /** Upload paired-server files behind pending chips; Send waits, and removed chips must never attach. */
@@ -89,10 +132,14 @@ export function attachNativeChatSessionAttachmentPaths(args: {
   const { owner, ...rest } = args
   return attachNativeChatUploadedPaths({
     ...rest,
-    upload: async (paths) => {
+    prepare: async () => {
       const prepared = await prepareNativeChatSessionAttachmentUpload(owner)
       return prepared.ok
-        ? { ok: true, ...(await uploadNativeChatSessionAttachmentPaths(paths, prepared.target)) }
+        ? {
+            ok: true,
+            batchSize: AGENT_SESSION_ATTACHMENT_UPLOAD_FILE_CONCURRENCY,
+            send: (paths) => uploadNativeChatSessionAttachmentPaths(paths, prepared.target)
+          }
         : prepared
     }
   })
@@ -111,22 +158,27 @@ export function attachNativeChatStagedAgentPaths(args: {
   const { staging, ...rest } = args
   return attachNativeChatUploadedPaths({
     ...rest,
-    upload: async (paths) => {
+    prepare: async () => {
       const target = resolveNativeChatAgentStagingTarget(staging)
       if (!target) {
         return { ok: false, notice: nativeChatWorktreeNotReadyNotice() }
       }
-      // Stop between files once the chat leaves this host, as a terminal drop does.
-      const result = await stageClientFilesForAgent(target, paths, () => {
-        if (!rest.ownerStillCurrent()) {
-          throw new Error(nativeChatAttachmentOwnerChangedNotice())
-        }
-      })
       return {
         ok: true,
-        uploaded: result.staged.map(({ sourcePath, hostPath }) => ({ sourcePath, path: hostPath })),
-        skipped: result.skipped,
-        failed: result.failed
+        // The host takes these one after another.
+        batchSize: 1,
+        send: async (paths) => {
+          const { staged, skipped, failed } = await stageClientFilesForAgent(target, paths, () => {
+            if (!rest.ownerStillCurrent()) {
+              throw new Error(nativeChatAttachmentOwnerChangedNotice())
+            }
+          })
+          return {
+            uploaded: staged.map(({ sourcePath, hostPath }) => ({ sourcePath, path: hostPath })),
+            skipped,
+            failed
+          }
+        }
       }
     }
   })
@@ -134,9 +186,9 @@ export function attachNativeChatStagedAgentPaths(args: {
 
 async function attachNativeChatUploadedPaths(args: {
   pending: NativeChatReservedAttachment[]
-  upload: (
-    paths: string[]
-  ) => Promise<({ ok: true } & NativeChatAttachmentUploadResult) | { ok: false; notice: string }>
+  prepare: () => Promise<
+    ({ ok: true } & NativeChatAttachmentSender) | { ok: false; notice: string }
+  >
   chips: NativeChatPendingAttachmentChips
   options?: NativeChatAttachmentFocusOptions
   isAbandoned: () => boolean
@@ -152,43 +204,36 @@ async function attachNativeChatUploadedPaths(args: {
       args.chips.drop(chipId)
     }
   }
-  const outcomesByIndex = new Map<number, PendingUploadOutcome>()
-  const fallbackByPath = new Map<string, PendingUploadOutcome[]>()
-  const recordOutcome = (
-    sourcePath: string,
-    sourceIndex: number | undefined,
-    outcome: PendingUploadOutcome
-  ): void => {
-    if (sourceIndex !== undefined && sourceIndex >= 0 && sourceIndex < pending.length) {
-      outcomesByIndex.set(sourceIndex, outcome)
-    } else {
-      pushQueuedOutcome(fallbackByPath, sourcePath, outcome)
-    }
-  }
+  const stillWanted = ({ chipId }: NativeChatReservedAttachment): boolean =>
+    nativeChatAttachmentStillWanted(args, chipId)
+  const outcomes = new Map<NativeChatReservedAttachment, PendingUploadOutcome | undefined>()
   try {
-    const result = await args.upload(pending.map(({ path }) => path))
-    if (!result.ok) {
+    const sender = pending.some(stillWanted) ? await args.prepare() : null
+    if (sender && !sender.ok) {
       dropAll()
-      args.setNotice(result.notice)
+      args.setNotice(sender.notice)
       return
     }
-    for (const { sourcePath, path, sourceIndex } of result.uploaded) {
-      recordOutcome(sourcePath, sourceIndex, { kind: 'uploaded', path })
-    }
-    for (const { sourcePath, reason, sourceIndex } of result.skipped) {
-      recordOutcome(sourcePath, sourceIndex, {
-        kind: 'failed',
-        reason: describeDropSkipReason(reason) ?? reason
-      })
-    }
-    for (const { sourcePath, reason, sourceIndex } of result.failed) {
-      recordOutcome(sourcePath, sourceIndex, { kind: 'failed', reason })
+    const queue = [...pending]
+    while (sender && queue.length > 0) {
+      const batch: NativeChatReservedAttachment[] = []
+      while (queue.length > 0 && batch.length < sender.batchSize) {
+        const entry = queue.shift()!
+        if (stillWanted(entry)) {
+          batch.push(entry)
+        }
+      }
+      if (batch.length > 0) {
+        const sent = await sendNativeChatAttachmentBatch(
+          sender,
+          batch.map(({ path }) => path)
+        )
+        batch.forEach((entry, index) => outcomes.set(entry, sent[index]))
+      }
     }
   } catch (error) {
-    const cause = extractIpcErrorMessage(error, '')
-    for (let index = 0; index < pending.length; index += 1) {
-      outcomesByIndex.set(index, { kind: 'failed', reason: cause })
-    }
+    const reason = extractIpcErrorMessage(error, '')
+    pending.forEach((entry) => outcomes.set(entry, { kind: 'failed', reason }))
   }
   if (args.isAbandoned()) {
     dropAll()
@@ -201,8 +246,9 @@ async function attachNativeChatUploadedPaths(args: {
   }
   const notAttached: { name: string; reason: string }[] = []
   const references: { id: string; path: string }[] = []
-  for (const [index, { path, chipId }] of pending.entries()) {
-    const outcome = outcomesByIndex.get(index) ?? fallbackByPath.get(path)?.shift()
+  for (const entry of pending) {
+    const { path, chipId } = entry
+    const outcome = outcomes.get(entry)
     if (!outcome || outcome.kind !== 'uploaded') {
       if (args.chips.drop(chipId)) {
         notAttached.push({ name: basename(path), reason: outcome?.reason ?? '' })

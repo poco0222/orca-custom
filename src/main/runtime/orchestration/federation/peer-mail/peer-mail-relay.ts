@@ -246,6 +246,10 @@ export class PeerMailRelay {
     const heldBack = new Set<string>()
     let onlyHeldBack = true
     for (const item of items) {
+      // A replacement loop may already have imported a withdrawal while this batch was suspended.
+      if (!this.isCurrent(environmentId, loop)) {
+        return
+      }
       // An item that cannot be read holds back its own conversation only; the others keep moving.
       if (stuck.has(item.conversationId) || heldBack.has(item.conversationId)) {
         continue
@@ -278,12 +282,10 @@ export class PeerMailRelay {
         continue
       }
       loop.held.read(item.conversationId)
-      through.set(
-        item.conversationId,
-        Math.max(through.get(item.conversationId) ?? 0, item.sequence)
-      )
+      const previous = through.get(item.conversationId) ?? 0
+      through.set(item.conversationId, Math.max(previous, item.sequence))
     }
-    if (through.size > 0) {
+    if (through.size > 0 && this.isCurrent(environmentId, loop)) {
       await this.runtime.callOrchestrationWorkerServer(
         environmentId,
         'orchestration.peerMailAck',

@@ -101,3 +101,31 @@ export const cancelledRequestId = (message: JSONRPCMessage): string | number | n
   const id = message.params?.requestId
   return typeof id === 'string' || typeof id === 'number' ? id : null
 }
+
+export type PendingRequest = {
+  id: string | number
+  upstream: UpstreamTransport | null
+  sending: boolean
+  normalize: boolean
+  initialize: boolean
+}
+
+export async function sendOver(
+  upstream: UpstreamTransport,
+  message: JSONRPCMessage,
+  request: PendingRequest | undefined
+): Promise<void> {
+  if (!request) {
+    return upstream.send(message)
+  }
+  request.upstream = upstream
+  request.sending = true
+  try {
+    await upstream.send(message)
+  } catch (error) {
+    request.upstream = null
+    throw error
+  } finally {
+    request.sending = false
+  }
+}

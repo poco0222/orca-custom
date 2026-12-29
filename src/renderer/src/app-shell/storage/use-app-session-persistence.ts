@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import { useAppStore } from '../../store/index'
 import { subscribeWorkspaceSessionHostWrites } from '../../lib/workspace/persistence/workspace-session-host-write-subscriber'
 import { createWindowOwnershipMoveInRehydrator } from '../../runtime/window-ownership/window-ownership-move-in-rehydrator'
+import { recoverStrandedEditorDrafts } from '../../components/editor/model-lifetime/retention/stranded-editor-draft-recovery'
 import { installWindowOwnershipReleaseListener } from '../../runtime/window-ownership/window-ownership-release-listener'
 import { buildActiveViewUnloadPatch } from '../startup/active-view-persist'
 import {
@@ -63,7 +64,11 @@ export function useAppSessionPersistence(): void {
       releaseRehydrationBarrier: (hostId) =>
         window.api.session.releaseRehydrationBarrier?.(hostId) ?? Promise.resolve(),
       acknowledged: windowAcknowledgedSessionEntries,
-      onResumeAfterHold: () => resumeAfterHold(),
+      onResumeAfterHold: () => {
+        resumeAfterHold()
+        // A moved-in workspace can bring drafts its read-only tabs do not show.
+        recoverStrandedEditorDrafts()
+      },
       runHydration: (apply) => runHydration(apply),
       onError: (hostId, error) =>
         console.warn(`[session] Failed to re-hydrate moved-in partition ${hostId}:`, error)

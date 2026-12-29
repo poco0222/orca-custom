@@ -1,9 +1,22 @@
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { mergeDesktopOverlayIntoSession } from '../../../../../main/runtime/workspace-layout/remote-server-desktop-overlay-merge'
+import { RemoteServerDesktopOverlayStore } from '../../../../../main/runtime/workspace-layout/remote-server-desktop-overlay-store'
 import { toRuntimeExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import type { BrowserPageAnnotation } from '../../../../../shared/browser/element-grab/browser-grab-types'
 import type { BrowserPage } from '../../../../../shared/browser/workspaces/browser-workspace-types'
-import type { PureClientDesktopOverlayPatch } from '../../../../../shared/workspace-session/pure-client-desktop-overlay'
+import { getDefaultWorkspaceSession } from '../../../../../shared/orca-profiles/constants'
+import {
+  pureClientDraftTabKey,
+  type PureClientDesktopOverlayPatch
+} from '../../../../../shared/workspace-session/pure-client-desktop-overlay'
+import type { WorkspaceSessionState } from '../../../../../shared/workspace-session/workspace-session-state-types'
 import type { AppState } from '@/store/types'
+import { buildHydratedEditorSessionState } from '@/store/slices/editor/hydration/hydrated-editor-session-state'
+import { withoutRecoveredStrandedDrafts } from '@/lib/workspace/persistence/stranded-editor-drafts'
+import { recoveredDraftOverlayPatches } from './pure-client-desktop-overlay-diff'
 import { createPureClientDesktopOverlaySync } from './pure-client-desktop-overlay-sync'
 
 const ENV_ID = 'env-overlay-sync'
@@ -128,6 +141,7 @@ function makeBaseState(): AppState {
     projectGroups: [],
     openFiles: [],
     editorDrafts: {},
+    strandedEditorDrafts: {},
     browserTabsByWorktree: {},
     browserPagesByWorkspace: { [BROWSER_TAB_ID]: [page] },
     remoteBrowserPageHandlesByPageId: {},
@@ -187,5 +201,116 @@ describe('createPureClientDesktopOverlaySync', () => {
     overlaySync.sync(afterHandleChange)
     expect(patches).toHaveLength(4)
     expect(patches[3].browserPagesRemove).toEqual([BROWSER_TAB_ID])
+  })
+
+  it.each([
+    ['text', 'unsaved', true],
+    ['an emptied file', '', true],
+    ['text, server stream closed', 'unsaved', false]
+  ])(
+    'keeps a draft under a read-only server tab across relaunches until recovered (%s)',
+    async (_name, text, isStreamOpen) => {
+      const dir = mkdtempSync(join(tmpdir(), 'orca-overlay-draft-'))
+      const filePath = '/srv/ws-1/a.md'
+      const file = { filePath, relativePath: 'a.md', worktreeId: WORKTREE_ID, language: 'markdown' }
+      // The server publishes the tab read-only and never sees the draft.
+      const lastSeen: WorkspaceSessionState = {
+        ...getDefaultWorkspaceSession(),
+        openFilesByWorktree: {
+          [WORKTREE_ID]: [{ ...file, runtimeEnvironmentId: ENV_ID, readOnly: true }]
+        }
+      }
+      const launch = async () => {
+        const store = new RemoteServerDesktopOverlayStore(0)
+        store.initialize(dir)
+        await store.ready()
+        const overlay = store.getMerged(ENV_ID)
+        const session = overlay
+          ? mergeDesktopOverlayIntoSession(ENV_ID, lastSeen, overlay)
+          : lastSeen
+        const hydrated = buildHydratedEditorSessionState(session, new Set([WORKTREE_ID]), null)
+        const state: AppState = { ...makeBaseState(), ...hydrated.state }
+        expect(state.openFiles).toMatchObject([{ filePath, readOnly: true, isDirty: false }])
+        const overlaySync = createPureClientDesktopOverlaySync(ENV_ID, {
+          debounceMs: 0,
+          sendPatch: (envId, patch) => void store.applyPatch(envId, 'main', patch)
+        })
+        const waiting = Object.values(state.strandedEditorDrafts).flat()
+        return { store, state, waiting, overlaySync }
+      }
+      try {
+        const seeded = new RemoteServerDesktopOverlayStore(0)
+        seeded.initialize(dir)
+        await seeded.ready()
+        seeded.applyPatch(ENV_ID, 'main', {
+          draftsSet: {
+            [pureClientDraftTabKey(WORKTREE_ID, filePath)]: { ...file, dirtyDraftContent: text }
+          }
+        })
+        seeded.dispose()
+
+        for (let relaunch = 0; relaunch < 2; relaunch++) {
+          const { store, state, waiting, overlaySync } = await launch()
+          expect(waiting.map((draft) => draft.dirtyDraftContent)).toEqual([text])
+          overlaySync.sync(state, true)
+          store.dispose()
+        }
+
+        const { store, state, waiting, overlaySync } = await launch()
+        if (isStreamOpen) {
+          overlaySync.sync(state, true)
+        }
+        const settled: AppState = {
+          ...state,
+          strandedEditorDrafts: withoutRecoveredStrandedDrafts(
+            state.strandedEditorDrafts,
+            new Set(waiting)
+          )
+        }
+        if (isStreamOpen) {
+          overlaySync.sync(settled)
+        } else {
+          const recovered = waiting.map((draft) => ({ worktreeId: WORKTREE_ID, file: draft }))
+          for (const [envId, patch] of recoveredDraftOverlayPatches(settled, recovered)) {
+            store.applyPatch(envId, 'main', patch)
+          }
+        }
+        store.dispose()
+
+        const after = await launch()
+        expect(after.waiting).toEqual([])
+        after.store.dispose()
+      } finally {
+        rmSync(dir, { recursive: true, force: true })
+      }
+    }
+  )
+
+  it('does not reopen a server file closed while its draft still waits', () => {
+    const waiting = {
+      filePath: '/srv/ws-1/a.md',
+      relativePath: 'a.md',
+      worktreeId: WORKTREE_ID,
+      language: 'markdown',
+      runtimeEnvironmentId: ENV_ID,
+      dirtyDraftContent: 'unsaved'
+    }
+    const patches: PureClientDesktopOverlayPatch[] = []
+    createPureClientDesktopOverlaySync(ENV_ID, {
+      debounceMs: 0,
+      sendPatch: (_envId, patch) => void patches.push(patch)
+    }).sync({ ...makeBaseState(), strandedEditorDrafts: { [WORKTREE_ID]: [waiting] } }, true)
+
+    // The server no longer lists the file, so only this desktop's saved draft names it.
+    const session = mergeDesktopOverlayIntoSession(
+      ENV_ID,
+      { ...getDefaultWorkspaceSession(), unifiedTabs: {} },
+      { openFilesWithDrafts: { [WORKTREE_ID]: Object.values(patches[0]?.draftsSet ?? {}) } }
+    )
+    const { state } = buildHydratedEditorSessionState(session, new Set([WORKTREE_ID]), null)
+    expect(state.openFiles).toEqual([])
+    expect(state.strandedEditorDrafts[WORKTREE_ID]).toMatchObject([
+      { dirtyDraftContent: 'unsaved' }
+    ])
   })
 })

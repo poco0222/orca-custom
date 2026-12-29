@@ -21,25 +21,42 @@ import { previewNestedWorktreeRemoval } from '@/store/slices/worktrees/teardown/
 import { useTranslate } from '@/i18n/use-translate'
 import { getRepoIdFromWorktreeId } from '../../../../../../shared/worktree/id'
 import type { GitWorktreeInfo } from '../../../../../../shared/worktree/types'
-import type { WorktreeRemovalTarget } from '../../../../../../shared/worktree/removal/removal'
+import { toWorktreeRemovalTarget } from '../../../../../../shared/worktree/removal/removal'
+import {
+  findWorktreeCopy,
+  isSameCheckout,
+  isStillConfirmed,
+  matchConfirmedWorktree,
+  pinWorktree,
+  type ConfirmedWorktree
+} from '../confirmed-worktree'
+import { abandonChangedRemoval, guardConfirmedRemoval } from './confirmed-removal-dispatch'
 import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
 import { leaveActiveWorktreeBeingDeleted } from '@/lib/workspace/activation/active-worktree-removal-successor'
 import { runWithFinally } from '@/lib/run-with-finally'
 
+type NestedDeleteReview = {
+  worktrees: GitWorktreeInfo[]
+  parent: ConfirmedWorktree
+  /** Each listed nested copy when the user was shown the plan; undefined when none was listed. */
+  nested: { id: string; copy: ConfirmedWorktree | undefined }[]
+}
+
 export function DeleteNestedWorktreesDialog({
-  target,
+  confirmed,
   worktreeName,
   onDeleted,
   dismissToast
 }: {
-  target: WorktreeRemovalTarget
+  confirmed: ConfirmedWorktree
   worktreeName: string
   onDeleted?: () => void
   dismissToast: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   const [open, setOpen] = useState(false)
-  const [plan, setPlan] = useState<GitWorktreeInfo[] | null>(null)
+  const target = useMemo(() => toWorktreeRemovalTarget(confirmed), [confirmed])
+  const [plan, setPlan] = useState<NestedDeleteReview | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [deleting, setDeleting] = useState(false)
   const request = useRef(0)
@@ -59,7 +76,32 @@ export function DeleteNestedWorktreesDialog({
       : [{ id: target.id, hostId }]
   }, [target, worktreesByRepo])
 
+  const findNestedCopy = (worktreeId: string): ConfirmedWorktree | undefined =>
+    findWorktreeCopy(useAppStore.getState(), worktreeId, confirmed.hostId)
+
+  const isReviewCurrent = (shown: NestedDeleteReview): boolean =>
+    isStillConfirmed(useAppStore.getState(), shown.parent) &&
+    shown.nested.every(({ id, copy }) => {
+      const current = findNestedCopy(id)
+      return copy && current ? isSameCheckout(copy, current) : copy === current
+    })
+
+  const abandonReview = (): void => {
+    ++request.current
+    setOpen(false)
+    setPlan(null)
+    abandonChangedRemoval(confirmed)
+  }
+
   const review = async (): Promise<void> => {
+    const match = matchConfirmedWorktree(useAppStore.getState(), confirmed)
+    if (match.kind === 'replaced' || match.kind === 'missing') {
+      dismissToast()
+      abandonReview()
+      return
+    }
+    // The review is a fresh confirmation, so it pins an unstamped row as it is listed now.
+    const parent = match.kind === 'unproven' ? pinWorktree(match.current) : confirmed
     const generation = ++request.current
     setOpen(true)
     setPlan(null)
@@ -73,7 +115,20 @@ export function DeleteNestedWorktreesDialog({
         )
       )
       if (generation === request.current) {
-        setPlan(result)
+        const repoId = getRepoIdFromWorktreeId(target.id)
+        const shown: NestedDeleteReview = {
+          worktrees: result,
+          parent,
+          nested: result.slice(0, -1).map((item) => {
+            const id = `${repoId}::${item.path}`
+            return { id, copy: findNestedCopy(id) }
+          })
+        }
+        if (isReviewCurrent(shown)) {
+          setPlan(shown)
+        } else {
+          abandonReview()
+        }
       }
     } catch (failure) {
       if (generation === request.current) {
@@ -86,18 +141,18 @@ export function DeleteNestedWorktreesDialog({
     if (!plan || deleting) {
       return
     }
+    if (!isReviewCurrent(plan)) {
+      abandonReview()
+      return
+    }
+    const dispatch = guardConfirmedRemoval(() => isReviewCurrent(plan))
     const confirmedDiscards = confirmUnsavedDiscard(useAppStore.getState, unsavedTargets)
     setDeleting(true)
     setOpen(false)
     setError(null)
     const state = useAppStore.getState()
-    const repoId = getRepoIdFromWorktreeId(target.id)
-    const nestedRows = plan.slice(0, -1).flatMap((item) => {
-      const row = getWorktreeOnHostFromState(
-        state,
-        `${repoId}::${item.path}`,
-        target.executionHostId ?? undefined
-      )
+    const nestedRows = plan.nested.flatMap(({ id }) => {
+      const row = getWorktreeOnHostFromState(state, id, confirmed.hostId)
       return row ? [row] : []
     })
     state.markWorktreesDeleting(nestedRows)
@@ -106,8 +161,9 @@ export function DeleteNestedWorktreesDialog({
       async () => {
         try {
           const removal = state.removeWorktree(target, true, {
-            approvedNestedWorktrees: plan,
-            confirmedDiscards
+            approvedNestedWorktrees: plan.worktrees,
+            confirmedDiscards,
+            assertBeforeDispatch: dispatch.assertBeforeDispatch
           })
           // Leave once the parent is marked deleting too, so neither it nor a nested row becomes the successor.
           leaveActiveWorktreeBeingDeleted([
@@ -116,6 +172,10 @@ export function DeleteNestedWorktreesDialog({
           ])
           const result = await removal
           if (!result.ok) {
+            if (dispatch.refused()) {
+              abandonReview()
+              return
+            }
             setPlan(null)
             toast.error(
               t(
@@ -211,7 +271,7 @@ export function DeleteNestedWorktreesDialog({
           </DialogHeader>
           {plan ? (
             <ul className="scrollbar-sleek max-h-48 space-y-1 overflow-y-auto rounded-md border border-border/70 bg-muted/35 px-3 py-2 text-xs">
-              {plan.map((item) => (
+              {plan.worktrees.map((item) => (
                 <li
                   key={item.path}
                   className="min-w-0 border-b border-border/50 py-1 last:border-0"

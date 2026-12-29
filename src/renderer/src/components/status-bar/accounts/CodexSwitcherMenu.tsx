@@ -26,6 +26,8 @@ import { hasUsageData } from '../../../../../shared/agent-usage/display/usage-pr
 import { ProviderDetailsMenu } from '../usage/ProviderDetailsMenu'
 import { canOfferReset } from '../usage/usage-row-actions'
 import { AccountSwitchSection } from './AccountSwitchList'
+import { CodexRestartConfirmation } from './CodexRestartConfirmation'
+import { useCodexRestartAction } from './use-codex-restart-action'
 import { useCodexSwitcherController } from './use-codex-switcher-controller'
 import type { OwnerUsageRateLimits } from '../usage/use-owner-usage-rate-limits'
 import { isCodexUsageSignInRequired } from '../../../../../shared/agent-accounts/codex/codex-auth-errors'
@@ -110,6 +112,11 @@ function CodexSwitcherForOwner({
 
   const isBusy = isSwitching || reauthenticatingAccountId !== null
   const signInRequired = codex.status === 'error' && isCodexUsageSignInRequired(codex)
+  const restart = useCodexRestartAction({
+    owner: owner.target,
+    selected: rosterKnown ? activeTarget : undefined,
+    blocked: signInRequired
+  })
   const authFailureAccount = codex.usageMetadata?.authFailureAccount
   const authFailureMatchesActive =
     authFailureAccount !== undefined &&
@@ -281,16 +288,24 @@ function CodexSwitcherForOwner({
       trigger={trigger}
       triggerContent={renderTriggerContent ? renderTriggerContent(rowResetAction) : triggerContent}
       dialog={
-        <CodexResetConfirmation
-          open={resetConfirmOpen}
-          onOpenChange={setResetConfirmOpen}
-          skipFutureResetConfirm={skipFutureResetConfirm}
-          onSkipChange={setSkipFutureResetConfirm}
-          isRedeemingReset={isRedeemingReset}
-          onConfirm={handleConfirmReset}
-          accountLabel={confirmAccountLabel}
-          hostLabel={providerAccountHostLabel}
-        />
+        <>
+          <CodexResetConfirmation
+            open={resetConfirmOpen}
+            onOpenChange={setResetConfirmOpen}
+            skipFutureResetConfirm={skipFutureResetConfirm}
+            onSkipChange={setSkipFutureResetConfirm}
+            isRedeemingReset={isRedeemingReset}
+            onConfirm={handleConfirmReset}
+            accountLabel={confirmAccountLabel}
+            hostLabel={providerAccountHostLabel}
+          />
+          <CodexRestartConfirmation
+            snapshot={restart.snapshot}
+            confirming={restart.confirming}
+            onCancel={restart.cancelConfirmation}
+            onConfirm={() => void restart.confirmRestart()}
+          />
+        </>
       }
       ariaLabel={t(
         'auto.components.status.bar.StatusBar.ba55303942',
@@ -316,11 +331,21 @@ function CodexSwitcherForOwner({
         ) : undefined
       }
       open={open}
-      onOpenChange={handleOpenChange}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) {
+          restart.cancelCheck()
+        }
+        handleOpenChange(nextOpen)
+      }}
     >
       {/* Why: restarting sessions onto a login that needs signing in again would break them. */}
       {open && !signInRequired && displayedCodex.status !== 'fetching' ? (
-        <CodexRestartStatusPrompt />
+        <CodexRestartStatusPrompt
+          sessionCount={restart.sessionCount}
+          worktreeCount={restart.worktreeCount}
+          checking={restart.checking}
+          onRestart={() => void restart.requestRestart()}
+        />
       ) : null}
       {/* Why: until the host lists its accounts, the empty roster's only row would claim "System default". */}
       {rosterKnown ? (

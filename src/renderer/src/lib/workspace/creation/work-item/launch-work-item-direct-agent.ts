@@ -19,6 +19,7 @@ import type { AgentStartupShell } from '../../../../../../shared/agent-launch/st
 import type { AgentLaunchProfileSettings } from '../../../../../../shared/agent-launch/choices/tui-agent-launch-defaults'
 import { resolveAgentStartupPlanInputs } from '../../../../../../shared/agent-launch/startup/agent-startup-plan-inputs'
 import { translate } from '@/i18n/i18n'
+import { copyDroppedTextAction } from '@/lib/agent-session/launch/prompt/launch-agent-paste-timeout-notice'
 
 export function buildDirectWorkItemAgentStartupPlan(args: {
   agent: TuiAgent | null
@@ -147,13 +148,18 @@ export function buildDirectWorkItemStartupOpts(
 }
 
 /** Timeout notice for the post-launch paste; the workspace itself is ready. */
-export function notifyDirectWorkItemAgentStartTimeout(agent: TuiAgent, submit: boolean): void {
+export function notifyDirectWorkItemAgentStartTimeout(
+  agent: TuiAgent,
+  submit: boolean,
+  prompt: string
+): void {
   toast.message(
     translate(
       'auto.lib.launch.work.item.direct.agent.ceeeb509b5',
       'Agent took too long to start. The workspace is ready — paste the {{value0}} when the agent is idle.',
       { value0: submit ? 'prompt' : 'work item context' }
-    )
+    ),
+    copyDroppedTextAction(prompt)
   )
   // Process-startup timeout has no v1 telemetry slot; unknown counts signal when to add one.
   track('agent_error', { error_class: 'unknown', agent_kind: tuiAgentToAgentKind(agent) })

@@ -38,6 +38,7 @@ type ProjectSecretBindingDialogProps = {
   connectors?: ProjectSecretConnectorsConfig
   initialKind?: ProjectSecretProviderKind
   initialReference?: string
+  initialRegion?: string | null
   onOpenChange: (open: boolean) => void
   onSave: (args: { name: string; binding: SecretBindingSaveInput | null }) => Promise<void>
   onRequestProviderSetup: (provider: 'aws' | 'onepassword') => void
@@ -69,6 +70,7 @@ export function ProjectSecretBindingDialog({
   connectors,
   initialKind,
   initialReference,
+  initialRegion,
   onOpenChange,
   onSave,
   onRequestProviderSetup
@@ -78,12 +80,7 @@ export function ProjectSecretBindingDialog({
   const opConnected = connectors?.onepassword?.enabled === true
   const isCreate = mode === 'create'
 
-  const defaultKind: SelectableSecretProviderKind =
-    initialKind === 'aws-secrets-manager'
-      ? 'aws-secrets-manager'
-      : initialKind === 'onepassword'
-        ? 'onepassword'
-        : 'host-vault'
+  const defaultKind = toProviderKind(initialKind ?? '')
 
   const initialAws =
     defaultKind === 'aws-secrets-manager' ? splitAwsReference(initialReference) : null
@@ -105,7 +102,8 @@ export function ProjectSecretBindingDialog({
   })
   const [revealValue, setRevealValue] = useState(false)
   const [awsJsonKey, setAwsJsonKey] = useState(() => initialAws?.jsonKey ?? '')
-  const [awsRegion, setAwsRegion] = useState('')
+  // Undefined until edited, so the host keeps a region the user never touched.
+  const [awsRegionEdit, setAwsRegionEdit] = useState<string>()
   const [saving, setSaving] = useState(false)
   const [errorText, setErrorText] = useState<string | null>(null)
   const primaryInputRef = useRef<HTMLInputElement>(null)
@@ -190,19 +188,13 @@ export function ProjectSecretBindingDialog({
               kind: 'aws-secrets-manager',
               secretId: trimmedPrimary,
               ...(awsJsonKey.trim() ? { jsonKey: awsJsonKey.trim() } : {}),
-              ...(awsRegion.trim() ? { region: awsRegion.trim() } : {}),
-              ...(connectors?.awsSecretsManager?.localProfile
-                ? { profile: connectors.awsSecretsManager.localProfile }
-                : {})
+              ...(awsRegionEdit === undefined ? {} : { region: awsRegionEdit.trim() })
             }
           : {
               projectId,
               name: normalizedName,
               kind: 'onepassword',
-              reference: trimmedPrimary,
-              ...(connectors?.onepassword?.account
-                ? { account: connectors.onepassword.account }
-                : {})
+              reference: trimmedPrimary
             }
 
     void onSave({ name: normalizedName, binding }).then(
@@ -301,7 +293,7 @@ export function ProjectSecretBindingDialog({
             primaryInputRef={primaryInputRef}
             revealValue={revealValue}
             awsJsonKey={awsJsonKey}
-            awsRegion={awsRegion}
+            awsRegion={awsRegionEdit ?? initialRegion ?? ''}
             saving={saving}
             isWhitespaceOnly={isWhitespaceOnly}
             opReferenceValid={opReferenceValid}
@@ -313,7 +305,7 @@ export function ProjectSecretBindingDialog({
             }}
             onToggleReveal={() => setRevealValue((prev) => !prev)}
             onAwsJsonKeyChange={setAwsJsonKey}
-            onAwsRegionChange={setAwsRegion}
+            onAwsRegionChange={setAwsRegionEdit}
             onRequestProviderSetup={onRequestProviderSetup}
           />
 

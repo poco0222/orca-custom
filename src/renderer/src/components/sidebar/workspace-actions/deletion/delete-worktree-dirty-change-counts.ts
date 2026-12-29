@@ -7,45 +7,23 @@ import type { Worktree } from '../../../../../../shared/worktree/types'
 import { getWorktreeHostIdentity } from '../../../../../../shared/worktree/host-qualified-identity'
 import type { WorktreeDeleteState } from '../../../../store/slices/worktrees/teardown/worktree-delete-state-types'
 import { buildStatusMap } from '../../../../../../shared/git/status/git-path-decoration'
-import { isFolderWorkspaceDelete } from './delete-worktree-dialog-copy'
+import { isFolderWorkspaceDelete } from './delete-worktree-target-repos'
 import { getDeleteStateForWorktreeHost } from './worktree-delete-state-host-match'
 
 export type DeleteWorktreeChangeCheckState = 'checking' | 'complete' | 'unavailable'
 
 type DeleteWorktreeStatusInput<Entry> = {
   deleteTargets: readonly Worktree[]
-  gitStatusByWorktree: Record<string, readonly Entry[] | undefined>
-  gitStatusReadErrorByWorktree: Record<string, string | undefined>
-  gitStatusByWorktreeIdentity?: ReadonlyMap<string, readonly Entry[] | null>
-  repoMap: ReadonlyMap<string, Repo>
-}
-
-export function getTrustedStoreGitStatus<Entries>(
-  item: Worktree,
-  store: {
-    gitStatusByWorktree: Record<string, Entries | undefined>
-    gitStatusReadErrorByWorktree: Record<string, string | undefined>
-  }
-): Entries | undefined {
-  // Why: after a failed refresh the store keeps the last known entries, which may be stale.
-  if (
-    item.taskFolderRoot ||
-    item.hostId ||
-    store.gitStatusReadErrorByWorktree[item.id] !== undefined
-  ) {
-    return undefined
-  }
-  return store.gitStatusByWorktree[item.id]
+  /** Read from each target's own host; the store's status is keyed by an id that host twins share. */
+  gitStatusByWorktreeIdentity: ReadonlyMap<string, readonly Entry[] | null>
+  repos: readonly Repo[]
 }
 
 function getStatusEntries<Entry>(
   item: Worktree,
   input: DeleteWorktreeStatusInput<Entry>
 ): readonly Entry[] | null | undefined {
-  return (
-    getTrustedStoreGitStatus(item, input) ??
-    input.gitStatusByWorktreeIdentity?.get(getWorktreeHostIdentity(item))
-  )
+  return input.gitStatusByWorktreeIdentity.get(getWorktreeHostIdentity(item))
 }
 
 export function getDeleteWorktreeChangeCheckStates(
@@ -53,7 +31,7 @@ export function getDeleteWorktreeChangeCheckStates(
 ): Map<string, DeleteWorktreeChangeCheckState> {
   const result = new Map<string, DeleteWorktreeChangeCheckState>()
   for (const item of input.deleteTargets) {
-    if (item.isMainWorktree || isFolderWorkspaceDelete(input.repoMap, item)) {
+    if (item.isMainWorktree || isFolderWorkspaceDelete(input.repos, item)) {
       continue
     }
     const entries = getStatusEntries(item, input)
@@ -96,7 +74,7 @@ export function getDeleteWorktreeDirtyChangeCounts(
 ): Map<string, number> {
   const result = new Map<string, number>()
   for (const item of input.deleteTargets) {
-    if (item.isMainWorktree || isFolderWorkspaceDelete(input.repoMap, item)) {
+    if (item.isMainWorktree || isFolderWorkspaceDelete(input.repos, item)) {
       continue
     }
     const resultKey = item.hostId ? getWorktreeHostIdentity(item) : item.id
@@ -148,7 +126,7 @@ export function getDeleteWorktreeDirtyChangePreviews(
 ): Map<string, DeleteWorktreeDirtyChangePreview> {
   const result = new Map<string, DeleteWorktreeDirtyChangePreview>()
   for (const item of input.deleteTargets) {
-    if (item.isMainWorktree || isFolderWorkspaceDelete(input.repoMap, item)) {
+    if (item.isMainWorktree || isFolderWorkspaceDelete(input.repos, item)) {
       continue
     }
     const resultKey = item.hostId ? getWorktreeHostIdentity(item) : item.id

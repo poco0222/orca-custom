@@ -151,21 +151,11 @@ export async function resolveProjectCreateTarget(
   }
 }
 
-// Why the worktree id, not the selector: a host-scoped `identity:` selector carries no repo id.
-function getRepoSelectorFromWorktreeId(worktreeId: string | undefined): string | undefined {
-  const separatorIndex = worktreeId?.indexOf('::') ?? -1
-  if (!worktreeId || separatorIndex <= 0) {
-    return undefined
-  }
-  return `id:${worktreeId.slice(0, separatorIndex)}`
-}
-
 /** Forward repoHostId with the repo in every lookup; the same repo can exist on multiple hosts. */
 export type CliRepoTarget = { repo: string; repoHostId?: string }
 
 export async function getCreateRepoTarget(
   flags: Map<string, string | boolean>,
-  cwdParentWorktree: { worktreeId: string } | undefined,
   client: RuntimeClient,
   resolvedParentWorkspace?: string
 ): Promise<CliRepoTarget> {
@@ -176,10 +166,6 @@ export async function getCreateRepoTarget(
   const explicitRepo = getPresentStringFlag(flags, 'repo')
   if (explicitRepo) {
     return { repo: explicitRepo }
-  }
-  const inferredRepo = getRepoSelectorFromWorktreeId(cwdParentWorktree?.worktreeId)
-  if (inferredRepo) {
-    return { repo: inferredRepo }
   }
   const folderError = await getFolderWorkspaceMissingRepoError(
     client,

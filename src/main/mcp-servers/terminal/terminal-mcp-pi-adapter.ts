@@ -1,5 +1,6 @@
 // Pi's terminal: an extension Orca loads with it registers the host list's servers for that run.
-import { mkdir, readFile } from 'node:fs/promises'
+import { randomUUID } from 'node:crypto'
+import { mkdir, readFile, writeFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { piMcpServersConfig, piMcpServersExtensionSource } from '../../bots/bot-tools-pi'
 import {
@@ -7,7 +8,9 @@ import {
   ORCA_MANAGED_EXTENSION_MARKER,
   withOrcaManagedExtensionMarker
 } from '../../pi/managed-extensions/titlebar-extension-service'
-import { writePluginFileAtomically } from '../../plugins/installation/plugin-atomic-file-write'
+import { renameFileWithWindowsRetryAsync } from '../../../shared/file-write/windows-retry-file-operations'
+import { linkWithoutReplacing } from '../../filesystem/link-without-replacing'
+import { lstatIfPresent } from '../agent-configs/agent-config-published-path'
 import {
   cliRefusal,
   effectiveLaunchEnv,
@@ -32,16 +35,42 @@ async function installPiMcpExtension(agentDir: string): Promise<boolean> {
     piMcpServersExtensionSource(PI_TERMINAL_MCP_SERVERS_ENV)
   )
   try {
-    const installed = await readFile(path, 'utf8').catch(() => undefined)
+    const existing = await lstatIfPresent(path)
+    if (existing && !existing.isFile()) {
+      return false
+    }
+    const installed = existing ? await readFile(path, 'utf8') : null
     if (installed === source) {
       return true
     }
-    if (installed !== undefined && !installed.includes(ORCA_MANAGED_EXTENSION_MARKER)) {
+    if (installed !== null && !installed.includes(ORCA_MANAGED_EXTENSION_MARKER)) {
       return false
     }
     await mkdir(dir, { recursive: true })
-    await writePluginFileAtomically(path, source)
-    return true
+    const temp = `${path}.${randomUUID()}.tmp`
+    try {
+      await writeFile(temp, source, { flag: 'wx' })
+      if (installed === null && (await linkWithoutReplacing(temp, path))) {
+        return true
+      }
+      // A concurrent launch may already have published the same complete extension.
+      const published =
+        installed !== null &&
+        (await renameFileWithWindowsRetryAsync(
+          temp,
+          path,
+          async () =>
+            (await lstatIfPresent(path))?.isFile() === true &&
+            (await readFile(path, 'utf8')) === installed
+        ))
+      return (
+        published ||
+        ((await lstatIfPresent(path))?.isFile() === true &&
+          (await readFile(path, 'utf8')) === source)
+      )
+    } finally {
+      await rm(temp, { force: true }).catch(() => undefined)
+    }
   } catch {
     return false
   }

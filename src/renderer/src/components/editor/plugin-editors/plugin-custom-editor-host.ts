@@ -219,9 +219,9 @@ export function createCustomEditorHost(options: CustomEditorHostOptions): Custom
     reportUnapplied()
   }
 
-  const settleFlushes = (): void => {
+  const failPendingFlushes = (): void => {
     for (const settle of pendingFlushes.values()) {
-      settle(true)
+      settle(false)
     }
     pendingFlushes.clear()
   }
@@ -281,9 +281,13 @@ export function createCustomEditorHost(options: CustomEditorHostOptions): Custom
       }
       // Drain first: the frame answers only once its edits settle, and a held one would not.
       applyHeldEdit()
-      // A read-only document takes no edits, and a frame without a window cannot answer.
-      if (options.getDocument().readOnly || !options.getFrameWindow()) {
+      // A read-only document takes no edits.
+      if (options.getDocument().readOnly) {
         return Promise.resolve(!lostEdit)
+      }
+      // This frame took the document, so its silence proves nothing.
+      if (!options.getFrameWindow()) {
+        return Promise.resolve(false)
       }
       const requestId = nextFlushId++
       return new Promise<boolean>((resolve) => {
@@ -300,6 +304,9 @@ export function createCustomEditorHost(options: CustomEditorHostOptions): Custom
         })
         post(pluginRequest(requestId, EDITOR_METHODS.flush))
       })
+    },
+    mayHoldEdits() {
+      return ready && !options.getDocument().readOnly
     },
     currentText() {
       return frameText ?? options.getDocument().text
@@ -323,7 +330,7 @@ export function createCustomEditorHost(options: CustomEditorHostOptions): Custom
         heldTimer = null
       }
       reportUnapplied()
-      settleFlushes()
+      failPendingFlushes()
     }
   }
 }

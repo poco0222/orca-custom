@@ -8,6 +8,7 @@ import {
   type LiveGitAttributesTracker
 } from './git-checkpoint-live-attributes'
 import { resolveContainedHostTarget } from './git-checkpoint-path-containment'
+import type { CleanPolicy } from './git-checkpoint-move-guard'
 import type { RawWorkspaceBackup } from './git-checkpoint-raw-backup'
 
 /** Preflight WSL clean paths and seed live LFS/attribute protections before tracked restore mutates `.gitattributes`. */
@@ -81,6 +82,7 @@ export async function cleanByAtomicMove(input: {
   getLiveAttrsEnv?: () => NodeJS.ProcessEnv | undefined
   getLiveAttrsGitArgs?: () => readonly string[]
   syncLiveAttributes?: (attrPathsFromCwd: readonly string[]) => Promise<void>
+  cleanPolicy?: CleanPolicy
   backup: RawWorkspaceBackup
 }): Promise<boolean> {
   const { targets, attrPaths } = await discoverCleanTargetsPreservingLfs({
@@ -94,7 +96,9 @@ export async function cleanByAtomicMove(input: {
   }
   let movedAny = false
   for (const candidate of targets) {
-    const outcome = await input.backup.moveOutPath(input.target.cwd, candidate, input.wslDistro)
+    const outcome = await input.backup.moveOutPath(input.target.cwd, candidate, input.wslDistro, {
+      cleanPolicy: input.cleanPolicy
+    })
     if (outcome === 'invalid') {
       throw new Error(`Could not move untracked path during restore: ${candidate}`)
     }
@@ -163,6 +167,7 @@ export async function runRestoreCleanPasses(input: {
   getLiveAttrsEnv?: () => NodeJS.ProcessEnv | undefined
   getLiveAttrsGitArgs?: () => readonly string[]
   syncLiveAttributes?: (attrPathsFromCwd: readonly string[]) => Promise<void>
+  cleanPolicy?: CleanPolicy
   backup: RawWorkspaceBackup | undefined
   recreateWorkspace: () => Promise<unknown>
 }): Promise<void> {

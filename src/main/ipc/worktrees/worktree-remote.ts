@@ -45,7 +45,7 @@ import { getPRForBranch } from '../../github/client/lookup/get-pr-for-branch'
 import { isGitHubHostAuthenticated } from '../../github/repositories/github-enterprise-repository'
 import { addWorktree } from '../../git/worktrees/creation/worktree-add'
 import { addSparseWorktree } from '../../git/worktrees/creation/worktree-sparse-add'
-import { removeWorktree } from '../../git/worktrees/removal/worktree-removal'
+import { rollbackCreatedWorktree } from '../../git/worktrees/creation/worktree-creation-rollback'
 import type {
   AddWorktreeOptions,
   VerifiedWorktreeBase,
@@ -1923,13 +1923,15 @@ async function performLocalWorktreeCreate(
       })
     } catch (error) {
       // Roll back the anchor worktree so failed companion creation never orphans it on disk.
-      await removeWorktree(repo.path, created.path, true, {
-        ...localWorktreeGitOptions,
-        deleteBranch: !checkoutExistingBranch,
-        forceBranchDelete: !checkoutExistingBranch
-      }).catch(() => undefined)
+      const failure = await rollbackCreatedWorktree(
+        repo.path,
+        created.path,
+        addResult.createdBranch,
+        localWorktreeGitOptions,
+        error
+      )
       await rmdir(taskFolderRootPath).catch(() => undefined)
-      throw error
+      throw failure
     }
   }
   const now = Date.now()
@@ -2014,11 +2016,13 @@ async function performLocalWorktreeCreate(
     worktree = persisted.worktree
   } catch (error) {
     if (materializedTaskFolder) {
-      await removeWorktree(repo.path, created.path, true, {
-        ...localWorktreeGitOptions,
-        deleteBranch: !checkoutExistingBranch,
-        forceBranchDelete: !checkoutExistingBranch
-      }).catch(() => undefined)
+      const failure = await rollbackCreatedWorktree(
+        repo.path,
+        created.path,
+        addResult.createdBranch,
+        localWorktreeGitOptions,
+        error
+      )
       await cleanupCompanionMembersForWorktree({
         taskFolderRoot: materializedTaskFolder.taskFolderRoot,
         members: materializedTaskFolder.members,
@@ -2027,6 +2031,7 @@ async function performLocalWorktreeCreate(
         forceBranchDelete: !checkoutExistingBranch,
         deleteBranch: !checkoutExistingBranch
       }).catch(() => undefined)
+      throw failure
     }
     throw error
   }

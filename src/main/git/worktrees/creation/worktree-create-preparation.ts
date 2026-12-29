@@ -1,5 +1,9 @@
 import { runStandalonePreparation } from './worktree-preparation-standalone'
-import { performPreparedWorktreeFinalization } from './worktree-preparation-finalization-work'
+import { WorktreeRollbackError } from './worktree-creation-rollback'
+import {
+  performPreparedWorktreeFinalization,
+  type FinalizationCapture
+} from './worktree-preparation-finalization-work'
 import { checkoutWorkersGitArgs } from './checkout-workers-git-args'
 import { resolveWorktreeAddBaseRef } from '../../../../shared/worktree/base-refs/base-ref'
 import type {
@@ -151,7 +155,7 @@ export async function finalizePreparedWorktree(
 ): Promise<FinalizedPreparedWorktree> {
   const owner = operation ?? new WorktreePreparationOperation(options)
   let pendingTarget = false
-  const captured: { lockPath?: string; targetWriter: boolean } = { targetWriter: false }
+  const captured: FinalizationCapture = { targetWriter: false }
   if (!operation) {
     owner.setDiscard((cleanupOptions) =>
       discardOwnedPreparation(repoPath, preparedPath, cleanupOptions, expectedLockReason)
@@ -176,6 +180,7 @@ export async function finalizePreparedWorktree(
     owner.finishFinalization('disposed')
     return result
   } catch (error) {
+    let failure = error
     const settled = await owner.waitForPhysicalSettlement()
     if (captured.lockPath) {
       owner.setDiscard(async (cleanupOptions) => {
@@ -221,8 +226,7 @@ export async function finalizePreparedWorktree(
             removeFailedFinalization(
               repoPath,
               worktreePath,
-              branch,
-              true,
+              captured.attemptedBranch,
               rollbackOptions,
               expectedLockReason,
               captured.lockPath
@@ -234,8 +238,19 @@ export async function finalizePreparedWorktree(
           eligible = false
         }))
         eligible = false
-        if (!pendingTarget && (await rollback.catch(() => false))) {
-          owner.finishFinalization('disposed')
+        if (!pendingTarget) {
+          const outcome = await rollback.catch(() => 'checkout-kept' as const)
+          if (outcome !== 'checkout-kept') {
+            owner.finishFinalization('disposed')
+          }
+          if (outcome === 'branch-kept') {
+            failure = new WorktreeRollbackError(error, `could not safely remove branch "${branch}"`)
+          } else if (outcome === 'checkout-kept') {
+            failure = new WorktreeRollbackError(
+              error,
+              `check the prepared worktree at "${worktreePath}" before retrying`
+            )
+          }
         }
       }
     } else {
@@ -248,7 +263,7 @@ export async function finalizePreparedWorktree(
     if (pendingTarget && operation) {
       throw new PreparedWorktreeFinalizationPendingError(error)
     }
-    throw error
+    throw failure
   } finally {
     owner.finishFinalization()
   }

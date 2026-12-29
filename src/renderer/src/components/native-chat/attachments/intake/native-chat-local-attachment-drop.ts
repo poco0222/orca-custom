@@ -88,7 +88,8 @@ export async function attachNativeChatLocalAttachmentPaths(args: {
     if (pending.length === 0) {
       return
     }
-    const readable: typeof pending = []
+    let unreadable = false
+    const checked: typeof pending = []
     for (const entry of pending) {
       if (isAbandoned()) {
         return
@@ -97,12 +98,16 @@ export async function attachNativeChatLocalAttachmentPaths(args: {
         setNotice(nativeChatAttachmentOwnerChangedNotice())
         return
       }
+      if (!chips.has(entry.chipId)) {
+        continue
+      }
       try {
         if (!readBrowserAttachmentFile(entry.path)) {
           await window.api.fs.stat({ filePath: entry.path, access: userNamedFileAccess() })
         }
-        readable.push(entry)
+        checked.push(entry)
       } catch {
+        unreadable = true
         // Skip unreadable paths, matching workspace composer drops.
         chips.drop(entry.chipId)
       }
@@ -114,8 +119,11 @@ export async function attachNativeChatLocalAttachmentPaths(args: {
       setNotice(nativeChatAttachmentOwnerChangedNotice())
       return
     }
+    const readable = checked.filter(({ chipId }) => chips.has(chipId))
     if (readable.length === 0) {
-      setNotice(nativeChatAttachmentUnreadableNotice())
+      if (unreadable) {
+        setNotice(nativeChatAttachmentUnreadableNotice())
+      }
       return
     }
     const prepared = pending.splice(0)

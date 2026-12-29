@@ -24,7 +24,10 @@ import {
   patchStoredSession,
   type TouchedSessionRecords
 } from '../../shared/workspace-layout/persistence/workspace-layout-record-patch'
-import { saveWorkspaceLayout } from '../../shared/workspace-layout/persistence/workspace-layout-save'
+import {
+  saveWorkspaceLayout,
+  removeSettledDraftRows
+} from '../../shared/workspace-layout/persistence/workspace-layout-save'
 import {
   presentViewRecordMaps,
   unkeptViewRecordEntries,
@@ -109,6 +112,7 @@ function storedWithViewRecord(
     ...withWindowViewRecord(loaded, effectiveRecord, slice ? slice.slice : saved),
     layout: withVisitedRowOwners(loaded.layout, saved.lastVisitedAtByWorktreeId)
   })
+  removeSettledDraftRows(joined, loaded, effectiveRecord.workspaces)
   const before = saveWorkspaceLayout(loaded)
   const session = slice
     ? patchSlicedSession(stored, before, joined, touched)

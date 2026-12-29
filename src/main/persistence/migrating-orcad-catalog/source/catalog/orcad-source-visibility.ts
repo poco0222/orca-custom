@@ -18,8 +18,10 @@ import {
   repoBelongsToAnyOrcadSource
 } from './orcad-source-ownership'
 
-import { listOrcadMigrationSourceCutovers } from '../../cutover-journals/orcad-migration-cutover-journal'
-import { orderMigrationJournalChain } from '../../cutover-journals/migration-journal-directory'
+import {
+  listOrcadMigrationSourceCutovers,
+  orderOrcadTargetJournals
+} from '../../cutover-journals/orcad-migration-cutover-journal'
 import {
   withoutWslMovedFolderWorkspaces,
   withoutWslMovedRepos
@@ -57,11 +59,7 @@ export function hiddenRetainedSourceTargetIds(
   for (const target of fenced) {
     let head: OrcadMigrationSourceCutover | null
     try {
-      const chain = orderMigrationJournalChain(
-        cutoversByTargetId.get(target.id) ?? [],
-        (detail) => new Error(detail),
-        `SSH target ${target.id}`
-      )
+      const chain = orderOrcadTargetJournals(cutoversByTargetId.get(target.id) ?? [], target.id)
       head = chain.at(-1) ?? null
     } catch {
       hidden.push(target.id)

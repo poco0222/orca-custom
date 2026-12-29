@@ -1,8 +1,8 @@
 import { sendLayoutCommandToOwner } from '@/runtime/workspace-layout/commands/layout-owner-command'
 import { layoutFramesFlowing } from '@/runtime/workspace-layout/frames/layout-frame-position'
-import type { PaneManager } from '@/lib/pane-manager/pane-manager'
 import { expectPaneToClose } from '@/runtime/workspace-layout/intents/layout-owner-pane-intents'
 import { closeAfterLastPaneRefusal } from './layout-owner-last-pane-refusal'
+import type { TerminalPaneCloseTarget } from './terminal-pane-close-admission'
 
 /** Main closes first and its frame removes the pane; false delegates paired-server ownership to the caller. */
 function sendPaneCloseToLayoutOwner(
@@ -50,28 +50,26 @@ function sendPaneCloseToLayoutOwner(
 }
 
 export function sendUserPaneCloseToLayoutOwner(
-  pane: { worktreeId: string; tabId: string; leafId: string; paneId: number },
+  pane: { worktreeId: string; tabId: string; target: TerminalPaneCloseTarget },
   tab: {
-    getManager: () => PaneManager | null
     closeTab: () => void
     closePaneLocally: (paneId: number, committedLeafId?: string) => void
     onAcceptedClose?: () => void
   }
 ): boolean {
-  const { tabId, leafId, paneId } = pane
+  const { tabId, target } = pane
+  const { paneId, leafId } = target
   return sendPaneCloseToLayoutOwner(
     { worktreeId: pane.worktreeId, tabId, leafId },
     {
       accepted: tab.onAcceptedClose,
-      asToday: () => tab.closePaneLocally(paneId),
-      lastPane: () =>
-        closeAfterLastPaneRefusal(
-          tabId,
-          tab.getManager(),
-          tab.closeTab,
-          tab.closePaneLocally,
-          paneId
-        ),
+      // Main's answer can land after the pane went or restarted; only a close main made is final.
+      asToday: () => {
+        if (target.isCurrent()) {
+          tab.closePaneLocally(paneId)
+        }
+      },
+      lastPane: () => closeAfterLastPaneRefusal(target, tab.closeTab, tab.closePaneLocally),
       closeHere: () => tab.closePaneLocally(paneId, leafId)
     }
   )

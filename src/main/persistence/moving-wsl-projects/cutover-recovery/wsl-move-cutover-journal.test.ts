@@ -6,10 +6,12 @@ import { wslMoveCutoverFixture as cutover } from '../../__fixtures__/wsl-mover/w
 import { seedWslMoveCutover } from '../../__fixtures__/wsl-mover/wsl-move-journal-seeding'
 import {
   listWslMoveCutovers,
+  listWslMoveCutoverChain,
   removeWslMoveCutover,
   writeWslMoveCutover,
   wslMoveJournalDirectory
 } from './wsl-move-cutover-journal'
+import { resolveWslMoveFence } from '../quiescence/wsl-move-fence'
 import { resetWslMoveDesktopRewriteStoresForTests } from '../desktop-state/wsl-move-desktop-rewrite-stores'
 
 let userDataPath: string
@@ -24,6 +26,32 @@ afterEach(() => {
 const journalPath = (id: string) => join(wslMoveJournalDirectory(userDataPath), `${id}.json`)
 
 describe('WSL move journal', () => {
+  it.each([1, 2])('protects only the incomplete distro when %i deltas survive', (count) => {
+    const other = cutover('missing', 'prepared', {}, { repoIds: ['other'] }, undefined, 'Debian')
+    writeWslMoveCutover(userDataPath, other)
+    const first = cutover('b', 'destination-committed', { supersedesMigrationId: 'missing' })
+    writeFileSync(journalPath('b'), JSON.stringify(first))
+    if (count === 2) {
+      writeFileSync(
+        journalPath('a'),
+        JSON.stringify(
+          cutover('a', 'prepared', { supersedesMigrationId: 'b' }, { repoIds: ['next'] })
+        )
+      )
+    }
+    expect(() => listWslMoveCutoverChain(userDataPath, first.journalKey)).toThrow('stay fenced')
+    const fence = resolveWslMoveFence(userDataPath)
+    expect(fence.hidden.repoIds).toEqual(new Set(['repo-1']))
+    expect(fence.sessionFrozen.repoIds).toEqual(
+      new Set(count === 2 ? ['repo-1', 'next'] : ['repo-1'])
+    )
+    expect(fence.fenced.repoIds.has('other')).toBe(false)
+    if (count === 2) {
+      expect(fence.fenced.repoIds.has('next')).toBe(true)
+    }
+    expect(listWslMoveCutoverChain(userDataPath, other.journalKey)).toEqual([other])
+  })
+
   it('refuses a later phase whose record is missing or was lifted, or that skips a phase', () => {
     expect(() => writeWslMoveCutover(userDataPath, cutover('move-1', 'source-fenced'))).toThrow(
       'wsl_move_record_missing'

@@ -16,7 +16,12 @@ afterEach(() => {
 const WORKTREE_ID = 'repo-1::/work/probe'
 
 /** Runs `worktree rm` from a terminal inside the target against a host advertising `capabilities`. */
-async function runRmFromOwnTerminal(selector: string, capabilities: string[]) {
+async function runRmFromOwnTerminal(
+  selector: string,
+  capabilities: string[],
+  args: string[] = [],
+  id = WORKTREE_ID
+) {
   vi.stubEnv('ORCA_TERMINAL_HANDLE', 'term_self')
   vi.stubEnv('ORCA_PANE_KEY', '')
   vi.stubEnv('ORCA_AGENT_SESSION_ID', '')
@@ -28,16 +33,20 @@ async function runRmFromOwnTerminal(selector: string, capabilities: string[]) {
   vi.stubEnv('ORCA_RUNTIME_SOURCE_ID', '')
   vi.stubEnv('ORCA_RUNTIME_SOURCE_INCARNATION', '')
   vi.stubEnv('ORCA_RUNTIME_SOURCE_PROFILE_PATH', '')
+  let shown = false
   const sent: { method: string; params: unknown }[] = []
   vi.spyOn(RuntimeClient.prototype, 'call').mockImplementation(
     async (method, params, options?: { requestSelection?: RuntimeRequestSelection }) => {
       let result: unknown
       if (method === 'worktree.show') {
-        result = { worktree: { id: WORKTREE_ID, path: '/work/probe', hostId: 'local' } }
+        result = {
+          worktree: { id: shown ? 'other::/new' : id, path: '/work/probe', hostId: 'local' }
+        }
+        shown = true
       } else if (method === 'terminal.show') {
         const folder = selector.startsWith('folder:')
         result = {
-          terminal: { worktreeId: folder ? selector : WORKTREE_ID, executionHostId: 'local' }
+          terminal: { worktreeId: folder ? selector : id, executionHostId: 'local' }
         }
       } else if (method === 'status.get') {
         result = { capabilities }
@@ -57,7 +66,7 @@ async function runRmFromOwnTerminal(selector: string, capabilities: string[]) {
   )
   vi.spyOn(console, 'log').mockImplementation(() => {})
   vi.spyOn(console, 'error').mockImplementation(() => {})
-  await runCliMain(['worktree', 'rm', '--worktree', selector], process.cwd())
+  await runCliMain(['worktree', 'rm', '--worktree', selector, ...args], process.cwd())
   return sent
 }
 
@@ -87,4 +96,63 @@ it('asks a capable host to answer before stopping the calling terminal, for work
     expect(request?.params).toMatchObject({ replyBeforeCallerStop: true })
     expect(process.exitCode).toBeUndefined()
   }
+})
+
+it('refuses --run-hooks on a host with only the caller protection', async () => {
+  const sent = await runRmFromOwnTerminal(
+    'branch:probe',
+    [WORKTREE_REMOVE_REPLY_BEFORE_CALLER_STOP_RUNTIME_CAPABILITY],
+    ['--run-hooks']
+  )
+  expect(sent).toEqual([])
+  expect(process.exitCode).toBe(1)
+})
+
+const reply = WORKTREE_REMOVE_REPLY_BEFORE_CALLER_STOP_RUNTIME_CAPABILITY
+const folderInstance = `${WORKTREE_ID}::workspace:12345678-1234-1234-1234-123456789abc`
+
+it.each(['name:probe', 'branch:probe', 'issue:123', 'path:/work/probe'])(
+  'removes only the first workspace shown for %s even if the selector changes owners',
+  async (selector) => {
+    const [request] = await runRmFromOwnTerminal(selector, [reply])
+    expect(request?.params).toMatchObject({
+      worktree: 'id:repo-1::/work/probe',
+      hostId: 'local',
+      replyBeforeCallerStop: true
+    })
+  }
+)
+
+it.each([
+  [WORKTREE_ID, 'worktree.folder-setup.v1'],
+  [folderInstance, 'worktree.archive-failure-blocking.v1']
+])(
+  'requires the archive guarantee specific to %s even with force and waiver',
+  async (id, wrong) => {
+    const sent = await runRmFromOwnTerminal(
+      `id:${id}`,
+      [reply, wrong],
+      ['--run-hooks', '--force', '--allow-failed-archive-hook'],
+      id
+    )
+    expect(sent).toEqual([])
+    expect(process.exitCode).toBe(1)
+  }
+)
+
+it.each([
+  [WORKTREE_ID, 'worktree.archive-failure-blocking.v1'],
+  [folderInstance, 'worktree.folder-setup.v1']
+])('accepts the matching archive capability alone for %s', async (id, capability) => {
+  const [request] = await runRmFromOwnTerminal(
+    `id:${id}`,
+    [reply, capability],
+    ['--run-hooks', '--allow-failed-archive-hook'],
+    id
+  )
+  expect(request?.params).toMatchObject({
+    worktree: `id:${id}`,
+    runHooks: true,
+    allowFailedArchiveHook: true
+  })
 })

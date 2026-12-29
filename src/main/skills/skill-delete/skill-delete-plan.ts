@@ -68,6 +68,7 @@ export type SkillDeletePlanInput = {
 /** The plan plus what execution needs but the wire contract must not carry. */
 export type ResolvedSkillDeletePlan = {
   plan: SkillDeletePlan
+  observedTimes: (number | null)[]
   semantics: SkillPathSemantics
   toFilesystemPath: (path: string) => string
   /** Root paths the filesystem must be authorized for before any operation. */
@@ -170,6 +171,7 @@ export async function buildSkillDeletePlan(
 
   return {
     plan: { operationId: input.request.operationId, skills },
+    observedTimes: requested.map((skill) => inspections.get(skill.skillFilePath)?.mtimeMs ?? null),
     semantics,
     toFilesystemPath,
     rootPaths,

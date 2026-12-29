@@ -11,6 +11,7 @@ import {
   isSftpPathUnsupportedError,
   isSftpRefusalBeforeStaging,
   isSftpUnavailableError,
+  prepareSftpBatch,
   runSftpBatch
 } from './system-ssh-sftp-transfer'
 import { quoteSftpBatchArgument, toSftpRemotePath } from './system-ssh-sftp-path'
@@ -111,24 +112,25 @@ function attemptSftpWrite(
   const mkdirs = windowsRemoteAncestorDirectories(remotePath).map(
     (directory) => `-mkdir ${quoteSftpBatchArgument(toSftpRemotePath(directory))}`
   )
-  return stageThenPublish(
-    target,
-    remotePath,
-    options,
-    (stagingPath) =>
-      source.withLocalFile((localPath) =>
-        // One round trip: the parent chain and the payload travel in the same batch.
+  // Decline unsupported paths before allocating the local snapshot.
+  quoteSftpBatchArgument(toSftpRemotePath(remotePath))
+  const batch = prepareSftpBatch(target, options)
+  return source.withLocalFile((localPath) => {
+    const local = quoteSftpBatchArgument(localPath)
+    throwIfAborted(options.signal)
+    return stageThenPublish(
+      target,
+      remotePath,
+      options,
+      (stagingPath) =>
         runSftpBatch(
-          target,
-          [
-            ...mkdirs,
-            `put ${quoteSftpBatchArgument(localPath)} ${quoteSftpBatchArgument(toSftpRemotePath(stagingPath))}`
-          ],
+          batch,
+          [...mkdirs, `put ${local} ${quoteSftpBatchArgument(toSftpRemotePath(stagingPath))}`],
           options
-        )
-      ),
-    isSftpRefusalBeforeStaging
-  )
+        ),
+      isSftpRefusalBeforeStaging
+    )
+  })
 }
 
 function writeViaRemoteStdin(

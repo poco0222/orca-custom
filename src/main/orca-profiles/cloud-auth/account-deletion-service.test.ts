@@ -22,6 +22,7 @@ vi.mock('../profile-index-store', () => ({
 vi.mock('../cloud-session/profile-cloud-session-owner', () => ({
   readCloudSession: () =>
     state.session ? { status: 'found', session: state.session } : { status: 'missing' },
+  cloudSessionGeneration: () => 0,
   takeCloudSessionTicket: () => 1,
   commitCloudSessionRotation: () => state.session,
   signOutRevokedCloudSession: () => {
@@ -217,6 +218,21 @@ describe('account-deletion-service', () => {
       errorCode: 'reconnect_required'
     })
     expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('reports reconnect, not an unknown deletion outcome, after a 401 and profile replacement', async () => {
+    const send = vi.fn<typeof fetch>(async () => {
+      state.session = {
+        ...state.session!,
+        refreshToken: 'replacement',
+        identity: { userId: 'usr_1', cloudProfileId: 'prof_2' }
+      }
+      return jsonReply(401, { error: 'invalid_token' })
+    })
+    await expect(
+      startCurrentOrcaAccountDeletion('/tmp/orca', 'jane@example.com', 'usr_1', send)
+    ).resolves.toMatchObject({ status: 'failed', errorCode: 'reconnect_required' })
+    expect(send).toHaveBeenCalledTimes(1)
   })
 
   it('treats dropped responses and infrastructure 5xx as unknown_outcome while keeping auth upstream_error distinct', async () => {

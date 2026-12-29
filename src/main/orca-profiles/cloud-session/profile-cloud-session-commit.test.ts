@@ -6,7 +6,10 @@ import { setSecretStore, type SecretSealing } from '../../../shared/secure-stora
 import type { OrcaCloudAuthConfig } from '../cloud-auth/profile-cloud-auth-config'
 import type { OrcaCloudSessionExchangeResponse } from './profile-cloud-session-exchange'
 import type { ActiveOrcaProfileState } from '../profile-index-store'
-import { refreshOrcaCloudCapabilities } from '../cloud-auth/profile-cloud-client'
+import {
+  OrcaCloudRequestError,
+  refreshOrcaCloudCapabilities
+} from '../cloud-auth/profile-cloud-client'
 import type * as ProfileCloudClient from '../cloud-auth/profile-cloud-client'
 import type * as ProfileIndexStore from '../profile-index-store'
 
@@ -49,6 +52,8 @@ import { linkOrcaProfileToCloud } from '../cloud-auth/profile-cloud-index'
 import { agentCliPolicy } from '../../../shared/updater/agent-cli-update-mode'
 import { decodeStoredOrcaCloudSession } from './profile-cloud-session-codec'
 import {
+  beginCloudSessionRelink,
+  commitCloudSessionRelink,
   readCloudSession,
   signInCloudSession,
   takeCloudSessionTicket,
@@ -57,7 +62,10 @@ import {
   signOutRevokedCloudSession,
   sessionFromExchange
 } from './profile-cloud-session-owner'
-import { readFreshOrcaCloudSession } from './profile-cloud-session-refresh'
+import {
+  readFreshOrcaCloudSession,
+  runWithFreshOrcaCloudSession
+} from './profile-cloud-session-refresh'
 import { onOrcaCloudSessionInvalidated } from './profile-cloud-session-invalidation'
 import { saveOrcaCloudSession } from './profile-cloud-session-store'
 import { getOrcaProfileIndexPath } from '../profile-storage-paths'
@@ -401,6 +409,85 @@ describe('commitExchangedCloudSession', () => {
     })
     expect(storedRefreshToken()).toBe('a-token')
     expect(await revokedTokens()).toEqual(['b-token'])
+  })
+
+  it('isolates concurrent forced refreshes, revocations and backoff across sign-ins', async () => {
+    const auth = { ...config, refreshEndpoint: 'https://auth.example.test/refresh' }
+    const pending = Promise.withResolvers<Response>()
+    const started = Promise.withResolvers<void>()
+    let calls = 0
+    vi.stubGlobal('fetch', async () => {
+      if (++calls === 1) {
+        started.resolve()
+        return pending.promise
+      }
+      return Response.json(exchangeFor('user-b', 'b-rotated'))
+    })
+    const run = () =>
+      runWithFreshOrcaCloudSession(
+        auth,
+        ensureActiveOrcaProfile(userDataPath),
+        userDataPath,
+        async (session) => {
+          if (session.refreshToken === 'b-rotated') {
+            return session.accessToken
+          }
+          throw new OrcaCloudRequestError(401)
+        }
+      )
+    const first = run()
+    await started.promise
+    signInAs(exchangeFor('user-b', 'b-token'))
+    const second = run()
+    await new Promise((resolve) => setImmediate(resolve))
+    pending.resolve(Response.json({ error: 'invalid_refresh_token' }, { status: 401 }))
+    expect(await first).toEqual({ status: 'reconnect-required' })
+    expect(await second).toEqual({ status: 'ok', value: 'access-b-rotated' })
+    expect(storedRefreshToken()).toBe('b-rotated')
+    expect(linkedUserId()).toBe('user-b')
+  })
+
+  it.each([200, 401])(
+    'discards a late refresh %i even when a new sign-in retained the token',
+    async (status) => {
+      signInAs({ ...exchangeFor('user-a', 'same'), expiresAt: 1 })
+      vi.stubGlobal('fetch', async () => {
+        signInAs(exchangeFor('user-a', 'same'))
+        return Response.json(
+          status === 200 ? exchangeFor('user-a', 'rotated') : { error: 'invalid_refresh_token' },
+          { status }
+        )
+      })
+      const result = await readFreshOrcaCloudSession(
+        { ...config, refreshEndpoint: 'https://auth.example.test/refresh' },
+        ensureActiveOrcaProfile(userDataPath),
+        userDataPath
+      )
+      expect(result).toEqual({ status: 'reconnect-required' })
+      expect(storedRefreshToken()).toBe('same')
+      expect(linkedUserId()).toBe('user-a')
+    }
+  )
+
+  it('keeps the selected organization and saves the rotation while a refresh is pending', async () => {
+    const exchange = exchangeFor('user-a', 'original')
+    signInAs({ ...exchange, expiresAt: 1 })
+    vi.stubGlobal('fetch', async () => {
+      const ticket = beginCloudSessionRelink(profileId, userDataPath)
+      commitCloudSessionRelink(profileId, userDataPath, ticket, {
+        ...exchange,
+        cloud: { ...exchange.cloud, activeOrgId: 'other-org' }
+      })
+      return Response.json(exchangeFor('user-a', 'rotated'))
+    })
+    const result = await readFreshOrcaCloudSession(
+      { ...config, refreshEndpoint: 'https://auth.example.test/refresh' },
+      ensureActiveOrcaProfile(userDataPath),
+      userDataPath
+    )
+    expect(result).toMatchObject({ status: 'found', session: { refreshToken: 'rotated' } })
+    expect(storedRefreshToken()).toBe('rotated')
+    expect(ensureActiveOrcaProfile(userDataPath).profile.cloud?.activeOrgId).toBe('other-org')
   })
 
   it('never uses a session stamped for a user other than the one the profile is linked to', async () => {

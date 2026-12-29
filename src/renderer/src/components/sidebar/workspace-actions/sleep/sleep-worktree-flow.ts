@@ -68,10 +68,7 @@ function describeChatStopFailure(): string {
 export async function runSleepWorktrees(
   worktreeIds: readonly string[]
 ): Promise<WorkspaceSleepResult[]> {
-  const { errors, results, vmStillRunningIds } = await sleepWorktreesReportingFailures(
-    worktreeIds,
-    { markChatsAsleep: true }
-  )
+  const { errors, results, vmStillRunningIds } = await sleepWorktreesReportingFailures(worktreeIds)
   toastSleepFailures(new Set(worktreeIds).size, errors, vmStillRunningIds.length > 0)
   return results
 }
@@ -117,8 +114,6 @@ function toastSleepFailures(
 }
 
 export type WorktreeSleepOutcome = {
-  /** Every workspace not verifiably slept, including one whose chat stop went unconfirmed. */
-  failedWorktreeIds: string[]
   errors: string[]
   /** Slept, but the VM suspend failed: the workspace is asleep and its machine still runs. */
   vmStillRunningIds: string[]
@@ -127,23 +122,19 @@ export type WorktreeSleepOutcome = {
 
 /** The sleep without the toast, for callers that report failures themselves. */
 export async function sleepWorktreesReportingFailures(
-  requestedWorktreeIds: readonly string[],
-  // Why: only the user's Sleep hides its chats; a project move pauses through this core too.
-  options: { markChatsAsleep?: boolean } = {}
+  requestedWorktreeIds: readonly string[]
 ): Promise<WorktreeSleepOutcome> {
   // Host twins share one ID and must sleep only once.
   const worktreeIds = [...new Set(requestedWorktreeIds)]
   if (worktreeIds.length === 0) {
-    return { failedWorktreeIds: [], errors: [], vmStillRunningIds: [], results: [] }
+    return { errors: [], vmStillRunningIds: [], results: [] }
   }
   const state = useAppStore.getState()
   const errors: string[] = []
-  const failedWorktreeIds = new Set<string>()
   const targets = worktreeIds.flatMap((worktreeId) => {
     const target = workspaceSleepTarget(state, worktreeId)
     if ('refused' in target) {
       // The window cannot name the host that runs these terminals; nothing is asked to stop.
-      failedWorktreeIds.add(worktreeId)
       errors.push(describeSleepFailure(target.refused))
       return []
     }
@@ -152,7 +143,7 @@ export async function sleepWorktreesReportingFailures(
   const outcomes =
     targets.length > 0
       ? await window.api.worktrees
-          .sleep({ targets, markChatsAsleep: options.markChatsAsleep === true })
+          .sleep({ targets, markChatsAsleep: true })
           .catch((error: unknown): WorkspaceSleepOutcome[] =>
             targets.map(({ worktreeId }) => ({
               worktreeId,
@@ -167,7 +158,6 @@ export async function sleepWorktreesReportingFailures(
   for (const outcome of outcomes) {
     if (outcome.failure !== undefined) {
       console.error('[sleep-worktree] sleep failed', outcome)
-      failedWorktreeIds.add(outcome.worktreeId)
     }
     errors.push(...outcomeErrors(outcome))
     if (outcome.vmSuspendFailure !== undefined) {
@@ -184,12 +174,6 @@ export async function sleepWorktreesReportingFailures(
     )
   }
   return {
-    failedWorktreeIds: [
-      ...new Set([
-        ...failedWorktreeIds,
-        ...outcomes.flatMap((outcome) => (outcome.chatFailed ? [outcome.worktreeId] : []))
-      ])
-    ],
     errors: [...new Set(errors)],
     vmStillRunningIds,
     results

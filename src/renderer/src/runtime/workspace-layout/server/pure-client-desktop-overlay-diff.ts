@@ -26,6 +26,7 @@ function sameDraftMeta(a: PersistedOpenFile, b: PersistedOpenFile): boolean {
     a.worktreeId === b.worktreeId &&
     a.language === b.language &&
     a.isPreview === b.isPreview &&
+    a.readOnly === b.readOnly &&
     a.lastKnownDiskSignature === b.lastKnownDiskSignature
   )
 }
@@ -41,6 +42,30 @@ function sameTabMeta(
   )
 }
 
+/** A `waiting` draft goes read-only: if the server closed its file, it must wait on, not reopen. */
+function overlayDraftEntry(
+  file: Pick<
+    PersistedOpenFile,
+    'filePath' | 'relativePath' | 'language' | 'isPreview' | 'lastKnownDiskSignature'
+  >,
+  worktreeId: string,
+  environmentId: string,
+  draft: string,
+  waiting = false
+): PersistedOpenFile {
+  return {
+    filePath: file.filePath,
+    relativePath: file.relativePath,
+    worktreeId,
+    language: file.language,
+    ...(file.isPreview ? { isPreview: true } : {}),
+    runtimeEnvironmentId: environmentId,
+    ...(waiting ? { readOnly: true } : {}),
+    dirtyDraftContent: draft,
+    ...(file.lastKnownDiskSignature ? { lastKnownDiskSignature: file.lastKnownDiskSignature } : {})
+  }
+}
+
 export function diffDraftOverlayEntries(
   state: AppState,
   environmentId: string,
@@ -51,6 +76,15 @@ export function diffDraftOverlayEntries(
   const draftsRemove: string[] = []
   const activeDirtyKeys = new Set<string>()
   const cleanKeysOnInit: string[] = []
+  const track = (tabKey: string, entry: PersistedOpenFile, draft: string): void => {
+    activeDirtyKeys.add(tabKey)
+    const prev = sentDrafts.get(tabKey)
+    if (prev && prev.draft === draft && sameDraftMeta(prev.entry, entry)) {
+      return
+    }
+    sentDrafts.set(tabKey, { draft, entry })
+    draftsSet[tabKey] = entry
+  }
   for (const file of state.openFiles) {
     if (
       file.mode !== 'edit' ||
@@ -67,25 +101,21 @@ export function diffDraftOverlayEntries(
       }
       continue
     }
-    activeDirtyKeys.add(tabKey)
-    const prev = sentDrafts.get(tabKey)
-    const entry: PersistedOpenFile = {
-      filePath: file.filePath,
-      relativePath: file.relativePath,
-      worktreeId: file.worktreeId,
-      language: file.language,
-      ...(file.isPreview ? { isPreview: true } : {}),
-      runtimeEnvironmentId: environmentId,
-      dirtyDraftContent: draft,
-      ...(file.lastKnownDiskSignature
-        ? { lastKnownDiskSignature: file.lastKnownDiskSignature }
-        : {})
+    track(tabKey, overlayDraftEntry(file, file.worktreeId, environmentId, draft), draft)
+  }
+  // A draft awaiting recovery stays saved until its text lives elsewhere; a live tab's own draft wins.
+  for (const [worktreeId, files] of Object.entries(state.strandedEditorDrafts)) {
+    for (const file of files) {
+      const tabKey = pureClientDraftTabKey(worktreeId, file.filePath)
+      const draft = file.dirtyDraftContent
+      if (
+        file.runtimeEnvironmentId === environmentId &&
+        draft !== undefined &&
+        !activeDirtyKeys.has(tabKey)
+      ) {
+        track(tabKey, overlayDraftEntry(file, worktreeId, environmentId, draft, true), draft)
+      }
     }
-    if (prev && prev.draft === draft && sameDraftMeta(prev.entry, entry)) {
-      continue
-    }
-    sentDrafts.set(tabKey, { draft, entry })
-    draftsSet[tabKey] = entry
   }
   for (const tabKey of sentDrafts.keys()) {
     if (!activeDirtyKeys.has(tabKey)) {
@@ -102,6 +132,26 @@ export function diffDraftOverlayEntries(
     ...(Object.keys(draftsSet).length > 0 ? { draftsSet } : {}),
     ...(draftsRemove.length > 0 ? { draftsRemove } : {})
   }
+}
+
+/** Per server, the patch that forgets recovered drafts and saves the tabs now holding them, sent even while its stream is closed. */
+export function recoveredDraftOverlayPatches(
+  state: AppState,
+  recovered: readonly { readonly worktreeId: string; readonly file: PersistedOpenFile }[]
+): Map<string, PureClientDesktopOverlayPatch> {
+  const patches = new Map<string, PureClientDesktopOverlayPatch>()
+  for (const environmentId of new Set(recovered.map(({ file }) => file.runtimeEnvironmentId))) {
+    if (!environmentId) {
+      continue
+    }
+    const { draftsSet } = diffDraftOverlayEntries(state, environmentId, new Map(), false)
+    const draftsRemove = recovered
+      .filter(({ file }) => file.runtimeEnvironmentId === environmentId)
+      .map(({ worktreeId, file }) => pureClientDraftTabKey(worktreeId, file.filePath))
+      .filter((tabKey) => !draftsSet?.[tabKey])
+    patches.set(environmentId, { ...(draftsSet ? { draftsSet } : {}), draftsRemove })
+  }
+  return patches
 }
 
 export function diffBrowserOverlayEntries(

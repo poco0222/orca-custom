@@ -5,6 +5,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type * as AsarTransparentFs from '../../filesystem/asar-transparent-fs'
 import type { Repo } from '../../../shared/repository/repo-types'
 
+// These synthetic repo paths have no Git catalog.
+vi.mock('../../git/worktrees/catalog/worktree-listing', () => ({
+  listWorktreesStrict: async () => []
+}))
+
 const { lstatCounter } = vi.hoisted(() => ({
   lstatCounter: { count: 0 }
 }))
@@ -82,7 +87,10 @@ describe('worktree-trash legacy sweep linear scaling contract', () => {
       workspaceDir: workspaceRoot,
       nestWorkspaces: true
     })
-    await sweepStaleWorktreeTrash(roots)
+    const result = await sweepStaleWorktreeTrash(roots)
+    if (options.withLegacyTrash && !options.aliasedCase) {
+      expect(result.removed).toBe(repoCount)
+    }
     return lstatCounter.count
   }
 

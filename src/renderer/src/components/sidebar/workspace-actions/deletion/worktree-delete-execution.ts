@@ -17,6 +17,7 @@ import { showPreservedBranchBatchToast } from './preserved-branch-batch-toast'
 import type { PreservedBranchCleanup } from '../../../../../../shared/git/branches/preserved-branch-cleanup'
 import type { WorktreeDeleteWithToastOptions } from './worktree-delete-request'
 import { beginWorktreeSnapshotPruneBatch } from './worktree-snapshot-prune-batch'
+import { pinWorktree } from '../confirmed-worktree'
 import { runWorktreeDeleteWithToast } from './run-worktree-delete-with-toast'
 import { leaveActiveWorktreeBeingDeleted } from '@/lib/workspace/activation/active-worktree-removal-successor'
 
@@ -246,7 +247,7 @@ export async function runWorktreeDeletesInParallel(
           return true
         }
         const deleted = await runWorktreeDeleteWithToast(
-          toWorktreeRemovalTarget(target),
+          { ...pinWorktree(currentTarget), hostId: target.hostId },
           target.displayName,
           {
             ...options,

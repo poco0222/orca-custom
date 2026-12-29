@@ -18,7 +18,7 @@ import {
   retryNativeChatStagedUpload,
   uploadProgressPercent,
   useNativeChatStagedUploadState
-} from '../../drafts/native-chat-staged-uploads'
+} from '../../drafts/native-chat-staged-upload-states'
 import {
   copyableNativeChatImageSrc,
   keepPreviewOpenForChatMenu
@@ -46,6 +46,8 @@ type Props = {
   /** The message box draft holding this chip. Set, Annotate puts a marked copy and its notes there;
    *  outside a chat's message box (an item comment, the browser's annotation strip) it only views. */
   notesScopeKey?: string
+  /** The draft whose upload of this file shows, where that isn't the message box itself. */
+  uploadScopeKey?: string
   /** Absent where the image only shows, as an answer held to send later does. */
   onRemove?: (id: string) => void
 }
@@ -54,6 +56,7 @@ export function NativeChatImageAttachmentPreview({
   attachment,
   hostEnvironmentId,
   notesScopeKey,
+  uploadScopeKey = notesScopeKey,
   number,
   onRemove
 }: Props): React.JSX.Element {
@@ -72,6 +75,7 @@ export function NativeChatImageAttachmentPreview({
       attachment={attachment}
       hostEnvironmentId={hostEnvironmentId}
       notesScopeKey={notesScopeKey}
+      uploadScopeKey={uploadScopeKey}
       number={number}
       onRemove={onRemove}
     />
@@ -168,6 +172,7 @@ function NativeChatImageThumbnail({
   attachment,
   hostEnvironmentId,
   notesScopeKey,
+  uploadScopeKey,
   number,
   onRemove
 }: Props): React.JSX.Element {
@@ -187,7 +192,7 @@ function NativeChatImageThumbnail({
     })
   }, [isNearViewport])
   const isPending = attachment.pending === true
-  const uploadState = useNativeChatStagedUploadState(attachment.path || undefined)
+  const uploadState = useNativeChatStagedUploadState(uploadScopeKey, attachment.path)
   const uploadProgress = uploadProgressPercent(uploadState)
   const uploadFailed = uploadState?.status === 'failed'
   const stagedInScope = useIsNativeChatStagedFileInScope(notesScopeKey, attachment.path)
@@ -305,7 +310,7 @@ function NativeChatImageThumbnail({
             <button
               type="button"
               onMouseDown={(e) => e.preventDefault()}
-              onClick={() => retryNativeChatStagedUpload(attachment.path)}
+              onClick={() => retryNativeChatStagedUpload(uploadState)}
               title={uploadState.reason}
               aria-label={t('components.native-chat.composer.retryUpload', 'Retry upload')}
               className="absolute left-1/2 top-1/2 inline-flex -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center gap-0.5 rounded bg-background/85 px-1 text-2xs font-medium text-destructive hover:bg-background focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"

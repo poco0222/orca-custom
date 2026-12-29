@@ -5,6 +5,7 @@ import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
 import { Button } from '../../../ui/button'
 import { getDeleteWorktreeToastCopy } from './delete-worktree-toast'
 import { useTranslate } from '@/i18n/use-translate'
+import type { ConfirmedWorktree } from '../confirmed-worktree'
 import { WorktreeForceDeleteButton } from './WorktreeForceDeleteButton'
 import { isNestedWorktreeRemovalError } from '../../../../../../shared/worktree/removal/nested-removal'
 import { composeWorktreeHostIdentity } from '../../../../../../shared/worktree/host-qualified-identity'
@@ -40,7 +41,7 @@ type DeleteWorktreeFailureToastOptions = {
   worktreeId: string
   executionHostId?: ExecutionHostId | null
   worktreeName: string
-  nestedRemovalTarget?: WorktreeRemovalTarget
+  nestedRemovalTarget?: ConfirmedWorktree
   onNestedDeleted?: () => void
 }
 
@@ -77,7 +78,7 @@ function DeleteWorktreeFailureToastBody({
   onAlwaysForceDelete?: () => Promise<void>
   onDeleteAnyway: () => void
   toastId: string
-  nestedRemovalTarget?: WorktreeRemovalTarget
+  nestedRemovalTarget?: ConfirmedWorktree
   worktreeName: string
   onNestedDeleted?: () => void
 }): React.JSX.Element {
@@ -105,7 +106,7 @@ function DeleteWorktreeFailureToastBody({
         {nestedRemovalTarget ? (
           <React.Suspense fallback={null}>
             <LazyDeleteNestedWorktreesDialog
-              target={nestedRemovalTarget}
+              confirmed={nestedRemovalTarget}
               worktreeName={worktreeName}
               onDeleted={onNestedDeleted}
               dismissToast={() => toast.dismiss(toastId)}

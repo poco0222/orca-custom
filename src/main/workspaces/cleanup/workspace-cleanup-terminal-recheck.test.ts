@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs'
 import { afterEach, describe, expect, it } from 'vitest'
+import type { Automation } from '../../../shared/automations/automation-definition'
 import type { AgentStatusState } from '../../../shared/agent-status/contracts/agent-status-types'
 import type { TerminalProcessInspection } from '../../../shared/terminal/pty/lifecycle/terminal-process-inspection'
 import type { RuntimeWorktreePsSummary } from '../../../shared/worktree/catalog/runtime-worktree-contracts'
@@ -55,6 +56,58 @@ async function runWithTerminalChange(
 }
 
 describe('workspace cleanup terminal recheck at removal', () => {
+  it.each(['item', 'write', 'automation'])(
+    'keeps the checkout if bot evidence changes before terminal stop (%s)',
+    async (change) => {
+      const itemWrites = { value: 0 }
+      let target: string | undefined
+      const result = await runCleanupScenario({
+        branch: `bot/late-${change}`,
+        pr: makePR({ state: 'merged' }),
+        beforeRemove: ({ worktreeId }) => {
+          target = worktreeId
+        },
+        botItems: {
+          itemWrites,
+          existingStore: async () => ({
+            activeCleanupHolds: async (query) => ({
+              verified: true,
+              dispatches: [],
+              automations: [],
+              prs: [],
+              files: [],
+              heldWorktreePaths: target && change === 'item' ? [...(query.worktreePaths ?? [])] : []
+            })
+          })
+        },
+        isActive: () => {
+          if (target && change === 'write') {
+            itemWrites.value++
+          }
+          return false
+        },
+        listAutomations: () => {
+          if (!target || change !== 'automation') {
+            return []
+          }
+          // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: only the recurring target fields are read.
+          return [
+            { id: 'new', enabled: true, workspaceMode: 'existing', workspaceId: target }
+          ] as Automation[]
+        }
+      })
+      expect(result).toMatchObject({
+        outcome: {
+          outcome: 'kept',
+          keepCause: change === 'write' ? 'bot-storage-unverified' : 'bot-workspace-shared',
+          keptOnRecheck: true
+        },
+        ptysStopped: false
+      })
+      expect(existsSync(result.worktreePath)).toBe(true)
+    }
+  )
+
   it('keeps a checkout whose agent starts a turn after the decision with the same process tree', async () => {
     const result = await runWithTerminalChange(
       'bot/agent-resumed',

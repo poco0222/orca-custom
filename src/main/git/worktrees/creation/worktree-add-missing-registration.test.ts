@@ -10,12 +10,19 @@ import { GitCommandTimeoutError } from '../../../../shared/git/commands/git-comm
 import type * as GitExecFile from '../../command-runner/git-exec-file'
 import { listWorktreesStrict } from '../catalog/worktree-listing'
 import { areWorktreePathsEqual } from '../catalog/worktree-path-comparison'
+import {
+  prepareWorktreeCreateCheckout,
+  finalizePreparedWorktree
+} from './worktree-create-preparation'
+import { rollbackCreatedWorktree } from './worktree-creation-rollback'
 import { addWorktree } from './worktree-add'
 import { addSparseWorktree } from './worktree-sparse-add'
 
-const addFailure = vi.hoisted((): { replace: ((error: unknown) => unknown) | null } => ({
-  replace: null
-}))
+const addFailure = vi.hoisted(
+  (): { failReflog?: boolean; replace: ((error: unknown) => unknown) | null } => ({
+    replace: null
+  })
+)
 
 // Pass-through: after the real `worktree add` fails, a case can reshape its error.
 vi.mock('../../command-runner/git-exec-file', async (importOriginal) => {
@@ -23,6 +30,9 @@ vi.mock('../../command-runner/git-exec-file', async (importOriginal) => {
   return {
     ...actual,
     gitExecFileAsync: async (...args: Parameters<typeof actual.gitExecFileAsync>) => {
+      if (addFailure.failReflog && args[0].includes('-g') && args[0].includes('log')) {
+        throw new Error('reflog read failed')
+      }
       const isAdd = args[0].includes('worktree') && args[0].includes('add')
       try {
         return await actual.gitExecFileAsync(...args)
@@ -230,8 +240,149 @@ describe('addWorktree when git fails after creating the checkout', () => {
 
   afterEach(() => {
     vi.unstubAllEnvs()
+    addFailure.failReflog = false
     addFailure.replace = null
   })
+
+  describe.each(['prepared', 'sparse'])('%s rollback', (mode) => {
+    async function failCheckout(commands: string): Promise<void> {
+      const target = join(workspaceRoot, 'target')
+      const hidden = join(workspaceRoot, 'hidden')
+      const lock = 'orca-test-preparation'
+      if (mode === 'prepared') {
+        await prepareWorktreeCreateCheckout(repoPath, hidden, 'main', lock)
+      }
+      await writeFailingHook(`${commands}\n`)
+      await expect(
+        mode === 'prepared'
+          ? finalizePreparedWorktree(repoPath, hidden, target, 'topic', 'main', false, {}, lock)
+          : addSparseWorktree(repoPath, target, 'topic', ['src'], 'main')
+      ).rejects.toThrow(/hook failed/)
+    }
+
+    it('preserves the commit and lineage written before hook failure', async () => {
+      await failCheckout(
+        'git config branch.topic.base main && git commit -q --allow-empty -m saved'
+      )
+      expect(await git(['log', '-1', '--format=%s', 'topic'])).toBe('saved')
+      expect(await git(['config', 'branch.topic.base'])).toBe('main')
+    })
+
+    it('preserves the reflog even after a reset to the start', async () => {
+      await failCheckout('git commit -q --allow-empty -m saved && git reset --hard HEAD~1')
+      expect(await git(['log', '-1', '--format=%s', 'topic@{1}'])).toBe('saved')
+    })
+
+    it('does not treat a reflog read failure as a missing log', async () => {
+      await git(['config', 'core.logAllRefUpdates', 'false'])
+      addFailure.failReflog = true
+      await failCheckout('')
+      expect(await listBranches()).toContain('topic')
+    })
+
+    it('never deletes the branch selected by a hook', async () => {
+      await git(['branch', 'develop'])
+      await failCheckout('git -c core.hooksPath=/dev/null checkout develop')
+      expect(await listBranches()).toContain('develop')
+    })
+
+    it('keeps a detached hook commit reachable', async () => {
+      await failCheckout(
+        'git -c core.hooksPath=/dev/null checkout --detach && git commit -q --allow-empty -m detached'
+      )
+      const target = join(workspaceRoot, 'target')
+      if (await isRegistered(target)) {
+        expect(await git(['log', '-1', '--format=%s'], target)).toBe('detached')
+      } else {
+        expect(await git(['for-each-ref', '--format=%(subject)', 'refs/heads'])).toContain(
+          'detached'
+        )
+      }
+    })
+
+    it.each([true, false])(
+      'allows retry after plain failure (logAllRefUpdates=%s)',
+      async (enabled) => {
+        await git(['config', 'core.logAllRefUpdates', String(enabled)])
+        await failCheckout('')
+        expect(await listBranches()).toEqual(['main'])
+        const target = join(workspaceRoot, 'target')
+        expect(await isRegistered(target)).toBe(false)
+        await git(['config', 'core.hooksPath', join(repoPath, 'no-hooks')])
+        await addWorktree(repoPath, target, 'topic', 'main')
+        expect(await git(['symbolic-ref', '--short', 'HEAD'], target)).toBe('topic')
+      }
+    )
+  })
+
+  it('does not claim an existing branch even when the start and creation message match', async () => {
+    const hidden = join(workspaceRoot, 'hidden')
+    const lock = 'orca-test-preparation'
+    await prepareWorktreeCreateCheckout(repoPath, hidden, 'main', lock)
+    const oid = await git(['rev-parse', 'main'])
+    await git(['branch', 'topic', `${oid}^{commit}`])
+    await git(['config', 'branch.topic.base', 'saved-base'])
+    await expect(
+      finalizePreparedWorktree(
+        repoPath,
+        hidden,
+        join(workspaceRoot, 'target'),
+        'topic',
+        'main',
+        false,
+        {},
+        lock
+      )
+    ).rejects.toThrow()
+    expect(await git(['rev-parse', 'topic'])).toBe(oid)
+    expect(await git(['config', 'branch.topic.base'])).toBe('saved-base')
+  })
+
+  it('preserves an existing branch and base on sparse checkout failure', async () => {
+    await git(['branch', 'topic'])
+    await git(['config', 'branch.topic.base', 'saved-base'])
+    await writeFailingHook()
+    await expect(
+      addSparseWorktree(repoPath, join(workspaceRoot, 'target'), 'topic', ['src'], 'main', false, {
+        checkoutExistingBranch: true
+      })
+    ).rejects.toThrow(/hook failed/)
+    expect(await listBranches()).toContain('topic')
+    expect(await git(['config', 'branch.topic.base'])).toBe('saved-base')
+  })
+
+  it.each(['other checkout', 'reset', 'missing log', 'disabled log with commit'])(
+    'retains branch and metadata on later failure with %s',
+    async (scenario) => {
+      const target = join(workspaceRoot, 'target')
+      if (scenario === 'disabled log with commit') {
+        await git(['config', 'core.logAllRefUpdates', 'false'])
+      }
+      const result = await addSparseWorktree(repoPath, target, 'topic', ['src'], 'main')
+      if (scenario === 'other checkout') {
+        await git(['worktree', 'add', '--force', join(workspaceRoot, 'other'), 'topic'])
+      } else if (scenario === 'missing log') {
+        await git(['reflog', 'expire', '--expire=now', 'refs/heads/topic'])
+      } else {
+        await git(['commit', '--allow-empty', '-qm', 'saved'], target)
+        if (scenario === 'reset') {
+          await git(['reset', '--hard', 'HEAD~1'], target)
+        }
+      }
+      const tip = await git(['rev-parse', 'topic'])
+      const base = await git(['config', 'branch.topic.base'])
+      const failure = await rollbackCreatedWorktree(
+        repoPath,
+        target,
+        result.createdBranch,
+        {},
+        new Error('metadata failed')
+      )
+      expect(String(failure)).toContain('topic')
+      expect(await git(['rev-parse', 'topic'])).toBe(tip)
+      expect(await git(['config', 'branch.topic.base'])).toBe(base)
+    }
+  )
 
   it('removes the new checkout, its registration and its branch', async () => {
     await writeFailingHook()

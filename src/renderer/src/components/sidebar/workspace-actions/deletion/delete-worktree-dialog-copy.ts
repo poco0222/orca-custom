@@ -1,28 +1,15 @@
 import { getWorktreeHostIdentity } from '../../../../../../shared/worktree/host-qualified-identity'
-import { isFolderRepo } from '../../../../../../shared/repository/repo-kind'
+import { isFolderWorkspaceDelete, type DeleteTargetRepoRef } from './delete-worktree-target-repos'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import type { Worktree } from '../../../../../../shared/worktree/types'
 
-type WorktreeRepoRef = Pick<Worktree, 'repoId' | 'taskFolderRoot'>
-
-export function isFolderWorkspaceDelete(
-  repoMap: ReadonlyMap<string, Repo>,
-  worktree: WorktreeRepoRef | null | undefined
-): boolean {
-  if (!worktree || worktree.taskFolderRoot) {
-    return false
-  }
-  const repo = repoMap.get(worktree.repoId)
-  return repo ? isFolderRepo(repo) : false
-}
-
 export function countFolderWorkspaceDeletes(
-  repoMap: ReadonlyMap<string, Repo>,
-  worktrees: readonly WorktreeRepoRef[]
+  repos: readonly Repo[],
+  worktrees: readonly DeleteTargetRepoRef[]
 ): number {
-  return worktrees.filter((item) => isFolderWorkspaceDelete(repoMap, item)).length
+  return worktrees.filter((item) => isFolderWorkspaceDelete(repos, item)).length
 }
 
 type DeleteRemovalScope = 'folder' | 'mixed' | 'git'
@@ -181,10 +168,8 @@ export function getDeleteWorktreeLineageDialogDescription(
 export function getDeleteWorktreeDialogTitle(
   args: {
     isBatchDelete: boolean
-    deleteAllLineage: boolean
     name: string
     worktreeCount: number
-    childWorkspaceCount: number
   },
   t: Translate = translate
 ): string {

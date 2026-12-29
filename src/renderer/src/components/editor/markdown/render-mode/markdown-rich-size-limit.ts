@@ -29,9 +29,3 @@ export function exceedsMarkdownRichModeSizeLimit(markdownContent: string): boole
 export function exceedsMarkdownRenderOverrideSizeLimit(markdownContent: string): boolean {
   return exceedsUtf8ByteLimit(markdownContent, MARKDOWN_RENDER_OVERRIDE_MAX_SIZE_BYTES)
 }
-
-export function canRenderMarkdownAtSize(markdownContent: string, sizeOverridden: boolean): boolean {
-  return sizeOverridden
-    ? !exceedsMarkdownRenderOverrideSizeLimit(markdownContent)
-    : !exceedsMarkdownRichModeSizeLimit(markdownContent)
-}

@@ -72,7 +72,7 @@ export type EditorFilesSlice = {
   releaseKeptEditorBuffers: (notice: number) => void
   /** A write landed `content` for kept records of `viewIds`: drop one it saved, else move its baseline. */
   settleKeptEditorBuffers: (viewIds: readonly string[], content: string, signature: string) => void
-  /** Unsaved drafts of workspaces gone at startup; kept until a live untitled tab holds them. */
+  /** Unsaved drafts no restored tab took; kept until a live untitled tab holds them. */
   strandedEditorDrafts: StrandedEditorDrafts
   /** Forget stranded drafts whose text a recovered tab now holds. */
   settleRecoveredStrandedEditorDrafts: (recovered: ReadonlySet<PersistedOpenFile>) => void

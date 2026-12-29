@@ -5,12 +5,10 @@ import {
   getPresentStringFlag
 } from '../../arguments/flags'
 import { printResult } from '../../output/command-result-output'
-import { renderCommand } from '../recovery/orchestration-mutation-recovery'
 import { RuntimeClientError } from '../../runtime/connection/types'
 import type { RuntimeClient } from '../../runtime/client'
 import type { RuntimeStatus } from '../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import { ORCHESTRATION_ASK_RETURNS_AT_ONCE_RUNTIME_CAPABILITY } from '../../../shared/orchestration/orchestration-runtime-capabilities'
-import { resolveOrchestrationCliExecutable } from '../recovery/orchestration-recovery-command'
 import {
   clampOrchestrationAskTimeoutMs,
   ORCHESTRATION_ASK_MAX_TIMEOUT_MS,
@@ -19,7 +17,7 @@ import {
 import type { LegacyCompatibilityResult } from '../../../shared/orchestration/mailbox/orchestration-check-output'
 import { callOrchestrationMutation } from '../recovery/mutation-request'
 import { withReceiptNext } from '../receipt-next-text'
-import { askView, type AskResult } from './ask-agent-view'
+import { askResumeCommand, askView, type AskResult } from './ask-agent-view'
 import { printOrchestrationResult } from '../agent-view'
 import { getOptionalPositiveIntegerValueFlag } from '../numeric-flags'
 import {
@@ -104,15 +102,7 @@ export const ORCHESTRATION_QUESTION_HANDLER: Record<string, CommandHandler> = {
       }
     )
     if (!flags.has('full')) {
-      printOrchestrationResult(
-        result,
-        json,
-        askView({
-          from,
-          dispatchCapability: getOptionalStringFlag(flags, 'dispatch-capability'),
-          timeoutMs
-        })
-      )
+      printOrchestrationResult(result, json, askView({ from, flags, timeoutMs }))
       await finishLegacyAsk(client, from, result.result)
       return
     }
@@ -144,22 +134,7 @@ export const ORCHESTRATION_QUESTION_HANDLER: Record<string, CommandHandler> = {
         // Report the server's effective budget, which may be clamped below the requested timeout.
         const waitedMs = result.result.timeoutMs ?? timeoutMs
         const messageId = result.result.messageId
-        const dispatchCapability = getOptionalStringFlag(flags, 'dispatch-capability')
-        const resumeCommand =
-          messageId === null
-            ? undefined
-            : renderCommand([
-                resolveOrchestrationCliExecutable(),
-                'orchestration',
-                'ask',
-                // A session's resume is flagless: its injected id names it again.
-                ...(from ? ['--from', from] : []),
-                ...(dispatchCapability ? ['--dispatch-capability', dispatchCapability] : []),
-                '--resume',
-                messageId,
-                '--timeout-ms',
-                String(waitedMs)
-              ])
+        const resumeCommand = askResumeCommand(result.result, { from, flags, timeoutMs })
         console.error(
           resumeCommand
             ? `ask timeout after ${waitedMs}ms; question is still pending (messageId: ${messageId}). Resume waiting; do not ask again:\n${resumeCommand}`

@@ -133,7 +133,8 @@ export function NativeChatUserMessageRow({
   runtimeContext,
   structuredAttachments = false,
   rewind,
-  deliveryNotice
+  deliveryNotice,
+  stagedScope
 }: {
   message: NativeChatMessage
   markdown: string
@@ -144,6 +145,8 @@ export function NativeChatUserMessageRow({
   runtimeContext?: RuntimeFileOperationArgs | null
   rewind?: NativeChatRewindSurface
   deliveryNotice?: NativeChatDeliveryNotice
+  /** A row still sending from a draft outside this chat's own; settled rows have none. */
+  stagedScope?: string
 }): React.JSX.Element {
   const t = useTranslate()
   // Agent-authored input belongs to the turn but uses a left-aligned sender row instead of the person’s bubble.
@@ -233,6 +236,7 @@ export function NativeChatUserMessageRow({
               <NativeChatImageAttachments
                 blocks={prose}
                 runtimeContext={runtimeContext}
+                stagedScope={stagedScope}
                 enablePreview={runtimeContext !== undefined}
               />
               {replyQuote ? <NativeChatReplyQuoteChip quote={replyQuote} /> : null}
@@ -242,6 +246,7 @@ export function NativeChatUserMessageRow({
                 drawnMarkdown={drawn}
                 structuredAttachments={structuredAttachments}
                 runtimeContext={runtimeContext}
+                stagedScope={stagedScope}
                 onRefolded={onRefolded}
               />
             </>
@@ -249,6 +254,7 @@ export function NativeChatUserMessageRow({
             <NativeChatImageAttachments
               blocks={prose}
               runtimeContext={runtimeContext}
+              stagedScope={stagedScope}
               enablePreview={runtimeContext !== undefined}
             />
           )}

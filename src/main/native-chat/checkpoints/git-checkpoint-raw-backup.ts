@@ -9,17 +9,15 @@ import {
   filesHaveSameBytes,
   pathStatFingerprint,
   resolveContainedHostTarget,
-  snapshotDirectoryTree,
-  snapshotPolicyFilesForPath
+  snapshotDirectoryTree
 } from './git-checkpoint-file-identity'
-
-export type ApprovedDirectorySnapshot = {
-  rootIdentity: string
-  treeSnapshot: string
-  policySnapshot: string
-  gitInfoExcludePath?: string | null
-  extraPolicyFiles?: readonly string[]
-}
+import {
+  prepareMoveGuard,
+  type ApprovedDirectorySnapshot,
+  type CleanPolicy
+} from './git-checkpoint-move-guard'
+import { CleanDirectoryHistory } from './git-checkpoint-path-containment'
+export type { ApprovedDirectorySnapshot } from './git-checkpoint-move-guard'
 
 type EntryLocation = {
   baseDir: string
@@ -35,7 +33,7 @@ type EntryLocation = {
 type BackupEntry =
   | (EntryLocation & { kind: 'absent' })
   | (EntryLocation & { kind: 'file'; backupPath: string; mode: number; preFingerprint: string })
-  | (EntryLocation & { kind: 'moved'; backupPath: string })
+  | (EntryLocation & { kind: 'moved'; backupPath: string; treeSnapshot?: string })
   | (EntryLocation & { kind: 'symlink'; target: string; preFingerprint: string })
 
 /**
@@ -49,7 +47,7 @@ export class RawWorkspaceBackup {
 
   private constructor(
     readonly backupDir: string,
-    private readonly startedAtNs: bigint
+    private readonly clean: CleanDirectoryHistory
   ) {}
 
   static async create(parentDir: string, operationId: string): Promise<RawWorkspaceBackup> {
@@ -58,7 +56,8 @@ export class RawWorkspaceBackup {
     await mkdir(dir, { recursive: true })
     // Stamp the start with the workspace's own filesystem clock (same device): Windows file times
     // run ~1 ms ahead of Date.now(), which flagged files written just before rewind as edited.
-    return new RawWorkspaceBackup(dir, (await lstat(dir, { bigint: true })).mtimeNs)
+    const { mtimeNs } = await lstat(dir, { bigint: true })
+    return new RawWorkspaceBackup(dir, new CleanDirectoryHistory(mtimeNs))
   }
 
   /** Record a file/symlink/directory (or blocking ancestor) before `git restore` overwrites it. */
@@ -99,13 +98,14 @@ export class RawWorkspaceBackup {
       })
       return
     }
-    let info: Awaited<ReturnType<typeof lstat>>
+    let info
     try {
       info = await lstat(hostPath, { bigint: true })
     } catch (error) {
-      if (isAbsentFsError(error)) {
-        await this.captureBlockingAncestor(baseDir, relPath, wslDistro)
+      if (!isAbsentFsError(error)) {
+        throw error
       }
+      await this.captureBlockingAncestor(baseDir, relPath, wslDistro)
       this.entries.set(hostPath, {
         ...loc,
         kind: 'absent',
@@ -124,14 +124,11 @@ export class RawWorkspaceBackup {
       if (!approved || approved.rootIdentity !== `${info.dev}:${info.ino}`) {
         throw new Error(`Refused to replace unverified directory during restore: ${relPath}`)
       }
-      const moved = await this.moveOutPath(
-        baseDir,
-        relPath,
-        wslDistro,
+      const moved = await this.moveOutPath(baseDir, relPath, wslDistro, {
         expectedBlobOid,
         commitOid,
-        approved
-      )
+        approvedDir: approved
+      })
       if (moved !== 'moved') {
         throw new Error(`Could not move directory before restore: ${relPath}`)
       }
@@ -168,14 +165,18 @@ export class RawWorkspaceBackup {
       if (!ancestor) {
         throw new Error(`Unsafe or out-of-workspace ancestor path during restore: ${current}`)
       }
+      let info
       try {
-        const info = await lstat(ancestor.hostPath)
-        if (!info.isDirectory()) {
-          await this.capturePath(baseDir, current, wslDistro, undefined, undefined, true)
-          return true
+        info = await lstat(ancestor.hostPath)
+      } catch (error) {
+        if (!isAbsentFsError(error)) {
+          throw error
         }
-      } catch {
         return false
+      }
+      if (!info.isDirectory()) {
+        await this.capturePath(baseDir, current, wslDistro, undefined, undefined, true)
+        return true
       }
     }
     return false
@@ -186,72 +187,48 @@ export class RawWorkspaceBackup {
     baseDir: string,
     relPath: string,
     wslDistro?: string | null,
-    expectedBlobOid?: string,
-    commitOid?: string,
-    approvedDir?: ApprovedDirectorySnapshot
+    options: {
+      expectedBlobOid?: string
+      commitOid?: string
+      approvedDir?: ApprovedDirectorySnapshot
+      cleanPolicy?: CleanPolicy
+    } = {}
   ): Promise<'moved' | 'missing' | 'invalid'> {
     const resolved = resolveContainedHostTarget(baseDir, relPath, wslDistro)
     if (!resolved) {
       return 'invalid'
     }
+    const { expectedBlobOid, commitOid } = options
     const { hostBaseDir, hostPath } = resolved
-    let info: Awaited<ReturnType<typeof lstat>>
+    let info
     try {
       info = await lstat(hostPath, { bigint: true })
-    } catch {
+    } catch (error) {
+      if (!isAbsentFsError(error)) {
+        throw error
+      }
       return 'missing'
     }
-    if (
-      approvedDir &&
-      (!info.isDirectory() || `${info.dev}:${info.ino}` !== approvedDir.rootIdentity)
-    ) {
-      throw new Error(`Refused to move replaced directory during restore: ${relPath}`)
+    if (this.entries.has(hostPath)) {
+      throw new Error(`Path was recreated during rewind: ${relPath}`)
     }
-    if (!expectedBlobOid && info.isFile() && info.mtimeNs > this.startedAtNs) {
-      throw new Error(`Untracked file was modified after rewind started: ${relPath}`)
-    }
-    await assertParentContainedInRoot(hostBaseDir, hostPath)
+    const guard = await prepareMoveGuard({ ...resolved, relPath }, info, this.clean, options)
     const backupPath = path.join(this.backupDir, `clean-${++this.counter}`)
     await rename(hostPath, backupPath)
-    const recordMoved = () => {
-      if (this.entries.has(hostPath)) {
-        return
-      }
-      this.entries.set(hostPath, {
-        baseDir,
-        hostBaseDir,
-        relPath,
-        hostPath,
-        wslDistro,
-        kind: 'moved',
-        backupPath,
-        ...(commitOid ? { commitOid } : {}),
-        ...(expectedBlobOid ? { expectedBlobOid } : {})
-      })
-    }
-    if (approvedDir) {
-      const { gitInfoExcludePath, extraPolicyFiles } = approvedDir
-      const [movedSnapshot, currentPolicy] = await Promise.all([
-        snapshotDirectoryTree(backupPath),
-        snapshotPolicyFilesForPath(hostBaseDir, relPath, gitInfoExcludePath, extraPolicyFiles)
-      ])
-      if (
-        currentPolicy !== approvedDir.policySnapshot ||
-        !movedSnapshot ||
-        movedSnapshot.hasBareGitRepo ||
-        movedSnapshot.digest !== approvedDir.treeSnapshot
-      ) {
-        const occupied = await lstat(hostPath).then(
-          () => true,
-          () => false
-        )
-        await (occupied
-          ? Promise.resolve(recordMoved())
-          : rename(backupPath, hostPath).catch(recordMoved))
-        throw new Error(`Refused to replace concurrently modified directory: ${relPath}`)
-      }
-    }
-    recordMoved()
+    // Rollback must own this move even if the very first verification read fails.
+    this.entries.set(hostPath, {
+      baseDir,
+      hostBaseDir,
+      relPath,
+      hostPath,
+      wslDistro,
+      kind: 'moved',
+      backupPath,
+      treeSnapshot: guard.treeSnapshot,
+      ...(commitOid ? { commitOid } : {}),
+      ...(expectedBlobOid ? { expectedBlobOid } : {})
+    })
+    await guard.verify(backupPath)
     return 'moved'
   }
 
@@ -298,9 +275,14 @@ export class RawWorkspaceBackup {
         }
         await mkdir(path.dirname(entry.hostPath), { recursive: true })
         await assertParentContainedInRoot(entry.hostBaseDir, entry.hostPath)
-        await rm(entry.hostPath, { recursive: true, force: true })
+        if (entry.kind !== 'moved' || entry.expectedBlobOid) {
+          await rm(entry.hostPath, { recursive: true, force: true })
+        } else if ((await pathStatFingerprint(entry.hostPath)) !== 'absent') {
+          throw new Error(`Path was recreated during rollback: ${entry.hostPath}`)
+        }
         if (entry.kind === 'moved') {
           await rename(entry.backupPath, entry.hostPath)
+          this.entries.delete(entry.hostPath)
         } else if (entry.kind === 'symlink') {
           await symlink(entry.target, entry.hostPath)
         } else {
@@ -315,6 +297,22 @@ export class RawWorkspaceBackup {
   }
 
   async cleanup(): Promise<void> {
+    // Open handles can still write into a moved directory during subsequent clean passes.
+    for (const entry of this.entries.values()) {
+      if (entry.kind !== 'moved') {
+        continue
+      }
+      if (!entry.commitOid && (await pathStatFingerprint(entry.hostPath)) !== 'absent') {
+        throw new Error(`Path was recreated during rewind: ${entry.relPath}`)
+      }
+      if (!entry.treeSnapshot) {
+        continue
+      }
+      const tree = await snapshotDirectoryTree(entry.backupPath)
+      if (tree?.digest !== entry.treeSnapshot) {
+        throw new Error(`Directory changed after rewind move: ${entry.relPath}`)
+      }
+    }
     await rm(this.backupDir, { recursive: true, force: true }).catch(() => {})
   }
 }

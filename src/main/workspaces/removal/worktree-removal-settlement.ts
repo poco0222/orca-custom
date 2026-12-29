@@ -1,3 +1,4 @@
+import { assertWorktreeRemovalReady } from './worktree-removal-readiness'
 import {
   LOCAL_EXECUTION_HOST_ID,
   type ExecutionHostId
@@ -58,6 +59,7 @@ export function waitForPendingWorktreeRemoval(
   if ((hostId ?? LOCAL_EXECUTION_HOST_ID) !== LOCAL_EXECUTION_HOST_ID) {
     return undefined
   }
+  assertWorktreeRemovalReady()
   assertAcceptedBranchChoice(pendingWorktreeRemovals.get(worktreeId), deleteBranch)
   return settlementsByWorktreeId.get(worktreeId)?.result
 }

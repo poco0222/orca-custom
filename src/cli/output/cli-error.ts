@@ -1,3 +1,4 @@
+import { nextStepsOf } from './next-steps'
 import type { CliErrorContext } from './cli-error-context'
 import { computerUseErrorRecoveryData } from '../../shared/computer/computer-use-error-recovery'
 import {
@@ -87,13 +88,13 @@ export function formatCliError(error: unknown, context: CliErrorContext = {}): s
   if (workspaceChoices) {
     return formatMessageWithNextSteps(
       `${message}\nWorkspace choices (JSON data):\n${JSON.stringify(workspaceChoices, null, 2)}`,
-      nextStepsFromData(errorData(error))
+      nextStepsOf(errorData(error))
     )
   }
   if (selector) {
     return formatMessageWithNextSteps(
       message,
-      nextStepsFromData(mergeContextRecovery(errorData(error), selector))
+      nextStepsOf(mergeContextRecovery(errorData(error), selector))
     )
   }
   if (error instanceof RuntimeClientError && error.code === 'runtime_unavailable') {
@@ -112,7 +113,7 @@ export function formatCliError(error: unknown, context: CliErrorContext = {}): s
     return formatMessageWithNextSteps(message, sidecarExit.nextSteps)
   }
   if (error instanceof RuntimeClientError) {
-    const nextSteps = nextStepsFromData(error.data)
+    const nextSteps = nextStepsOf(error.data)
     if (nextSteps.length > 0) {
       return formatMessageWithNextSteps(message, nextSteps)
     }
@@ -124,7 +125,7 @@ export function formatCliError(error: unknown, context: CliErrorContext = {}): s
     }
   }
   if (error instanceof RuntimeRpcFailureError) {
-    return formatMessageWithNextSteps(message, nextStepsFromData(error.response.error.data))
+    return formatMessageWithNextSteps(message, nextStepsOf(error.response.error.data))
   }
   return message
 }
@@ -138,7 +139,7 @@ function hasOrchestrationRequestId(data: unknown): boolean {
 }
 
 function formatRuntimeUnavailableError(message: string, error: RuntimeClientError): string {
-  const nextSteps = nextStepsFromData(error.data)
+  const nextSteps = nextStepsOf(error.data)
   if (nextSteps.length > 0) {
     return formatMessageWithNextSteps(message, nextSteps)
   }
@@ -274,21 +275,8 @@ function mergeContextRecovery(
   return {
     ...selector,
     ...data,
-    nextSteps: [...selector.nextSteps, ...nextStepsFromData(data)]
+    nextSteps: [...selector.nextSteps, ...nextStepsOf(data)]
   }
-}
-
-function nextStepsFromData(data: unknown): string[] {
-  if (
-    data &&
-    typeof data === 'object' &&
-    Array.isArray((data as { nextSteps?: unknown }).nextSteps)
-  ) {
-    return (data as { nextSteps: unknown[] }).nextSteps.filter(
-      (step): step is string => typeof step === 'string'
-    )
-  }
-  return []
 }
 
 function localCliErrorData(error: unknown, context: CliErrorContext): unknown {

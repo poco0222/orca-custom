@@ -10,7 +10,7 @@ import {
 import {
   uploadProgressPercent,
   useNativeChatStagedUploadState
-} from '../../drafts/native-chat-staged-uploads'
+} from '../../drafts/native-chat-staged-upload-states'
 import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
 import {
   nativeChatAttachmentDisplay,
@@ -162,7 +162,7 @@ function AttachmentButton({
   const staged = Boolean(
     stagedScope && stagedInScope && isPairedStagedAttachmentTarget(effectiveTarget, path)
   )
-  const uploadState = useNativeChatStagedUploadState(path)
+  const uploadState = useNativeChatStagedUploadState(stagedScope, path)
   const uploadProgress = uploadProgressPercent(uploadState)
   const uploadFailed = uploadState?.status === 'failed'
   const name = chatTextAttachmentName(

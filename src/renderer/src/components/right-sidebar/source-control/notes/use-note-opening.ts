@@ -3,6 +3,7 @@ import { detectLanguage } from '../../../../../../shared/editor-language/editor-
 import { getDiffCommentSource } from '@/lib/source-control/review/comments/diff-comment-compat'
 import { joinHostRelativeFilePath } from '@/lib/path'
 import { useAppStore } from '@/store'
+import { switchViewAfterFrameFlush } from '@/components/editor/view-mode/switch-view-after-frame-flush'
 import { listedPathSpelling } from '../../../../../../shared/git/status/git-path-decoration'
 import { worktreeHostFoldsUnicodeSpellings } from '@/runtime/hosts/platform/worktree-host-folds-unicode-spellings'
 import type {
@@ -178,8 +179,13 @@ export function useSourceControlNoteOpening({
           if (!targetFileId || noteOpenTokenRef.current !== noteOpenToken) {
             return
           }
-          useAppStore.getState().setEditorViewMode(targetFileId, 'changes')
-          useAppStore.getState().setScrollToDiffCommentId(commentId)
+          switchViewAfterFrameFlush(targetFileId, () => {
+            if (noteOpenTokenRef.current !== noteOpenToken) {
+              return
+            }
+            useAppStore.getState().setEditorViewMode(targetFileId, 'changes')
+            useAppStore.getState().setScrollToDiffCommentId(commentId)
+          })
         }
         if (typeof opened === 'string') {
           applyChangesFallback(opened)

@@ -64,3 +64,16 @@ export function workspaceCleanupRowKey(
 ): string {
   return `${row.executionHostId ?? ''}:${row.worktreeId}`
 }
+
+/** The branch a confirmation covers, on its own line unless the workspace's name already says it. */
+export function WorkspaceCleanupBranchLine({
+  workspace
+}: {
+  workspace: Pick<WorkspaceCleanupWorkspaceRef, 'branch' | 'displayName'>
+}): React.JSX.Element | null {
+  return workspace.branch && workspace.branch !== workspace.displayName ? (
+    <div title={workspace.branch} className="truncate text-xs text-muted-foreground">
+      {workspace.branch}
+    </div>
+  ) : null
+}

@@ -112,18 +112,28 @@ export function abortQueuedStagedUpload(id: string): boolean {
   return false
 }
 
+/** Running requests per path, each with the upload target it sends to. */
+export type StagedUploadRequests = Map<string, Map<string, string>>
+
+/** `target`: only requests to that host; the same file may be on its way to another. */
 export function abortStagedUploadRequests(
-  activeRequests: Map<string, Set<string>>,
-  paths: readonly string[]
+  activeRequests: StagedUploadRequests,
+  paths: readonly string[],
+  target?: string
 ): void {
   const abortIds: string[] = []
   for (const path of paths) {
-    activeRequests.get(path)?.forEach((id) => {
+    const active = activeRequests.get(path)
+    active?.forEach((to, id) => {
+      if (target !== undefined && to !== target) {
+        return
+      }
+      active.delete(id)
       if (!abortQueuedStagedUpload(id)) {
         abortIds.push(id)
       }
     })
-    activeRequests.delete(path)
+    void (!active?.size && activeRequests.delete(path))
   }
   if (abortIds.length) {
     void import('../attachments/uploads/native-chat-session-attachment-upload').then(

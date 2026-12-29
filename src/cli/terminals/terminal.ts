@@ -59,7 +59,7 @@ import { terminalSendHandler } from './terminal-send'
 const DEFAULT_TERMINAL_WAIT_RPC_TIMEOUT_MS = 5 * 60 * 1000
 
 const terminalFocusHandler: CommandHandler = async ({ flags, client, cwd, json }) => {
-  const terminal = await getTerminalHandle(flags, cwd, client)
+  const terminal = await getTerminalHandle(flags, cwd, client, { write: true })
   const result = await client.call<{ focus: RuntimeTerminalFocus }>('terminal.focus', {
     terminal,
     navigation: 'host'
@@ -145,7 +145,7 @@ export const TERMINAL_HANDLERS: Record<string, CommandHandler> = {
   },
   'terminal rename': async ({ flags, client, cwd, json }) => {
     const result = await client.call<{ rename: RuntimeTerminalRename }>('terminal.rename', {
-      terminal: await getTerminalHandle(flags, cwd, client),
+      terminal: await getTerminalHandle(flags, cwd, client, { write: true }),
       title: getOptionalStringFlag(flags, 'title') ?? null
     })
     printResult(result, json, formatTerminalRename)
@@ -154,7 +154,7 @@ export const TERMINAL_HANDLERS: Record<string, CommandHandler> = {
     const title = getRequiredStringFlagAllowingEmpty(flags, 'title')
     const result = await client.call<{ paneTitle: RuntimeTerminalSetPaneTitle }>(
       'terminal.setPaneTitle',
-      { terminal: await getTerminalHandle(flags, cwd, client), title }
+      { terminal: await getTerminalHandle(flags, cwd, client, { write: true }), title }
     )
     printResult(result, json, formatTerminalSetPaneTitle)
   },
@@ -262,7 +262,7 @@ export const TERMINAL_HANDLERS: Record<string, CommandHandler> = {
     const result = await client.call<{ split: RuntimeTerminalSplit }>(
       'terminal.split',
       {
-        terminal: await getTerminalHandle(flags, cwd, client),
+        terminal: await getTerminalHandle(flags, cwd, client, { write: true }),
         direction: directionFlag,
         command,
         ...(retrySplit !== undefined ? { retrySplit } : {}),

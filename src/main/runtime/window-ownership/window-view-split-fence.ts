@@ -30,6 +30,7 @@ import { normalizeWorkspaceSessionKeyToWorkspaceId } from '../../../shared/works
 import type { WorkspaceSessionState } from '../../../shared/workspace-session/workspace-session-state-types'
 import {
   fenceWindowViewRecordByWorkspace,
+  isOwnedBySender,
   type WorkspaceOwnerLookup
 } from './window-view-record-fence'
 import { preserveUnhydratedWorkspaceViews } from './window-view-unhydrated-preserve'
@@ -50,7 +51,11 @@ type SplitShare = {
   readonly allLeaves: readonly string[]
 }
 
-function splitShareOf(workspace: WorkspaceLayout, groupIds: ReadonlySet<string>): SplitShare {
+function splitShareOf(
+  workspace: WorkspaceLayout,
+  groupIds: ReadonlySet<string>,
+  ownsWorkspace: boolean
+): SplitShare {
   const tabs = new Set(
     workspace.groups.filter((g) => groupIds.has(g.id)).flatMap((group) => group.tabOrder)
   )
@@ -80,7 +85,15 @@ function splitShareOf(workspace: WorkspaceLayout, groupIds: ReadonlySet<string>)
       share.browserTabs.add(tab.entityId)
     } else if (mine) {
       const file = editorTabFile(workspace, tab.entityId)
-      if (file) {
+      if (file && !file.readOnly) {
+        share.files.add(editorFileKey(file))
+      }
+    }
+  }
+  // Only the workspace owner receives stranded text, even after the last read-only tab closes.
+  if (ownsWorkspace) {
+    for (const file of workspace.editorFiles ?? []) {
+      if (file.readOnly) {
         share.files.add(editorFileKey(file))
       }
     }
@@ -208,13 +221,15 @@ export function fenceSplitWorkspaceViews(
   fenced: WindowViewRecord | undefined,
   hostId: string | null | undefined,
   senderWindowKey: string,
-  shareOf: WorkspaceShareLookup | undefined
+  shareOf: WorkspaceShareLookup | undefined,
+  ownerOf?: WorkspaceOwnerLookup
 ): WindowViewRecord | undefined {
   if (!record || !fenced || !shareOf) {
     return fenced
   }
   const partition = normalizeExecutionHostId(hostId) ?? LOCAL_EXECUTION_HOST_ID
   const shares = new Map<string, ReadonlySet<string>>()
+  const owned = new Set<string>()
   for (const key of record.workspaces) {
     const share = shareOf(
       senderWindowKey,
@@ -222,6 +237,9 @@ export function fenceSplitWorkspaceViews(
     )
     if (share.kind === 'groups') {
       shares.set(key, share.groupIds)
+      if (ownerOf && senderWindowKey && isOwnedBySender(ownerOf, senderWindowKey, partition, key)) {
+        owned.add(key)
+      }
     } else if (share.kind === 'none') {
       shares.set(key, new Set())
     }
@@ -244,9 +262,10 @@ export function fenceSplitWorkspaceViews(
   let next = fenced
   for (const [key, groupIds] of split) {
     const workspace = main.layout.workspaces[key]
-    next = workspace
-      ? mergeSplitWorkspace(next, record, key, splitShareOf(workspace, groupIds), main)
-      : next
+    if (workspace) {
+      const share = splitShareOf(workspace, groupIds, owned.has(key))
+      next = mergeSplitWorkspace(next, record, key, share, main)
+    }
   }
   return next
 }
@@ -279,7 +298,8 @@ export function fenceWindowViewRecord(
     fenced,
     hostId,
     senderWindowKey,
-    shareOf
+    shareOf,
+    ownerOf
   )
   return preserveUnhydratedWorkspaceViews(stored, splitFenced, hostId, canDropStoredWorkspace)
 }

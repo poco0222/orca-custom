@@ -1,3 +1,5 @@
+import { isDeepStrictEqual } from 'node:util'
+import { rollbackSkillDeleteMoves } from './skill-delete-staging'
 import { rm } from 'node:fs/promises'
 import { join, posix as pathPosix, win32 as pathWin32 } from 'node:path'
 import { readNodeFileWithinLimit } from '../../../shared/file-content/node-bounded-file-reader'
@@ -14,6 +16,9 @@ import {
   type SkillInstallFilesystem
 } from '../filesystem/skill-install-filesystem'
 import {
+  isReceipt,
+  readSkillInstallReceiptStrict,
+  type SkillInstallReceiptV1,
   removeSkillInstallReceipt,
   skillInstallStateKey,
   writeSkillStateFile
@@ -28,7 +33,7 @@ export type SkillDeleteJournalMove = {
   kind: SkillDeletePlacementKind
 }
 
-/** Without install receipts, validate replay by containment/placement. Persist distro and roots because startup has no workspace or target from which to reconstruct them. */
+/** Persist guest roots for startup. Older journals have no receipt snapshot. */
 export type SkillDeleteJournalV1 = {
   schemaVersion: 1
   operation: 'delete'
@@ -38,6 +43,7 @@ export type SkillDeleteJournalV1 = {
   /** Startup rebuilds the guest filesystem from this distro; journal paths already use its accepted spelling. */
   wslDistro: string | null
   allowedRoots: string[]
+  receipt?: SkillInstallReceiptV1 | null
   movedCount: number
   moves: SkillDeleteJournalMove[]
 }
@@ -84,6 +90,10 @@ function isDeleteJournal(value: unknown, canonicalPath: string): value is SkillD
     !Array.isArray(journal.allowedRoots) ||
     !journal.allowedRoots.every((root) => typeof root === 'string') ||
     !Array.isArray(journal.moves) ||
+    (journal.receipt != null &&
+      (!isReceipt(journal.receipt) || journal.receipt.canonicalPath !== canonicalPath)) ||
+    (journal.phase === 'prepared' && journal.movedCount !== 0) ||
+    (journal.phase === 'staged' && journal.movedCount !== journal.moves.length) ||
     !Number.isInteger(journal.movedCount)
   ) {
     return false
@@ -140,39 +150,36 @@ export async function recoverSkillDeleteTransaction(
   if (!journal) {
     return
   }
+  const conflict = new Error('skill-delete-recovery-conflict')
+  if (journal.wslDistro && filesystem === nativeSkillInstallFilesystem) {
+    throw conflict
+  }
   const staged = journal.moves.slice(0, journal.movedCount)
+  const current = await readSkillInstallReceiptStrict(stateDirectory, canonicalPath)
+  if (current && !isDeepStrictEqual(journal.receipt, current)) {
+    throw conflict
+  }
   if (journal.phase === 'staged') {
+    const sources = await filesystem.inspectPaths?.(staged.map((move) => move.sourcePath))
+    if (staged.some((move) => sources?.get(move.sourcePath)?.kind !== 'missing')) {
+      throw conflict
+    }
     for (const move of staged) {
       await filesystem.remove(move.stagedPath)
     }
-    // Keep journal on receipt-cleanup failure so startup retries after idempotent staged removals.
-    await removeSkillInstallReceipt(stateDirectory, canonicalPath)
-  } else {
-    // Restore canonical before aliases by reversing staging; indexed iteration supports the Node 18 relay.
-    let restoredEvery = true
-    for (let index = staged.length - 1; index >= 0; index -= 1) {
-      const move = staged[index]
-      try {
-        await filesystem.rename(move.stagedPath, move.sourcePath)
-      } catch {
-        // Absent staging means an unperformed intent or prior restore. Any other failure retains the journal for retry so parked content cannot be stranded.
-        if (!(await skillStagedPathGone(move.stagedPath, filesystem))) {
-          restoredEvery = false
-        }
+    if (current) {
+      if (
+        !isDeepStrictEqual(
+          current,
+          await readSkillInstallReceiptStrict(stateDirectory, canonicalPath)
+        )
+      ) {
+        throw conflict
       }
-
-      /** Require positive absence proof; unavailable inspection must retain the journal. */
-      async function skillStagedPathGone(
-        stagedPath: string,
-        filesystem: SkillInstallFilesystem
-      ): Promise<boolean> {
-        const inspections = await filesystem.inspectPaths?.([stagedPath]).catch(() => null)
-        return inspections?.get(stagedPath)?.kind === 'missing'
-      }
+      await removeSkillInstallReceipt(stateDirectory, canonicalPath)
     }
-    if (!restoredEvery) {
-      return
-    }
+  } else if ((await rollbackSkillDeleteMoves(staged, filesystem)).length) {
+    throw conflict
   }
   await rm(skillDeleteJournalPath(stateDirectory, canonicalPath), { force: true })
 }

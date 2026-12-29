@@ -1,14 +1,22 @@
 import { inspectRuntimeTerminalProcess } from '@/runtime/hosted-terminals/inspection/runtime-terminal-process-inspection'
 import { isRemoteRuntimePtyId } from '../../../../../../shared/remote-runtime/remote-runtime-pty-id'
+import { withTimeout } from '../../../../../../shared/concurrency/promise-timeout-fallback'
 import { isTerminalForegroundObservation } from '../../../../../../shared/terminal/pty/lifecycle/terminal-foreground-observation'
 
-/** Only a fresh foreground-group read showing nothing but a shell proves the agent exited; anything else submits. */
+// A slower read proves nothing; waiting on it would hold the prompt while the user types in the composer.
+const EXITED_AGENT_CHECK_TIMEOUT_MS = 500
+
+/** Only a host that proves nothing but a shell is in front shows the agent exited; a slow or unverifiable read is no proof. */
 export async function shellReplacedAgentInPty(ptyId: string): Promise<boolean> {
-  // Why: remote runtimes ignore foregroundOnly and would pay a full remote inspection for no evidence.
-  if (isRemoteRuntimePtyId(ptyId)) {
-    return false
-  }
+  return await withTimeout(readShellInFront(ptyId), EXITED_AGENT_CHECK_TIMEOUT_MS, false)
+}
+
+async function readShellInFront(ptyId: string): Promise<boolean> {
   try {
+    // Why: remote runtimes expose no foregroundOnly read; newer ones prove an idle shell, older ones answer nothing.
+    if (isRemoteRuntimePtyId(ptyId)) {
+      return (await inspectRuntimeTerminalProcess(ptyId)).idleShellProven === true
+    }
     const { foregroundObservation: observation } = await inspectRuntimeTerminalProcess(ptyId, {
       foregroundOnly: true
     })

@@ -1,24 +1,17 @@
-import type { PaneManager } from '@/lib/pane-manager/pane-manager'
-import { panesLeftAfterPendingCloses } from '@/runtime/workspace-layout/intents/layout-owner-pane-intents'
+import type { TerminalPaneCloseTarget } from './terminal-pane-close-admission'
 
-/** After main’s last-pane refusal, close the tab if pending closes leave one pane; otherwise close locally to handle lagging main state; leave unmounted tabs alone. */
+/** After main’s last-pane refusal, close the tab if pending closes leave only this pane; otherwise close locally to handle lagging main state; leave a gone or restarted pane alone. */
 export function closeAfterLastPaneRefusal(
-  tabId: string,
-  manager: PaneManager | null,
+  target: TerminalPaneCloseTarget,
   closeTab: () => void,
-  closePaneAsToday: (paneId: number) => void,
-  paneId: number
+  closePaneAsToday: (paneId: number) => void
 ): void {
-  if (!manager) {
+  if (!target.isCurrent()) {
     return
   }
-  const panes = panesLeftAfterPendingCloses(
-    tabId,
-    manager.getPanes().map((pane) => pane.leafId)
-  )
-  if (panes <= 1) {
+  if (target.isLastPane()) {
     closeTab()
   } else {
-    closePaneAsToday(paneId)
+    closePaneAsToday(target.paneId)
   }
 }

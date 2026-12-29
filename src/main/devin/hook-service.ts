@@ -83,6 +83,16 @@ function getManagedScript(target: 'local' | 'posix' = 'local'): string {
   ].join('\n')
 }
 
+function devinConfigError(configPath: string): AgentHookInstallStatus {
+  return {
+    agent: 'devin',
+    state: 'error',
+    configPath,
+    managedHooksPresent: false,
+    detail: 'Could not parse Devin config.json'
+  }
+}
+
 export class DevinHookService {
   async refreshManagedScripts(): Promise<void> {
     await refreshManagedScriptIfPresent(getDevinManagedScriptPath(), getManagedScript())
@@ -93,13 +103,7 @@ export class DevinHookService {
     const scriptPath = getDevinManagedScriptPath()
     const config = readDevinHooksConfig(configPath)
     if (!config) {
-      return {
-        agent: 'devin',
-        state: 'error',
-        configPath,
-        managedHooksPresent: false,
-        detail: 'Could not parse Devin config.json'
-      }
+      return devinConfigError(configPath)
     }
 
     const command = getDevinManagedCommand(scriptPath)
@@ -145,13 +149,7 @@ export class DevinHookService {
     const scriptPath = getDevinManagedScriptPath()
     const source = readDevinHooksSource(configPath)
     if (!source) {
-      return {
-        agent: 'devin',
-        state: 'error',
-        configPath,
-        managedHooksPresent: false,
-        detail: 'Could not parse Devin config.json'
-      }
+      return devinConfigError(configPath)
     }
 
     const command = getDevinManagedCommand(scriptPath)
@@ -173,35 +171,45 @@ export class DevinHookService {
     const remoteScriptFileName = getDevinPosixManagedScriptFileName()
     const remoteScriptPath = `${remoteHome.replace(/\/$/, '')}/.orca/agent-hooks/${remoteScriptFileName}`
     try {
-      const body = await readTextFileRemote(sftp, remoteConfigPath)
-      const config =
-        body === null ? {} : parseDevinHooksConfigText(body, 'remote Devin config.json')
-      if (!config) {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const body = await readTextFileRemote(sftp, remoteConfigPath)
+        const config =
+          body === null ? {} : parseDevinHooksConfigText(body, 'remote Devin config.json')
+        if (!config) {
+          return {
+            agent: 'devin',
+            state: 'error',
+            configPath: remoteConfigPath,
+            managedHooksPresent: false,
+            detail: 'Could not parse remote Devin config.json'
+          }
+        }
+
+        const command = getDevinRemoteManagedCommand(remoteScriptPath)
+        const nextConfig = applyDevinManagedHooks(config, command, remoteScriptFileName)
+
+        // Publish the script before its config so partial installs cannot reference a missing script.
+        if (attempt === 0) {
+          await writeManagedScriptRemote(sftp, remoteScriptPath, getManagedScript('posix'))
+        }
+        if (
+          !(await writeHooksJsonRemote(sftp, remoteConfigPath, nextConfig, {
+            serialized: serializeDevinHooksConfig(body, nextConfig),
+            computedFrom: body
+          }))
+        ) {
+          continue
+        }
+
         return {
           agent: 'devin',
-          state: 'error',
+          state: 'installed',
           configPath: remoteConfigPath,
-          managedHooksPresent: false,
-          detail: 'Could not parse remote Devin config.json'
+          managedHooksPresent: true,
+          detail: null
         }
       }
-
-      const command = getDevinRemoteManagedCommand(remoteScriptPath)
-      const nextConfig = applyDevinManagedHooks(config, command, remoteScriptFileName)
-
-      // Publish the script before its config so partial installs cannot reference a missing script.
-      await writeManagedScriptRemote(sftp, remoteScriptPath, getManagedScript('posix'))
-      await writeHooksJsonRemote(sftp, remoteConfigPath, nextConfig, {
-        serialized: serializeDevinHooksConfig(body, nextConfig)
-      })
-
-      return {
-        agent: 'devin',
-        state: 'installed',
-        configPath: remoteConfigPath,
-        managedHooksPresent: true,
-        detail: null
-      }
+      throw new Error(`${remoteConfigPath} kept changing while Orca updated it`)
     } catch (err) {
       return {
         agent: 'devin',
@@ -217,13 +225,7 @@ export class DevinHookService {
     const configPath = getDevinConfigPath()
     const source = readDevinHooksSource(configPath)
     if (!source) {
-      return {
-        agent: 'devin',
-        state: 'error',
-        configPath,
-        managedHooksPresent: false,
-        detail: 'Could not parse Devin config.json'
-      }
+      return devinConfigError(configPath)
     }
     const { config: nextConfig, changed } = removeDevinManagedHooks(
       source.config,

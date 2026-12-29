@@ -11,9 +11,13 @@ import { createMarkdownFenceTracker } from '../../../../../../shared/markdown/ma
 import { replaceInlineCodeSpans } from '../../../../../../shared/markdown/markdown-inline-code-spans'
 import { extractFrontMatter } from '../../../../../../shared/markdown/markdown-front-matter'
 import {
-  canRenderMarkdownAtSize,
-  exceedsMarkdownRenderOverrideSizeLimit
+  exceedsMarkdownRenderOverrideSizeLimit,
+  exceedsMarkdownRichModeSizeLimit
 } from './markdown-rich-size-limit'
+import {
+  getContainersThatMayDefineReferences,
+  stripContainerMarkers
+} from './markdown-container-definition-source'
 import { translate } from '@/i18n/i18n'
 import { encodeRawMarkdownHtmlForRichEditor } from '../../rich-markdown/raw-source/raw-markdown-html'
 import { createRichMarkdownEditorCodec } from '../../rich-markdown/document/rich-markdown-source-transport'
@@ -78,13 +82,14 @@ const UNSUPPORTED_PATTERNS: UnsupportedMatch[] = [
       )
     },
     // Why: `[label]: ` also opens prose, so the rich parser confirms a real definition.
-    pattern: /^ {0,3}\[[^\]]+\]:\s+\S+/m
+    pattern: /^ {0,3}\[(?:[^\]\n]+|(?:\\[^]|[^[\]\\])+)\]:\s+\S+/m
   }
 ]
 
-export function getMarkdownRichModeUnsupportedMessage(content: string): string | null {
-  return resolveMarkdownRichModeUnsupportedMessage(getMarkdownRichModeUnsupportedReason(content))
-}
+// Why the whole line: large documents skip the parser proof, and without a space `[label]:word` also starts prose.
+// The label may be empty because inline code is already stripped, as in [`label`]:url.
+const REFERENCE_DEFINITION_LINE =
+  /^ {0,3}\[(?:\\[^]|[^[\]\\])*\]:[ \t]*(?:<[^<>\n]*>|[^\s<]\S*)(?:[ \t]+(?:"(?:\\[^\n]|[^"\\\n])*"?|'[^'\n]*'?|\([^()\n]*\)?))?[ \t]*$/m
 
 /** Resolve through the getter so messages follow the active UI language. */
 export function resolveMarkdownRichModeUnsupportedMessage(
@@ -112,23 +117,27 @@ export function getMarkdownRichModeUnsupportedReason(
   const hasHtml = htmlMatcher && hasHtmlOrJsx(contentWithoutCode, htmlMatcher.pattern)
   // Why: footnote and reference definitions both need `]:`; this literal scan skips their
   // indent-tolerant line patterns, which V8 cannot prefilter, on ordinary documents.
-  const mayHaveDefinition = contentWithoutCode.includes(']:')
+  // It reads the body because stripping code can lose text after a fence opened beside a list marker.
+  const mayHaveDefinition = body.includes(']:')
 
   for (const matcher of UNSUPPORTED_PATTERNS) {
     if (matcher.reason === 'html-or-jsx') {
       continue
     }
-    if (!mayHaveDefinition || !matcher.pattern.test(contentWithoutCode)) {
+    if (!mayHaveDefinition) {
       continue
     }
+    const matches = matcher.pattern.test(contentWithoutCode)
     if (
-      matcher.reason === 'reference-links' &&
-      body.length <= FULL_ROUND_TRIP_MAX_CODE_UNITS &&
-      !hasRichMarkdownReferenceDefinition(body)
+      matcher.reason === 'reference-links'
+        ? hasReferenceDefinition(
+            body,
+            matches || REFERENCE_DEFINITION_LINE.test(contentWithoutCode)
+          )
+        : matches
     ) {
-      continue
+      return matcher.reason
     }
-    return matcher.reason
   }
 
   if (!hasHtml) {
@@ -149,6 +158,26 @@ export function getMarkdownRichModeUnsupportedReason(
     roundTripCache.set(fm ? ownRetainedString(body) : body, preserved)
   }
   return preserved ? null : htmlMatcher!.reason
+}
+
+function hasReferenceDefinition(body: string, hasTopLevelMatch: boolean): boolean {
+  if (body.length <= FULL_ROUND_TRIP_MAX_CODE_UNITS) {
+    return (
+      (hasTopLevelMatch || getContainersThatMayDefineReferences(body).length > 0) &&
+      hasRichMarkdownReferenceDefinition(body)
+    )
+  }
+  if (hasTopLevelMatch) {
+    return true
+  }
+  // Only the parser tells a definition in a quote or list from code or prose there, so it reads just those.
+  const containers = getContainersThatMayDefineReferences(body)
+  const source = containers.join('\n')
+  return source.length > FULL_ROUND_TRIP_MAX_CODE_UNITS
+    ? containers.some((container) =>
+        REFERENCE_DEFINITION_LINE.test(stripMarkdownCode(stripContainerMarkers(container)))
+      )
+    : containers.length > 0 && hasRichMarkdownReferenceDefinition(source)
 }
 
 function getLargeMarkdownRoundTripOutput(body: string, htmlPattern: RegExp): string | null {
@@ -179,19 +208,8 @@ export function getMarkdownRichModeEligibilityDecision({
     return { exceedsSizeLimit: true, unsupportedReason: null }
   }
   return {
-    exceedsSizeLimit: !canRenderMarkdownAtSize(content, sizeOverridden),
+    exceedsSizeLimit: !sizeOverridden && exceedsMarkdownRichModeSizeLimit(content),
     unsupportedReason: getMarkdownRichModeUnsupportedReason(content)
-  }
-}
-
-export function getMarkdownRichModeEligibility(params: {
-  content: string
-  sizeOverridden: boolean
-}): MarkdownRichModeEligibility {
-  const decision = getMarkdownRichModeEligibilityDecision(params)
-  return {
-    exceedsSizeLimit: decision.exceedsSizeLimit,
-    unsupportedMessage: resolveMarkdownRichModeUnsupportedMessage(decision.unsupportedReason)
   }
 }
 

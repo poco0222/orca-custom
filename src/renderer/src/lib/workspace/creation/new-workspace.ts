@@ -2,6 +2,7 @@ import { useAppStore } from '@/store/index'
 import { pasteDraftToAgentPtyWhenReady } from '@/lib/agent-session/messaging/paste/agent-paste-draft'
 import { sendFollowupPromptWhenAgentReady } from '@/lib/agent-session/messaging/paste/agent-followup-delivery'
 import { showAutomationPromptNotSentToast } from '@/lib/agent-session/launch/background/agent-background-session-timeout-toast'
+import { notifyAgentExitedBeforeLaunchPrompt } from '@/lib/agent-session/launch/prompt/launch-agent-paste-timeout-notice'
 import type { AgentStartupPlan } from '../../../../../shared/agent-launch/startup/tui-agent-startup'
 import type { LinkedWorkItemContext } from '@/lib/work-items/linked-work-item-context'
 import {
@@ -153,7 +154,7 @@ async function deliverAgentStartupToTerminal(
     })
     // Report dropped follow-ups so users know to open the workspace and paste manually.
     if (!delivered) {
-      showAutomationPromptNotSentToast(startup.agent)
+      showAutomationPromptNotSentToast(startup.agent, startup.followupPrompt)
     }
   }
 
@@ -166,7 +167,8 @@ async function deliverAgentStartupToTerminal(
       // draftPrompt exists only without native-prefill delivery, so this paste is the first attempt.
       forcePaste: true,
       // Why: surface a dropped draft instead of silently losing it.
-      onTimeout: () => showAutomationPromptNotSentToast(startup.agent)
+      onTimeout: () => showAutomationPromptNotSentToast(startup.agent, draftPrompt),
+      onAgentExited: () => notifyAgentExitedBeforeLaunchPrompt(startup.agent, draftPrompt)
     })
   }
 }

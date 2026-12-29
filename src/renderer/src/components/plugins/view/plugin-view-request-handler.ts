@@ -33,6 +33,8 @@ import { pluginPanelNotShownReason } from './plugin-view-shown'
 import { endPluginShotReplay, replayPluginPanel } from './plugin-view-replay'
 import { showWorkspaceForFile } from './plugin-view-editor-workspace'
 import { captureOpenEditor } from './plugin-view-editor-capture'
+import { flushEditorFrames } from '@/components/editor/save/flush/editor-pending-flush'
+import { pluginEditorCaptureStatus } from '@/components/editor/plugin-editors/plugin-editor-capture-status'
 import { planEditorShotCleanup, runEditorShotCleanup } from './plugin-view-editor-shot-cleanup'
 import { captureChrome } from './plugin-view-chrome-capture'
 import { pickWorkspaceToShow } from './plugin-view-workspace-pick'
@@ -210,6 +212,19 @@ async function openEditor(
   )
   if (!fileId) {
     return fail(requestId, 'editor_unavailable', 'The editor did not open.')
+  }
+  const shownFrame = pluginEditorCaptureStatus(fileId)?.frameKey
+  // The choice unmounts another editor's frame, so its pending edits go first.
+  if (
+    shownFrame &&
+    !shownFrame.startsWith(`${editor.key}:`) &&
+    !(await flushEditorFrames(useAppStore.getState(), fileId))
+  ) {
+    return fail(
+      requestId,
+      'editor_flush_failed',
+      'The open editor did not hand over its latest edits, so Orca did not switch editors. Save or wait, then try again.'
+    )
   }
   useCustomEditorViewStore.getState().setChoice(fileId, editor.key)
   if (!capture) {

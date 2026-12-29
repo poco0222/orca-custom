@@ -150,7 +150,8 @@ export function bindStartupDraftPaste(session: ConnectPanePtySession): void {
       worktreeId: session.deps.worktreeId,
       tabId: session.deps.tabId,
       agent,
-      submitted: false
+      submitted: false,
+      ...(session.startupDraftPrompt ? { droppedText: session.startupDraftPrompt } : {})
     }).onTimeout()
   }
   const onStartupDraftDeadline = (): void => {

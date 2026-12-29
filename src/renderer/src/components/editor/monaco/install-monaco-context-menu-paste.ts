@@ -38,6 +38,19 @@ export function installMonacoContextMenuPaste(monaco: typeof Monaco): void {
               'Paste is too large.'
             )
           )
+        },
+        onCancelled: ({ partial }) => {
+          toast.info(
+            partial
+              ? translate(
+                  'auto.components.editor.richMarkdownLargeTextPaste.stopped',
+                  'Large paste stopped before it finished.'
+                )
+              : translate(
+                  'auto.components.editor.richMarkdownLargeTextPaste.cancelled',
+                  'Large paste cancelled because its original target changed.'
+                )
+          )
         }
       })
   )

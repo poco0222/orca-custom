@@ -10,11 +10,10 @@ import type {
 import { useTranslate } from '@/i18n/use-translate'
 import { useMountedRef } from '@/hooks/useMountedRef'
 import { getRuntimeTargetHostId } from '@/runtime/rpc/targets/runtime-client-target'
-import { newRemovals } from './workspace-cleanup-preview-matches'
+import { newRemovals, wereRemovalsReviewed } from './workspace-cleanup-preview-matches'
 import type { WorkspaceCleanupRulePhase as RulePhase } from './workspace-cleanup-rule-rows'
 import type { WorkspaceCleanupRuleKey as RuleKey } from './workspace-cleanup-rule-keys'
 import type { WorkspaceCleanupRuleChangeRequest as ChangeRequest } from './workspace-cleanup-rule-change-dialog'
-import { workspaceCleanupRowKey } from './workspace-cleanup-workspace-line'
 import {
   useWorkspaceCleanupRuleFocus,
   type WorkspaceCleanupChangeOutcome
@@ -181,9 +180,14 @@ export function useWorkspaceCleanupChangeFlow<B, N>(args: {
     if (outcome.kind === 'failed' || !mountedRef.current) {
       return
     }
-    const listed = new Map(change.rows.map((r) => [workspaceCleanupRowKey(r), r.folderKey ?? null]))
-    if (outcome.rows.some((r) => listed.get(workspaceCleanupRowKey(r)) !== (r.folderKey ?? null))) {
+    if (!wereRemovalsReviewed(outcome.rows, change.rows)) {
       setPendingChange({ ...change, rows: outcome.rows })
+      toast.info(
+        t(
+          'workspaceCleanup.setup.matchesChanged',
+          'Matching workspaces changed. Review the updated list and apply again.'
+        )
+      )
       return
     }
     const hostId = args.owner.kind === 'environment' ? getRuntimeTargetHostId(args.owner) : null

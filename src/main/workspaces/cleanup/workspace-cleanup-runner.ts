@@ -214,7 +214,9 @@ export class WorkspaceCleanupRunner {
   }
 
   private noteRulesChanged(): void {
-    const previous = this.enabledRules
+    // The durable apply already owns its entries. A concurrent project or chat change still schedules a pass.
+    const applying = this.runGate.applyingEntries
+    const previous = applying ? new Set([...this.enabledRules, ...applying]) : this.enabledRules
     this.enabledRules = listEnabledWorkspaceCleanupRules(this.deps.store)
     const newChatHistoryParts = this.oldOrcaChats.hasNewEnabledParts()
     if (hasNewCleanupEntry(this.enabledRules, previous) || newChatHistoryParts) {

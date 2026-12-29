@@ -309,6 +309,56 @@ describe('rich markdown round trip', () => {
     ).toBe('reference-links')
   })
 
+  // Why the padding: past 50,000 code units an edit saves the canonical text, which has no definitions.
+  it.each([
+    ['a definition without a space', '[keep]:https://example.org', 'reference-links'],
+    [
+      'a definition with an angle-bracket URL',
+      '[keep]:<https://example.org/a b>',
+      'reference-links'
+    ],
+    ['a definition with a two-line title', '[keep]:https://example.org "a\nb"', 'reference-links'],
+    ['a definition with a code label', '[`keep`]:https://example.org', 'reference-links'],
+    ['a quoted definition', '> [keep]: https://example.org', 'reference-links'],
+    ['a definition in a nested quote', '> Text\n> > [keep]:https://example.org', 'reference-links'],
+    ['a definition in a quote in a list', '- > [keep]: https://example.org', 'reference-links'],
+    ['a definition in quoted fenced code', '> ```\n>\n> [keep]: https://example.org\n> ```', null],
+    ['a definition in quoted indented code', '>     [keep]: https://example.org', null],
+    ['a definition in quoted inline code', '> `[keep]: https://example.org`', null],
+    ['a label inside a quoted paragraph', '> Text\n> [keep]: https://example.org', null],
+    ['a list item that is only a definition', '- [keep]: https://example.org', 'reference-links'],
+    ['a definition in a nested list', '1. a\n   - [keep]:https://example.org', 'reference-links'],
+    [
+      'a list definition after a list fence',
+      '- ```\n  x\n  ```\n- [keep]: https://example.org',
+      'reference-links'
+    ],
+    ['task items and links', '- [ ] todo\n- [x] done: a\n- [a](b.md): c\n- [[d]]: e', null],
+    ['prose after a list label', '- [note]: several words\n- see [a]: b', null],
+    ['a list inside a list fence', '- a\n\n  ```\n\n  - [keep]: https://example.org\n  ```', null],
+    ['a list inside a fence', '- a\n\n```\n- [keep]: https://example.org\n```', null],
+    ['list text in indented code', '- a\n\n      - [keep]: https://example.org', null],
+    ['a quote inside a list fence', '- ```\n\n  > [keep]: https://example.org\n  ```', null],
+    ['prose after a bracketed label', '[12:30]:started (ok) now', null],
+    ['a definition inside a fence', '```\n[keep]:https://example.org\n```', null],
+    ['a definition inside indented code', '    [keep]:https://example.org', null]
+  ])('classifies %s in short and large documents', (_name, block, reason) => {
+    expect(getMarkdownRichModeUnsupportedReason(`${block}\n\nBody\n`)).toBe(reason)
+    expect(getMarkdownRichModeUnsupportedReason(`${block}\n\n${'a'.repeat(51_000)}\n`)).toBe(reason)
+  })
+
+  it('finds a definition among more quoted code than the parser check covers', () => {
+    const samples = '> ```\n> [a]: https://example.org\n> ```\n\n'.repeat(2_000)
+    expect(getMarkdownRichModeUnsupportedReason(samples)).toBeNull()
+    expect(
+      getMarkdownRichModeUnsupportedReason(`> \`\`\`\n> [a]: b\n\n${samples}> [keep]: c\n`)
+    ).toBe('reference-links')
+
+    const items = '- a\n\n  ```\n  [a]: https://example.org\n  ```\n'.repeat(2_000)
+    expect(getMarkdownRichModeUnsupportedReason(`- [ ] a\n${items}`)).toBeNull()
+    expect(getMarkdownRichModeUnsupportedReason(`${items}- [keep]: c\n`)).toBe('reference-links')
+  })
+
   it('ends an inline code span search at a fence line', () => {
     const markdown =
       'Press ` to open the console:\n```js\nconst s = `hi ${x}`\n```\n\n<div>y</div>\n\nUse List<T> `a<b>`.\n'

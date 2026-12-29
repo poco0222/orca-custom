@@ -13,7 +13,13 @@ import { fixture } from '../../persistence/loading-store/profile-writing/profile
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import { WorkspaceLifecycleQueue } from '../../runtime/workspaces/lifecycle/workspace-lifecycle-queue'
 import { WorkspaceCleanupProgress } from './workspace-cleanup-progress'
-import { deferStartupRun } from './workspace-cleanup-run-schedule'
+import { publishSettingsChanges } from '../../runtime/client/settings/runtime-settings-change-events'
+import type { RuntimeClientEvent } from '../../../shared/remote-runtime/session-graph/runtime-client-events'
+import {
+  deferStartupRun,
+  SETTINGS_DEBOUNCE_MS,
+  STARTUP_DELAY_MS
+} from './workspace-cleanup-run-schedule'
 import { filterScopedCleanupDecided } from './workspace-cleanup-run-gate'
 import { WorkspaceCleanupRunner } from './workspace-cleanup-runner'
 
@@ -100,6 +106,108 @@ function createMergedWorktree(): { repo: Repo; worktree: Worktree } {
   }
   return { repo, worktree }
 }
+
+it.each(['empty', 'selected', 'external', 'chat'])(
+  'schedules only independent sweeps across a scoped save (%s)',
+  async (scenario) => {
+    const worktreeIds = scenario === 'selected' ? ['confirmed'] : []
+    vi.useRealTimers()
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'], now: T0 })
+    const { store, authority } = await fixture()
+    store.addRepo({ id: 'repo', path: root, displayName: 'app', badgeColor: '', addedAt: 0 })
+    const listeners = new Set<(event: RuntimeClientEvent) => void>()
+    publishSettingsChanges(store, (event) => listeners.forEach((listener) => listener(event)))
+    const finished: string[] = []
+    const scanning = Promise.withResolvers<void>()
+    const resume = Promise.withResolvers<void>()
+    const runner = new WorkspaceCleanupRunner({
+      store,
+      historyDirectory: root,
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: synthetic host with no checkouts, forwarding real settings notifications.
+      runtime: {
+        onClientEvent: (listener: (event: RuntimeClientEvent) => void) => {
+          listeners.add(listener)
+          return () => listeners.delete(listener)
+        },
+        getWorktreePs: async () => {
+          if (scenario === 'selected') {
+            scanning.resolve()
+            await resume.promise
+          }
+          return { truncated: false, worktrees: [] }
+        },
+        getExistingOrchestrationDb: () => null,
+        listConnectedClientSessions: () => [],
+        notifyWorkspaceCleanupRunFinished: (run: WorkspaceCleanupRun) => finished.push(run.trigger)
+      } as unknown as OrcaRuntimeService
+    })
+    runner.start()
+    try {
+      const expectedRules = getDefaultWorkspaceCleanupRules()
+      const rules = {
+        ...expectedRules,
+        merged: { enabled: true },
+        unchanged: { enabled: true, afterDays: 1 }
+      }
+      const pause = authority.pause()
+      const apply = runner.applyRules({ expectedRules, rules, worktreeIds, timeoutMs: MINUTE })
+      const manual = worktreeIds.length
+        ? Promise.all([runner.runNow('cli'), runner.runNow('run-now')])
+        : undefined
+      await pause.started.promise
+      try {
+        if (scenario === 'external') {
+          store.updateSettings(
+            { workspaceCleanupPolicy: { ...rules, unchanged: { enabled: false, afterDays: 1 } } },
+            { notifyListeners: true }
+          )
+        } else if (scenario === 'chat') {
+          store.updateSettings(
+            { deleteAgentTranscriptsWithWorkspace: true },
+            { notifyListeners: true }
+          )
+        }
+      } finally {
+        pause.finish.resolve()
+      }
+      if (scenario === 'selected') {
+        await scanning.promise
+        await vi.advanceTimersByTimeAsync(SETTINGS_DEBOUNCE_MS + 1)
+        resume.resolve()
+      }
+      const result = await apply
+      expect(result).toMatchObject({ status: 'done', deleted: 0, kept: worktreeIds.length })
+      expect('error' in result && result.error).toBeFalsy()
+      if (scenario === 'external' || scenario === 'chat') {
+        expect((await runner.report()).nextRunAt).toBe(T0 + SETTINGS_DEBOUNCE_MS)
+        return
+      }
+      if (manual) {
+        const [cli, joined] = await manual
+        expect(cli.trigger).toBe('cli')
+        expect(joined.id).toBe(cli.id)
+      }
+      expect((await runner.report()).nextRunAt).toBe(T0 + STARTUP_DELAY_MS)
+      await vi.advanceTimersByTimeAsync(SETTINGS_DEBOUNCE_MS + 1)
+      expect(finished).toEqual(manual ? ['settings', 'cli'] : [])
+      await vi.advanceTimersByTimeAsync(T0 + STARTUP_DELAY_MS - Date.now())
+      await vi.waitFor(async () =>
+        expect((await runner.report()).nextRunAt).toBeGreaterThanOrEqual(
+          T0 + STARTUP_DELAY_MS + HOUR
+        )
+      )
+      await vi.advanceTimersByTimeAsync(HOUR)
+      await vi.waitFor(() => expect(finished.slice(-2)).toEqual(['startup', 'hourly']))
+      await store.updateSettingsAndFlush(
+        { workspaceCleanupPolicy: { ...rules, unchanged: { enabled: true, afterDays: 2 } } },
+        { notifyListeners: true }
+      )
+      expect((await runner.report()).nextRunAt).toBe(Date.now() + SETTINGS_DEBOUNCE_MS)
+    } finally {
+      runner.stop()
+    }
+  }
+)
 
 it('durably saves the new rules before deleting only the confirmed workspace', async () => {
   const { repo, worktree } = createMergedWorktree()

@@ -1,3 +1,4 @@
+import { guardSkillJournals } from '../transaction-state/skill-journal-guard'
 import {
   inspectExtractedPackage,
   type LocalExtractedSkillPackage
@@ -159,6 +160,7 @@ export async function installLocalExtractedSkillPackage(
       path: skillInstallLockPath(input.stateDirectory, canonicalPath),
       timeoutMs: input.lockTimeoutMs
     })
+    await guardSkillJournals(input.stateDirectory, canonicalPath, 'managed')
     const historicalReceipt = await readSkillInstallReceipt(input.stateDirectory, canonicalPath)
     filesystem.authorizeRoots?.(historicalSuccessfulProviderRoots(historicalReceipt))
     await recoverSkillRemovalTransaction(input.stateDirectory, canonicalPath, filesystem)

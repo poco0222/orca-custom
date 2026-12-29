@@ -3249,6 +3249,7 @@
         "removeSecret": "Remove secret",
         "removeFailed": "Could not remove secret {{name}}. Try again.",
         "removePartialHosts": "Removed {{name}}, but could not clear stored values on: {{hosts}}",
+        "hostHidesSettings": "Orca on {{host}} is an older version that can't report every setting saved for {{name}}, so saving could lose some. Update Orca there, or clear the value and set it again.",
         "saveFailed": "Could not save secret {{name}}. Try again.",
         "providerDisconnected": "Disconnected",
         "declaredInYaml": "Declared in orca.yaml",
@@ -17747,7 +17748,13 @@
           "editTooLarge": "This file is too large for {{value0}} to save changes. Use Source instead.",
           "saveBlocked": "Couldn't save the latest changes from {{value0}}.",
           "editsHeld": "{{value0}} is sending changes too quickly; Orca applies the latest one shortly.",
-          "largeFile": "Large file — may take a moment."
+          "largeFile": "Large file — may take a moment.",
+          "reloadWaiting": "{{value0}} needs to reload, but it hasn't handed over its latest changes.",
+          "retryFlush": "Try again",
+          "reloadAnyway": "Reload without them",
+          "changesNotReturned": "{{value0}} closed before handing over its latest changes. Orca kept the last ones it received.",
+          "switchBlocked": "This editor hasn't handed over its latest changes, so Orca kept it open.",
+          "switchAnyway": "Switch without them"
         },
         "PluginBytesCustomEditorSurface": {
           "retry": "Retry",

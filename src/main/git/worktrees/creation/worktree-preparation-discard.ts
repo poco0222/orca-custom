@@ -15,9 +15,12 @@ import {
 import { findLinkedWorktreeGitDirectory } from '../../../../shared/git/worktrees/git-worktree-admin'
 import { toHostFilesystemPath } from '../../../filesystem/host-tree-removal'
 import { gitExecFileAsync } from '../../command-runner/git-exec-file'
-import { getGitCurrentBranchName } from '../../../../shared/git/refs/git-current-branch'
+import { localBranchExists } from '../removal/worktree-branch-removal'
+import { deleteCreatedBranch } from './worktree-creation-rollback'
+import { getGitCurrentBranchNameStrict } from '../../../../shared/git/refs/git-current-branch'
 import {
   WORKTREE_REMOVAL_REGISTRATION_TIMEOUT_MS,
+  type CreatedWorktreeBranch,
   type GitExecOptionsForWorktree,
   type GitWorktreeExecOptions
 } from '../worktree-operation-options'
@@ -235,18 +238,23 @@ export async function performDiscardPreparedWorktree(
 export async function removeFailedFinalization(
   repoPath: string,
   cleanupPath: string,
-  branch: string,
-  moved: boolean,
+  attempted: CreatedWorktreeBranch | undefined,
   options: GitWorktreeExecOptions,
   expectedLockReason?: string,
   originalLockPath?: string
-): Promise<boolean> {
-  let branchAttached = false
-  if (moved) {
-    branchAttached =
-      (await getGitCurrentBranchName((args) =>
-        gitExecFileAsync(args, gitCleanupOptions(cleanupPath, options))
-      )) === branch
+): Promise<'removed' | 'branch-kept' | 'checkout-kept'> {
+  let attached = false
+  if (attempted) {
+    const run = (args: string[]) => gitExecFileAsync(args, gitCleanupOptions(cleanupPath, options))
+    const current = await getGitCurrentBranchNameStrict(run)
+    // A detached commit may have no other reference once the locked checkout is gone.
+    if (
+      !current &&
+      (await run(['rev-parse', '--verify', 'HEAD'])).stdout.trim() !== attempted.oid
+    ) {
+      return 'checkout-kept'
+    }
+    attached = current === attempted.branch
   }
   const removed = await performDiscardPreparedWorktree(
     repoPath,
@@ -259,15 +267,17 @@ export async function removeFailedFinalization(
     () => false
   )
   if (!removed) {
-    return false
+    return 'checkout-kept'
   }
-  if (branchAttached) {
-    await gitExecFileAsync(
-      ['branch', '-D', '--', branch],
-      gitCleanupOptions(repoPath, options)
-    ).catch(() => {})
+  if (attempted) {
+    const retained = attached
+      ? !(await deleteCreatedBranch(repoPath, attempted, options, true))
+      : await localBranchExists(repoPath, attempted.branch, options).catch(() => true)
+    if (retained) {
+      return 'branch-kept'
+    }
   }
-  return true
+  return 'removed'
 }
 
 export async function discardPreparedWorktree(

@@ -10,7 +10,7 @@
 import { wslHostsServing } from '../../../wsl/host-lifecycle/wsl-host-gate'
 import type { Store } from '../../loading-store/store'
 import {
-  listWslMoveCutoverChain,
+  partitionWslMoveChains,
   onWslMoveJournalChange,
   scanWslMoveCutovers,
   writeWslMoveCutover
@@ -47,10 +47,11 @@ async function runPass(options: WslMoveRetentionOptions): Promise<WslMoveRetenti
   const { userDataPath, store } = options
   const warn = options.warn ?? ((message: string) => console.warn(message))
   const now = (options.now ?? (() => new Date()))().toISOString()
-  let chains: ReturnType<typeof listWslMoveCutoverChain>[]
+  let records: ReturnType<typeof scanWslMoveCutovers>
+  let partition: ReturnType<typeof partitionWslMoveChains>
   try {
-    const keys = new Set(scanWslMoveCutovers(userDataPath).map((cutover) => cutover.journalKey))
-    chains = [...keys].map((key) => listWslMoveCutoverChain(userDataPath, key))
+    records = scanWslMoveCutovers(userDataPath)
+    partition = partitionWslMoveChains(records)
   } catch (error) {
     // Unreadable: no mark is added or removed, since none can be explained.
     warn(
@@ -58,16 +59,28 @@ async function runPass(options: WslMoveRetentionOptions): Promise<WslMoveRetenti
     )
     return null
   }
+  const { chains, incomplete } = partition
+  if (incomplete.size) {
+    warn(`[wsl-move] Cannot reconcile incomplete move chains: ${[...incomplete].join(', ')}`)
+  }
   const retaining = new Set(
     chains
       .flat()
       .flatMap((cutover) => (cutover.phase === 'client-rewritten' ? [cutover.migrationId] : []))
   )
+  // Missing records can still explain old marks on the affected hosts.
+  const pausedHosts = new Set(
+    records
+      .filter((record) => incomplete.has(record.journalKey))
+      .map((record) => record.destinationEnvironmentId)
+  )
+  const canReconcile = (row: { orcadRetained?: { environmentId: string } }): boolean =>
+    !row.orcadRetained || !pausedHosts.has(row.orcadRetained.environmentId)
   const plan = planWslMoveRetainedMarks({
     chains,
     retaining,
-    repos: store.getRepos(),
-    folderWorkspaces: store.getFolderWorkspaces(),
+    repos: store.getRepos().filter(canReconcile),
+    folderWorkspaces: store.getFolderWorkspaces().filter(canReconcile),
     now
   })
   const rewrittenMarks = store.setWslMoveRetainedMarks(plan.marks)

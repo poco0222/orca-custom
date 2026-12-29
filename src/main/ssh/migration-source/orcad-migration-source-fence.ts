@@ -11,6 +11,7 @@ import { assertOrcadMigrationRequestFits } from '../../managed-server/migration/
 import { createOrcadMigrationManifest } from '../../persistence/migrating-orcad-catalog/source/catalog/orcad-migration-manifest-export'
 import {
   findOrcadMigrationSourceCutoverForTarget,
+  findUnownedOrcadMigrationJournal,
   removeOrcadMigrationSourceCutover,
   writeOrcadMigrationSourceCutover
 } from '../../persistence/migrating-orcad-catalog/cutover-journals/orcad-migration-cutover-journal'
@@ -49,8 +50,11 @@ export function resolveOrcadMigrationFence(
   userDataPath: string,
   target: SshTarget
 ): OrcadMigrationFenceState {
-  const cutover = findOrcadMigrationSourceCutoverForTarget(userDataPath, target.id)
   const ownerEnvironmentId = getManagedOrcadFenceEnvironmentId(target)
+  const cutover =
+    ownerEnvironmentId || target.orcadProvisioning
+      ? findOrcadMigrationSourceCutoverForTarget(userDataPath, target.id)
+      : findUnownedOrcadMigrationJournal(userDataPath, target.id)
   if (cutover) {
     return ownerEnvironmentId === cutover.destinationEnvironmentId &&
       target.generation === cutover.sshTargetGeneration

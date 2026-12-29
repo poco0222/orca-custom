@@ -1,4 +1,5 @@
 import {
+  utimes,
   lstat,
   mkdir,
   mkdtemp,
@@ -23,7 +24,11 @@ import {
   readSkillInstallReceipt,
   writeSkillInstallReceipt
 } from '../transaction-state/skill-install-provenance'
-import { skillDeleteJournalPath } from './skill-delete-recovery'
+import {
+  skillDeleteJournalPath,
+  writeSkillDeleteJournal,
+  recoverSkillDeleteTransaction
+} from './skill-delete-recovery'
 
 const roots: string[] = []
 
@@ -248,4 +253,147 @@ describe('deleteSkills', () => {
     expect(result.skills[0]).toMatchObject({ status: 'skipped', blocked: 'stale' })
     expect(await exists(file)).toBe(true)
   })
+})
+
+it.skipIf(process.platform === 'win32')(
+  'preserves a concurrent write during alias directory cleanup',
+  async () => {
+    const { home, stateDirectory, file } = await fixture()
+    const directory = join(home, '.codex', 'skills', 'demo')
+    await mkdir(directory, { recursive: true })
+    await symlink(file, join(directory, 'SKILL.md'))
+    const notes = join(directory, 'notes')
+    const filesystem = {
+      ...nativeSkillInstallFilesystem,
+      async remove(path: string) {
+        if (path === directory) {
+          await writeFile(notes, 'keep')
+        }
+        await nativeSkillInstallFilesystem.remove(path)
+      },
+      async removeEmptyDirectory(path: string) {
+        await writeFile(notes, 'keep')
+        await nativeSkillInstallFilesystem.removeEmptyDirectory!(path)
+      }
+    }
+    expect(
+      (await run(home, stateDirectory, await request(file), filesystem)).skills[0].status
+    ).toBe('deleted')
+    expect(await readFile(notes, 'utf8')).toBe('keep')
+  }
+)
+
+it.each(['file', 'subsecond change', 'alias'])(
+  'rechecks the %s after enumeration before staging',
+  async (change) => {
+    const { home, stateDirectory, file, canonicalDirectory } = await fixture()
+    let changed = false
+    const result = await run(home, stateDirectory, await request(file), {
+      ...nativeSkillInstallFilesystem,
+      async inspectPaths(paths) {
+        const values = await nativeSkillInstallFilesystem.inspectPaths!(paths)
+        if (!changed && paths.includes(canonicalDirectory) && paths.includes(file)) {
+          changed = true
+          if (change === 'file') {
+            await utimes(file, 1, 1)
+          } else if (change === 'subsecond change') {
+            await utimes(file, 1, ((await stat(file)).mtimeMs + 500) / 1000)
+          } else {
+            await mkdir(join(home, '.claude', 'skills'), { recursive: true })
+            await symlink(canonicalDirectory, join(home, '.claude', 'skills', 'demo'), 'junction')
+          }
+        }
+        return values
+      }
+    })
+    expect(changed).toBe(true)
+    expect(result.skills[0]).toMatchObject({ status: 'skipped', blocked: 'stale' })
+    expect(await exists(file)).toBe(true)
+  }
+)
+
+it('keeps the old journal and both copies until the conflict is resolved', async () => {
+  const { home, stateDirectory, file, canonicalDirectory } = await fixture()
+  const stagedPath = join(canonicalDirectory, '..', '.demo.orca-skill-delete-old')
+  await mkdir(stagedPath)
+  await writeFile(join(stagedPath, 'SKILL.md'), 'parked')
+  await writeSkillDeleteJournal(stateDirectory, {
+    schemaVersion: 1,
+    operation: 'delete',
+    phase: 'staging',
+    canonicalPath: canonicalDirectory,
+    wslDistro: null,
+    allowedRoots: [join(canonicalDirectory, '..')],
+    movedCount: 1,
+    moves: [{ sourcePath: canonicalDirectory, stagedPath, kind: 'canonical' }]
+  })
+  const journal = skillDeleteJournalPath(stateDirectory, canonicalDirectory)
+  const before = await readFile(journal, 'utf8')
+  expect((await run(home, stateDirectory, await request(file))).skills[0].status).toBe('failed')
+  expect(await readFile(journal, 'utf8')).toBe(before)
+  expect(await exists(file)).toBe(true)
+  await rm(canonicalDirectory, { recursive: true })
+  await recoverSkillDeleteTransaction(stateDirectory, canonicalDirectory)
+  expect(await readFile(file, 'utf8')).toBe('parked')
+  expect(await exists(journal)).toBe(false)
+})
+
+it('retains the intent when a rename succeeded but the guest disconnected before acknowledging it', async () => {
+  const { home, stateDirectory, file, canonicalDirectory } = await fixture()
+  let disconnected = false
+  const result = await run(home, stateDirectory, await request(file), {
+    ...nativeSkillInstallFilesystem,
+    async rename(source, target) {
+      if (!disconnected) {
+        await nativeSkillInstallFilesystem.rename(source, target)
+      }
+      disconnected = true
+      throw new Error('disconnected')
+    },
+    async inspectPaths(paths) {
+      if (disconnected) {
+        throw new Error('disconnected')
+      }
+      return nativeSkillInstallFilesystem.inspectPaths!(paths)
+    }
+  })
+  expect(result.skills[0].status).toBe('partial')
+  expect(await exists(skillDeleteJournalPath(stateDirectory, canonicalDirectory))).toBe(true)
+  await recoverSkillDeleteTransaction(stateDirectory, canonicalDirectory)
+  expect(await exists(file)).toBe(true)
+})
+
+it('preserves a newly installed receipt and staged data during committed delete recovery', async () => {
+  const { stateDirectory, canonicalDirectory, file } = await fixture()
+  const stagedPath = join(canonicalDirectory, '..', '.demo.orca-skill-delete-old')
+  await nativeSkillInstallFilesystem.rename(canonicalDirectory, stagedPath)
+  await writeSkillDeleteJournal(stateDirectory, {
+    schemaVersion: 1,
+    operation: 'delete',
+    phase: 'staged',
+    canonicalPath: canonicalDirectory,
+    wslDistro: null,
+    allowedRoots: [join(canonicalDirectory, '..')],
+    movedCount: 1,
+    moves: [{ sourcePath: canonicalDirectory, stagedPath, kind: 'canonical' }]
+  })
+  await writeSkillInstallReceipt(stateDirectory, {
+    schemaVersion: 1,
+    canonicalPath: canonicalDirectory,
+    packageId: 'demo',
+    versionId: 'new',
+    packageDigest: 'a'.repeat(64),
+    scope: 'global',
+    destinationIdentity: 'global',
+    hostIdentity: 'host',
+    archiveSha256: 'b'.repeat(64),
+    installedAt: 'new',
+    placements: []
+  })
+  await expect(recoverSkillDeleteTransaction(stateDirectory, canonicalDirectory)).rejects.toThrow(
+    'skill-delete-recovery-conflict'
+  )
+  expect((await readSkillInstallReceipt(stateDirectory, canonicalDirectory))?.versionId).toBe('new')
+  expect(await exists(join(stagedPath, 'SKILL.md'))).toBe(true)
+  expect(await exists(file)).toBe(false)
 })

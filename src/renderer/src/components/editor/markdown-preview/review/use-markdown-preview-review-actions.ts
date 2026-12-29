@@ -29,8 +29,6 @@ export function useMarkdownPreviewReviewActions({
     renderedContent,
     markdownReviewNotes,
     reviewNotesCopyMountedRef,
-    setReviewNotesCopied,
-    reviewNotesCopiedResetTimerRef,
     setCopiedReviewNoteId,
     copiedReviewNoteResetTimerRef,
     attentionReviewCommentTimeoutRef,
@@ -42,39 +40,22 @@ export function useMarkdownPreviewReviewActions({
     markdownComments,
     activeReviewCommentId
   } = foundation
-  const { clearReviewNotesCopiedResetTimer, clearCopiedReviewNoteResetTimer, scrollToSourceLine } =
-    viewport
+  const { clearCopiedReviewNoteResetTimer, scrollToSourceLine } = viewport
 
   const handleCopyMarkdownReviewNotes = useCallback(async (): Promise<void> => {
     if (markdownReviewNotes.length === 0) {
       return
     }
     try {
-      const copied = await copyMarkdownReviewNotesForAgent({
+      await copyMarkdownReviewNotesForAgent({
         notes: markdownReviewNotes,
         content: renderedContent,
         writeClipboardText: window.api.ui.writeClipboardText
       })
-      if (!copied || !reviewNotesCopyMountedRef.current) {
-        return
-      }
-      clearReviewNotesCopiedResetTimer()
-      setReviewNotesCopied(true)
-      reviewNotesCopiedResetTimerRef.current = window.setTimeout(() => {
-        reviewNotesCopiedResetTimerRef.current = null
-        setReviewNotesCopied(false)
-      }, 1600)
     } catch {
       // Best-effort clipboard action; failures usually mean the window is not focused.
     }
-  }, [
-    clearReviewNotesCopiedResetTimer,
-    markdownReviewNotes,
-    renderedContent,
-    reviewNotesCopyMountedRef,
-    reviewNotesCopiedResetTimerRef,
-    setReviewNotesCopied
-  ])
+  }, [markdownReviewNotes, renderedContent])
 
   const handleCopyMarkdownReviewNote = useCallback(
     async (note: MarkdownReviewNote): Promise<void> => {

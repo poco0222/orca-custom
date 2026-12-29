@@ -30,6 +30,7 @@ import type { NativeChatPendingAttachmentChips } from './native-chat-session-att
 
 const chips = {
   begin: vi.fn(() => 'chip-1'),
+  has: () => true,
   resolve: vi.fn(() => true),
   drop: vi.fn(() => true),
   attachReferences: vi.fn(() => true)
@@ -113,6 +114,7 @@ describe('useNativeChatExternalAttachments', () => {
     let chipSeq = 0
     const localChips: NativeChatPendingAttachmentChips = {
       begin: vi.fn(() => `chip-${++chipSeq}`),
+      has: () => true,
       resolve: vi.fn(() => true),
       drop: vi.fn(() => true),
       attachReferences: vi.fn(() => true)

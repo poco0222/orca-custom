@@ -23,6 +23,7 @@ import { getHistorySessionDirName } from '../../../daemon/history/storage/histor
 import { ORCA_E2E_WSL_MOVE_DESTINATION_ENV } from '../../../orcad/migration/orcad-migration-wsl-destination'
 import { claimMovedPaneHistorySession } from '../../../runtime/session-lifecycle/projection/moved-pane-history-claim'
 import {
+  installOrcadMigrationTerminalHistory,
   movedPaneHistorySessionId,
   orcadMigrationTerminalHistoryKey
 } from '../terminal-history/orcad-terminal-history-installer'
@@ -33,10 +34,26 @@ import { getOrcadMigrationReceivedBlobPath } from './orcad-migration-blob-stagin
 /** fsyncs and removals in call order, so the test can tell what was durable before the blob went. */
 const syscalls: { op: 'fsync' | 'rm'; path: string }[] = []
 
+const faults = new Map<string, Error>()
+
 vi.mock('node:fs/promises', async () => {
   const actual = await vi.importActual<typeof NodeFsPromises>('node:fs/promises')
   return {
     ...actual,
+    readFile: async (...args: Parameters<typeof actual.readFile>) => {
+      const fault = faults.get(String(args[0]))
+      if (fault) {
+        throw fault
+      }
+      return actual.readFile(...args)
+    },
+    access: async (...args: Parameters<typeof actual.access>) => {
+      const fault = faults.get(String(args[0]))
+      if (fault) {
+        throw fault
+      }
+      return actual.access(...args)
+    },
     open: async (...args: Parameters<typeof actual.open>) => {
       const handle = await actual.open(...args)
       const sync = handle.sync.bind(handle)
@@ -79,8 +96,92 @@ describe('OrcadMigrationBlobInstallPersistence terminal history', () => {
   })
 
   afterEach(() => {
+    faults.clear()
     vi.unstubAllEnvs()
     rmSync(root, { recursive: true, force: true })
+  })
+
+  function stageHistory() {
+    const migration = { migrationId: `migration-${randomUUID()}`, manifestSha256: 'a'.repeat(64) }
+    const historyRoot = join(root, 'history')
+    const worktreeId = `repo::${join(root, 'workspace')}`
+    function stage() {
+      const paneKey = makePaneKey(`tab-${randomUUID()}`, randomUUID())
+      const blob = getOrcadMigrationReceivedBlobPath(root, migration, {
+        blobKind: 'terminal-history',
+        key: orcadMigrationTerminalHistoryKey(paneKey)
+      })
+      mkdirSync(dirname(blob), { recursive: true })
+      const bytes = JSON.stringify({
+        version: 1,
+        paneKey,
+        cwd: '/home/me/project',
+        cols: 80,
+        rows: 24,
+        checkpoint
+      })
+      writeFileSync(blob, bytes)
+      const dir = join(
+        historyRoot,
+        getHistorySessionDirName(movedPaneHistorySessionId(worktreeId, paneKey))
+      )
+      return { blob, bytes, dir, meta: join(dir, 'meta.json') }
+    }
+    const install = (owner: string | null = worktreeId) =>
+      installOrcadMigrationTerminalHistory({
+        migration,
+        root,
+        historyRoot,
+        paneWorktreeId: () => owner,
+        workspacePath: () => null,
+        now: 1
+      })
+    return { stage, install, historyRoot }
+  }
+
+  it.each(['EIO', 'EACCES'])(
+    'retains a blob on read %s while installing other panes and retrying safely',
+    async (code) => {
+      const { stage, install } = stageHistory()
+      const [failed, other] = [stage(), stage()].sort((a, b) => (a.blob < b.blob ? -1 : 1))
+      faults.set(failed.blob, Object.assign(new Error(code), { code }))
+      await expect(install()).rejects.toMatchObject({ code })
+      expect(readFileSync(failed.blob, 'utf8')).toBe(failed.bytes)
+      expect(existsSync(failed.dir)).toBe(false)
+      expect(existsSync(other.blob)).toBe(false)
+      expect(existsSync(other.meta)).toBe(true)
+      faults.clear()
+      await install()
+      expect(existsSync(failed.meta)).toBe(true)
+      expect(existsSync(failed.blob)).toBe(false)
+    }
+  )
+
+  it('never replaces a session when its metadata cannot be probed, including on retry', async () => {
+    const { stage, install } = stageHistory()
+    const pane = stage()
+    mkdirSync(pane.dir, { recursive: true })
+    writeFileSync(pane.meta, 'newer session')
+    faults.set(pane.meta, Object.assign(new Error('EACCES'), { code: 'EACCES' }))
+    await expect(install()).rejects.toMatchObject({ code: 'EACCES' })
+    expect(readFileSync(pane.meta, 'utf8')).toBe('newer session')
+    expect(readFileSync(pane.blob, 'utf8')).toBe(pane.bytes)
+    faults.clear()
+    await install()
+    expect(readFileSync(pane.meta, 'utf8')).toBe('newer session')
+    expect(existsSync(pane.blob)).toBe(false)
+  })
+
+  it('discards damaged and unowned blobs without creating a history folder', async () => {
+    const { stage, install, historyRoot } = stageHistory()
+    const damaged = stage()
+    writeFileSync(damaged.blob, '{')
+    await install()
+    const unowned = stage()
+    await install(null)
+    expect(existsSync(damaged.blob)).toBe(false)
+    expect(existsSync(unowned.blob)).toBe(false)
+    expect(existsSync(historyRoot)).toBe(false)
   })
 
   // #53168: the history must be durable before its blob goes, and a first start must wait for it.

@@ -1,7 +1,8 @@
+import type * as Fs from 'node:fs/promises'
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   acquireSkillInstallLock,
   reclaimDeadSkillInstallLocks,
@@ -120,4 +121,64 @@ describe('skill install lock', () => {
     await expect(readdir(releasedPath)).resolves.toEqual(['unexpected-entry'])
     await expect(readdir(deadPath)).rejects.toMatchObject({ code: 'ENOENT' })
   })
+})
+
+let afterOwnerRead: (() => Promise<void>) | undefined
+vi.mock('node:fs/promises', async (load) => {
+  const fs = await load<typeof Fs>()
+  return {
+    ...fs,
+    readFile: async (...args: Parameters<typeof fs.readFile>) => {
+      const value = await fs.readFile(...args)
+      if (afterOwnerRead && String(args[0]).endsWith('.owner')) {
+        const callback = afterOwnerRead
+        afterOwnerRead = undefined
+        await callback()
+      }
+      return value
+    }
+  }
+})
+
+it('keeps the successor exclusive when an old release resumes after takeover', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'orca-skill-lock-test-'))
+  roots.push(root)
+  const path = skillInstallLockPath(root, 'demo')
+  const release = await acquireSkillInstallLock({ path })
+  const { token } = await readPublishedOwner(path)
+  if (typeof token !== 'string') {
+    throw new Error('invalid-owner-token')
+  }
+  let successor: (() => Promise<void>) | undefined
+  afterOwnerRead = async () => {
+    await writeFile(join(path, `${token}.released`), '')
+    successor = await acquireSkillInstallLock({ path })
+  }
+  await release()
+  try {
+    await expect(acquireSkillInstallLock({ path, timeoutMs: 0 })).rejects.toThrow(
+      'skill-install-busy'
+    )
+  } finally {
+    await successor?.()
+  }
+})
+
+it('does not reclaim a live owner on a transient read failure', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'orca-skill-lock-test-'))
+  roots.push(root)
+  const path = skillInstallLockPath(root, 'demo')
+  const release = await acquireSkillInstallLock({ path })
+  afterOwnerRead = async () => {
+    throw Object.assign(new Error('read failed'), { code: 'EIO' })
+  }
+  try {
+    await expect(reclaimDeadSkillInstallLocks(root)).resolves.toMatchObject({ reclaimed: 0 })
+    await expect(acquireSkillInstallLock({ path, timeoutMs: 0 })).rejects.toThrow(
+      'skill-install-busy'
+    )
+    await readPublishedOwner(path)
+  } finally {
+    await release()
+  }
 })

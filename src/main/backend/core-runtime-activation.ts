@@ -299,6 +299,7 @@ export async function activateBackendRuntime(
     .then(async ({ collectWorktreeTrashSweepRoots, sweepStaleWorktreeTrash }) =>
       sweepStaleWorktreeTrash(
         await collectWorktreeTrashSweepRoots(profileStore.getRepos(), profileStore.getSettings(), {
+          localWorktreeIds: () => Object.keys(profileStore.getAllWorktreeMetaForHost('local')),
           signal: worktreeRemovalLifetime.signal
         }),
         { signal: worktreeRemovalLifetime.signal }

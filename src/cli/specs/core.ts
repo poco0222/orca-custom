@@ -9,6 +9,9 @@ import { TERMINAL_SEND_COMMAND_SPEC } from './terminal-send'
 import { TERMINAL_CLOSE_COMMAND_SPEC } from './terminal-close'
 import { TERMINAL_SET_PANE_TITLE_COMMAND_SPEC } from './terminal-set-pane-title'
 
+const TERMINAL_TARGET_NOTE =
+  'On a remote server, specify --terminal <handle>. Locally, omit --terminal to use the active terminal in the current workspace.'
+
 export const CORE_COMMAND_SPECS: CommandSpec[] = [
   {
     path: ['open'],
@@ -111,7 +114,7 @@ export const CORE_COMMAND_SPECS: CommandSpec[] = [
       'Use --worktree "id:<full-instance-id>" with the full id from orca worktree list --json to select one folder workspace; several entries can share the same path.',
       'Works from a terminal or agent session inside the workspace it removes: after every check passes, Orca answers with removing: true and stopsCaller: true, then stops that workspace, the caller included, and removes it. A failure after that answer keeps the workspace and reaches only the Orca log. An Orca too old to answer first refuses instead.',
       'Repo-defined orca.yaml archive hooks are skipped unless --run-hooks is passed.',
-      'With --run-hooks, a failed archive hook blocks the removal: nothing is stopped, deleted or deregistered, and the command exits non-zero with error code worktree_archive_hook_failed. --force does not waive this.',
+      'Hosts that cannot guarantee Archive failure handling refuse --run-hooks, even with --force or --allow-failed-archive-hook. With --run-hooks, a failed archive hook blocks the removal: nothing is stopped, deleted or deregistered, and the command exits non-zero with error code worktree_archive_hook_failed. --force does not waive this.',
       'Pass --allow-failed-archive-hook to delete anyway after the hook has run and failed; the waived failure is reported back on result.archiveHookOverride. It requires --run-hooks and is rejected without it, because with no hook running there is no failure to waive.',
       'On newer hosts with branch-choice support, Git worktree removal keeps the local branch, including with --force. Pass --delete-branch to attempt safe branch deletion, including branches that predated the worktree. Orca proves a branch is merged into its base ref (recorded base, origin/HEAD, or HEAD) before deleting it; branches that are only pushed to their own upstream or whose changes cannot be proved merged are retained. In --json output, newer hosts report result.branchDeleted and result.branchDeleteOutcome (deleted, skipped, preserved, checked-out, not-found, or detached). Older hosts keep their existing branch policy, print a warning, and omit branchDeleted; a removal result without branchDeleted does not confirm branch deletion.'
     ]
@@ -206,6 +209,7 @@ export const CORE_COMMAND_SPECS: CommandSpec[] = [
     usage: 'orca terminal switch [--terminal <handle>] [--json]',
     allowedFlags: [...GLOBAL_FLAGS, 'terminal'],
     notes: [
+      TERMINAL_TARGET_NOTE,
       'It asks an Orca window to show the terminal; agents should run it only when the user asked to switch.',
       "With --environment, Orca asks that server's window first, then this machine's desktop app if the server succeeds without confirming."
     ],
@@ -217,7 +221,10 @@ export const CORE_COMMAND_SPECS: CommandSpec[] = [
     summary: 'Set or clear the title of a terminal tab',
     usage: 'orca terminal rename [--terminal <handle>] [--title <text>] [--json]',
     allowedFlags: [...GLOBAL_FLAGS, 'terminal', 'title'],
-    notes: ['Omit --title or pass an empty string to reset to the auto-generated title.'],
+    notes: [
+      TERMINAL_TARGET_NOTE,
+      'Omit --title or pass an empty string to reset to the auto-generated title.'
+    ],
     examples: [
       'orca terminal rename --terminal term_abc123 --title "RUNNER"',
       'orca terminal rename --terminal term_abc123 --json'
@@ -231,6 +238,7 @@ export const CORE_COMMAND_SPECS: CommandSpec[] = [
       'orca terminal split [--terminal <handle>] [--direction horizontal|vertical] [--command <text>] [--retry-split <leafId>] [--keep-open] [--json]',
     allowedFlags: [...GLOBAL_FLAGS, 'terminal', 'direction', 'command', 'retry-split', 'keep-open'],
     notes: [
+      TERMINAL_TARGET_NOTE,
       'Run from an orchestration worker, the new pane closes when that worker closes; pass --keep-open to keep it.',
       'A timeout does not mean the split failed: the pane may still open and run --command. Re-run the same command with --retry-split <leafId> from the error to wait for that pane instead of splitting again.'
     ],

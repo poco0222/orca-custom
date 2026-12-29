@@ -4163,7 +4163,6 @@ export function createRemoteRuntimePtyTransport(
                 worktreeId,
                 activate: false,
                 prompt: freshLaunch.prompt,
-                submitFollowup: true,
                 hostTabId: createdTerminal.tabId,
                 outcome: { status: 'created' },
                 promptDelivered,

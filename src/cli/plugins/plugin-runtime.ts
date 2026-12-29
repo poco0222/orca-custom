@@ -1,12 +1,12 @@
 import { existsSync } from 'node:fs'
 import { isAbsolute, resolve } from 'node:path'
 import type { CommandHandler, HandlerContext } from '../dispatch/dispatch'
+import { nextStepsOf } from '../output/next-steps'
 import { printPluginResult, requirePluginPathArg } from './plugin-cli-output'
 import { RuntimeClientError, RuntimeRpcFailureError } from '../runtime/connection/types'
 import {
   approvalFingerprintOf,
-  approvalRerunCommand,
-  nextStepsOf,
+  pluginRerunCommand,
   pendingApprovalsOf,
   perPluginApprovalCommands
 } from './plugin-approval-rerun'
@@ -62,7 +62,7 @@ export function translatePluginRpcError(
   if (!APPROVAL_CODES.has(code) || fingerprint === null || typeof data !== 'object') {
     return error
   }
-  const command = approvalRerunCommand(ctx.rawArgs ?? [], fingerprint)
+  const command = pluginRerunCommand(ctx.rawArgs ?? [], fingerprint)
   const nextSteps = nextStepsOf(data).map((step) =>
     step.startsWith('To approve, run the same command again') ? `To approve, run: ${command}` : step
   )

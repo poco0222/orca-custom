@@ -7,12 +7,20 @@ import { makePaneKey } from '../../../../../shared/workspace-layout/stable-pane-
 import type { AgentStatusEntry } from '../../../../../shared/agent-status/contracts/agent-status-types'
 import {
   collectCodexBulkRestartGroup,
+  collectCodexSelectionRestartGroup
+} from './codex-bulk-restart-group'
+import {
   evaluateCodexBulkRestartPlan,
-  freezeCodexBulkRestartSnapshot,
-  resolveCodexBulkRuntimeLaneKey,
-  selectCodexBulkRestartPeerCount
+  freezeCodexBulkRestartSnapshot
 } from './codex-bulk-restart-scope'
 import { revalidateFrozenCodexBulkRestart } from './codex-bulk-restart-execution'
+import {
+  codexDestinationAccountKey,
+  resolveCodexBulkRuntimeLaneKey,
+  selectCodexBulkRestartPeerCount,
+  selectCodexRestartScopeCounts
+} from '@/components/status-bar/accounts/codex-restart-status-summary'
+import { getCodexAccountSwitchLaneMatcher } from '@/lib/agent-session/accounts/codex-pane-selection-lane'
 import { getDefaultSettings } from '../../../../../shared/orca-profiles/constants'
 import { toRemoteRuntimePtyId } from '../../../../../shared/remote-runtime/remote-runtime-pty-id'
 import { personWorkspaceKey } from '../../../../../shared/workspace/identity/person-workspace-key'
@@ -366,6 +374,33 @@ describe('codex bulk restart scope and confirmation gate invariants', () => {
     expect(
       collectCodexBulkRestartGroup(state, ptyRemoteEnv2)?.candidates.map((c) => c.ptyId)
     ).toEqual([ptyRemoteEnv2])
+
+    // A menu's selection governs its own host and account only; one distro spans this desktop and its WSL host.
+    const governedBy = (
+      owner: Parameters<typeof getCodexAccountSwitchLaneMatcher>[0]['owner'],
+      nextAccountId: string | null,
+      target: Parameters<typeof getCodexAccountSwitchLaneMatcher>[0]['target'] = { runtime: 'host' }
+    ) => {
+      const scope = {
+        isLaneInScope: getCodexAccountSwitchLaneMatcher({ owner, target }),
+        destinationKey: codexDestinationAccountKey({ nextAccountId, nextAccountLabel: '' })
+      }
+      const ptyIds =
+        collectCodexSelectionRestartGroup(state, scope)?.candidates.map((c) => c.ptyId) ?? []
+      expect(selectCodexRestartScopeCounts(state, scope).sessionCount).toBe(ptyIds.length)
+      return ptyIds
+    }
+    expect(governedBy({ kind: 'local' }, 'acct-work-1')).toEqual([ptyHostA, ptyHostFolder])
+    expect(governedBy({ kind: 'local' }, null)).toEqual([ptyHostSystemDefault])
+    expect(
+      governedBy({ kind: 'local' }, 'acct-work-1', { runtime: 'wsl', wslDistro: 'Ubuntu' })
+    ).toEqual([ptyWslUbuntuLocal1, ptyWslUbuntuLocal2, ptyWslUbuntuOrcad])
+    expect(
+      governedBy({ kind: 'environment', environmentId: 'env-staging' }, 'acct-work-1')
+    ).toEqual([ptyRemoteEnv2])
+    expect(governedBy({ kind: 'environment', environmentId: 'env-none' }, 'acct-work-1')).toEqual(
+      []
+    )
 
     // Missing lane provenance, unattributed remote, and SSH fail closed out of bulk (N = 1).
     expect(resolveCodexBulkRuntimeLaneKey(ptyHostNoLane, undefined)).toBeNull()

@@ -42,7 +42,7 @@ type ProjectSecretsSectionProps = {
 
 type SecretDialogState =
   | { sessionId: number; mode: 'create' }
-  | { sessionId: number; mode: 'edit'; name: string }
+  | { sessionId: number; mode: 'edit'; name: string; isNewSecret?: boolean }
   | null
 
 export function ProjectSecretsSection({
@@ -130,6 +130,8 @@ export function ProjectSecretsSection({
     binding: SecretBindingSaveInput | null
   }): Promise<void> => {
     let syncedConfig: ProjectConfig | undefined
+    const isNewSecret =
+      dialogState?.mode === 'create' || (dialogState?.mode === 'edit' && dialogState.isNewSecret)
     if (dialogState?.mode === 'create') {
       const latestConfig =
         useAppStore.getState().projects.find((entry) => entry.id === project.id)?.config ??
@@ -151,10 +153,10 @@ export function ProjectSecretsSection({
         syncedConfig = nextConfig
       }
       // Keep the same sessionId so if saveBinding fails, retrying doesn't trip duplicate-name validation.
-      setDialogState({ sessionId: dialogState.sessionId, mode: 'edit', name })
+      setDialogState({ sessionId: dialogState.sessionId, mode: 'edit', name, isNewSecret: true })
     }
     if (binding) {
-      await state.saveBinding(binding, syncedConfig)
+      await state.saveBinding(binding, { config: syncedConfig, isNewSecret })
     }
     setDialogState(null)
   }
@@ -165,7 +167,10 @@ export function ProjectSecretsSection({
     'Resolved on each host when a terminal or agent starts.'
   )
   const editingName = dialogState?.mode === 'edit' ? dialogState.name : undefined
-  const editingSummary = editingName ? bindingByName.get(editingName) : undefined
+  const editingSummary =
+    dialogState?.mode === 'edit' && !dialogState.isNewSecret
+      ? bindingByName.get(dialogState.name)
+      : undefined
   const showHostPicker = state.bindingTargets.length > 1 || Boolean(state.activeTarget?.isRemote)
 
   return (
@@ -337,6 +342,7 @@ export function ProjectSecretsSection({
           connectors={project.config?.secretConnectors}
           initialKind={editingSummary?.kind}
           initialReference={editingSummary?.referenceDisplay}
+          initialRegion={editingSummary?.region}
           onOpenChange={(nextOpen) => {
             if (!nextOpen) {
               setDialogState(null)

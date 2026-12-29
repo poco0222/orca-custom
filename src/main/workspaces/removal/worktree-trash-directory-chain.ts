@@ -1,3 +1,4 @@
+import type { Repo } from '../../../shared/repository/repo-types'
 import { resolve } from 'node:path'
 import { lstatBigInt, realpath } from '../../filesystem/asar-transparent-fs'
 import { toHostRemovalPath } from '../../filesystem/host-tree-removal'
@@ -12,6 +13,7 @@ export type VerifiedDirectoryStep = {
 }
 
 export type WorktreeTrashSweepRoot = {
+  catalog?: { repos: readonly Repo[]; localWorktreeIds?: () => readonly string[] }
   path: string
   /** Real-directory chain from the admitted base root down to `path` with `dev:ino` captured at collection time. */
   verifiedChain: readonly VerifiedDirectoryStep[]
@@ -40,7 +42,7 @@ export function normalizeSweepPath(targetPath: string): string {
   return resolve(targetPath)
 }
 
-function foldCanonicalPath(canonicalPath: string): string {
+export function foldCanonicalPath(canonicalPath: string): string {
   // Strip Win32 extended prefixes (`\\?\`, `\\?\UNC\` case-insensitively), then symmetric NFC + case fold + NFC.
   return stripWin32LongPathPrefix(canonicalPath)
     .normalize('NFC')

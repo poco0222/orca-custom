@@ -1,3 +1,4 @@
+import { WorktreeRollbackError } from '../../../git/worktrees/creation/worktree-creation-rollback'
 import { waitForPromiseWithSignal } from '../../../../shared/concurrency/abort-signal-reason'
 import {
   discardPreparationEntry,
@@ -290,6 +291,10 @@ async function attemptPreparedWorktreeCreate(
     if (options.signal?.aborted) {
       releaseClaimAfterCreate(reservation)()
       options.signal.throwIfAborted()
+    }
+    if (error instanceof WorktreeRollbackError) {
+      releaseClaimAfterCreate(reservation)()
+      throw error
     }
     if (error instanceof PreparedWorktreeFinalizationPendingError) {
       releaseClaimAfterCreate(reservation)()

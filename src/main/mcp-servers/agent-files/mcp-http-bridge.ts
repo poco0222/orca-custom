@@ -14,6 +14,8 @@ import {
   TERMINATE_SESSION_TIMEOUT_MS,
   terminateSessionWithTimeout,
   waitForShutdown,
+  sendOver,
+  type PendingRequest,
   type Connect,
   type HttpConnection,
   type UpstreamTransport
@@ -35,11 +37,7 @@ export class HttpBridge {
   private handshake: Promise<void> = Promise.resolve()
   private initialize: (JSONRPCMessage & { id: string | number }) | null = null
   private initialized = false
-  private readonly pending = new Map<
-    string | number,
-    { upstream: UpstreamTransport; normalize: boolean }
-  >()
-  private readonly sending = new Set<string | number>()
+  private readonly pending = new Map<string | number, PendingRequest>()
   private readonly replies = new Map<
     string | number,
     {
@@ -122,7 +120,7 @@ export class HttpBridge {
 
   private failPendingFor(upstream: UpstreamTransport, error: unknown): void {
     for (const [id, entry] of this.pending) {
-      if (entry.upstream === upstream && !this.sending.has(id)) {
+      if (entry.upstream === upstream && !entry.sending) {
         this.pending.delete(id)
         this.sendError(id, error)
       }
@@ -159,7 +157,7 @@ export class HttpBridge {
       return
     }
     const version =
-      'result' in message && id === this.initialize?.id ? message.result.protocolVersion : undefined
+      'result' in message && pending?.initialize ? message.result.protocolVersion : undefined
     if (typeof version === 'string') {
       upstream.setProtocolVersion(version)
     }
@@ -170,91 +168,82 @@ export class HttpBridge {
     void this.stdio.send(outgoing).catch(() => {})
   }
 
-  private async sendOver(upstream: UpstreamTransport, message: JSONRPCMessage): Promise<void> {
-    if (!isRequest(message)) {
-      await upstream.send(message)
+  private async forward(message: JSONRPCMessage): Promise<void> {
+    const cancelledId = cancelledRequestId(message)
+    if (cancelledId !== null) {
+      const target = this.pending.get(cancelledId)
+      if (target && !target.initialize) {
+        this.pending.delete(cancelledId)
+        // Only the transport that received the call can cancel it. Never replay on a new session.
+        await target.upstream?.send(message).catch(() => {})
+      }
       return
     }
-    this.pending.set(message.id, {
-      upstream,
-      normalize: this.normalizeForAntigravity && message.method === 'tools/list'
-    })
-    this.sending.add(message.id)
-    try {
-      await upstream.send(message)
-    } catch (error) {
-      if (this.pending.get(message.id)?.upstream === upstream) {
-        this.pending.delete(message.id)
-      }
-      throw error
-    } finally {
-      this.sending.delete(message.id)
-    }
-  }
-
-  private async forward(message: JSONRPCMessage): Promise<void> {
     if (isInitialize(message) && isRequest(message)) {
       this.initialize = message
     }
     if (isInitialized(message)) {
       this.initialized = true
     }
-    const cancelledId = cancelledRequestId(message)
-    if (cancelledId !== null) {
-      this.pending.delete(cancelledId)
+    const request: PendingRequest | undefined = isRequest(message)
+      ? {
+          id: message.id,
+          upstream: null,
+          sending: false,
+          initialize: isInitialize(message),
+          normalize: this.normalizeForAntigravity && message.method === 'tools/list'
+        }
+      : undefined
+    if (request) {
+      this.pending.set(request.id, request)
     }
-    // A message that comes in while the session is being replaced waits for the new one.
-    await this.reopening?.catch(() => {})
-    if (this.closed) {
-      this.fail(message, new Error('The MCP bridge closed.'))
-      return
-    }
-    const current = this.upstream
-    if (!current) {
-      this.fail(message, new Error('The MCP connection closed.'))
-      return
-    }
-    const sentOn = this.generation
+    // A cancelled request can be replaced by a new one with the same JSON-RPC id.
+    const active = () => !request || this.pending.get(request.id) === request
     try {
-      await this.sendOver(current, message)
-      return
-    } catch (error) {
-      // Sent again only when the server provably never ran it: a call cut off mid-answer may have
-      // done its work, and running it twice could do it twice.
-      if (!neverReachedServer(error)) {
-        this.fail(message, error)
+      await this.reopening?.catch(() => {})
+      if (!active()) {
         return
       }
-    }
-    if (this.closed) {
-      this.fail(message, new Error('The MCP bridge closed.'))
-      return
-    }
-    try {
+      this.ensureOpen()
+      const current = this.upstream
+      if (!current) {
+        throw new Error('The MCP connection closed.')
+      }
+      const sentOn = this.generation
+      try {
+        await sendOver(current, message, request)
+        return
+      } catch (error) {
+        // An ambiguous failure may already have executed, even if no answer came back.
+        if (!active() || !neverReachedServer(error)) {
+          throw error
+        }
+      }
+      this.ensureOpen()
       if (this.generation === sentOn) {
         this.reopening ??= this.reopen(message).finally(() => {
           this.reopening = null
         })
       }
       await this.reopening
+      if (!active()) {
+        return
+      }
       if (this.closed || !this.upstream) {
         throw new Error('The MCP connection closed.')
       }
-      await this.sendOver(this.upstream, message)
+      await sendOver(this.upstream, message, request)
     } catch (error) {
-      this.fail(message, error)
+      if (request && active()) {
+        this.pending.delete(request.id)
+        this.sendError(request.id, error)
+      }
     }
   }
 
   private sendError(id: string | number, error: unknown): void {
     const message = error instanceof Error ? error.message : String(error)
     void this.stdio.send({ jsonrpc: '2.0', id, error: { code: -32000, message } }).catch(() => {})
-  }
-
-  private fail(message: JSONRPCMessage, error: unknown): void {
-    if (isRequest(message)) {
-      this.sendError(message.id, error)
-    }
   }
 
   private ensureOpen(): void {

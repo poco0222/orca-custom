@@ -79,6 +79,25 @@ function orderWslMoveCutoverChain<T extends Readonly<WslMoveCutover>>(
   )
 }
 
+export function partitionWslMoveChains(cutovers: readonly Readonly<WslMoveCutover>[]): {
+  chains: Readonly<WslMoveCutover>[][]
+  incomplete: Set<string>
+} {
+  const chains: Readonly<WslMoveCutover>[][] = []
+  const incomplete = new Set<string>()
+  for (const [key, records] of Map.groupBy(cutovers, (entry) => entry.journalKey)) {
+    try {
+      chains.push(orderWslMoveCutoverChain(records, key))
+    } catch (error) {
+      if (!(error instanceof WslMoveJournalUnreadableError)) {
+        throw error
+      }
+      incomplete.add(key)
+    }
+  }
+  return { chains, incomplete }
+}
+
 /** Oldest-first delta chain; forks and gaps fail closed. */
 export function listWslMoveCutoverChain(
   userDataPath: string,

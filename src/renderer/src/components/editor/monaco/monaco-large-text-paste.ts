@@ -1,4 +1,4 @@
-import type { editor } from 'monaco-editor'
+import type { editor, IRange, Selection } from 'monaco-editor'
 import { yieldToEventLoop } from '../../../../../shared/concurrency/event-loop-yield'
 import { getUtf8ChunkEndIndex } from '../../../../../shared/text/utf8-byte-limits'
 import {
@@ -51,7 +51,7 @@ export type MonacoPasteEditor = Pick<
   | 'getModel'
   | 'getContainerDomNode'
   | 'hasTextFocus'
-  | 'getSelection'
+  | 'getSelections'
   | 'setSelection'
   | 'executeEdits'
   | 'pushUndoStop'
@@ -60,6 +60,8 @@ export type MonacoPasteEditor = Pick<
 export type MonacoPasteSnapshot = {
   container: HTMLElement
   model: editor.ITextModel
+  versionId: number
+  selections: Selection[]
 }
 
 type Position = {
@@ -99,31 +101,28 @@ export function snapshotMonacoPasteTarget(
 ): MonacoPasteSnapshot | null {
   const model = monacoEditor.getModel()
   const container = monacoEditor.getContainerDomNode()
-  if (!model || !container.isConnected || !monacoEditor.hasTextFocus()) {
+  const selections = monacoEditor.getSelections()
+  if (!model || !selections || !container.isConnected || !monacoEditor.hasTextFocus()) {
     return null
   }
-  return { container, model }
+  return { container, model, versionId: model.getVersionId(), selections }
 }
 
+/** An edit or a moved cursor since the snapshot means the paste would land somewhere the user did not choose. */
 export function isMonacoPasteTargetCurrent(
   monacoEditor: MonacoPasteEditor,
   snapshot: MonacoPasteSnapshot
 ): boolean {
+  const selections = monacoEditor.getSelections() ?? []
   return (
     monacoEditor.getModel() === snapshot.model &&
+    snapshot.model.getVersionId() === snapshot.versionId &&
+    selections.length === snapshot.selections.length &&
+    selections.every((selection, index) => selection.equalsSelection(snapshot.selections[index])) &&
     monacoEditor.getContainerDomNode() === snapshot.container &&
     snapshot.container.isConnected &&
     monacoEditor.hasTextFocus()
   )
-}
-
-function setCollapsedSelection(monacoEditor: MonacoPasteEditor, position: Position): void {
-  monacoEditor.setSelection({
-    startLineNumber: position.lineNumber,
-    startColumn: position.column,
-    endLineNumber: position.lineNumber,
-    endColumn: position.column
-  })
 }
 
 async function insertMonacoTextInChunks(
@@ -131,25 +130,21 @@ async function insertMonacoTextInChunks(
   text: string,
   byteLength: number,
   options: MonacoLargeTextPasteOptions,
-  snapshot: MonacoPasteSnapshot | null
+  target: MonacoPasteSnapshot | null
 ): Promise<Exclude<MonacoLargeTextPasteResult, { status: 'ignored' | 'handled' }>> {
-  if (!snapshot || !isMonacoPasteTargetCurrent(monacoEditor, snapshot)) {
+  if (!target || !isMonacoPasteTargetCurrent(monacoEditor, target)) {
     return { status: 'rejected', reason: 'target-unavailable', byteLength, chunksWritten: 0 }
   }
 
   const chunkMaxBytes = Math.max(1, options.chunkMaxBytes ?? MONACO_PASTE_CHUNK_MAX_BYTES)
+  let snapshot: MonacoPasteSnapshot | null = target
+  let range: IRange = target.selections[0]
   let textIndex = 0
   let chunksWritten = 0
   monacoEditor.pushUndoStop()
 
   while (textIndex < text.length) {
-    if (!isMonacoPasteTargetCurrent(monacoEditor, snapshot)) {
-      monacoEditor.pushUndoStop()
-      return { status: 'cancelled', reason: 'target-unavailable', byteLength, chunksWritten }
-    }
-
-    const selection = monacoEditor.getSelection()
-    if (!selection) {
+    if (!snapshot || !isMonacoPasteTargetCurrent(monacoEditor, snapshot)) {
       monacoEditor.pushUndoStop()
       return { status: 'cancelled', reason: 'target-unavailable', byteLength, chunksWritten }
     }
@@ -160,18 +155,25 @@ async function insertMonacoTextInChunks(
       nextIndex += nextIndex - textIndex === 1 ? 1 : -1
     }
     const chunk = text.slice(textIndex, nextIndex)
-    const endPosition = getEndPositionAfterInsert(
-      { lineNumber: selection.startLineNumber, column: selection.startColumn },
+    const end = getEndPositionAfterInsert(
+      { lineNumber: range.startLineNumber, column: range.startColumn },
       chunk
     )
     const accepted = monacoEditor.executeEdits('orca-large-paste', [
-      { range: selection, text: chunk, forceMoveMarkers: true }
+      { range, text: chunk, forceMoveMarkers: true }
     ])
     if (!accepted) {
       monacoEditor.pushUndoStop()
       return { status: 'cancelled', reason: 'target-unavailable', byteLength, chunksWritten }
     }
-    setCollapsedSelection(monacoEditor, endPosition)
+    range = {
+      startLineNumber: end.lineNumber,
+      startColumn: end.column,
+      endLineNumber: end.lineNumber,
+      endColumn: end.column
+    }
+    monacoEditor.setSelection(range)
+    snapshot = snapshotMonacoPasteTarget(monacoEditor)
     textIndex = nextIndex
     chunksWritten += 1
 
@@ -188,9 +190,9 @@ async function insertMonacoTextInChunks(
 export async function executeMonacoLargeTextPaste(
   monacoEditor: MonacoPasteEditor,
   text: string,
-  options: MonacoLargeTextPasteOptions
+  options: MonacoLargeTextPasteOptions,
+  snapshot: MonacoPasteSnapshot | null = snapshotMonacoPasteTarget(monacoEditor)
 ): Promise<Exclude<MonacoLargeTextPasteResult, { status: 'ignored' | 'handled' }>> {
-  const snapshot = snapshotMonacoPasteTarget(monacoEditor)
   const maxBytes = options.maxBytes ?? MONACO_PASTE_MAX_BYTES
   const byteLengthMeasurement = await measureTextControlPasteByteLengthWithYield(text, {
     stopAfterBytes: maxBytes,

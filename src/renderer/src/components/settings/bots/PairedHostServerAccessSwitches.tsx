@@ -1,21 +1,8 @@
-import { useEffect, useSyncExternalStore } from 'react'
-import { toast } from 'sonner'
 import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import type { PairedServerListItem } from '../../../../../shared/rpc-contract/paired-server-asks-params'
-import { onBotsChanged } from '@/lib/bots-changed-window-event'
-import {
-  requestPairedServerHost,
-  showPairedServerAccess,
-  usePairedServerHosts
-} from '@/components/bots/use-paired-server-client-mentions'
-import { setPairedServerAgentAccess } from './use-paired-server-agent-access'
+import { usePairedServerHosts } from '@/components/bots/use-paired-server-client-mentions'
+import { useHostServerAgentAccess } from './use-paired-server-agent-access'
 import { PairedServerAgentAccessSection } from './PairedServerAgentAccessSwitch'
-import {
-  pendingHostSwitchAccess,
-  readPendingHostSwitches,
-  subscribeHostSwitchWrites,
-  writeHostSwitch
-} from './paired-host-switch-writes'
 
 const NO_SERVERS: readonly PairedServerListItem[] = []
 
@@ -26,30 +13,14 @@ export function PairedHostServerAccessSwitches({
 }: {
   hostId: ExecutionHostId
 }): React.JSX.Element | null {
-  const read = usePairedServerHosts(true).get(hostId)?.servers ?? NO_SERVERS
-  // Choices still on their way, in whichever window shows these switches.
-  const pending = useSyncExternalStore(
-    subscribeHostSwitchWrites,
-    readPendingHostSwitches,
-    readPendingHostSwitches
+  const { servers, setAccess } = useHostServerAgentAccess(
+    hostId,
+    usePairedServerHosts(true).get(hostId)?.servers ?? NO_SERVERS
   )
-  // Read fresh on open, not a read up to a minute old; then on that host's change notices, the
-  // same notice the sidebar follows.
-  useEffect(() => {
-    requestPairedServerHost(hostId, true)
-    return onBotsChanged(() => requestPairedServerHost(hostId, true), hostId, { kinds: ['chats'] })
-  }, [hostId])
-  const servers = read.map((server) => {
-    const access = pendingHostSwitchAccess(hostId, server.environmentId, pending)
-    return access === undefined ? server : { ...server, access }
-  })
-  const change = (server: PairedServerListItem, allowed: boolean): void => {
-    void writeHostSwitch(hostId, server.environmentId, allowed, {
-      write: () => setPairedServerAgentAccess(server.environmentId, allowed, hostId),
-      saved: (access) => showPairedServerAccess(hostId, server.environmentId, access),
-      failed: (error) => toast.error(error instanceof Error ? error.message : String(error)),
-      settled: () => requestPairedServerHost(hostId, true)
-    })
-  }
-  return <PairedServerAgentAccessSection servers={servers} onChange={change} />
+  return (
+    <PairedServerAgentAccessSection
+      servers={servers}
+      onChange={(server, allowed) => setAccess(server.environmentId, allowed)}
+    />
+  )
 }

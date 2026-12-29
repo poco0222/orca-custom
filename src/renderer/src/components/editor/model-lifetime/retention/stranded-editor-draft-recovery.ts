@@ -1,15 +1,17 @@
 import { useAppStore } from '@/store/index'
 import type { PersistedOpenFile } from '../../../../../../shared/workspace-session/workspace-session-state-types'
 import type { ClosedUnsavedFile } from '@/store/slices/worktrees/teardown/removed-workspace-unsaved-files'
+import { recoveredDraftOverlayPatches } from '@/runtime/workspace-layout/server/pure-client-desktop-overlay-diff'
+import { hasStrandedDrafts } from '@/lib/workspace/persistence/stranded-editor-drafts'
 import { reopenClosedUnsavedFiles } from './closed-unsaved-files-toast'
 
 let moving = false
 let rerunRequested = false
 let unsubscribe: (() => void) | null = null
 
-/** Moves drafts of workspaces gone at startup into dirty untitled tabs of the active workspace, the common hot-exit pattern; failures stay stranded and retry when the active workspace, its host or a host connection changes. */
+/** Moves drafts no restored tab took into dirty untitled tabs of the active workspace, the common hot-exit pattern; failures stay stranded and retry when the active workspace, its host or a host connection changes. */
 export function recoverStrandedEditorDrafts(): void {
-  if (Object.keys(useAppStore.getState().strandedEditorDrafts).length === 0) {
+  if (!hasStrandedDrafts(useAppStore.getState().strandedEditorDrafts)) {
     return
   }
   void moveStrandedDrafts()
@@ -39,7 +41,7 @@ async function moveStrandedDrafts(): Promise<void> {
   moving = true
   rerunRequested = false
   try {
-    const drafted = new Map<ClosedUnsavedFile, PersistedOpenFile>()
+    const drafted = new Map<ClosedUnsavedFile, { worktreeId: string; file: PersistedOpenFile }>()
     for (const [ownerKey, drafts] of Object.entries(state.strandedEditorDrafts)) {
       for (const draft of drafts) {
         if (draft.dirtyDraftContent !== undefined) {
@@ -48,7 +50,7 @@ async function moveStrandedDrafts(): Promise<void> {
             filePath: draft.filePath,
             content: draft.dirtyDraftContent
           }
-          drafted.set(file, draft)
+          drafted.set(file, { worktreeId: ownerKey, file: draft })
         }
       }
     }
@@ -56,16 +58,23 @@ async function moveStrandedDrafts(): Promise<void> {
       await reopenClosedUnsavedFiles([...drafted.keys()], { asDirtyDrafts: true })
     )
     // Why only after the tab holds it: the live draft now persists, so the stranded copy may go.
+    const recovered = [...drafted].flatMap(([closed, draft]) => (failed.has(closed) ? [] : [draft]))
     useAppStore
       .getState()
-      .settleRecoveredStrandedEditorDrafts(
-        new Set([...drafted].flatMap(([file, draft]) => (failed.has(file) ? [] : [draft])))
-      )
+      .settleRecoveredStrandedEditorDrafts(new Set(recovered.map(({ file }) => file)))
+    for (const [environmentId, patch] of recoveredDraftOverlayPatches(
+      useAppStore.getState(),
+      recovered
+    )) {
+      void window.api?.session
+        ?.savePureClientDesktopOverlay?.(environmentId, patch)
+        ?.catch?.(() => {})
+    }
   } finally {
     moving = false
   }
   const after = useAppStore.getState()
-  if (Object.keys(after.strandedEditorDrafts).length === 0) {
+  if (!hasStrandedDrafts(after.strandedEditorDrafts)) {
     unsubscribe?.()
     unsubscribe = null
   } else if (rerunRequested) {

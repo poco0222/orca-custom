@@ -1,16 +1,14 @@
 import { checkoutWorkersGitArgs } from './checkout-workers-git-args'
 import { gitExecFileAsync } from '../../command-runner/git-exec-file'
 import { retryOnGitLockContention } from '../../../../shared/git/commands/git-lock-contention'
-import { gitConfigWrite } from './worktree-config-write'
+import { rollbackCreatedWorktree } from './worktree-creation-rollback'
 import { addWorktreeDeferringLocalBaseUpdate } from './worktree-add'
 import type {
   AddWorktreeOptions,
   AddWorktreeResult,
-  GitWorktreeExecOptions,
   SparseWorktreeCreateError
 } from '../worktree-operation-options'
 import { gitExecOptions } from '../worktree-operation-options'
-import { removeWorktree } from '../removal/worktree-removal'
 import { invalidateSparseCheckoutState } from '../sparse-checkout/worktree-sparse-checkout-cache'
 
 export async function addSparseWorktree(
@@ -58,42 +56,14 @@ export async function addSparseWorktree(
     const wrapped: SparseWorktreeCreateError =
       error instanceof Error ? (error as SparseWorktreeCreateError) : new Error(String(error))
     if (created) {
-      if (!options.checkoutExistingBranch) {
-        try {
-          await unsetWorktreeCreationBase(worktreePath, branch, options)
-        } catch (cleanupError) {
-          console.warn(
-            `addSparseWorktree: failed to clear creation base for ${worktreePath}`,
-            cleanupError
-          )
-        }
-      }
-      try {
-        await removeWorktree(repoPath, worktreePath, true, {
-          deleteBranch: !options.checkoutExistingBranch,
-          // Roll back only the new branch, which has no user commits.
-          forceBranchDelete: !options.checkoutExistingBranch,
-          ...(options.wslDistro ? { wslDistro: options.wslDistro } : {})
-        })
-      } catch {
-        wrapped.cleanupFailed = true
-        wrapped.message = `${wrapped.message} (cleanup also failed — the partially created worktree at "${worktreePath}" may need manual removal)`
-      }
+      throw await rollbackCreatedWorktree(
+        repoPath,
+        worktreePath,
+        addResult.createdBranch,
+        options.wslDistro ? { wslDistro: options.wslDistro } : {},
+        wrapped
+      )
     }
     throw wrapped
   }
-}
-
-async function unsetWorktreeCreationBase(
-  worktreePath: string,
-  branch: string,
-  options: GitWorktreeExecOptions = {}
-): Promise<void> {
-  try {
-    await gitConfigWrite(
-      ['config', '--local', '--unset-all', `branch.${branch}.base`],
-      worktreePath,
-      options
-    )
-  } catch {}
 }

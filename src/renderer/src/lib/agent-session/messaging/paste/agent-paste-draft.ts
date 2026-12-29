@@ -5,16 +5,14 @@ import { AGENT_PROMPT_POST_PASTE_SUBMIT_DELAY_MS } from '../../../../../../share
 import { resolveDraftPasteReadyTimeoutMs } from '../../../../../../shared/agent-launch/startup/readiness/draft-paste-ready-timeout'
 import { resolvePasteReadySignal } from '../../../../../../shared/agent-launch/startup/readiness/draft-paste-ready-scanner'
 import { useAppStore } from '@/store/index'
-import { inspectRuntimeTerminalProcess } from '@/runtime/hosted-terminals/inspection/runtime-terminal-process-inspection'
 import { sendRuntimePtyInputVerified } from '@/runtime/hosted-terminals/input/runtime-terminal-verified-input'
 import '@/components/terminal-pane/input/paste/terminal-bracketed-paste'
 import '../../../../../../shared/terminal/input/terminal-bracketed-paste-text'
 import { runTerminalPtyInputTransaction } from '@/components/terminal-pane/input/paste/terminal-pty-input-transaction'
-import { waitForAgentReady } from './agent-ready-wait'
+import { waitForAgentOnPty } from './agent-ready-wait'
 import { sendAgentDraftPasteContentNow } from './agent-draft-paste-content'
 import { agentDeliversDraftViaNativePrefill } from './agent-native-draft-prefill'
 import { waitForAgentDraftInputReady } from './agent-draft-readiness'
-import { isAgentForegroundProcess } from '../../../../../../shared/agent-status/process/agent-process-recognition'
 import { shellReplacedAgentInPty } from './agent-exited-shell-check'
 import { evaluateLaunchDraftBeforePaste } from './agent-launch-draft-hook'
 
@@ -22,8 +20,8 @@ import { evaluateLaunchDraftBeforePaste } from './agent-launch-draft-hook'
 
 // Budget PTY creation and composer readiness separately: slow spawn must neither consume composer grace nor delay failed-launch reporting (STA-3367).
 const PTY_SPAWN_TIMEOUT_MS = 8000
-// A slower foreground read proves nothing; waiting on it would hold the prompt while the user types in the composer.
-const EXITED_AGENT_CHECK_TIMEOUT_MS = 500
+// How long a terminal whose composer was never seen may take to show the agent's process.
+const AGENT_PROCESS_WAIT_MS = 1000
 
 /** Paste after DECSET 2004 plus the agent’s composer signal/quiet window. Drafts stay editable unless submit appends Enter; false means no paste. timeoutMs controls readiness only, and onTimeout reports missing readiness. */
 export async function pasteDraftWhenAgentReady(args: {
@@ -34,7 +32,7 @@ export async function pasteDraftWhenAgentReady(args: {
   forcePaste?: boolean
   timeoutMs?: number
   onTimeout?: () => void
-  /** A shell replaced the agent before submit; the prompt was not pasted. */
+  /** A shell replaced the agent before the paste, or before Enter; the prompt was not submitted. */
   onAgentExited?: () => void
   onUnconfirmedDelivery?: () => void
   /** The launch pane's PTY once its spawn says the agent started there; null when it didn't. */
@@ -70,35 +68,22 @@ export async function pasteDraftWhenAgentReady(args: {
     return false
   }
 
-  const { ptyId } = readiness
-  if (!readiness.ready) {
-    // Early readiness bytes may precede this observer; process/title ownership allows best-effort fallback, but Codex may still own a startup dialog or discard provisional input.
-    const fallbackReady =
-      agent && agent !== 'codex'
-        ? await waitForAgentReady(tabId, agent, { timeoutMs: 1000 })
-        : { ready: false }
-    if (!fallbackReady.ready) {
-      onTimeout?.()
-      return false
-    }
-    // Process existence does not prove composer readiness; report blind writes separately (#22479).
-    onUnconfirmedDelivery?.()
-  } else if (
-    submit === true &&
-    (await withDeadline(shellReplacedAgentInPty(ptyId), EXITED_AGENT_CHECK_TIMEOUT_MS))
-  ) {
-    // Composer bytes can outlive the CLI; Enter must not reach the shell that replaced it.
-    args.onAgentExited?.()
+  // Only the target's own process stands in for an unseen composer; Codex may still own a startup dialog.
+  if (!readiness.ready && !(await agentRunsWithoutSeenComposer(readiness.ptyId, agent))) {
+    onTimeout?.()
     return false
   }
 
   return await sendBracketedPasteToAgent({
-    ptyId,
+    ptyId: readiness.ptyId,
     content,
     submit: submit === true,
     agent,
     inputKind: 'launch',
-    beforePaste: args.beforePaste
+    beforePaste: args.beforePaste,
+    onAgentExited: args.onAgentExited,
+    // Process existence does not prove composer readiness; report blind writes separately (#22479).
+    onUnconfirmedDelivery: readiness.ready ? undefined : onUnconfirmedDelivery
   })
 }
 
@@ -110,6 +95,8 @@ export async function pasteDraftToAgentPtyWhenReady(args: {
   forcePaste?: boolean
   timeoutMs?: number
   onTimeout?: () => void
+  /** A shell replaced the agent before the paste, or before Enter; the prompt was not submitted. */
+  onAgentExited?: () => void
   onUnconfirmedDelivery?: () => void
   /** Last check after readiness; false drops the paste. */
   beforePaste?: () => Promise<boolean>
@@ -125,14 +112,9 @@ export async function pasteDraftToAgentPtyWhenReady(args: {
   const readySignal = resolvePasteReadySignal(agentConfig, submit === true)
   const budget = resolveDraftPasteReadyTimeoutMs(agent, timeoutMs)
   const ready = await waitForAgentDraftInputReady(ptyId, budget, readySignal)
-  if (!ready) {
-    const fallbackReady =
-      agent && agent !== 'codex' ? await waitForAgentOnPty(ptyId, agent, 1000) : false
-    if (!fallbackReady) {
-      onTimeout?.()
-      return false
-    }
-    onUnconfirmedDelivery?.()
+  if (!ready && !(await agentRunsWithoutSeenComposer(ptyId, agent))) {
+    onTimeout?.()
+    return false
   }
   if (args.beforePaste && !(await args.beforePaste())) {
     return false
@@ -144,8 +126,21 @@ export async function pasteDraftToAgentPtyWhenReady(args: {
     submit: submit === true,
     agent,
     inputKind: 'launch',
-    beforePaste: args.beforePaste
+    beforePaste: args.beforePaste,
+    onAgentExited: args.onAgentExited,
+    onUnconfirmedDelivery: ready ? undefined : onUnconfirmedDelivery
   })
+}
+
+async function agentRunsWithoutSeenComposer(
+  ptyId: string,
+  agent: TuiAgent | undefined
+): Promise<boolean> {
+  return (
+    agent !== undefined &&
+    agent !== 'codex' &&
+    (await waitForAgentOnPty(ptyId, agent, AGENT_PROCESS_WAIT_MS))
+  )
 }
 
 export async function submitPromptToAgentPty(args: {
@@ -175,8 +170,13 @@ async function sendBracketedPasteToAgent(args: {
   agent?: TuiAgent
   inputKind: TerminalInputKind
   beforePaste?: () => boolean | Promise<boolean>
+  onAgentExited?: () => void
+  onUnconfirmedDelivery?: () => void
 }): Promise<boolean> {
   const { ptyId, agent, inputKind } = args
+  // Composer bytes and cached process names outlive the CLI, so each launch write rereads what is in front.
+  const agentExited = async (): Promise<boolean> =>
+    inputKind === 'launch' && (await shellReplacedAgentInPty(ptyId))
   const submitRetryDelayMs = agent ? TUI_AGENT_CONFIG[agent]?.submitRetryDelayMs : undefined
   try {
     // Keep paste, Enter and retry under one PTY lock or another paste could submit a half-written prompt.
@@ -185,9 +185,17 @@ async function sendBracketedPasteToAgent(args: {
         return false
       }
       const evaluated = await evaluateLaunchDraftBeforePaste(args)
-      if (!evaluated.allowed) {
+      const confirmSubmit = evaluated.allowed ? evaluated.confirmSubmit : undefined
+      // The hook's own Enter check already proved the foreground.
+      if (!confirmSubmit && (await agentExited())) {
+        args.onAgentExited?.()
         return false
       }
+      // The foreground read took time; the caller may have cancelled since.
+      if (!evaluated.allowed || (await args.beforePaste?.()) === false) {
+        return false
+      }
+      args.onUnconfirmedDelivery?.()
       const pasted = await sendAgentDraftPasteContentNow(ptyId, evaluated.text, inputKind)
       if (!pasted || !evaluated.submit) {
         return pasted
@@ -197,15 +205,20 @@ async function sendBracketedPasteToAgent(args: {
       await new Promise<void>((resolve) =>
         window.setTimeout(resolve, AGENT_PROMPT_POST_PASTE_SUBMIT_DELAY_MS)
       )
-      if (evaluated.confirmSubmit && !(await evaluated.confirmSubmit())) {
-        return pasted
+      if (confirmSubmit) {
+        if (!(await confirmSubmit())) {
+          return pasted
+        }
+      } else if (await agentExited()) {
+        args.onAgentExited?.()
+        return false
       }
       const submitted = await sendRuntimePtyInputVerified(ptyId, '\r', inputKind)
 
       if (submitRetryDelayMs !== undefined) {
         // Some composers render before accepting Enter; retry best-effort without downgrading the first submission verdict.
         await new Promise<void>((resolve) => window.setTimeout(resolve, submitRetryDelayMs))
-        if (evaluated.confirmSubmit && !(await evaluated.confirmSubmit())) {
+        if (confirmSubmit ? !(await confirmSubmit()) : await agentExited()) {
           return submitted
         }
         try {
@@ -286,54 +299,5 @@ function waitForAgentDraftInputReadyOnTab(args: {
     }
     unsubscribeStore = useAppStore.subscribe(bindFromState)
     bindFromState(useAppStore.getState())
-  })
-}
-
-async function waitForAgentOnPty(
-  ptyId: string,
-  agent: TuiAgent,
-  timeoutMs: number
-): Promise<boolean> {
-  const deadline = Date.now() + timeoutMs
-  while (Date.now() < deadline) {
-    try {
-      const process = await withDeadline(
-        inspectRuntimeTerminalProcess(ptyId),
-        Math.max(0, deadline - Date.now())
-      )
-      if (!process) {
-        return false
-      }
-      const foreground = process.foregroundProcess?.toLowerCase() ?? ''
-      if (isAgentForegroundProcess(foreground, agent)) {
-        return true
-      }
-    } catch {
-      // Ignore transient PTY inspection failures and keep polling.
-    }
-    const delayMs = Math.min(120, Math.max(0, deadline - Date.now()))
-    if (delayMs > 0) {
-      await new Promise<void>((resolve) => window.setTimeout(resolve, delayMs))
-    }
-  }
-  return false
-}
-
-function withDeadline<T>(promise: Promise<T>, timeoutMs: number): Promise<T | null> {
-  if (timeoutMs <= 0) {
-    return Promise.resolve(null)
-  }
-  return new Promise((resolve, reject) => {
-    const timer = window.setTimeout(() => resolve(null), timeoutMs)
-    promise.then(
-      (value) => {
-        window.clearTimeout(timer)
-        resolve(value)
-      },
-      (error) => {
-        window.clearTimeout(timer)
-        reject(error)
-      }
-    )
   })
 }

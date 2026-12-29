@@ -322,6 +322,7 @@ export function BotGroupChat({
                       expandSignal={false}
                       structuredAttachments
                       runtimeContext={roomContext?.runtimeContext ?? null}
+                      stagedScope={roomScope}
                       onScrollMessageToTop={scrollMessageToTop}
                       deliveryNotice={
                         nativeChatUploadDeliveryNotice({

@@ -2170,6 +2170,7 @@
         "removeSecret": "移除密钥",
         "removeFailed": "无法移除密钥 {{name}}。请重试。",
         "removePartialHosts": "已移除 {{name}}，但无法清除以下主机上保存的值：{{hosts}}",
+        "hostHidesSettings": "{{host}} 上的 Orca 版本较旧，无法完整返回 {{name}} 已保存的设置，现在保存可能会丢失部分设置。请更新该主机上的 Orca，或清除值后重新设置。",
         "saveFailed": "无法保存密钥 {{name}}。请重试。",
         "providerDisconnected": "已断开连接",
         "declaredInYaml": "在 orca.yaml 中声明",
@@ -16656,7 +16657,13 @@
           "editTooLarge": "此文件过大，{{value0}} 无法保存更改。请改用源代码",
           "saveBlocked": "无法保存 {{value0}} 的最新更改",
           "editsHeld": "{{value0}} 发送更改的速度过快；Orca 稍后会应用最新的一次",
-          "largeFile": "文件较大，可能需要一点时间"
+          "largeFile": "文件较大，可能需要一点时间",
+          "reloadWaiting": "{{value0}} 需要重新加载，但尚未交出最新更改",
+          "retryFlush": "重试",
+          "reloadAnyway": "放弃这些更改并重新加载",
+          "changesNotReturned": "{{value0}} 在交出最新更改前已关闭。Orca 保留了最后收到的更改",
+          "switchBlocked": "此编辑器尚未交出最新更改，因此 Orca 没有切换视图",
+          "switchAnyway": "放弃这些更改并切换"
         },
         "PluginBytesCustomEditorSurface": {
           "retry": "重试",

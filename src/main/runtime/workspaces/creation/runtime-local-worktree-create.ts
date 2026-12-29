@@ -266,6 +266,7 @@ async function performRuntimeLocalWorktreeCreate<T>(
       store,
       settings,
       created: git.created,
+      createdBranch: git.addResult.createdBranch,
       remoteTrackingBase: base.remoteTrackingBase,
       sparseDirectories: git.sparseDirectories,
       configuredPushTarget: git.configuredPushTarget,

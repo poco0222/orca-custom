@@ -21,12 +21,12 @@ import {
   deleteProjectSecretBinding,
   isProjectSecretsMethodUnsupportedError,
   listProjectSecretBindings,
-  setProjectSecretBinding,
-  syncProjectConfigToRemoteHost
+  setProjectSecretBinding
 } from '@/lib/project-secrets/project-secret-host-client'
 import { useTranslate } from '@/i18n/use-translate'
 import { readIpcErrorDetail } from '@/runtime/errors/ipc-error'
 import type { SecretBindingSaveInput } from './ProjectSecretBindingDialog'
+import { writeExternalSecretBinding } from './project-secret-binding-write'
 
 export type SecretBindingTarget = {
   id: ExecutionHostId
@@ -216,25 +216,24 @@ export function useProjectSecretsState(project: Project | null, yamlHooks: OrcaH
 
   const saveBinding = async (
     input: SecretBindingSaveInput,
-    configOverride?: ProjectConfig
+    options: { config?: ProjectConfig; isNewSecret?: boolean } = {}
   ): Promise<void> => {
     const latestConfig =
-      configOverride ??
+      options.config ??
       (project
         ? useAppStore.getState().projects.find((entry) => entry.id === project.id)?.config
         : undefined) ??
       project?.config
-    // Push the latest config only to the target host so external-provider binding sees connectors without clobbering sibling hosts.
-    if (
-      project &&
-      latestConfig &&
-      activeTarget?.isRemote &&
-      (input.kind === 'aws-secrets-manager' || input.kind === 'onepassword')
-    ) {
-      await syncProjectConfigToRemoteHost(project.id, latestConfig, activeHostId)
-    }
     try {
-      await setProjectSecretBinding(input, activeHostId)
+      await (input.kind === 'aws-secrets-manager' || input.kind === 'onepassword'
+        ? writeExternalSecretBinding(input, {
+            hostId: activeHostId,
+            hostLabel: activeHostLabel,
+            config: latestConfig,
+            isNewSecret: options.isNewSecret,
+            t
+          })
+        : setProjectSecretBinding(input, activeHostId))
     } catch (error) {
       if (isProjectSecretsMethodUnsupportedError(error)) {
         setUnsupportedHostId(activeHostId)

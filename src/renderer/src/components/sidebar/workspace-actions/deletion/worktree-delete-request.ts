@@ -27,6 +27,8 @@ export type WorktreeDeleteWithToastOptions = {
   suppressPreservedBranchToast?: boolean
   snapshotPruneBatchId?: string
   confirmedDiscards?: ConfirmedUnsavedDiscards
+  /** The one workspace whose failed archive hook the user waived; its descendants still run theirs. */
+  archiveHookWaivedFor?: string
   /** Throws when the confirmed workspace is gone; runs before every destructive send. */
   assertBeforeDispatch?: () => void
 }

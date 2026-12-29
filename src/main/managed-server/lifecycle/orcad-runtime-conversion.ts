@@ -186,18 +186,36 @@ async function fenceOrResume(
     return existing.cutover
   }
   const stale = existing.state === 'stale-journal' ? existing.cutover : null
-  if (stale && !(await isRegistered(userDataPath, stale.destinationEnvironmentId))) {
+  const environments = await listEnvironments(userDataPath)
+  if (
+    environments.some(
+      (environment) => getOrcadSshDeployment(environment)?.sshTargetId === target.id
+    )
+  ) {
+    return refuse('live', 'orcad_migration_already_managed', 'Orca already runs on this SSH host.')
+  }
+  if (
+    stale &&
+    !environments.some((environment) => environment.id === stale.destinationEnvironmentId)
+  ) {
+    const current = targetStore.getTarget(target.id)
+    if (
+      !current ||
+      current.generation !== target.generation ||
+      current.orcadFence ||
+      current.orcadProvisioning
+    ) {
+      return refuse(
+        'unverifiable',
+        'orcad_migration_source_fence_lost',
+        'The SSH host changed during migration recovery.'
+      )
+    }
     removeOrcadMigrationJournalsForDestination(
       userDataPath,
       target.id,
       stale.destinationEnvironmentId
     )
-  }
-  const converted = (await listEnvironments(userDataPath)).some(
-    (environment) => getOrcadSshDeployment(environment)?.sshTargetId === target.id
-  )
-  if (converted) {
-    return refuse('live', 'orcad_migration_already_managed', 'Orca already runs on this SSH host.')
   }
   // Source fencing rechecks leases after acquisition.
   const terminalProof = await source.assessTerminals()
@@ -267,12 +285,6 @@ function requireJournaledCutover(
     throw new Error('orcad_migration_source_fence_lost')
   }
   return journaled
-}
-
-async function isRegistered(userDataPath: string, environmentId: string): Promise<boolean> {
-  return (await listEnvironments(userDataPath)).some(
-    (environment) => environment.id === environmentId
-  )
 }
 
 function refuse(

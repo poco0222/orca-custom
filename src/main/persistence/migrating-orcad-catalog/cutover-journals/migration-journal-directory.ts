@@ -165,7 +165,12 @@ function removeOrphanedTemporaries(dir: string, names: readonly string[]): void 
 /** Oldest-first delta chain; forks or gaps fail closed. */
 export function orderMigrationJournalChain<
   T extends { migrationId: string; supersedesMigrationId?: string }
->(matches: readonly T[], unreadable: (detail: string) => Error, label: string): T[] {
+>(
+  matches: readonly T[],
+  unreadable: (detail: string) => Error,
+  label: string,
+  mode: 'complete' | 'retired-suffix' = 'complete'
+): T[] {
   const superseded = new Set(matches.map((entry) => entry.supersedesMigrationId))
   const heads = matches.filter((entry) => !superseded.has(entry.migrationId))
   if (heads.length > 1) {
@@ -175,11 +180,14 @@ export function orderMigrationJournalChain<
   const chain: T[] = []
   let entry: T | undefined = heads[0]
   while (entry && chain.length <= matches.length) {
-    chain.unshift(entry)
+    chain.push(entry)
     entry = entry.supersedesMigrationId ? byId.get(entry.supersedesMigrationId) : undefined
   }
-  if (chain.length !== matches.length) {
+  if (
+    chain.length !== matches.length ||
+    (mode === 'complete' && chain.at(-1)?.supersedesMigrationId !== undefined)
+  ) {
     throw unreadable(`the journals naming ${label} do not form one chain`)
   }
-  return chain
+  return chain.toReversed()
 }

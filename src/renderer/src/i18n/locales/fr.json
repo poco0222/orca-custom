@@ -2833,6 +2833,7 @@
         "removeSecret": "Supprimer le secret",
         "removeFailed": "Impossible de supprimer le secret {{name}}. Réessayez.",
         "removePartialHosts": "{{name}} supprimé, mais impossible d’effacer les valeurs enregistrées sur : {{hosts}}",
+        "hostHidesSettings": "Orca sur {{host}} est une version antérieure qui ne peut pas indiquer tous les réglages enregistrés pour {{name}}. L’enregistrement pourrait en faire perdre certains. Mettez à jour Orca sur cet hôte, ou effacez la valeur et définissez-la à nouveau.",
         "saveFailed": "Impossible d’enregistrer le secret {{name}}. Réessayez.",
         "providerDisconnected": "Déconnecté",
         "declaredInYaml": "Déclaré dans orca.yaml",
@@ -17552,7 +17553,13 @@
           "editTooLarge": "Ce fichier est trop volumineux pour que {{value0}} enregistre les modifications. Utilisez Source à la place.",
           "saveBlocked": "Impossible d’enregistrer les dernières modifications de {{value0}}.",
           "editsHeld": "{{value0}} envoie des modifications trop vite ; Orca appliquera la plus récente sous peu.",
-          "largeFile": "Fichier volumineux — cela peut prendre un moment."
+          "largeFile": "Fichier volumineux — cela peut prendre un moment.",
+          "reloadWaiting": "{{value0}} doit être rechargé, mais n'a pas encore transmis ses dernières modifications.",
+          "retryFlush": "Réessayer",
+          "reloadAnyway": "Recharger sans elles",
+          "changesNotReturned": "{{value0}} s'est fermé avant de transmettre ses dernières modifications. Orca a conservé les dernières reçues.",
+          "switchBlocked": "Cet éditeur n'a pas encore transmis ses dernières modifications, Orca l'a donc laissé ouvert.",
+          "switchAnyway": "Changer sans elles"
         },
         "PluginBytesCustomEditorSurface": {
           "retry": "Réessayer",

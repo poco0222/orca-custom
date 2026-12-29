@@ -1,12 +1,12 @@
 import { existsSync } from 'node:fs'
 import { isAbsolute, join, resolve } from 'node:path'
 import type { CommandHandler, HandlerContext } from '../dispatch/dispatch'
+import { nextStepsOf } from '../output/next-steps'
 import { printPluginResult, requirePluginPathArg } from './plugin-cli-output'
 import { getPresentNonBlankStringFlag } from '../arguments/flags'
 import { RuntimeClientError } from '../runtime/connection/types'
 import {
   failedUpdatesOf,
-  nextStepsOf,
   perPluginFailureCommands,
   type UpdateFailure
 } from './plugin-approval-rerun'

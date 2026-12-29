@@ -37,7 +37,7 @@ import {
   EMPTY_SETUP_PREVIEW_ROWS,
   useWorkspaceCleanupSetupPreviews
 } from './use-workspace-cleanup-setup-previews'
-import { newRemovals } from './workspace-cleanup-preview-matches'
+import { newRemovals, wereRemovalsReviewed } from './workspace-cleanup-preview-matches'
 import { WorkspaceCleanupProtectionSection } from './workspace-cleanup-protection-section'
 import {
   setWorkspaceCleanupRuleEnabled,
@@ -158,22 +158,7 @@ export default function WorkspaceCleanupSetupDialog(): React.JSX.Element {
       }
       const [freshProposed, freshBaseline] = pair
       const freshRows = newRemovals(freshProposed, freshBaseline)
-      const reviewed = new Map(rows.map((r) => [workspaceCleanupRowKey(r), r.folderKey ?? null]))
-      const keptFolders = new Set(
-        freshRows
-          .filter((r) => kept.has(workspaceCleanupRowKey(r)))
-          .map((r) => r.folderKey)
-          .filter(Boolean)
-      )
-      if (
-        freshRows.some(
-          (r) =>
-            reviewed.get(workspaceCleanupRowKey(r)) !== (r.folderKey ?? null) ||
-            (r.folderKey !== undefined &&
-              heldFolders.has(r.folderKey) &&
-              !keptFolders.has(r.folderKey))
-        )
-      ) {
+      if (!wereRemovalsReviewed(freshRows, rows)) {
         preview.setStagedResult(proposed, freshProposed, freshRows)
         toast.info(
           t(
@@ -201,11 +186,9 @@ export default function WorkspaceCleanupSetupDialog(): React.JSX.Element {
           return
         }
       }
-      confirmed = freshRows.filter(
-        (row) =>
-          !kept.has(workspaceCleanupRowKey(row)) &&
-          !(row.folderKey && keptFolders.has(row.folderKey))
-      )
+      // Only rows the dialog showed, so the host also refuses a branch switched after this check.
+      const stillMatching = new Set(freshRows.map(workspaceCleanupRowKey))
+      confirmed = willDelete.filter((row) => stillMatching.has(workspaceCleanupRowKey(row)))
     }
     if (!mountedRef.current) {
       return

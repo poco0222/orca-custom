@@ -743,6 +743,65 @@ describe('agents on a paired server messaging an agent on this computer', () => 
     expect(access()).toBeNull()
   })
 
+  it.each(['once', 'deny'])(
+    'keeps a completed %s decision across withdrawal and replay',
+    async (decision) => {
+      await listening()
+      const sent = await ask()
+      const messageId = sent.message.id
+      await vi.waitFor(async () => expect(await cards()).toHaveLength(1))
+      const { dispatch_id: conversationId, kind, payload } = queued(messageId)
+      await call('pairedServerAsks.decide', { messageId, decision })
+      const delivered = () => Boolean(rig.computer.db.getPeerMailMessage(messageId))
+      await vi.waitFor(() => expect(delivered() || declined(conversationId, messageId)).toBe(true))
+      await importItem({
+        conversationId,
+        messageId: `withdraw:${messageId}`,
+        kind: 'client_ask_withdraw',
+        payload: { requestId: messageId }
+      })
+      await importItem({ conversationId, messageId, kind, payload })
+      expect(delivered()).toBe(decision === 'once')
+      expect(declined(conversationId, messageId)).toBe(decision === 'deny')
+      expect(await cards()).toHaveLength(0)
+    }
+  )
+
+  it.each(['card', 'admit'])(
+    'withdraws a pending %s only under its original pairing',
+    async (state) => {
+      await (state === 'admit' ? allowed() : listening())
+      const conversationId = 'peerconv_000000000003'
+      const messageId = 'm_withdraw'
+      await importItem({
+        conversationId,
+        messageId,
+        kind: 'client_ask',
+        payload: {
+          to: 'bot:docs',
+          senderLabel: 'Ranger',
+          subject: 'waiting',
+          type: 'question',
+          rootSession: ASKER
+        }
+      })
+      const held = () => getPairedServerAsk(rig.computer.db, messageId)?.state
+      expect(held()).toBe(state)
+      const withdrawal = {
+        conversationId,
+        messageId: 'withdraw:m_withdraw',
+        kind: 'client_ask_withdraw',
+        payload: { requestId: messageId }
+      }
+      const active = activePairedServerAsks(rig.computer.runtime, 'env_s')!
+      await importItem(withdrawal, { ...active, pairing: 'other' })
+      expect.soft(held()).toBe(state)
+      await importItem(withdrawal)
+      expect(held()).toBeUndefined()
+      expect(rig.computer.db.getMessageById(messageId)).toBeFalsy()
+    }
+  )
+
   it('lets only the conversation that sent an ask withdraw it', async () => {
     await listening()
     const sent = await ask()

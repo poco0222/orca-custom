@@ -91,7 +91,8 @@ export function createTerminalTab(
 export function closeTab(
   model: WorkspaceLayoutModel,
   key: string,
-  tabId: string
+  tabId: string,
+  context?: LayoutContext
 ): WorkspaceLayoutModel {
   const workspace = model.workspaces[key]!
   const tab = findTab(workspace, tabId)!
@@ -105,11 +106,11 @@ export function closeTab(
     next.editorFiles &&
     !next.tabs.some((entry) => entry.entityId === tab.entityId)
   ) {
+    const kept = keptAfterEditorClose(workspace, next, tab.entityId)
     next = {
       ...next,
       editorFiles: next.editorFiles.filter(
-        // Keep dropped tabs in the closed-tab list.
-        keptAfterEditorClose(workspace, next, tab.entityId)
+        (file) => kept(file) || (file.readOnly && context?.hasEditorDraft?.(key, file))
       )
     }
   }
@@ -151,7 +152,7 @@ export function closeTabs(
     const workspace = next.workspaces[command.workspace]!
     stopPtyIds.push(...boundPtyIds(workspace, tab))
     stoppedPtys.push(...boundStoppedPtys(workspace, tab))
-    next = closeTab(next, command.workspace, tabId)
+    next = closeTab(next, command.workspace, tabId, context)
     closed.push(tabId)
     if (tab.kind === 'terminal') {
       recorded.push(tab.entityId)
@@ -305,7 +306,8 @@ export function placeContentTab(
   if (!preview) {
     return { model: placed, refused: [] }
   }
-  const closing = closeTabs(placed, { type: 'closeTabs', workspace: key, tabIds: [preview.id] })
+  const tabIds = [preview.id]
+  const closing = closeTabs(placed, { type: 'closeTabs', workspace: key, tabIds }, context)
   return closing.ok
     ? { model: closing.model, refused: closing.result.refused ?? [] }
     : { model: placed, refused: [] }

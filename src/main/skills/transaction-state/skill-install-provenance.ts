@@ -58,7 +58,7 @@ export async function writeSkillStateFile(path: string, value: unknown): Promise
   }
 }
 
-function isReceipt(value: unknown): value is SkillInstallReceiptV1 {
+export function isReceipt(value: unknown): value is SkillInstallReceiptV1 {
   if (!value || typeof value !== 'object') {
     return false
   }
@@ -138,17 +138,32 @@ export async function readSkillInstallReceipt(
   stateDirectory: string,
   canonicalPath: string
 ): Promise<SkillInstallReceiptV1 | null> {
-  try {
-    const parsed: unknown = JSON.parse(
-      await readFile(skillInstallReceiptPath(stateDirectory, canonicalPath), 'utf8')
-    )
-    return isReceipt(parsed) &&
-      normalizedSkillInstallPath(parsed.canonicalPath) === normalizedSkillInstallPath(canonicalPath)
-      ? parsed
-      : null
-  } catch {
+  return readSkillInstallReceiptStrict(stateDirectory, canonicalPath).catch(() => null)
+}
+
+export async function readSkillInstallReceiptStrict(
+  stateDirectory: string,
+  canonicalPath: string
+): Promise<SkillInstallReceiptV1 | null> {
+  const data = await readFile(skillInstallReceiptPath(stateDirectory, canonicalPath), 'utf8').catch(
+    (error: NodeJS.ErrnoException) => {
+      if (error.code === 'ENOENT') {
+        return null
+      }
+      throw error
+    }
+  )
+  if (data === null) {
     return null
   }
+  const parsed: unknown = JSON.parse(data)
+  if (
+    !isReceipt(parsed) ||
+    normalizedSkillInstallPath(parsed.canonicalPath) !== normalizedSkillInstallPath(canonicalPath)
+  ) {
+    throw new Error('skill-install-receipt-invalid')
+  }
+  return parsed
 }
 
 export async function writeSkillInstallReceipt(

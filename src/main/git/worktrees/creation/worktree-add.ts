@@ -269,8 +269,9 @@ async function performAddWorktree(
     options.onCheckoutProgress && !noCheckout
       ? createWorktreeCheckoutProgressReader(options.onCheckoutProgress)
       : null
+  let createdBranch: AddWorktreeResult['createdBranch']
   try {
-    await runWorktreeAddWithMissingRegistrationRecovery({
+    createdBranch = await runWorktreeAddWithMissingRegistrationRecovery({
       repoPath,
       worktreePath,
       branch,
@@ -319,6 +320,7 @@ async function performAddWorktree(
   const { localBaseRefUpdateSuggestion } = baseContext ?? {}
   return {
     result: {
+      createdBranch,
       ...(localBaseRefRefresh ? { localBaseRefRefresh } : {}),
       ...(upstreamWarning ? { upstreamWarning } : {}),
       ...(localBaseRefUpdateSuggestion ? { localBaseRefUpdateSuggestion } : {})

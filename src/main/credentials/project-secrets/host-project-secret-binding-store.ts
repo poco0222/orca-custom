@@ -1,5 +1,4 @@
 import crypto from 'node:crypto'
-import fs from 'node:fs/promises'
 import path from 'node:path'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../shared/execution-host/execution-host'
 import type {
@@ -15,20 +14,17 @@ import {
 } from '../../../shared/project/secrets/project-secret-types'
 import { getSecretStore, hasSecretStore } from '../../../shared/secure-storage/secret-store'
 import { getProfileUserDataPath } from '../../orca-profiles/profile-storage-paths'
+import {
+  readBindingFile,
+  type PersistedSecretBindingsFile
+} from './host-project-secret-binding-store-file'
 import { ProjectSecretResolver } from './project-secret-resolver'
-import { foldBitbucketSshBindings, takeBindingWithShadows } from './bitbucket-binding-fold'
+import { takeBindingWithShadows } from './bitbucket-binding-fold'
 import {
   sealProjectSecretString,
   unsealProjectSecretString,
   writePrivateSecretStoreFile
 } from './project-secret-sealing'
-
-type PersistedSecretBindingsFile = {
-  version: 1
-  bindings: HostProjectSecretBinding[]
-  /** Base64-encoded encrypted blobs keyed by `sealedRef`. Never leaves this host. */
-  sealedBlobs: Record<string, string>
-}
 
 export type SetProjectSecretBindingInput =
   | {
@@ -60,6 +56,16 @@ export type SetProjectSecretBindingInput =
       envVarName: string
     }
 
+// Older dialogs echo the connector default even when editing a binding with its own selector.
+function bindingSelector(
+  input: string | undefined,
+  previous: string | undefined,
+  connector: string | undefined
+): string | undefined {
+  const next = input?.trim()
+  return next === undefined || (next && next === connector?.trim()) ? previous : next
+}
+
 export type ProjectSecretsReadinessSummary = {
   ready: boolean
   entries: ProjectSecretCheckEntry[]
@@ -67,10 +73,6 @@ export type ProjectSecretsReadinessSummary = {
 }
 
 const BINDINGS_FILE_NAME = 'project-secret-bindings.json'
-
-function emptyFile(): PersistedSecretBindingsFile {
-  return { version: 1, bindings: [], sealedBlobs: {} }
-}
 
 /** Host-local persistent store for Project secret bindings.
  * All literal secrets are sealed via the host SecretStore and never cross IPC/RPC. */
@@ -90,8 +92,8 @@ export class HostProjectSecretBindingStore {
   constructor(private readonly filePath?: string) {
     this.resolver = new ProjectSecretResolver({
       readHostVaultSecret: async (sealedRef) => {
-        const blob = (await this.readFile()).sealedBlobs[sealedRef]
-        return blob ? unsealProjectSecretString(blob) : null
+        const blob = (await readBindingFile(this.getFilePath(), 'resolve')).sealedBlobs[sealedRef]
+        return typeof blob === 'string' ? unsealProjectSecretString(blob) : null
       }
     })
   }
@@ -100,39 +102,12 @@ export class HostProjectSecretBindingStore {
     return this.filePath ?? path.join(getProfileUserDataPath(), BINDINGS_FILE_NAME)
   }
 
-  private async readFile(): Promise<PersistedSecretBindingsFile> {
-    try {
-      const raw = await fs.readFile(this.getFilePath(), 'utf8')
-      const parsed: unknown = JSON.parse(raw)
-      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-        // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: parsed is verified non-null object
-        const record = parsed as Partial<PersistedSecretBindingsFile>
-        const rawBindings = Array.isArray(record.bindings) ? record.bindings : []
-        // Strip legacy plaintext hint fields from persisted host-vault bindings on read.
-        const bindings = rawBindings.map((entry) =>
-          entry.value.kind === 'host-vault'
-            ? { ...entry, value: { kind: 'host-vault' as const, sealedRef: entry.value.sealedRef } }
-            : entry
-        )
-        return {
-          version: 1,
-          bindings: foldBitbucketSshBindings(bindings),
-          sealedBlobs:
-            record.sealedBlobs && typeof record.sealedBlobs === 'object' ? record.sealedBlobs : {}
-        }
-      }
-    } catch {
-      // Missing or unreadable file starts empty.
-    }
-    return emptyFile()
-  }
-
   private async writeFile(data: PersistedSecretBindingsFile): Promise<void> {
     await writePrivateSecretStoreFile(this.getFilePath(), JSON.stringify(data, null, 2))
   }
 
   async listSummaries(projectId: string): Promise<ProjectSecretBindingSummary[]> {
-    const data = await this.readFile()
+    const data = await readBindingFile(this.getFilePath())
     return data.bindings
       .filter((entry) => entry.projectId === projectId)
       .map(summarizeSecretBinding)
@@ -143,6 +118,9 @@ export class HostProjectSecretBindingStore {
     connectors?: ProjectSecretConnectorsConfig
   ): Promise<ProjectSecretBindingSummary> {
     return this.runSerializedWrite(async () => {
+      if (!input.projectId.trim()) {
+        throw new Error('Project ID is required')
+      }
       const name = input.name.trim()
       if (!name) {
         throw new Error('Secret name is required')
@@ -155,7 +133,7 @@ export class HostProjectSecretBindingStore {
           throw new Error('1Password connector is disconnected for this project')
         }
       }
-      const data = await this.readFile()
+      const data = await readBindingFile(this.getFilePath())
       const existing = data.bindings.find(
         (entry) => entry.projectId === input.projectId && entry.name === name
       )
@@ -173,22 +151,39 @@ export class HostProjectSecretBindingStore {
         if (!secretId) {
           throw new Error('AWS Secrets Manager secretId is required')
         }
+        const previous = existing?.value.kind === input.kind ? existing.value : undefined
+        const region = (input.region ?? previous?.region)?.trim()
+        const profile = previous
+          ? bindingSelector(
+              input.profile,
+              previous.profile,
+              connectors?.awsSecretsManager?.localProfile
+            )
+          : input.profile?.trim()
         value = {
           kind: 'aws-secrets-manager',
           secretId,
           ...(input.jsonKey?.trim() ? { jsonKey: input.jsonKey.trim() } : {}),
-          ...(input.region?.trim() ? { region: input.region.trim() } : {}),
-          ...(input.profile?.trim() ? { profile: input.profile.trim() } : {})
+          ...(region ? { region } : {}),
+          ...(profile ? { profile } : {})
         }
       } else if (input.kind === 'onepassword') {
         const reference = input.reference.trim()
         if (!reference.startsWith('op://')) {
           throw new Error('1Password reference must start with op://')
         }
+        const account =
+          existing?.value.kind === input.kind
+            ? bindingSelector(
+                input.account,
+                existing.value.account,
+                connectors?.onepassword?.account
+              )
+            : input.account?.trim()
         value = {
           kind: 'onepassword',
           reference,
-          ...(input.account?.trim() ? { account: input.account.trim() } : {})
+          ...(account ? { account } : {})
         }
       } else if (input.kind === 'host-env') {
         const envVarName = input.envVarName.trim()
@@ -222,7 +217,7 @@ export class HostProjectSecretBindingStore {
 
   deleteBinding(projectId: string, name: string): Promise<boolean> {
     return this.runSerializedWrite(async () => {
-      const data = await this.readFile()
+      const data = await readBindingFile(this.getFilePath())
       const taken = takeBindingWithShadows(data.bindings, projectId, name)
       if (taken.removed.length === 0) {
         return false
@@ -255,7 +250,7 @@ export class HostProjectSecretBindingStore {
     if (args.declarations.length === 0) {
       return { ready: true, resolvedEnv: {}, entries: [] }
     }
-    const data = await this.readFile()
+    const data = await readBindingFile(this.getFilePath(), 'resolve')
     const awsConn = args.connectors?.awsSecretsManager
     const opConn = args.connectors?.onepassword
     const bindings = data.bindings

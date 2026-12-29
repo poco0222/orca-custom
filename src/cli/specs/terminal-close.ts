@@ -9,6 +9,7 @@ export const TERMINAL_CLOSE_COMMAND_SPEC: CommandSpec = {
     'orca terminal close ([--terminal <handle>] [--tab] | --worktree <selector> --all) [--json]',
   allowedFlags: [...GLOBAL_FLAGS, 'terminal', 'tab', 'worktree', 'all'],
   notes: [
+    'On a remote server, specify --terminal <handle> or use --worktree <selector> --all.',
     'Without --all, closes one terminal pane/session; add --tab to close its whole tab.',
     'With --worktree <selector> --all, stops every terminal process owned by that workspace and durably removes its terminal tabs, layouts, and resume records.',
     'Use workspace Sleep when the terminals and agent sessions should resume later.'

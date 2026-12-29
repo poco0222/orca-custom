@@ -489,22 +489,89 @@ describe('agents here messaging agents on a paired computer', () => {
     expect(db.getInbox(10)).toEqual([])
   })
 
-  it("withdraws a deleted chat's asks: drops the one not taken yet, withdraws the one taken", async () => {
+  it("withdraws a deleted chat's acknowledged and unacknowledged asks", async () => {
     await pull()
     await ask({ type: 'question' })
     const [taken] = (await pull()).items
     await fromClient('orchestration.peerMailAck', {
       acknowledgments: [{ conversationId: taken!.conversationId, throughSequence: taken!.sequence }]
     })
-    await ask({ type: 'question', subject: 'Not taken yet' })
+    await ask({ type: 'question', subject: 'ACK lost' })
+    const [unacked] = (await pull()).items
+    withdrawClientAsksOf(runtime, ['term_s'])
+    expect((await pull()).items).toHaveLength(2)
 
     withdrawClientAsksOf(runtime, ['term_s'])
 
     const items = (await pull()).items
     expect(items.map((item) => [item.kind, JSON.parse(item.payload)])).toEqual([
+      ['client_ask_withdraw', { requestId: unacked!.messageId }],
       ['client_ask_withdraw', { requestId: taken!.messageId }]
     ])
     expect(db.db.prepare('SELECT COUNT(*) AS n FROM peer_questions_out').get()).toEqual({ n: 0 })
+  })
+
+  it('stops retransmission even if historical withdrawals would fill the queue', async () => {
+    await pull()
+    await ask({ type: 'question' })
+    const [original] = (await pull()).items
+    for (let n = 0; n < 256; n++) {
+      const row = db.enqueueFederationRelay({
+        dispatchId: original!.conversationId,
+        direction: 'to_worker',
+        kind: 'client_ask',
+        messageId: `old_${n}`,
+        payload: '{}'
+      })
+      db.db
+        .prepare(
+          "UPDATE federation_relay_items SET acked_at = datetime('now') WHERE dispatch_id = ? AND sequence = ?"
+        )
+        .run(row.dispatch_id, row.sequence)
+    }
+    withdrawClientAsksOf(runtime, ['term_s'])
+    expect((await pull()).items[0]).toMatchObject({
+      kind: 'client_ask_withdraw',
+      messageId: `withdraw:${original!.messageId}`
+    })
+  })
+
+  it('replaces a pending ask in a full queue without consuming another slot', async () => {
+    await pull()
+    await ask({ type: 'question' })
+    const [original] = (await pull()).items
+    const conversationId = original!.conversationId
+    for (let n = 0; n < 255; n++) {
+      db.enqueueFederationRelay({
+        dispatchId: conversationId,
+        direction: 'to_worker',
+        kind: 'client_reply',
+        messageId: `reply_${n}`,
+        payload: '{}'
+      })
+    }
+    withdrawClientAsksOf(runtime, ['term_s'])
+    const pending = db.db
+      .prepare(
+        `SELECT kind, COUNT(*) AS n FROM federation_relay_items
+       WHERE dispatch_id = ? AND direction = 'to_worker' AND acked_at IS NULL GROUP BY kind ORDER BY kind`
+      )
+      .all(conversationId)
+    expect(pending).toEqual([
+      { kind: 'client_ask_withdraw', n: 1 },
+      { kind: 'client_reply', n: 255 }
+    ])
+  })
+
+  it('rolls back retiring an ask if the withdrawal cannot be queued', async () => {
+    await pull()
+    await ask({ type: 'question' })
+    const [original] = (await pull()).items
+    db.db.exec(`CREATE TEMP TRIGGER refuse_withdraw BEFORE INSERT ON federation_relay_items
+      WHEN NEW.kind = 'client_ask_withdraw' BEGIN SELECT RAISE(ABORT, 'queue failed'); END`)
+    withdrawClientAsksOf(runtime, ['term_s'])
+    expect((await pull()).items).toEqual([original])
+    expect(db.db.prepare('SELECT COUNT(*) AS n FROM peer_questions_out').get()).toEqual({ n: 1 })
   })
 
   it('never starts a pull loop toward a paired computer', async () => {

@@ -5,7 +5,7 @@ import { cn } from '@/lib/class-names'
 import {
   uploadProgressPercent,
   type NativeChatStagedUploadState
-} from '../drafts/native-chat-staged-uploads'
+} from '../drafts/native-chat-staged-upload-states'
 import { NativeChatUploadProgressRing } from './NativeChatUploadProgressRing'
 
 /** The card's single open target; its label starts the card's accessible name and its tooltip says where it goes. */

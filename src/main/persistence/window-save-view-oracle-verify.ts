@@ -12,7 +12,10 @@ import {
   patchStoredSession,
   type TouchedSessionRecords
 } from '../../shared/workspace-layout/persistence/workspace-layout-record-patch'
-import { saveWorkspaceLayout } from '../../shared/workspace-layout/persistence/workspace-layout-save'
+import {
+  saveWorkspaceLayout,
+  removeSettledDraftRows
+} from '../../shared/workspace-layout/persistence/workspace-layout-save'
 import type { WorkspaceLayoutModel } from '../../shared/workspace-layout/workspace-layout-model'
 import type { WorkspaceSessionState } from '../../shared/workspace-session/workspace-session-state-types'
 import { isMainLayoutCacheOracleEnabled } from '../runtime/terminal/surface/layout-cache-oracle-gate'
@@ -52,6 +55,7 @@ export function verifySlicedViewRecordMergeOracle(args: {
     ...withWindowViewRecord(fullLoaded, args.record, args.saved),
     layout: args.withVisitedRowOwners(fullLoaded.layout, args.saved.lastVisitedAtByWorktreeId)
   })
+  removeSettledDraftRows(fullJoined, fullLoaded, args.record.workspaces)
   const fullTouched: TouchedSessionRecords | undefined = args.actualTouched ? new Map() : undefined
   const fullSession = patchStoredSession(
     args.stored,

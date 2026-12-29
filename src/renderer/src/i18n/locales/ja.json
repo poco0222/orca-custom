@@ -2160,6 +2160,7 @@
         "removeSecret": "シークレットを削除",
         "removeFailed": "シークレット {{name}} を削除できませんでした。もう一度お試しください。",
         "removePartialHosts": "{{name}} を削除しましたが、次のホストで保存された値をクリアできませんでした：{{hosts}}",
+        "hostHidesSettings": "{{host}} の Orca はバージョンが古く、{{name}} に保存されている設定をすべて取得できないため、保存すると一部が失われる可能性があります。そのホストの Orca を更新するか、値をクリアしてから設定し直してください。",
         "saveFailed": "シークレット {{name}} を保存できませんでした。もう一度お試しください。",
         "providerDisconnected": "未接続",
         "declaredInYaml": "orca.yaml で宣言済み",
@@ -16655,7 +16656,13 @@
           "editTooLarge": "このファイルは大きすぎるため、{{value0}} では変更を保存できません。代わりにソースを使用してください。",
           "saveBlocked": "{{value0}} からの最新の変更を保存できませんでした。",
           "editsHeld": "{{value0}} からの変更の送信が速すぎます。Orca はまもなく最新の変更を適用します。",
-          "largeFile": "大きなファイルです。少し時間がかかる場合があります。"
+          "largeFile": "大きなファイルです。少し時間がかかる場合があります。",
+          "reloadWaiting": "{{value0}} の再読み込みが必要ですが、最新の変更がまだ渡されていません。",
+          "retryFlush": "再試行",
+          "reloadAnyway": "変更を破棄して再読み込み",
+          "changesNotReturned": "{{value0}} は最新の変更を渡す前に終了しました。Orca は最後に受け取った変更を保持しています。",
+          "switchBlocked": "このエディターは最新の変更をまだ渡していないため、Orca は開いたままにしました。",
+          "switchAnyway": "変更を破棄して切り替え"
         },
         "PluginBytesCustomEditorSurface": {
           "retry": "再試行",

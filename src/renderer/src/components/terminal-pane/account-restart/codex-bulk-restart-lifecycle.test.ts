@@ -145,11 +145,11 @@ describe('codex bulk restart lifecycle, consent binding, and retargeting invaria
     vi.spyOn(toast, 'info').mockImplementation(() => 'toast-1')
     queueValidatedCodexBulkRestarts(useAppStore.getState(), {
       originPtyId: 'pty-1',
-      runtimeLaneKey: 'local|host',
       destinationAccount: { id: 'acct-b', label: 'Account B' },
       survivors: [
         {
           ptyId: 'pty-1',
+          runtimeLaneKey: 'local|host',
           worktreeId: 'wt-a',
           tabId: 'tab-1',
           leafId: LEAF_1,
@@ -158,6 +158,7 @@ describe('codex bulk restart lifecycle, consent binding, and retargeting invaria
         },
         {
           ptyId: 'pty-2',
+          runtimeLaneKey: 'local|host',
           worktreeId: 'wt-a',
           tabId: 'tab-2',
           leafId: LEAF_2,
@@ -215,11 +216,11 @@ describe('codex bulk restart lifecycle, consent binding, and retargeting invaria
   it('rejects claim on PTY rebind migration, active-account retargeting (including hosted WSL), or delayed busy/fresh escalation (D2-3, C1)', () => {
     queueValidatedCodexBulkRestarts(useAppStore.getState(), {
       originPtyId: 'pty-1',
-      runtimeLaneKey: 'local|host',
       destinationAccount: { id: 'acct-b', label: 'Account B' },
       survivors: [
         {
           ptyId: 'pty-1',
+          runtimeLaneKey: 'local|host',
           worktreeId: 'wt-a',
           tabId: 'tab-1',
           leafId: LEAF_1,
@@ -257,16 +258,35 @@ describe('codex bulk restart lifecycle, consent binding, and retargeting invaria
       }).allowed
     ).toBe(false)
 
-    // Restore pty-1 and verify local busy escalation fails claim (D2-3).
-    useAppStore.setState((s) => ({
+    // An idle pane whose status is gone is unknown, so its claim fails even with a new chat consented.
+    const consented = useAppStore.getState().codexRestartNoticeByPtyId['pty-replaced']
+    useAppStore.setState({
       codexRestartNoticeByPtyId: {
-        'pty-1': s.codexRestartNoticeByPtyId['pty-replaced']
+        'pty-1': {
+          ...consented,
+          restartConsent: { ...consented.restartConsent!, wasFresh: true }
+        }
       },
       terminalLayoutsByTabId: { 'tab-1': makeLayout(LEAF_1, 'pty-1') },
+      agentStatusByPaneKey: acceptedAgentStatuses()
+    })
+    expect(
+      verifyCodexBulkRestartConsentAtClaim(useAppStore.getState(), {
+        ptyId: 'pty-1',
+        worktreeId: 'wt-a',
+        tabId: 'tab-1',
+        leafId: LEAF_1,
+        startupCwd: null
+      }).allowed
+    ).toBe(false)
+
+    // Restore pty-1 and verify local busy escalation fails claim (D2-3).
+    useAppStore.setState({
+      codexRestartNoticeByPtyId: { 'pty-1': consented },
       agentStatusByPaneKey: acceptedAgentStatuses([
         [makePaneKey('tab-1', LEAF_1), makeDoneCodexStatus('tab-1', LEAF_1, { state: 'working' })]
       ])
-    }))
+    })
     expect(
       verifyCodexBulkRestartConsentAtClaim(useAppStore.getState(), {
         ptyId: 'pty-1',

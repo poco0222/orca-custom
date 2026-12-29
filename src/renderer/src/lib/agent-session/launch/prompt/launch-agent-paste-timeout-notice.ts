@@ -11,7 +11,7 @@ export function createPasteReadinessTimeoutNotice(args: {
   tabId: string
   agent: TuiAgent
   submitted: boolean
-  /** Text the user typed that only lives here; the toast offers it back instead of losing it. */
+  /** Text that only lives here; the toast offers it back, even after a workspace switch. */
   droppedText?: string
 }): {
   onTimeout: () => void
@@ -72,7 +72,10 @@ export function notifyAgentExitedBeforeLaunchPrompt(agent: TuiAgent, prompt: str
   })
 }
 
-function copyDroppedTextAction(text: string): { action: { label: string; onClick: () => void } } {
+/** Toast option that offers unsent text back. */
+export function copyDroppedTextAction(text: string): {
+  action: { label: string; onClick: () => void }
+} {
   return {
     action: {
       label: translate('menu.copy', 'Copy'),

@@ -26,7 +26,7 @@ import {
   type LayoutTerminalCreation,
   type WorkspaceLayout
 } from '../workspace-layout-model'
-import { editorFileKey } from '../editor-tabs/workspace-layout-editor-tab-file'
+import { editorFileKey, openEditorFiles } from '../editor-tabs/workspace-layout-editor-tab-file'
 import { tabExecutionHostId } from '../editor-tabs/workspace-layout-tab-host'
 import type { LayoutEditorView } from '../editor-tabs/layout-editor-view'
 
@@ -248,7 +248,7 @@ export function publishWorkspaceLayout(
     groups: workspace.groups.map((group) => ({ id: group.id, tabIds: [...group.tabOrder] })),
     ...(workspace.groupLayout ? { groupLayout: workspace.groupLayout } : {}),
     tabs: tabsInOrder(workspace).map((tab) => publishTab(tab, workspace, hostId)),
-    editorFiles: (workspace.editorFiles ?? []).map(publishEditorFile),
+    editorFiles: openEditorFiles(workspace).map(publishEditorFile),
     ...(publishedDrafts ? { editorDrafts: publishedDrafts } : {}),
     browserTabs: (workspace.browserTabs ?? []).map((tab) => ({
       id: tab.id,

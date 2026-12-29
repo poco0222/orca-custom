@@ -1,3 +1,4 @@
+import { assertWorktreeRemovalReady } from './worktree-removal-readiness'
 import { canonicalWorktreePath } from '../../git/worktrees/catalog/worktree-path-comparison'
 import {
   isPathInsideOrEqual,
@@ -73,6 +74,9 @@ function beginRemovalSensitiveInstall(
   connectionId: string | undefined,
   createRemovalError: () => Error
 ): RemovalSensitiveInstall {
+  if (connectionId === undefined) {
+    assertWorktreeRemovalReady()
+  }
   const normalizedRoot = removalRootComparisonKey(rootPath, connectionId)
   // PTY worktree and cwd roots may overlap; both must respect active removal fences.
   if (

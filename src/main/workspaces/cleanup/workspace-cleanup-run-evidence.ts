@@ -112,8 +112,7 @@ async function scanTargets(
   return candidates
 }
 
-/** Every workspace this process owns, with the evidence the evaluator reads; one id narrows it for a
- * re-check, to that workspace and its folder siblings as listed now when `withFolderSiblings` is set. */
+/** Every workspace this process owns, with the evidence the evaluator reads; one id narrows it to a single recheck. */
 export async function collectWorkspaceCleanupWorkspaces(args: {
   store: RuntimeStore
   runtime: OrcaRuntimeService
@@ -122,7 +121,6 @@ export async function collectWorkspaceCleanupWorkspaces(args: {
   /** Wall-clock reader evaluated after Git/bot-item reads so closed-review TTL checks use decision time. */
   reviewNow?: () => number
   worktreeId?: string
-  withFolderSiblings?: boolean
   /** Narrows a full listing to every owned member of one local folder for a group recheck. */
   folderKey?: string
   /** Narrows a scoped pass to selected worktrees plus their local folder siblings. */
@@ -151,8 +149,7 @@ export async function collectWorkspaceCleanupWorkspaces(args: {
       return []
     }
     // A targeted re-check projects only its worktree; a folder re-check projects once for the group.
-    const needsFullListing = Boolean(args.withFolderSiblings || folderKey)
-    const scopedWorktreeId = needsFullListing ? undefined : worktreeId
+    const scopedWorktreeId = folderKey ? undefined : worktreeId
     const { policies, anyRuleEnabled, anyGeneralRuleEnabled } = resolveWorkspaceCleanupPolicyScope({
       repos,
       globalRules,

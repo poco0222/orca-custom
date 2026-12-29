@@ -1,3 +1,4 @@
+import { assertWorktreeRemovalReady, worktreeRemovalBlocked } from './worktree-removal-readiness'
 import { WorktreeRemovalReservations } from './worktree-removal-reservations'
 import { lstat } from 'node:fs/promises'
 import { getErrorCode } from '../../git/worktrees/worktree-operation-options'
@@ -144,7 +145,7 @@ export async function worktreeCheckoutExists(worktreePath: string): Promise<bool
 }
 
 export function hasPendingWorktreeRemovals(): boolean {
-  return pendingWorktreeRemovals.size > 0
+  return worktreeRemovalBlocked() || pendingWorktreeRemovals.size > 0
 }
 
 /** Record the moved-aside trash path on the active removal before recursive deletion begins. */
@@ -167,6 +168,7 @@ export function findPendingWorktreeRemovalConflict(
   repoPath: string,
   target: { worktreePath?: string; branch?: string }
 ): WorktreeRemovalRecord | undefined {
+  assertWorktreeRemovalReady()
   const branch = target.branch?.replace(/^refs\/heads\//, '')
   for (const removal of [...pendingWorktreeRemovals.values(), ...failedWorktreeRemovals.values()]) {
     if (!areWorktreePathsEqual(removal.repoPath, repoPath)) {

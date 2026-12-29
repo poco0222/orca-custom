@@ -110,8 +110,6 @@ function lineageFixture(
     children?: Worktree[]
     lineageParentByChildId?: Record<string, Worktree>
     repos?: Repo[]
-    /** Omit a worktree from gitStatusByWorktree to exercise live hydration via window.api.git.status. */
-    uncachedWorktreeIds?: string[]
     dirtyByWorktreeId?: Record<string, GitStatusEntry[]>
     statusByPath?: Record<string, GitStatusResult>
     pendingStatusPaths?: string[]
@@ -128,7 +126,6 @@ function lineageFixture(
   const children = options.children ?? [childOne, childTwo]
   const all = [parent, ...children]
   const repos = options.repos ?? [appRepo]
-  const uncached = new Set(options.uncachedWorktreeIds ?? [])
   const pendingStatus = new Set(options.pendingStatusPaths ?? [])
   const pendingLocal = new Set(options.pendingLocalFilePaths ?? [])
   const unsupportedLocal = new Set(options.unsupportedLocalFilePaths ?? [])
@@ -154,10 +151,8 @@ function lineageFixture(
   for (const w of all) {
     ;(worktreesByRepo[w.repoId] ??= []).push(w)
   }
-  const gitStatusByWorktree = Object.fromEntries(
-    all
-      .filter((w) => !uncached.has(w.id) && !w.hostId)
-      .map((w) => [w.id, options.dirtyByWorktreeId?.[w.id] ?? []])
+  const dirtyByPath = new Map(
+    all.map((worktree) => [worktree.path, options.dirtyByWorktreeId?.[worktree.id] ?? []])
   )
 
   return defineFixture({
@@ -166,7 +161,6 @@ function lineageFixture(
       repos,
       worktreesByRepo,
       worktreeLineageById: lineageEntries,
-      gitStatusByWorktree,
       deleteStateByWorktreeId: options.deleteState ? { [parent.id]: options.deleteState } : {},
       activeModal: 'delete-worktree',
       modalData:
@@ -189,7 +183,7 @@ function lineageFixture(
           return options.statusByPath[worktreePath]
         }
         return {
-          entries: [],
+          entries: dirtyByPath.get(worktreePath) ?? [],
           conflictOperation: 'unknown'
         }
       }
@@ -233,7 +227,6 @@ export const localOnlyFiles = lineageFixture({
 })
 
 export const dirtyAndUnavailableSibling = lineageFixture({
-  uncachedWorktreeIds: [childTwo.id],
   dirtyByWorktreeId: { [childOne.id]: dirtyEntries },
   statusByPath: {
     [childTwo.path]: {
@@ -252,7 +245,6 @@ export const dirtyAndUnavailableSibling = lineageFixture({
 
 export const scanPending = lineageFixture(
   {
-    uncachedWorktreeIds: [childOne.id, childTwo.id],
     pendingStatusPaths: [childOne.path, childTwo.path],
     pendingLocalFilePaths: [parentWorktree.path, childOne.path, childTwo.path],
     heightClassName: 'h-[500px]'
@@ -343,7 +335,6 @@ export const positiveSubtotalWithUnsupportedSibling = lineageFixture({
 })
 
 export const positiveSubtotalWithPendingSibling = lineageFixture({
-  uncachedWorktreeIds: [childTwo.id],
   dirtyByWorktreeId: { [childOne.id]: dirtyEntries },
   pendingStatusPaths: [childTwo.path],
   pendingLocalFilePaths: [childTwo.path],

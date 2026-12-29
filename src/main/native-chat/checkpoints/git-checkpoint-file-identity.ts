@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { lstat, open, readdir, readlink, realpath } from 'node:fs/promises'
 import path from 'node:path'
 import { gitStreamStdout } from '../../git/command-runner/git-stream-stdout'
+import { isAbsentFsError } from './git-checkpoint-attributes-guard'
 import { checkpointWslDistro, runCheckpointGit } from './git-checkpoint-env'
 export {
   isSafeWslHostPosixPath,
@@ -18,7 +19,10 @@ export async function pathStatFingerprint(hostPath: string): Promise<string> {
   try {
     const info = await lstat(hostPath, { bigint: true })
     return `${info.dev}:${info.ino}:${info.mode}:${info.size}:${info.mtimeNs}:${info.ctimeNs}`
-  } catch {
+  } catch (error) {
+    if (!isAbsentFsError(error)) {
+      throw error
+    }
     return 'absent'
   }
 }

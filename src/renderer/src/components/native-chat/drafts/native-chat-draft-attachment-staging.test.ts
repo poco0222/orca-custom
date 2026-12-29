@@ -18,7 +18,7 @@ import {
 import {
   getNativeChatStagedUploadState,
   retryNativeChatStagedUpload
-} from './native-chat-staged-uploads'
+} from './native-chat-staged-upload-states'
 import {
   readNativeChatComposerDraft,
   updateNativeChatComposerDraft
@@ -128,7 +128,7 @@ describe('native-chat staged remote uploads', () => {
     await startNativeChatStagedUploads(scope, OWNER, ['/tmp/clip.mov'])
     expect(uploadMocks.upload).toHaveBeenCalledTimes(1)
     const requestId = String(uploadMocks.upload.mock.calls[0]?.[2] ?? '')
-    expect(getNativeChatStagedUploadState('/tmp/clip.mov')).toEqual({
+    expect(getNativeChatStagedUploadState(scope, '/tmp/clip.mov')).toEqual({
       status: 'uploading',
       sentBytes: 0,
       totalBytes: 0,
@@ -141,7 +141,7 @@ describe('native-chat staged remote uploads', () => {
       sentBytes: 99,
       totalBytes: 100
     })
-    expect(getNativeChatStagedUploadState('/tmp/clip.mov')).toMatchObject({ sentBytes: 0 })
+    expect(getNativeChatStagedUploadState(scope, '/tmp/clip.mov')).toMatchObject({ sentBytes: 0 })
 
     progressListener?.({
       requestId,
@@ -149,7 +149,7 @@ describe('native-chat staged remote uploads', () => {
       sentBytes: 50,
       totalBytes: 100
     })
-    expect(getNativeChatStagedUploadState('/tmp/clip.mov')).toMatchObject({
+    expect(getNativeChatStagedUploadState(scope, '/tmp/clip.mov')).toMatchObject({
       sentBytes: 50,
       totalBytes: 100
     })
@@ -172,7 +172,7 @@ describe('native-chat staged remote uploads', () => {
     const result = await prepared
     expect(uploadMocks.upload).toHaveBeenCalledTimes(1)
     expect(result.text).toBe('@/host/agent-session-attachments/u1/clip.mov')
-    expect(getNativeChatStagedUploadState('/tmp/clip.mov')).toBeUndefined()
+    expect(getNativeChatStagedUploadState(scope, '/tmp/clip.mov')).toBeUndefined()
     captured.release()
   })
 
@@ -187,7 +187,7 @@ describe('native-chat staged remote uploads', () => {
     await vi.waitFor(() => expect(uploadMocks.abort).toHaveBeenCalledWith(requestId))
     pending.reject(new Error('Aborted'))
     await Promise.resolve()
-    expect(getNativeChatStagedUploadState('/tmp/drop.mov')).toBeUndefined()
+    expect(getNativeChatStagedUploadState(scope, '/tmp/drop.mov')).toBeUndefined()
   })
 
   it('marks failure, supports Retry, and keeps staged files when a failed send returns to the draft', async () => {
@@ -201,7 +201,7 @@ describe('native-chat staged remote uploads', () => {
     stageNativeChatDraftFile(scope, '/tmp/shot.png')
     await startNativeChatStagedUploads(scope, OWNER, ['/tmp/shot.png'])
     await vi.waitFor(() =>
-      expect(getNativeChatStagedUploadState('/tmp/shot.png')).toMatchObject({
+      expect(getNativeChatStagedUploadState(scope, '/tmp/shot.png')).toMatchObject({
         status: 'failed',
         reason: 'Link dropped'
       })
@@ -217,10 +217,17 @@ describe('native-chat staged remote uploads', () => {
       images: [{ id: 'i1', path: '/tmp/shot.png' }]
     })
     captured.release()
-    expect(getNativeChatStagedUploadState('/tmp/shot.png')).toMatchObject({ status: 'failed' })
+    expect(getNativeChatStagedUploadState(scope, '/tmp/shot.png')).toMatchObject({
+      status: 'failed'
+    })
 
-    retryNativeChatStagedUpload('/tmp/shot.png')
-    await vi.waitFor(() => expect(getNativeChatStagedUploadState('/tmp/shot.png')).toBeUndefined())
+    const failed = getNativeChatStagedUploadState(scope, '/tmp/shot.png')
+    if (failed?.status === 'failed') {
+      retryNativeChatStagedUpload(failed)
+    }
+    await vi.waitFor(() =>
+      expect(getNativeChatStagedUploadState(scope, '/tmp/shot.png')).toBeUndefined()
+    )
     expect(uploadMocks.upload).toHaveBeenCalledTimes(2)
   })
 
@@ -229,7 +236,7 @@ describe('native-chat staged remote uploads', () => {
     stageNativeChatDraftFile(scope, '/tmp/too-big.png')
     await startNativeChatStagedUploads(scope, OWNER, ['/tmp/too-big.png'])
     await vi.waitFor(() =>
-      expect(getNativeChatStagedUploadState('/tmp/too-big.png')).toMatchObject({
+      expect(getNativeChatStagedUploadState(scope, '/tmp/too-big.png')).toMatchObject({
         status: 'failed',
         reason: 'Upload failed.'
       })
@@ -244,7 +251,7 @@ describe('native-chat staged remote uploads', () => {
     stageNativeChatDraftFile(scope, '/tmp/dropped.png')
     await startNativeChatStagedUploads(scope, OWNER, ['/tmp/dropped.png'])
     await vi.waitFor(() =>
-      expect(getNativeChatStagedUploadState('/tmp/dropped.png')).toMatchObject({
+      expect(getNativeChatStagedUploadState(scope, '/tmp/dropped.png')).toMatchObject({
         status: 'failed',
         reason: "Can't reach Remote Mac",
         unreachable: true
@@ -259,9 +266,13 @@ describe('native-chat staged remote uploads', () => {
     stageNativeChatDraftFile(scope, '/tmp/missing.png')
     await startNativeChatStagedUploads(scope, OWNER, ['/tmp/missing.png'])
     await vi.waitFor(() =>
-      expect(getNativeChatStagedUploadState('/tmp/missing.png')).toMatchObject({ status: 'failed' })
+      expect(getNativeChatStagedUploadState(scope, '/tmp/missing.png')).toMatchObject({
+        status: 'failed'
+      })
     )
-    expect(getNativeChatStagedUploadState('/tmp/missing.png')).not.toHaveProperty('unreachable')
+    expect(getNativeChatStagedUploadState(scope, '/tmp/missing.png')).not.toHaveProperty(
+      'unreachable'
+    )
     expect(uploadMocks.upload).toHaveBeenCalledTimes(3)
 
     host.state = 'connected'
@@ -276,12 +287,16 @@ describe('native-chat staged remote uploads', () => {
     // A second regain before the retry starts repeats nothing.
     host.regained.get(OWNER.environmentId)?.forEach((listener) => listener())
     await vi.waitFor(() =>
-      expect(getNativeChatStagedUploadState('/tmp/dropped.png')).toBeUndefined()
+      expect(getNativeChatStagedUploadState(scope, '/tmp/dropped.png')).toBeUndefined()
     )
     expect(uploadMocks.upload).toHaveBeenCalledTimes(1)
     expect(uploadMocks.upload.mock.calls[0]?.[0]).toEqual(['/tmp/dropped.png'])
-    expect(getNativeChatStagedUploadState('/tmp/too-big.png')).toMatchObject({ status: 'failed' })
-    expect(getNativeChatStagedUploadState('/tmp/missing.png')).toMatchObject({ status: 'failed' })
+    expect(getNativeChatStagedUploadState(scope, '/tmp/too-big.png')).toMatchObject({
+      status: 'failed'
+    })
+    expect(getNativeChatStagedUploadState(scope, '/tmp/missing.png')).toMatchObject({
+      status: 'failed'
+    })
     // Nothing waits on the host any more, so its watch is gone.
     expect(host.regained.get(OWNER.environmentId)?.size ?? 0).toBe(0)
   })
@@ -338,7 +353,7 @@ describe('native-chat staged remote uploads', () => {
         .join(' '),
       images: []
     })
-    expect(getNativeChatStagedUploadState('/tmp/f5.bin')).toBeUndefined()
+    expect(getNativeChatStagedUploadState(scope, '/tmp/f5.bin')).toBeUndefined()
 
     inflight[0]!.resolve({
       uploaded: [{ sourcePath: '/tmp/f1.bin', path: '/host/agent-session-attachments/u1/f1.bin' }],
@@ -387,7 +402,7 @@ describe('native-chat staged remote uploads', () => {
     stallAbort.abort('stalled')
     await expect(attempt1).rejects.toThrow('Upload stalled.')
     await vi.waitFor(() => expect(uploadMocks.abort).toHaveBeenCalledWith(firstRequestId))
-    expect(getNativeChatStagedUploadState('/tmp/stall.mov')).toMatchObject({
+    expect(getNativeChatStagedUploadState(scope, '/tmp/stall.mov')).toMatchObject({
       status: 'failed',
       reason: 'Upload stalled'
     })
@@ -423,7 +438,7 @@ describe('native-chat staged remote uploads', () => {
     dismissUnshared.abort('dismiss')
     await expect(attempt3).rejects.toThrow('Upload cancelled.')
     await vi.waitFor(() => expect(uploadMocks.abort).toHaveBeenCalledWith(secondRequestId))
-    expect(getNativeChatStagedUploadState('/tmp/stall.mov')).toBeUndefined()
+    expect(getNativeChatStagedUploadState(scope, '/tmp/stall.mov')).toBeUndefined()
     captured.release()
     first.reject(new Error('aborted'))
     retry.reject(new Error('aborted'))
@@ -529,7 +544,7 @@ describe('native-chat staged remote uploads', () => {
         }
       ]
     })
-    expect(getNativeChatStagedUploadState(movPath)).toBeUndefined()
+    expect(getNativeChatStagedUploadState(draftScope, movPath)).toBeUndefined()
     expect(isNativeChatStagedUploadPath(movPath)).toBe(true)
 
     pendingUpload.reject(new Error('Aborted'))
@@ -563,7 +578,7 @@ describe('native-chat staged remote uploads', () => {
     await vi.waitFor(() => expect(uploadMocks.abort).toHaveBeenCalledWith(requestId))
     pending.reject(new Error('Aborted'))
     await Promise.resolve()
-    expect(getNativeChatStagedUploadState(pastePath)).toBeUndefined()
+    expect(getNativeChatStagedUploadState(scope, pastePath)).toBeUndefined()
   })
 
   it('stages restored files under the moved scope when the draft moves during restore resolution', async () => {

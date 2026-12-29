@@ -26,7 +26,7 @@ import { useIsNativeChatStagedFileInScope } from '../../drafts/native-chat-draft
 import {
   uploadProgressPercent,
   useNativeChatStagedUploadState
-} from '../../drafts/native-chat-staged-uploads'
+} from '../../drafts/native-chat-staged-upload-states'
 
 /** A thumbnail that asks to open the viewer; it reads its image only near the viewport. `className`
  *  sizes the tile (80 px squares by default) and `imageClassName` fits the image in it. */
@@ -125,7 +125,7 @@ function NativeChatImageTileContent({
   if (stagedNow && block.path && wasStagedPath !== block.path) {
     setWasStagedPath(block.path)
   }
-  const uploadState = useNativeChatStagedUploadState(block.path)
+  const uploadState = useNativeChatStagedUploadState(stagedScope, block.path)
   const uploadProgress = uploadProgressPercent(uploadState)
   const uploadFailed = uploadState?.status === 'failed'
   const effectiveContext = stagedNow

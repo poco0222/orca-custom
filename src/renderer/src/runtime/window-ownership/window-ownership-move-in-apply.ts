@@ -7,6 +7,10 @@ import {
 import { collectLeafIds } from '../../../../shared/workspace-layout/terminal-topology/terminal-pane-layout-tree'
 import type { WorkspaceSessionState } from '../../../../shared/workspace-session/workspace-session-state-types'
 import type { AppState } from '@/store/types'
+import {
+  unrestoredDraftFiles,
+  withAddedStrandedDrafts
+} from '@/lib/workspace/persistence/stranded-editor-drafts'
 import type { MovedInRuntimeWorkspace } from './window-ownership-move-in-detection'
 
 type RehydrationStore = {
@@ -131,6 +135,19 @@ function mergeNonClobberingMainOwnedState(
   }
   if (nextFrontmatter) {
     patch.markdownFrontmatterVisible = nextFrontmatter
+  }
+  // Frames carry writable drafts only, so this window's next save would drop a read-only row's text.
+  const nextStranded = workspaceKeys.reduce(
+    (stranded, key) =>
+      withAddedStrandedDrafts(
+        stranded,
+        key,
+        unrestoredDraftFiles(session.openFilesByWorktree?.[key] ?? [])
+      ),
+    fresh.strandedEditorDrafts
+  )
+  if (nextStranded !== fresh.strandedEditorDrafts) {
+    patch.strandedEditorDrafts = nextStranded
   }
   if (allStillOwned.length > 0 && session.lastVisitedAtByWorktreeId) {
     let nextVisited: AppState['lastVisitedAtByWorktreeId'] | null = null

@@ -226,27 +226,26 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         })
       }
       function clearTimer() { if (timer !== null) { clearTimeout(timer); timer = null } }
-      function rebase(next) {
+      function rebase(next, outside = decode(next.content)) {
         doc = next
-        base = decode(next.content)
+        base = outside
         baseContent = next.content
         baseVersion = next.version
         return base
       }
       function refused(error) {
         if (disposed || !error || error.code !== 'conflict' || doc.version === baseVersion) throw error
-        var previous = base
-        var mine = value
-        var outside = rebase(doc)
+        var outside = decode(doc.content)
+        var merged = merge ? merge(base, outside, value) : outside
+        rebase(doc, outside)
+        value = merged
         // Without merge the outside document wins: an agent's write must never be lost silently.
         if (!merge) {
-          value = outside
           dirty = false
           discards += 1
           emitReplace(outside)
           throw error
         }
-        value = merge(previous, outside, mine)
         emitReplace(value)
         return send()
       }

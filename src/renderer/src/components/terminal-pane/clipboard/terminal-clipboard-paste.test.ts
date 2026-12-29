@@ -14,7 +14,8 @@ describe('pasteTerminalClipboard', () => {
         toPaneShellPath: (path) => path
       },
       saveClipboardImageAsTempFile: async () => '/tmp/orca-paste.png',
-      pasteText
+      pasteText,
+      isTargetCurrent: () => true
     })
     expect(result).toEqual({ status: 'pasted', kind: 'image-path' })
     expect(pasteFiles).not.toHaveBeenCalled()

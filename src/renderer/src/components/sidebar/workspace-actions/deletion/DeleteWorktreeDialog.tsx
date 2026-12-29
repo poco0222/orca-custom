@@ -22,9 +22,9 @@ import {
   getDeleteWorktreeDialogCopy,
   getTaskDeletionReview,
   getDeleteWorktreeDialogTitle,
-  getDeleteWorktreeLineageDialogDescription,
-  isFolderWorkspaceDelete as getIsFolderWorkspaceDelete
+  getDeleteWorktreeLineageDialogDescription
 } from './delete-worktree-dialog-copy'
+import { isFolderWorkspaceDelete as getIsFolderWorkspaceDelete } from './delete-worktree-target-repos'
 import { useTranslate } from '@/i18n/use-translate'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
 import type { WorktreeRemovalTarget } from '../../../../../../shared/worktree/removal/removal'
@@ -92,6 +92,8 @@ const DeleteWorktreeDialog = React.memo(function DeleteWorktreeDialog() {
     typeof modalData.onDeleted === 'function'
       ? (modalData.onDeleted as (targets: WorktreeRemovalTarget[]) => void)
       : null
+  const archiveHookWaivedFor =
+    typeof modalData.archiveHookWaivedFor === 'string' ? modalData.archiveHookWaivedFor : undefined
   const forceOnConfirm = modalData.forceOnConfirm !== false
   const { worktree, worktrees } = useDeleteWorktreeDialogTargets({
     allWorktrees,
@@ -99,14 +101,13 @@ const DeleteWorktreeDialog = React.memo(function DeleteWorktreeDialog() {
     worktreeId,
     worktreeIds
   })
-  const repoMap = useMemo(() => new Map(repos.map((repo) => [repo.id, repo])), [repos])
   const isBatchDelete = worktreeIds.length > 1
-  const isFolderWorkspaceDelete = !isBatchDelete && getIsFolderWorkspaceDelete(repoMap, worktree)
+  const isFolderWorkspaceDelete = !isBatchDelete && getIsFolderWorkspaceDelete(repos, worktree)
   const deleteCopy = getDeleteWorktreeDialogCopy(
     {
       isBatchDelete,
       worktreeCount: worktrees.length,
-      folderWorkspaceDeleteCount: countFolderWorkspaceDeletes(repoMap, worktrees),
+      folderWorkspaceDeleteCount: countFolderWorkspaceDeletes(repos, worktrees),
       isFolderWorkspaceDelete,
       hasTaskFolder: worktrees.some((target) => target.taskFolderRoot)
     },
@@ -150,8 +151,8 @@ const DeleteWorktreeDialog = React.memo(function DeleteWorktreeDialog() {
     !isMainWorktree && !isBatchDelete && lineageDelete.deleteAllTargets.length > 1
   const deleteAllLineage = canDeleteAllLineage && !preserveChildrenSelected
   const lineageFolderWorkspaceDeleteCount = useMemo(
-    () => countFolderWorkspaceDeletes(repoMap, lineageDelete.deleteAllTargets),
-    [lineageDelete.deleteAllTargets, repoMap]
+    () => countFolderWorkspaceDeletes(repos, lineageDelete.deleteAllTargets),
+    [lineageDelete.deleteAllTargets, repos]
   )
   const lineageDeleteDescription = getDeleteWorktreeLineageDialogDescription(
     {
@@ -192,7 +193,7 @@ const DeleteWorktreeDialog = React.memo(function DeleteWorktreeDialog() {
     isOpen,
     deleteTargets,
     visibleTargets: worktrees,
-    repoMap
+    repos
   })
   const directChildIdentities = useMemo(
     () => new Set(lineageDelete.directChildren.map(getWorktreeHostIdentity)),
@@ -201,13 +202,13 @@ const DeleteWorktreeDialog = React.memo(function DeleteWorktreeDialog() {
   const atRiskLocalFilesByIdentity = useDeleteWorktreeAtRiskLocalFiles({
     isOpen,
     deleteTargets,
-    repoMap
+    repos
   })
   const dirtyChanges = useDeleteWorktreeDirtyChanges({
     deleteTargets,
     gitStatusByWorktreeIdentity: statuses,
     deleteStateByWorktreeId,
-    repoMap
+    repos
   })
 
   const { taskWarning, taskBlocked } = getTaskDeletionReview(deleteTargets, statuses, t)
@@ -256,14 +257,16 @@ const DeleteWorktreeDialog = React.memo(function DeleteWorktreeDialog() {
           removeWorktree,
           closeModal,
           onDeleted,
-          confirmedDiscards
+          confirmedDiscards,
+          archiveHookWaivedFor
         })
       } else {
         // This modal already confirms destructive removal; dirty files must not require a second Force Delete confirmation.
         const deletePromise = runWorktreeDeletesInParallel(currentWorktrees, {
           force: forceOnConfirm,
           onForceDeleted: handleForceDeletedFromToast,
-          confirmedDiscards
+          confirmedDiscards,
+          archiveHookWaivedFor
         })
         // The workspace card owns progress feedback; close this confirmation when deletion starts.
         closeModal()
@@ -275,6 +278,7 @@ const DeleteWorktreeDialog = React.memo(function DeleteWorktreeDialog() {
       }
     },
     [
+      archiveHookWaivedFor,
       closeModal,
       handleForceDeletedFromToast,
       forceOnConfirm,
@@ -298,6 +302,7 @@ const DeleteWorktreeDialog = React.memo(function DeleteWorktreeDialog() {
       onForceDeleted: handleForceDeletedFromToast,
       closeModal,
       onDeleted,
+      archiveHookWaivedFor,
       confirmedDiscards: confirmUnsavedDiscard(useAppStore.getState, deleteTargets)
     })
   }
@@ -309,10 +314,8 @@ const DeleteWorktreeDialog = React.memo(function DeleteWorktreeDialog() {
   const title = getDeleteWorktreeDialogTitle(
     {
       isBatchDelete,
-      deleteAllLineage,
       name: worktree?.displayName ?? '',
-      worktreeCount: worktrees.length,
-      childWorkspaceCount
+      worktreeCount: worktrees.length
     },
     t
   )
@@ -343,7 +346,7 @@ const DeleteWorktreeDialog = React.memo(function DeleteWorktreeDialog() {
             parent={worktree}
             descendants={lineageDelete.descendants}
             directChildIdentities={directChildIdentities}
-            repoMap={repoMap}
+            repos={repos}
             dirtyChanges={dirtyChanges}
             atRiskLocalFilesByIdentity={atRiskLocalFilesByIdentity}
             unsavedFiles={unsavedFiles}
@@ -352,16 +355,13 @@ const DeleteWorktreeDialog = React.memo(function DeleteWorktreeDialog() {
         ) : isBatchDelete ? (
           <div className="scrollbar-sleek flex h-48 max-h-[50vh] min-w-0 flex-col gap-3 overflow-y-auto *:shrink-0">
             <DeleteWorktreeTargetPreview
-              isBatchDelete
               unsavedFileCount={unsavedFiles.length}
-              worktree={worktree}
               worktrees={worktrees}
               collisionWorktrees={allWorktrees}
               hostLabelById={hostLabelById}
               deleteStateByWorktreeId={deleteStateByWorktreeId}
               changeCheckStatesByWorktreeId={dirtyChanges.checkStates}
               dirtyChangeCountsByWorktreeId={dirtyChanges.counts}
-              dirtyChangePreviewsByWorktreeId={dirtyChanges.previews}
               atRiskLocalFilesByIdentity={atRiskLocalFilesByIdentity}
             />
           </div>

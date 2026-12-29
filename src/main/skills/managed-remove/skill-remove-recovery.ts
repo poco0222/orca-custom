@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util'
 import { lstat, readlink, rm } from 'node:fs/promises'
 import { basename, dirname, join, resolve } from 'node:path'
 import {
@@ -10,6 +11,8 @@ import type { SkillPlacementResult } from '../../../shared/skills/installation/s
 import type { SkillInstallFilesystem } from '../filesystem/skill-install-filesystem'
 import { nativeSkillInstallFilesystem } from '../filesystem/skill-install-filesystem'
 import {
+  isReceipt,
+  readSkillInstallReceiptStrict,
   skillInstallStateKey,
   writeSkillInstallReceipt,
   type SkillInstallReceiptV1
@@ -106,39 +109,39 @@ function isRemovalJournal(value: unknown, canonicalPath: string): value is Skill
       journal.phase === 'receipt-removed') &&
     Number.isInteger(journal.movedCount) &&
     Array.isArray(journal.moves) &&
-    Boolean(journal.receipt) &&
-    journal.receipt?.canonicalPath === canonicalPath &&
+    isReceipt(journal.receipt) &&
+    journal.receipt.canonicalPath === canonicalPath &&
     Array.isArray(journal.allowedProviderRoots) &&
     journal.moves.every((move) => validBackup(move) && moveOwnedByJournal(journal, move)) &&
     new Set(journal.moves.map((move) => normalizedPath(move.sourcePath))).size ===
       journal.moves.length &&
     journal.movedCount! >= 0 &&
-    journal.movedCount! <= journal.moves.length
+    journal.movedCount! <= journal.moves.length &&
+    (journal.phase !== 'prepared' || journal.movedCount === 0) &&
+    (journal.phase !== 'receipt-removed' || journal.movedCount === journal.moves.length)
   )
 }
 
-async function movedBackupMatches(
+async function removalPathMatches(
+  path: string,
   move: RemovalMove,
   receipt: SkillInstallReceiptV1,
   filesystem: SkillInstallFilesystem
 ): Promise<boolean> {
   if (move.expectedAliasTarget) {
     if (filesystem.aliasTargets) {
-      return filesystem.aliasTargets(move.expectedAliasTarget, move.backupPath)
+      return filesystem.aliasTargets(move.expectedAliasTarget, path)
     }
-    const target = await readlink(move.backupPath).catch(() => null)
+    const target = await readlink(path).catch(() => null)
     return Boolean(
       target &&
-      normalizedPath(resolve(dirname(move.backupPath), target)) ===
-        normalizedPath(move.expectedAliasTarget)
+      normalizedPath(resolve(dirname(path), target)) === normalizedPath(move.expectedAliasTarget)
     )
   }
   if (!move.expectedDigest) {
     return false
   }
-  const observed = await filesystem
-    .observeSkill(move.backupPath, receipt.fileModes)
-    .catch(() => null)
+  const observed = await filesystem.observeSkill(path, receipt.fileModes).catch(() => null)
   return observed?.observedDigest === move.expectedDigest
 }
 
@@ -179,20 +182,6 @@ export async function skillRemovalPathExists(path: string): Promise<boolean> {
   }
 }
 
-async function backupAlreadyRemoved(
-  path: string,
-  receipt: SkillInstallReceiptV1,
-  filesystem: SkillInstallFilesystem
-): Promise<boolean> {
-  const missing = !(await skillRemovalPathExists(path))
-  if (!missing || !receipt.wslDistro) {
-    return missing
-  }
-  // A disconnected WSL share can look empty to the host.
-  const inspections = await filesystem.inspectPaths?.([path])
-  return inspections?.get(path)?.kind === 'missing'
-}
-
 export async function recoverSkillRemovalTransaction(
   stateDirectory: string,
   canonicalPath: string,
@@ -202,33 +191,92 @@ export async function recoverSkillRemovalTransaction(
   if (!journal) {
     return
   }
-  if (journal.phase === 'receipt-removed') {
-    for (const move of journal.moves.slice(0, journal.movedCount)) {
-      if (await movedBackupMatches(move, journal.receipt, filesystem)) {
-        await filesystem.remove(move.backupPath)
-      } else if (!(await backupAlreadyRemoved(move.backupPath, journal.receipt, filesystem))) {
-        throw new Error('skill-removal-recovery-conflict')
-      }
-    }
-    await rm(skillRemovalJournalPath(stateDirectory, canonicalPath), { force: true })
-    return
+  const { receipt, moves, movedCount, phase } = journal
+  const conflict = new Error('skill-removal-recovery-conflict')
+  const current = await readSkillInstallReceiptStrict(stateDirectory, canonicalPath)
+  if (current && (phase === 'receipt-removed' || !isDeepStrictEqual(current, receipt))) {
+    throw conflict
   }
-  const moved = journal.moves.slice(0, journal.movedCount)
-  for (let index = moved.length - 1; index >= 0; index -= 1) {
-    const move = moved[index]
-    if (!move) {
-      continue
+  if (receipt.wslDistro && filesystem === nativeSkillInstallFilesystem) {
+    throw conflict
+  }
+  if (
+    !current &&
+    phase !== 'receipt-removed' &&
+    (phase === 'prepared' || movedCount !== moves.length)
+  ) {
+    throw conflict
+  }
+  const paths = await filesystem.inspectPaths?.([
+    canonicalPath,
+    ...moves.flatMap((move) => [move.sourcePath, move.backupPath])
+  ])
+  function missing(path: string): boolean {
+    const inspection = paths?.get(path)
+    if (!inspection) {
+      throw conflict
     }
-    if (
-      (await skillRemovalPathExists(move.backupPath)) &&
-      !(await skillRemovalPathExists(move.sourcePath))
-    ) {
-      if (!(await movedBackupMatches(move, journal.receipt, filesystem))) {
-        throw new Error('skill-removal-recovery-conflict')
+    return inspection.kind === 'missing'
+  }
+  if (!moves.some((move) => move.sourcePath === canonicalPath) && !missing(canonicalPath)) {
+    throw conflict
+  }
+  const pending: RemovalMove[] = []
+  for (const [index, move] of moves.entries()) {
+    const sourceMissing = missing(move.sourcePath)
+    const backupMissing = missing(move.backupPath)
+    if (phase === 'receipt-removed') {
+      if (!sourceMissing) {
+        throw conflict
+      }
+      if (backupMissing) {
+        continue
+      }
+    } else if (sourceMissing === backupMissing || (index >= movedCount && sourceMissing)) {
+      throw conflict
+    }
+    const path = backupMissing ? move.sourcePath : move.backupPath
+    if (paths?.get(path)?.kind !== (move.expectedAliasTarget ? 'symlink' : 'directory')) {
+      throw conflict
+    }
+    if (!(await removalPathMatches(path, move, receipt, filesystem))) {
+      throw conflict
+    }
+    if (!backupMissing) {
+      pending.push(move)
+    }
+  }
+  if (phase === 'receipt-removed') {
+    for (const move of pending) {
+      await filesystem.remove(move.backupPath)
+    }
+  } else {
+    for (let index = pending.length - 1; index >= 0; index -= 1) {
+      const move = pending[index]
+      const destination = await filesystem.inspectPaths?.([move.sourcePath])
+      if (destination?.get(move.sourcePath)?.kind !== 'missing') {
+        throw conflict
       }
       await filesystem.rename(move.backupPath, move.sourcePath)
     }
+    if (!current) {
+      // A sync client may have replaced a restored path before the receipt is republished.
+      for (const move of moves) {
+        if (!(await removalPathMatches(move.sourcePath, move, receipt, filesystem))) {
+          throw conflict
+        }
+      }
+      if (
+        !moves.some((move) => move.sourcePath === canonicalPath) &&
+        (await filesystem.inspectPaths?.([canonicalPath]))?.get(canonicalPath)?.kind !== 'missing'
+      ) {
+        throw conflict
+      }
+      if (await readSkillInstallReceiptStrict(stateDirectory, canonicalPath)) {
+        throw conflict
+      }
+      await writeSkillInstallReceipt(stateDirectory, receipt)
+    }
   }
-  await writeSkillInstallReceipt(stateDirectory, journal.receipt)
   await rm(skillRemovalJournalPath(stateDirectory, canonicalPath), { force: true })
 }

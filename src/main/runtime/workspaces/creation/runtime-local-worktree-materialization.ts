@@ -1,3 +1,4 @@
+import type { CreatedWorktreeBranch } from '../../../git/worktrees/worktree-operation-options'
 import fs from 'node:fs/promises'
 import type { LocalGitExecOptions } from '../../../git/refs/resolution/repo-default-base-ref'
 import { randomUUID } from 'node:crypto'
@@ -24,7 +25,7 @@ import type { RuntimeStore } from '../../construction/runtime-store-contract'
 import { attributedSparsePresetId } from '../../../ipc/repos/sparse-preset-attribution'
 import type { WorktreeCreateTimingRecorder } from '../../../workspaces/creation/worktree-create-timing'
 import { hostWorktreeTargetForRepo } from '../../../persistence/host-qualified-worktree-meta'
-import { removeWorktree } from '../../../git/worktrees/removal/worktree-removal'
+import { rollbackCreatedWorktree } from '../../../git/worktrees/creation/worktree-creation-rollback'
 import {
   cleanupCompanionMembersForWorktree,
   materializeCompanionMembersForWorktree,
@@ -39,6 +40,7 @@ export async function materializeRuntimeLocalWorktree<T>(args: {
     refreshLocalBaseRefOnWorktreeCreate?: boolean
   }
   created: GitWorktreeInfo
+  createdBranch?: CreatedWorktreeBranch
   remoteTrackingBase: RemoteTrackingBase | null
   sparseDirectories: string[]
   configuredPushTarget?: GitPushTarget
@@ -96,13 +98,15 @@ export async function materializeRuntimeLocalWorktree<T>(args: {
         memberBaseBranches: request.memberBaseBranches
       })
     } catch (error) {
-      await removeWorktree(repo.path, created.path, true, {
-        ...localWorktreeGitOptions,
-        deleteBranch: !checkoutExistingBranch,
-        forceBranchDelete: !checkoutExistingBranch
-      }).catch(() => undefined)
+      const failure = await rollbackCreatedWorktree(
+        repo.path,
+        created.path,
+        args.createdBranch,
+        localWorktreeGitOptions,
+        error
+      )
       await fs.rmdir(args.taskFolderRootPath).catch(() => undefined)
-      throw error
+      throw failure
     }
   }
   const now = Date.now()
@@ -194,11 +198,13 @@ export async function materializeRuntimeLocalWorktree<T>(args: {
     )
   } catch (error) {
     if (materializedTaskFolder) {
-      await removeWorktree(repo.path, created.path, true, {
-        ...localWorktreeGitOptions,
-        deleteBranch: !checkoutExistingBranch,
-        forceBranchDelete: !checkoutExistingBranch
-      }).catch(() => undefined)
+      const failure = await rollbackCreatedWorktree(
+        repo.path,
+        created.path,
+        args.createdBranch,
+        localWorktreeGitOptions,
+        error
+      )
       await cleanupCompanionMembersForWorktree({
         taskFolderRoot: materializedTaskFolder.taskFolderRoot,
         members: materializedTaskFolder.members,
@@ -207,6 +213,7 @@ export async function materializeRuntimeLocalWorktree<T>(args: {
         forceBranchDelete: !checkoutExistingBranch,
         deleteBranch: !checkoutExistingBranch
       }).catch(() => undefined)
+      throw failure
     }
     throw error
   }

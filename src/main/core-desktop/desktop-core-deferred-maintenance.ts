@@ -57,6 +57,7 @@ export function scheduleDeferredMaintenance(
       .then(async ({ collectWorktreeTrashSweepRoots, sweepStaleWorktreeTrash }) =>
         sweepStaleWorktreeTrash(
           await collectWorktreeTrashSweepRoots(store.getRepos(), store.getSettings(), {
+            localWorktreeIds: () => Object.keys(store.getAllWorktreeMetaForHost('local')),
             signal: worktreeRemovalLifetime.signal
           }),
           { signal: worktreeRemovalLifetime.signal }

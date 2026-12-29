@@ -35,31 +35,40 @@ type AskFields = {
   next?: string
 }
 
-export function askView(args: {
+type AskContext = {
   from: string | undefined
-  dispatchCapability: string | undefined
+  flags: ReadonlyMap<string, string | boolean>
   timeoutMs: number
-}): OrchestrationAgentView<AskResult, AskFields> {
+}
+
+export function askResumeCommand(value: AskResult, args: AskContext): string | undefined {
+  if (!value.timedOut || value.messageId === null) {
+    return undefined
+  }
+  const environment = args.flags.get('environment')
+  return renderCommand([
+    resolveOrchestrationCliExecutable(),
+    'orchestration',
+    'ask',
+    ...(typeof environment === 'string' ? ['--environment', environment] : []),
+    ...(args.flags.has('pairing-code') ? ['--pairing-code', '<same pairing code>'] : []),
+    ...(args.from ? ['--from', args.from] : []),
+    ...(args.flags.has('dispatch-capability')
+      ? ['--dispatch-capability', '<same dispatch capability>']
+      : []),
+    '--resume',
+    value.messageId,
+    '--timeout-ms',
+    String(value.timeoutMs ?? args.timeoutMs)
+  ])
+}
+
+export function askView(args: AskContext): OrchestrationAgentView<AskResult, AskFields> {
   // Report the server's effective budget, which may be clamped below the requested timeout.
   const waitedMs = (value: AskResult): number => value.timeoutMs ?? args.timeoutMs
-  const resumeCommand = (value: AskResult): string | undefined =>
-    value.timedOut && value.messageId !== null
-      ? renderCommand([
-          resolveOrchestrationCliExecutable(),
-          'orchestration',
-          'ask',
-          // A session's resume is flagless: its injected id names it again.
-          ...(args.from ? ['--from', args.from] : []),
-          ...(args.dispatchCapability ? ['--dispatch-capability', args.dispatchCapability] : []),
-          '--resume',
-          value.messageId,
-          '--timeout-ms',
-          String(waitedMs(value))
-        ])
-      : undefined
   return {
     fields: (value) => {
-      const resume = resumeCommand(value)
+      const resume = askResumeCommand(value, args)
       return {
         answer: value.answer ?? undefined,
         messageId: value.messageId,
@@ -91,7 +100,7 @@ export function askView(args: {
         }
       }
       if (value.timedOut) {
-        const resume = resumeCommand(value)
+        const resume = askResumeCommand(value, args)
         return {
           code: 'ask_timeout',
           message: resume

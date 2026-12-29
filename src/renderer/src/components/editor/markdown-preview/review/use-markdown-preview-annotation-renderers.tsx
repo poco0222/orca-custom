@@ -94,7 +94,6 @@ export function useMarkdownPreviewAnnotationRenderers({
           side: 'modified'
         })
         if (result) {
-          setActiveAnnotationBlockKey(null)
           return true
         }
         // The composer keeps the draft for retry.
@@ -130,9 +129,9 @@ export function useMarkdownPreviewAnnotationRenderers({
           {activeAnnotationBlockKey === blockKey ? (
             <MarkdownPreviewAnnotationComposer
               key={diffCommentOwnerKey(commentOwner)}
-              lineNumber={range.endLine}
-              startLine={range.startLine === range.endLine ? undefined : range.startLine}
-              onCancel={() => setActiveAnnotationBlockKey(null)}
+              onCancel={() =>
+                setActiveAnnotationBlockKey((current) => (current === blockKey ? null : current))
+              }
               onSubmit={handleSubmit}
             />
           ) : null}
@@ -156,14 +155,8 @@ export function useMarkdownPreviewAnnotationRenderers({
                   }
                   body={comment.body}
                   sentAt={comment.sentAt}
-                  onDelete={() =>
-                    void (commentOwner && deleteDiffComment(commentOwner, comment.id))
-                  }
-                  onSubmitEdit={(body) =>
-                    commentOwner
-                      ? updateDiffComment(commentOwner, comment.id, body)
-                      : Promise.resolve(false)
-                  }
+                  onDelete={() => void deleteDiffComment(commentOwner, comment.id)}
+                  onSubmitEdit={(body) => updateDiffComment(commentOwner, comment.id, body)}
                   headerActions={
                     <>
                       <button
@@ -211,7 +204,7 @@ export function useMarkdownPreviewAnnotationRenderers({
                         note={comment as MarkdownReviewNote}
                         modeSlot="preview-inline"
                         onDelivered={(notes) =>
-                          void (commentOwner && clearDeliveredDiffComments(commentOwner, notes))
+                          void clearDeliveredDiffComments(commentOwner, notes)
                         }
                       />
                     </>

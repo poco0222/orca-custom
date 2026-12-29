@@ -2,17 +2,22 @@ import { TriangleAlert } from 'lucide-react'
 import React from 'react'
 import { Button } from '@/components/ui/button'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
-import { useAppStore } from '../../../store/index'
-import { selectCodexRestartStatusSummary } from '../accounts/codex-restart-status-summary'
 import { useTranslate } from '@/i18n/use-translate'
-import { appStoreActions } from '@/store/actions'
 
-export function CodexRestartStatusPrompt(): React.JSX.Element | null {
+export function CodexRestartStatusPrompt({
+  sessionCount,
+  worktreeCount,
+  checking,
+  onRestart
+}: {
+  sessionCount: number
+  worktreeCount: number
+  checking: boolean
+  onRestart: () => void
+}): React.JSX.Element | null {
   const t = useTranslate()
-  const staleCodexStatus = useAppStore(selectCodexRestartStatusSummary)
-  const queuePaneAccountRestarts = appStoreActions.queuePaneAccountRestarts
 
-  if (staleCodexStatus.staleTabCount === 0) {
+  if (sessionCount === 0) {
     return null
   }
 
@@ -25,11 +30,11 @@ export function CodexRestartStatusPrompt(): React.JSX.Element | null {
           'auto.components.status.bar.StatusBar.staleCodexSessions',
           '{{count}} Codex sessions are still on the old account.',
           {
-            count: staleCodexStatus.staleSessionCount,
+            count: sessionCount,
             defaultValue_one: '{{count}} Codex session is still on the old account.'
           }
         )}
-        {staleCodexStatus.staleWorktreeCount > 1 ? (
+        {worktreeCount > 1 ? (
           <span className="mt-0.5 block text-2xs font-normal text-muted-foreground">
             {t(
               'auto.components.status.bar.StatusBar.59c6e7b4e0',
@@ -40,16 +45,24 @@ export function CodexRestartStatusPrompt(): React.JSX.Element | null {
       </div>
       <DropdownMenuItem
         asChild
+        disabled={checking}
         onSelect={(event) => {
           event.preventDefault()
-          queuePaneAccountRestarts(staleCodexStatus.stalePtyIds, 'codex')
+          onRestart()
         }}
       >
-        <Button type="button" variant="outline" size="xs" className="shrink-0">
-          {staleCodexStatus.staleSessionCount === 1
+        <Button
+          type="button"
+          variant="outline"
+          size="xs"
+          className="shrink-0"
+          disabled={checking}
+          aria-busy={checking}
+        >
+          {sessionCount === 1
             ? t('auto.components.status.bar.StatusBar.6cd6650b4c', 'Restart Session')
             : t('auto.components.status.bar.StatusBar.cd9d7b40ff', 'Restart {{value0}} Sessions', {
-                value0: staleCodexStatus.staleSessionCount
+                value0: sessionCount
               })}
         </Button>
       </DropdownMenuItem>

@@ -14,6 +14,7 @@ import {
   type SeededRestoreContext
 } from './git-checkpoint-restore-context'
 import { resolveCheckpointCommit } from './git-checkpoint-repo-probe'
+import { toHostFsPath } from './git-checkpoint-path-containment'
 import { preflightCleanAndSeedLiveLfs, runRestoreCleanPasses } from './git-checkpoint-restore-clean'
 import {
   preflightRestoreTargets,
@@ -188,8 +189,11 @@ async function restoreGitCheckpointWithContext(
         protectedLfsPaths,
         liveAttrsTracker
       })
-      if (options.backup) {
-        for (const entry of diffEntries) {
+      const backupPaths = async (entries: typeof diffEntries | typeof manualEntries) => {
+        if (!options.backup) {
+          return
+        }
+        for (const entry of entries) {
           await options.backup.capturePath(
             topLevel,
             entry.relFromTop,
@@ -202,6 +206,7 @@ async function restoreGitCheckpointWithContext(
         }
         await options.backup.verifyPreRestoreUnchanged()
       }
+      await backupPaths(diffEntries)
       const restorePaths = (paths: readonly string[], ignoreSkipWorktree: boolean) =>
         runCheckpointGit(
           target,
@@ -232,20 +237,7 @@ async function restoreGitCheckpointWithContext(
           )
         }
         if (manualEntries.length > 0) {
-          if (options.backup) {
-            for (const entry of manualEntries) {
-              await options.backup.capturePath(
-                topLevel,
-                entry.relFromTop,
-                wslDistro,
-                entry.expectedBlobOid,
-                commitOid,
-                false,
-                approvedDirs
-              )
-            }
-            await options.backup.verifyPreRestoreUnchanged()
-          }
+          await backupPaths(manualEntries)
           await restorePaths(
             manualEntries.map((entry) => entry.relFromTop),
             true
@@ -277,6 +269,12 @@ async function restoreGitCheckpointWithContext(
       getLiveAttrsGitArgs: liveAttrsTracker.getGitArgs,
       syncLiveAttributes: (pathsFromCwd) =>
         liveAttrsTracker.syncPathsFromTop(pathsFromCwd.map((entry) => `${cwdPrefix}${entry}`)),
+      cleanPolicy: {
+        hostRoot: toHostFsPath(topLevel, wslDistro),
+        cwdPrefix,
+        gitInfoExcludePath,
+        extraPolicyFiles: liveAttrsTracker.getPolicyFiles()
+      },
       backup: options.backup,
       recreateWorkspace
     })

@@ -41,6 +41,8 @@ import { resolveCreateParentFields, resolveSetParentFields } from './worktree-pa
 import { runWorktreePs } from './worktree-ps'
 import { callNamingParentEnvironment } from './worktree-parent-environment'
 import { annotateShown } from './worktree-address-annotation'
+import { mayNameFolderWorkspace } from '../workspace-selection/folder-workspace-selector'
+import { resolveCallerDistroPathSelector } from '../workspace-selection/wsl-caller-path-selector'
 import { refuseCurrentForRemoval } from './worktree-removal-current-refusal'
 import { findCallerInRemovalTarget } from './worktree-removal-caller-in-target'
 import {
@@ -153,7 +155,7 @@ export const WORKTREE_HANDLERS: Record<string, CommandHandler> = {
     const name = getRequiredStringFlag(flags, 'name')
     const repoTarget: CliRepoTarget = cwdContext.repoId
       ? { repo: `id:${cwdContext.repoId}` }
-      : await getCreateRepoTarget(flags, undefined, client, explicitParentWorkspace)
+      : await getCreateRepoTarget(flags, client, explicitParentWorkspace)
     await assertGitLabLinkFlagProjectsMatch(flags, client, repoTarget)
     if (linkedItems) {
       await assertReferenceWritesSupported(client)
@@ -250,14 +252,30 @@ export const WORKTREE_HANDLERS: Record<string, CommandHandler> = {
   },
   'worktree rm': async ({ flags, client, cwd, json }) => {
     await refuseCurrentForRemoval(flags, cwd, client)
-    const worktree = await getRequiredWorktreeSelector(flags, 'worktree', cwd, client)
+    const worktree = await resolveCallerDistroPathSelector(
+      getRequiredStringFlag(flags, 'worktree'),
+      cwd,
+      client
+    )
     if (await removeIfFolderWorkspace(client, flags, worktree, json)) {
       return
     }
+    // Resolve name/path once across both kinds so a renamed workspace cannot take over the removal.
+    const matchFolders = mayNameFolderWorkspace(worktree)
     const resolved = await client.call<{ worktree: RuntimeWorktreeRecord }>('worktree.show', {
-      worktree
+      worktree,
+      ...(matchFolders ? { matchFolderWorkspaces: true } : {})
     })
-    const hostId = resolved.result.worktree.hostId
+    const { id, hostId } = resolved.result.worktree
+    if (typeof id !== 'string' || !id.trim()) {
+      throw new RuntimeClientError(
+        'invalid_runtime_response',
+        'The Orca host did not identify the workspace to remove.'
+      )
+    }
+    if (matchFolders && (await removeIfFolderWorkspace(client, flags, id, json))) {
+      return
+    }
     if (!hostId) {
       throw new RuntimeClientError(
         'worktree_host_unresolved',
@@ -274,7 +292,7 @@ export const WORKTREE_HANDLERS: Record<string, CommandHandler> = {
     const result = await requestWorktreeRemoval(
       client,
       {
-        worktree,
+        worktree: `id:${id}`,
         hostId,
         ...(caller ? { caller } : {}),
         force: flags.get('force') === true,

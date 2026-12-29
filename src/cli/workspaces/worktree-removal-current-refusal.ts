@@ -1,5 +1,8 @@
 import { getOptionalStringFlag } from '../arguments/flags'
-import { assertLocalCwdWorktreeSelector } from '../hosts/local-environment-selector'
+import {
+  assertLocalCwdWorktreeSelector,
+  LOCAL_ENVIRONMENT
+} from '../hosts/local-environment-selector'
 import { RuntimeClientError } from '../runtime/connection/types'
 import type { RuntimeClient } from '../runtime/client'
 import { resolveCurrentWorktreeSelector } from '../workspace-selection/workspace-selector'
@@ -45,10 +48,11 @@ export async function refuseCurrentForRemoval(
   // Remote cwd can't be resolved; that refusal already names the environment to list.
   assertLocalCwdWorktreeSelector(value, client)
   const { selectors, resolution } = await describeCurrent(cwd, client)
+  const server = `--environment ${LOCAL_ENVIRONMENT}`
   const flagsFor = selectors.map((selector) => `--worktree ${quoteCliCommandArgument(selector)}`)
   const named =
     resolution === 'resolved'
-      ? ` Here, ${value} is ${flagsFor[0]}; pass that instead.`
+      ? ` Here, ${value} is ${flagsFor[0]}. Pass that with ${server}.`
       : resolution === 'ambiguous'
         ? ` Here, ${value} matches more than one workspace; pass the one you mean.`
         : ''
@@ -58,9 +62,11 @@ export async function refuseCurrentForRemoval(
     {
       current: { resolution, selectors },
       nextSteps: [
-        ...flagsFor.map((flag) => `orca worktree rm ${flag}`),
+        ...flagsFor.map((flag) => `orca worktree rm ${flag} ${server}`),
         ...(resolution === 'unresolved'
-          ? ['Find the workspace with `orca worktree ps --json` and pass its `address.worktree`.']
+          ? [
+              `Find the workspace with \`orca worktree ps ${server} --json\` and pass its \`address.worktree\`.`
+            ]
           : [])
       ]
     }

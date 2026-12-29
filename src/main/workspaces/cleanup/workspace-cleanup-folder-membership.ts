@@ -190,27 +190,6 @@ export function buildFolderMembership(
   }
 }
 
-/** The target, then this host's workspaces in its folder now. */
-export function folderGroupOf(
-  owned: readonly RuntimeWorktreePsSummary[],
-  worktreeId: string,
-  folderSiblingsOf: (summary: RuntimeWorktreePsSummary) => readonly string[]
-): RuntimeWorktreePsSummary[] {
-  const target = owned.find((summary) => summary.worktreeId === worktreeId)
-  if (!target) {
-    return []
-  }
-  const targetId = summaryIdentity(target)
-  const siblings = new Set(folderSiblingsOf(target))
-  return [
-    target,
-    ...owned.filter((summary) => {
-      const id = summaryIdentity(summary)
-      return id !== targetId && siblings.has(id)
-    })
-  ]
-}
-
 /** Every owned workspace currently in the given local folder. */
 export function folderGroupByKey(
   owned: readonly RuntimeWorktreePsSummary[],
@@ -249,25 +228,12 @@ export function selectOwnedCleanupSummaries(args: {
   owned: readonly RuntimeWorktreePsSummary[]
   membership: FolderMembershipIndex
   folderKey?: string
-  worktreeId?: string
-  withFolderSiblings?: boolean
   repoOverrideId?: string
   onlyWorktreeIds?: ReadonlySet<string>
 }): RuntimeWorktreePsSummary[] {
-  const {
-    owned,
-    membership,
-    folderKey,
-    worktreeId,
-    withFolderSiblings,
-    repoOverrideId,
-    onlyWorktreeIds
-  } = args
+  const { owned, membership, folderKey, repoOverrideId, onlyWorktreeIds } = args
   if (folderKey !== undefined) {
     return folderGroupByKey(owned, folderKey, membership.localFolderKeyOf)
-  }
-  if (withFolderSiblings && worktreeId !== undefined) {
-    return folderGroupOf(owned, worktreeId, membership.siblingsOf)
   }
   if (repoOverrideId !== undefined) {
     return repoWithFolderSiblings(owned, repoOverrideId, membership.siblingsOf)

@@ -61,8 +61,6 @@ export function MarkdownPreviewAnnotationComposer({
   onCancel,
   onSubmit
 }: {
-  lineNumber: number
-  startLine?: number
   onCancel: () => void
   onSubmit: (body: string) => Promise<boolean>
 }): React.JSX.Element {
@@ -81,7 +79,9 @@ export function MarkdownPreviewAnnotationComposer({
     return installOpenDraftAddReviewNoteGuard(composer)
   }, [])
 
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null)
   const focusTextareaRef = useCallback((textarea: HTMLTextAreaElement | null): void => {
+    textareaRef.current = textarea
     textarea?.focus()
   }, [])
 
@@ -94,12 +94,10 @@ export function MarkdownPreviewAnnotationComposer({
     setSubmitting(true)
     await runWithFinally(
       async () => {
-        const ok = await onSubmit(trimmed)
-        if (!mountedRef.current) {
-          return
-        }
-        if (ok) {
-          setBody('')
+        const saved = await onSubmit(trimmed)
+        // Another composer may be open by now, or this one may hold newer text.
+        if (saved && textareaRef.current?.value.trim() === trimmed) {
+          onCancel()
         }
       },
       () => {

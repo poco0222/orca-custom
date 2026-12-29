@@ -17,8 +17,15 @@ import {
   FACT_SESSION_FIELDS,
   VIEW_SESSION_FIELDS
 } from './workspace-layout-beside'
-import { editorFileKey, editorTabFile } from '../editor-tabs/workspace-layout-editor-tab-file'
-import type { LoadedWorkspaceLayout } from './workspace-layout-load-types'
+import {
+  editorFileKey,
+  editorTabFile,
+  openEditorFiles
+} from '../editor-tabs/workspace-layout-editor-tab-file'
+import type {
+  LoadedWorkspaceLayout,
+  LoadedWorkspaceLayoutRead
+} from './workspace-layout-load-types'
 import { collectLayoutLeafIdsInOrder } from '../terminal-topology/terminal-pane-tree'
 import { paneKeyOf, tabsInOrder, type WorkspaceLayout } from '../workspace-layout-model'
 import { saveTabBarEntry, saveTerminalLayout, saveTerminalRow } from './workspace-layout-save-tabs'
@@ -207,4 +214,42 @@ export function saveWorkspaceLayout(
       ? { terminalTopologyRevisionByRepoId: legacy.topologyRevisionByRepoId }
       : {})
   }
+}
+
+// A settled draft's unplaced read-only row has no other purpose. Keep legacy files without a draft.
+export function removeSettledDraftRows(
+  joined: Pick<WorkspaceSessionState, 'openFilesByWorktree'>,
+  loaded: LoadedWorkspaceLayoutRead,
+  keys: readonly string[]
+): boolean {
+  const rows = joined.openFilesByWorktree
+  if (!rows) {
+    return false
+  }
+  let removed = false
+  for (const key of keys) {
+    const files = rows[key]
+    const previous = loaded.desktopView.editorDrafts[key]
+    const workspace = loaded.layout.workspaces[key]
+    if (!Array.isArray(files) || !previous || !workspace) {
+      continue
+    }
+    let open: Set<string> | undefined
+    const kept = files.filter((file) => {
+      if (!file.readOnly || file.dirtyDraftContent !== undefined) {
+        return true
+      }
+      const id = editorFileKey(file)
+      if (previous[id]?.dirtyDraftContent === undefined) {
+        return true
+      }
+      open ??= new Set(openEditorFiles(workspace).map(editorFileKey))
+      return open.has(id)
+    })
+    if (kept.length !== files.length) {
+      rows[key] = kept
+      removed = true
+    }
+  }
+  return removed
 }

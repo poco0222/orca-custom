@@ -5,7 +5,9 @@ import type { WorkspaceSessionState } from '../../../../shared/workspace-session
 import type { Store } from '../../loading-store/store'
 import { withRenamedOrcadMigrationDrafts } from '../source/worktrees/orcad-source-draft-rename'
 import {
+  findVerifiedOrcadMigrationCutover,
   listOrcadMigrationSourceCutovers,
+  orderOrcadTargetJournals,
   writeOrcadMigrationSourceCutover
 } from '../cutover-journals/orcad-migration-cutover-journal'
 
@@ -89,21 +91,34 @@ export function retainUnretainedOrcadMigrationSources(
 ): Promise<void> {
   const migrationIds: string[] = []
   try {
-    for (const cutover of listOrcadMigrationSourceCutovers(userDataPath)) {
-      // Shared journals do not authorize another profile to rename sessions.
-      const target = store.getSshTarget(cutover.sshTargetId)
-      if (
-        cutover.phase !== 'destination-committed' ||
-        cutover.sourceRetainedAt ||
-        target?.generation !== cutover.sshTargetGeneration
-      ) {
+    const records = listOrcadMigrationSourceCutovers(userDataPath)
+    for (const [id, entries] of Map.groupBy(records, (entry) => entry.sshTargetId)) {
+      const target = store.getSshTarget(id)
+      if (!target) {
         continue
       }
-      const renamed = renamedDestinationSession(store, cutover)
-      if (renamed) {
-        writeDestinationSession(store, cutover, renamed.next)
+      let chain: OrcadMigrationSourceCutover[]
+      try {
+        chain = orderOrcadTargetJournals(entries, id)
+      } catch (error) {
+        console.warn('[ssh] Cannot retain an incomplete migration:', error)
+        continue
       }
-      migrationIds.push(cutover.migrationId)
+      for (const cutover of chain) {
+        // Shared journals do not authorize another profile to rename sessions.
+        if (
+          cutover.phase !== 'destination-committed' ||
+          cutover.sourceRetainedAt ||
+          target.generation !== cutover.sshTargetGeneration
+        ) {
+          continue
+        }
+        const renamed = renamedDestinationSession(store, cutover)
+        if (renamed) {
+          writeDestinationSession(store, cutover, renamed.next)
+        }
+        migrationIds.push(cutover.migrationId)
+      }
     }
   } catch (error) {
     // An unreadable journal must not fail startup; connect can retry the rename.
@@ -119,9 +134,7 @@ export function retainUnretainedOrcadMigrationSources(
 }
 
 function readCommittedCutover(userDataPath: string, migrationId: string) {
-  const cutover = listOrcadMigrationSourceCutovers(userDataPath).find(
-    (entry) => entry.migrationId === migrationId
-  )
+  const cutover = findVerifiedOrcadMigrationCutover(userDataPath, migrationId)
   if (!cutover || cutover.phase !== 'destination-committed') {
     throw new Error('orcad_migration_retain_before_commit')
   }

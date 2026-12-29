@@ -23,6 +23,9 @@ import {
 import { ORCAD_MIGRATION_DESTINATION_UNSUPPORTED } from '../catalog/orcad-migration-request'
 import {
   listOrcadMigrationSourceCutovers,
+  removeOrcadMigrationJournalsForDestination,
+  setOrcadMigrationJournalChangeListener,
+  orderOrcadTargetJournals,
   writeOrcadMigrationSourceCutover
 } from '../../../persistence/migrating-orcad-catalog/cutover-journals/orcad-migration-cutover-journal'
 import { assertOrcadMigrationRequestFits } from '../catalog/orcad-migration-request-budget'
@@ -31,8 +34,15 @@ import {
   MAX_ORCAD_MIGRATION_MANIFEST_BYTES,
   parseOrcadMigrationManifest
 } from '../../../../shared/orcad-migration/orcad-migration-manifest-validation'
-import { assertOrcadMigrationManifestDigest } from '../../../orcad/migration/orcad-migration-manifest-digest'
-import { fenceOrcadMigrationSource } from '../../../ssh/migration-source/orcad-migration-source-fence'
+import { hiddenRetainedSourceTargetIds } from '../../../persistence/migrating-orcad-catalog/source/catalog/orcad-source-visibility'
+import {
+  assertOrcadMigrationManifestDigest,
+  computeOrcadMigrationManifestSha256
+} from '../../../orcad/migration/orcad-migration-manifest-digest'
+import {
+  fenceOrcadMigrationSource,
+  resolveOrcadMigrationFence
+} from '../../../ssh/migration-source/orcad-migration-source-fence'
 import { SshTargetOrcadClaims } from '../../../ssh/targets/ssh-target-orcad-claims'
 import { fakeOrcadMigrationDestination as fakeDestination } from './testing/orcad-migration-destination-fake'
 
@@ -88,6 +98,78 @@ async function setup() {
 }
 
 describe('migration cutover coordinator', () => {
+  it('rejects a missing predecessor for a fenced target but can retire an orphan', async () => {
+    const h = await setup()
+    const { userDataPath } = h.context
+    writeOrcadMigrationSourceCutover(userDataPath, {
+      ...h.journal(),
+      supersedesMigrationId: 'missing'
+    })
+    expect(() =>
+      resolveOrcadMigrationFence(userDataPath, h.store.getSshTarget(TARGET.id)!)
+    ).toThrow('stays fenced')
+    expect(hiddenRetainedSourceTargetIds(() => userDataPath, h.store.getSshTargets())).toEqual([
+      TARGET.id
+    ])
+    await expect(stageOrcadMigrationDestination(h.context, h.migrationId)).rejects.toThrow(
+      'stays fenced'
+    )
+    expect(resolveOrcadMigrationFence(userDataPath, TARGET).state).toBe('stale-journal')
+    removeOrcadMigrationJournalsForDestination(userDataPath, TARGET.id, 'env-1')
+    expect(listOrcadMigrationSourceCutovers(userDataPath)).toEqual([])
+  })
+
+  it('leaves a readable prefix after every durable removal', async () => {
+    const h = await setup()
+    const { userDataPath } = h.context
+    const original = h.journal()
+    const extra = (
+      migrationId: string,
+      supersedesMigrationId?: string,
+      destinationEnvironmentId = 'env-1'
+    ) => {
+      const { manifestSha256: _old, ...rest } = original.manifest
+      const unsigned = { ...rest, migrationId, destinationEnvironmentId }
+      const manifestSha256 = computeOrcadMigrationManifestSha256(unsigned)
+      return {
+        ...original,
+        migrationId,
+        supersedesMigrationId,
+        destinationEnvironmentId,
+        manifestSha256,
+        manifest: { ...unsigned, manifestSha256 }
+      }
+    }
+    writeOrcadMigrationSourceCutover(userDataPath, extra('zz', original.migrationId))
+    writeOrcadMigrationSourceCutover(userDataPath, extra('aa', 'zz'))
+    writeOrcadMigrationSourceCutover(userDataPath, extra('other', 'zz', 'env-2'))
+    expect(() =>
+      removeOrcadMigrationJournalsForDestination(userDataPath, TARGET.id, 'env-1')
+    ).toThrow('stays fenced')
+    expect(listOrcadMigrationSourceCutovers(userDataPath)).toHaveLength(4)
+    writeOrcadMigrationSourceCutover(userDataPath, extra('other', undefined, 'env-2'))
+    const remaining: string[][] = []
+    setOrcadMigrationJournalChangeListener((path) => {
+      remaining.push(
+        orderOrcadTargetJournals(
+          listOrcadMigrationSourceCutovers(path).filter(
+            (c) => c.destinationEnvironmentId === 'env-1'
+          ),
+          TARGET.id
+        ).map((c) => c.migrationId)
+      )
+    })
+    try {
+      removeOrcadMigrationJournalsForDestination(userDataPath, TARGET.id, 'env-1')
+    } finally {
+      setOrcadMigrationJournalChangeListener(null)
+    }
+    expect(listOrcadMigrationSourceCutovers(userDataPath).map((c) => c.migrationId)).toEqual([
+      'other'
+    ])
+    expect(remaining).toEqual([[original.migrationId, 'zz'], [original.migrationId], []])
+  })
+
   it('never journals a commit the server holds only in memory, until its flush succeeds', async () => {
     const h = await setup()
     await stageOrcadMigrationDestination(h.context, h.migrationId)

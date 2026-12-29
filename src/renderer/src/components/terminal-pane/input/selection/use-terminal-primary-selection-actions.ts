@@ -6,7 +6,10 @@ import {
 } from '@/lib/clipboard/primary-selection/primary-selection'
 import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
 import { resolveTerminalPasteRuntime } from '../paste/terminal-paste-runtime'
-import { isTerminalPanePasteTargetCurrent } from '../paste/terminal-paste-target-state'
+import {
+  captureTerminalPanePasteTarget,
+  isTerminalPanePasteTargetCurrent
+} from '../paste/terminal-paste-target-state'
 import { pasteTextIntoTerminalPane } from '../paste/terminal-pane-paste-dispatch'
 import { formatTerminalPasteExecutionError } from '../paste/terminal-paste-errors'
 import { recordTerminalUserInputForLeaf } from '../terminal-input-activity'
@@ -92,13 +95,23 @@ export function useTerminalPrimarySelectionActions({
       const clickedPane = targetPane
       event.stopPropagation()
       clickedPane.terminal.focus()
+      const isTargetCurrent = captureTerminalPanePasteTarget({
+        managerRef,
+        paneTransportsRef,
+        pane: clickedPane
+      })
       void readPrimarySelectionText().then(async (text) => {
         if (!text) {
+          return
+        }
+        if (!isTargetCurrent()) {
+          setTerminalError(formatTerminalPasteExecutionError('target-disconnected'))
           return
         }
         const transport = paneTransportsRef.current.get(clickedPane.id)
         const ptyId = transport?.getPtyId() ?? null
         const targetStillMounted = (): boolean =>
+          isTargetCurrent() &&
           isTerminalPanePasteTargetCurrent({
             manager: managerRef.current,
             paneTransports: paneTransportsRef.current,

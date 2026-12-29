@@ -15,6 +15,7 @@ const store = vi.hoisted(() => {
 vi.mock('./profile-cloud-session-owner', () => ({
   readCloudSession: () =>
     store.session ? { status: 'found', session: store.session } : { status: 'missing' },
+  cloudSessionGeneration: () => 0,
   takeCloudSessionTicket: () => 1,
   commitCloudSessionRotation: (
     _profileId: string,
@@ -47,6 +48,7 @@ vi.mock('./profile-cloud-session-owner', () => ({
 
 import { OrcaCloudRequestError } from '../cloud-auth/profile-cloud-client'
 import {
+  forceRefreshOrcaCloudSession,
   readFreshOrcaCloudSession,
   runWithFreshOrcaCloudSession
 } from './profile-cloud-session-refresh'
@@ -271,5 +273,82 @@ describe('operations wrapped in a fresh session', () => {
     }
     expect(refreshCalls).toBe(1)
     expect(store.signedOut).toBe(0)
+  })
+})
+
+describe('refresh ownership', () => {
+  it.each([
+    { userId: 'user-2', cloudProfileId: 'cloud-profile-1' },
+    { userId: 'user-1', cloudProfileId: 'cloud-profile-2' },
+    undefined
+  ])('never replays a legacy request with a replacement token stamped %j', async (identity) => {
+    const active = signedIn(false)
+    const sent: string[] = []
+    const result = await runWithFreshOrcaCloudSession(
+      config,
+      active,
+      '/user-data',
+      async (session) => {
+        sent.push(session.accessToken)
+        store.session = { ...session, identity, accessToken: 'other', refreshToken: 'replacement' }
+        throw new OrcaCloudRequestError(401)
+      }
+    )
+    expect(result).toEqual({ status: 'reconnect-required' })
+    expect(sent).toEqual(['access-old'])
+    expect(refreshCalls).toBe(0)
+  })
+
+  it('refuses a direct organization refresh when only the cloud profile changed', async () => {
+    const active = signedIn(false)
+    const original = store.session!
+    store.session = {
+      ...original,
+      refreshToken: 'replacement',
+      identity: { userId: 'user-1', cloudProfileId: 'cloud-profile-2' }
+    }
+    expect(await forceRefreshOrcaCloudSession(config, active, '/user-data', original)).toEqual({
+      status: 'reconnect-required'
+    })
+    expect(refreshCalls).toBe(0)
+  })
+
+  it('accepts a stamped rotation of a legacy session for the same account', async () => {
+    const active = signedIn(false)
+    const result = await runWithFreshOrcaCloudSession(
+      config,
+      active,
+      '/user-data',
+      async (session) => {
+        if (session.accessToken === 'next') {
+          return session.accessToken
+        }
+        store.session = {
+          ...session,
+          identity: { userId: 'user-1', cloudProfileId: 'cloud-profile-1' },
+          accessToken: 'next',
+          refreshToken: 'rotated'
+        }
+        throw new OrcaCloudRequestError(401)
+      }
+    )
+    expect(result).toEqual({ status: 'ok', value: 'next' })
+    expect(refreshCalls).toBe(0)
+  })
+
+  it('refuses a replacement between refresh attempts', async () => {
+    const active = signedIn()
+    answerRefresh = async () => {
+      store.session = {
+        ...store.session!,
+        identity: { userId: 'user-2', cloudProfileId: 'cloud-profile-2' },
+        refreshToken: 'replacement'
+      }
+      return reply(503, '{}')
+    }
+    expect(await readFreshOrcaCloudSession(config, active, '/user-data')).toEqual({
+      status: 'reconnect-required'
+    })
+    expect(refreshCalls).toBe(1)
   })
 })

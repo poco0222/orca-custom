@@ -21,8 +21,9 @@ function validOwner(value: unknown): SkillInstallLockOwner | null {
 export async function readSkillInstallLockOwner(
   path: string
 ): Promise<SkillInstallLockOwner | null> {
+  const data = await readFile(path, 'utf8')
   try {
-    return validOwner(JSON.parse(await readFile(path, 'utf8')))
+    return validOwner(JSON.parse(data))
   } catch {
     return null
   }

@@ -1,5 +1,6 @@
 import { checkoutWorkersGitArgs } from './checkout-workers-git-args'
-import type { AddWorktreeOptions } from '../worktree-operation-options'
+import { localBranchExists } from '../removal/worktree-branch-removal'
+import type { AddWorktreeOptions, CreatedWorktreeBranch } from '../worktree-operation-options'
 import { gitExecOptions, resolveWorktreeAddTimeoutMs } from '../worktree-operation-options'
 import {
   configurePushAutoSetupRemote,
@@ -21,6 +22,12 @@ import { unlinkPreparationOwnershipMarker } from './worktree-preparation-ownersh
 import { resolveWorktreeBaseCommitOid } from './worktree-base-ref-probe'
 import type { FinalizedPreparedWorktree } from './worktree-create-preparation'
 
+export type FinalizationCapture = {
+  lockPath?: string
+  targetWriter: boolean
+  attemptedBranch?: CreatedWorktreeBranch
+}
+
 export async function performPreparedWorktreeFinalization(
   repoPath: string,
   preparedPath: string,
@@ -31,7 +38,7 @@ export async function performPreparedWorktreeFinalization(
   options: AddWorktreeOptions = {},
   expectedLockReason: string,
   operation: WorktreePreparationOperation,
-  captured: { lockPath?: string; targetWriter: boolean }
+  captured: FinalizationCapture
 ): Promise<FinalizedPreparedWorktree> {
   const finalizeGitOptions: AddWorktreeOptions = {
     ...options,
@@ -120,10 +127,14 @@ export async function performPreparedWorktreeFinalization(
           invalidateWslLinkedWorktreeGitRouting(worktreePath)
         }
         await unlinkPreparationOwnershipMarker(preparedPath, expectedLockReason, finalizeGitOptions)
+        if (await localBranchExists(repoPath, branch, finalizeGitOptions)) {
+          throw new Error(`Branch "${branch}" already exists.`)
+        }
         await verifyOwnership()
+        captured.attemptedBranch = { branch, startPoint: `${targetHead}^{commit}`, oid: targetHead }
         // Peel explicitly so a tag named after the full commit hex cannot redirect checkout.
         await gitExecFileAsync(
-          ['checkout', '--no-track', '-b', branch, `${targetHead}^{commit}`],
+          ['checkout', '--no-track', '-b', branch, captured.attemptedBranch.startPoint],
           gitExecOptions(worktreePath, finalizeGitOptions)
         )
         await verifyOwnership()
@@ -155,6 +166,7 @@ export async function performPreparedWorktreeFinalization(
       const localBaseRefRefresh = await baseContext.pendingLocalBaseRefRefresh
       baseContext.updateCheckedOutLocalBase?.()
       return {
+        createdBranch: captured.attemptedBranch,
         preparedHeadReset,
         ...(localBaseRefRefresh ? { localBaseRefRefresh } : {}),
         ...(baseContext.localBaseRefUpdateSuggestion

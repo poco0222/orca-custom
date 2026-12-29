@@ -131,8 +131,6 @@ describe('HttpBridge shutdown invariants', () => {
 
   it('does not create or install a transport when reopen resolves after shutdown', async () => {
     const [clientSide, serverSide] = InMemoryTransport.createLinkedPair()
-    const errors: JSONRPCMessage[] = []
-    clientSide.onmessage = (message) => errors.push(message)
     await clientSide.start()
 
     const connectGate = deferred<{ on: true; url: string; headers: Record<string, string> }>()
@@ -509,6 +507,64 @@ describe('HttpBridge reply routing', () => {
     }
     return upstream
   }
+
+  it('cancels both a retry and a queued call without cancelling a reused id', async () => {
+    const [client, server] = InMemoryTransport.createLinkedPair()
+    const opening = deferred()
+    const resume = deferred()
+    const shutdown = deferred()
+    const sent: JSONRPCMessage[] = []
+    const connection = { on: true, url: 'http://localhost/mcp', headers: {} } as const
+    const replacement = expiringUpstream()
+    replacement.send = async (message) => {
+      sent.push(...(Array.isArray(message) ? message : [message]))
+    }
+    let first = true
+    const bridge = new HttpBridge(
+      server,
+      connection,
+      async () => {
+        opening.resolve()
+        await resume.promise
+        return connection
+      },
+      () => {
+        if (!first) {
+          return replacement
+        }
+        first = false
+        return expiringUpstream()
+      }
+    )
+    await client.start()
+    const run = bridge.run(shutdown.promise)
+    const call = (id: number, name: string): JSONRPCMessage => ({
+      jsonrpc: '2.0',
+      method: 'tools/call',
+      id,
+      params: { name }
+    })
+    const cancel = (requestId: number): JSONRPCMessage => ({
+      jsonrpc: '2.0',
+      method: 'notifications/cancelled',
+      params: { requestId }
+    })
+    await client.send(call(2, 'retry'))
+    await opening.promise
+    await client.send(call(3, 'queued'))
+    await client.send(cancel(2))
+    await client.send(cancel(3))
+    await client.send(call(2, 'new'))
+    resume.resolve()
+    await new Promise((resolve) => setImmediate(resolve))
+    expect.soft(sent).toEqual([call(2, 'new')])
+    await client.send(cancel(2))
+    await new Promise((resolve) => setImmediate(resolve))
+    expect(sent.at(-1)).toEqual(cancel(2))
+    shutdown.resolve()
+    await run
+    await client.close()
+  })
 
   it('answers an agent request whose id starts with the reconnect prefix', async () => {
     const [clientSide, serverSide] = InMemoryTransport.createLinkedPair()

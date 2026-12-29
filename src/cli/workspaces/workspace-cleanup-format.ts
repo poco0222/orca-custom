@@ -23,10 +23,6 @@ import {
   formatWorkspaceCleanupRuleReason
 } from '../../shared/workspace-cleanup/workspace-cleanup-verdict-labels'
 
-// The host reports no next run when no rule is on for any Git project it owns.
-const NO_RULE_APPLIES = 'No cleanup rule is on for any project here'
-export const NO_WORKSPACE_CLEANUP_RULE_ON = `${NO_RULE_APPLIES}, so nothing was removed.`
-
 // Names and errors come from the host; strip terminal controls so a label can't rewrite the screen.
 function formatTable(header: string[], unsafeRows: string[][]): string {
   const rows = unsafeRows.map((row) => row.map(terminalSafeLine))
@@ -94,7 +90,7 @@ export function formatWorkspaceCleanupPreview(preview: WorkspaceCleanupPreview):
     return preview.rows.some(
       (row) => row.evaluation.action === 'keep' && row.evaluation.cause === 'rules-off'
     )
-      ? `${NO_RULE_APPLIES}, so nothing would be removed.`
+      ? 'No workspace cleanup rule applies.'
       : 'No workspace is watched by a cleanup rule.'
   }
   const removing = watched.filter((row) => row.evaluation.action !== 'keep').length
@@ -110,13 +106,10 @@ function formatRunSummary(run: WorkspaceCleanupRun): string {
   const archived = counts.archived > 0 ? `, archived ${counts.archived}` : ''
   const freed = run.freedBytes > 0 ? ` Freed ${formatBytes(run.freedBytes)}.` : ''
   const chats = run.chatHistory
-  const chatLine =
-    chats && (chats.deleted > 0 || chats.failed > 0)
-      ? ` Deleted ${chats.deleted === 1 ? '1 chat from a deleted workspace' : `${chats.deleted} chats from deleted workspaces`}${
-          chats.freedBytes > 0 ? ` (${formatBytes(chats.freedBytes)})` : ''
-        }${chats.failed > 0 ? `, ${chats.failed} failed` : ''}.`
-      : ''
-  return `Removed ${counts.removed}${archived}, kept ${counts.kept}, failed ${counts.failed}.${freed}${chatLine}`
+  const chatLine = chats
+    ? `History from deleted workspaces (chats and agent transcripts): ${chats.deleted} deleted${chats.freedBytes > 0 ? ` (${formatBytes(chats.freedBytes)})` : ''}, ${chats.failed} failed.`
+    : 'History cleanup: not reported. It may be disabled or the host may not provide counts.'
+  return `Workspaces: removed ${counts.removed}${archived}, kept ${counts.kept}, failed ${counts.failed}.${freed} ${chatLine}`
 }
 
 export function formatWorkspaceCleanupRun(run: WorkspaceCleanupRun): string {
@@ -139,7 +132,7 @@ export function formatWorkspaceCleanupRun(run: WorkspaceCleanupRun): string {
 export function formatWorkspaceCleanupReport(report: WorkspaceCleanupReport): string {
   const status = [
     report.nextRunAt === null
-      ? `${NO_RULE_APPLIES}, so no run is scheduled.`
+      ? 'No next cleanup run was reported.'
       : `Next run: ${new Date(report.nextRunAt).toISOString()}`
   ]
   if (report.running) {

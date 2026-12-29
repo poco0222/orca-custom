@@ -9,6 +9,10 @@ import type { RemoveWorktreeOptions } from '@/store/slices/worktrees/teardown/wo
 import type { RendererRemoveWorktreeResult } from '@/store/slices/worktrees/teardown/renderer-remove-worktree-result'
 import { showWorkspaceListChangedToast } from '../../worktree-list/listing/stale-workspace-list-toast'
 import type { ConfirmedUnsavedDiscards } from '@/store/slices/worktrees/teardown/removed-workspace-unsaved-files'
+import { getWorktreeHostIdentity } from '../../../../../../shared/worktree/host-qualified-identity'
+import { useAppStore } from '@/store'
+import { isStillConfirmed, pinWorktree } from '../confirmed-worktree'
+import { abandonChangedRemoval, guardConfirmedRemoval } from './confirmed-removal-dispatch'
 import { leaveActiveWorktreeBeingDeleted } from '@/lib/workspace/activation/active-worktree-removal-successor'
 
 export function runDialogForceDelete(args: {
@@ -22,6 +26,7 @@ export function runDialogForceDelete(args: {
   closeModal: () => void
   onDeleted: ((deleted: WorktreeRemovalTarget[]) => void) | null | undefined
   confirmedDiscards: ConfirmedUnsavedDiscards
+  archiveHookWaivedFor?: string
 }): void {
   const { worktreeId, currentWorktrees, removeWorktree, closeModal, onDeleted } = args
   // Use the confirmed row’s host so same-path checkouts on other hosts cannot be force-deleted.
@@ -32,16 +37,26 @@ export function runDialogForceDelete(args: {
     closeModal()
     return
   }
+  const confirmed = pinWorktree(forceTarget)
+  const dispatch = guardConfirmedRemoval(() => isStillConfirmed(useAppStore.getState(), confirmed))
   // Explicit Force Delete may waive PTY-stop proof, unlike ordinary confirmed deletion.
   const deletePromise = removeWorktree(toWorktreeRemovalTarget(forceTarget), true, {
     allowUnverifiedPtyStop: true,
-    confirmedDiscards: args.confirmedDiscards
+    confirmedDiscards: args.confirmedDiscards,
+    ...(args.archiveHookWaivedFor === getWorktreeHostIdentity(forceTarget)
+      ? { allowFailedArchiveHook: true }
+      : {}),
+    assertBeforeDispatch: dispatch.assertBeforeDispatch
   })
   leaveActiveWorktreeBeingDeleted([forceTarget])
   closeModal()
   deletePromise
     .then((result) => {
       if (!result.ok) {
+        if (dispatch.refused()) {
+          abandonChangedRemoval(forceTarget)
+          return
+        }
         toast.error(
           translate(
             'auto.components.sidebar.DeleteWorktreeDialog.42e610d6cf',

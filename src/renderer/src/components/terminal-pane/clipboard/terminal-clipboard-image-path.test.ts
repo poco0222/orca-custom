@@ -59,7 +59,8 @@ describe('pasted clipboard image path', () => {
           pane: { id: 1, leafId: 'leaf-1' }
         }),
         saveClipboardImageAsTempFile: async () => SAVED,
-        pasteText
+        pasteText,
+        isTargetCurrent: () => true
       })
       expect(pasteText).toHaveBeenCalledWith(written, expect.anything())
     }

@@ -1,6 +1,11 @@
 // Rename worktrees aside to a unique same-volume sibling before recursive deletion, and sweep crash leftovers.
 
-import { readdir, readdirWithFileTypes, rmdir } from '../../filesystem/asar-transparent-fs'
+import {
+  collectProtectedPaths,
+  safeContainer,
+  TRASH_ENTRY_PATTERN
+} from './worktree-trash-protection'
+import { readdir, rmdir } from '../../filesystem/asar-transparent-fs'
 import { join } from 'node:path'
 import { removeHostTree, toHostRemovalPath } from '../../filesystem/host-tree-removal'
 import { isFolderRepo } from '../../../shared/repository/repo-kind'
@@ -13,7 +18,8 @@ import type { Repo } from '../../../shared/repository/repo-types'
 import { parseWslPath } from '../../wsl/filesystem/unc-path-access'
 import { isRepoOnCatalogHost } from '../../../shared/execution-host/execution-host'
 import { getPathOps } from './worktree-removal-home-guard'
-import { WORKTREE_TRASH_SIBLING_PATTERN } from './worktree-trash-rename'
+import { worktreeRemovalBlocked } from './worktree-removal-readiness'
+import { isWorktreeTrashPath } from './worktree-trash-rename'
 import {
   applyPinnedIdentities,
   createPinnedDirectoryIdentities,
@@ -44,12 +50,9 @@ export type {
 
 export const WORKTREE_TRASH_DIR_NAME = '.orca-worktree-trash'
 
-// Only names produced by the retired rename scheme qualify for legacy cleanup.
-const TRASH_ENTRY_PATTERN = /^wt-\d+-[0-9a-f]{8}$/
-const LEGACY_TRASH_SWEEP_MAX_CONTAINERS = 200
-
 export type SweepWorktreeTrashOptions = {
   signal?: AbortSignal
+  localWorktreeIds?: () => readonly string[]
 }
 
 type LegacyTrashCandidate = {
@@ -62,18 +65,41 @@ export async function sweepStaleWorktreeTrash(
   workspaceRoots: readonly WorktreeTrashSweepRootInput[],
   options: SweepWorktreeTrashOptions = {}
 ): Promise<{ removed: number }> {
+  if (worktreeRemovalBlocked()) {
+    return { removed: 0 }
+  }
   let removed = 0
   const { signal } = options
   const { candidates: legacyTrashCandidates, pinnedIdentities } = await collectLegacyTrashRoots(
     workspaceRoots,
     signal
   )
+  const catalogs = new Set(
+    workspaceRoots.flatMap((root) =>
+      typeof root === 'string' || !root.catalog ? [] : [root.catalog]
+    )
+  )
+  let protectedPaths: Set<string> | undefined
   for (const candidate of legacyTrashCandidates) {
     if (signal?.aborted) {
       break
     }
     const verifiedTrashChain = await verifyDirectoryChain(candidate.chain, pinnedIdentities)
     if (!verifiedTrashChain || signal?.aborted) {
+      continue
+    }
+    if (!protectedPaths) {
+      try {
+        protectedPaths = await collectProtectedPaths(catalogs, signal)
+      } catch (error) {
+        if (!signal?.aborted) {
+          console.warn('[worktrees] Cannot verify active workspaces. Skipping trash sweep.', error)
+        }
+        return { removed }
+      }
+    }
+    const protectedRoots = protectedPaths
+    if (!(await safeContainer(verifiedTrashChain, protectedRoots))) {
       continue
     }
     let entries: string[]
@@ -102,7 +128,7 @@ export async function sweepStaleWorktreeTrash(
               pinnedEntryChain ?? [...verifiedTrashChain, { path: entryPath }],
               pinnedIdentities
             )
-            if (!nextChain) {
+            if (!nextChain || !(await safeContainer(nextChain, protectedRoots, true))) {
               verified = false
               return false
             }
@@ -128,6 +154,7 @@ export async function sweepStaleWorktreeTrash(
       !signal?.aborted &&
       removedFromCandidate === entries.length &&
       (await verifyDirectoryChain(verifiedTrashChain, pinnedIdentities)) !== null &&
+      (await safeContainer(verifiedTrashChain, protectedRoots)) &&
       !signal?.aborted
     ) {
       await rmdir(toHostRemovalPath(candidate.trashRoot)).catch(() => {})
@@ -137,10 +164,6 @@ export async function sweepStaleWorktreeTrash(
     console.log(`[worktrees] Swept ${removed} leftover worktree director(ies) from a previous run`)
   }
   return { removed }
-}
-
-function directoryScopeKey(step: VerifiedDirectoryStep): string {
-  return step.identity ?? normalizeSweepPath(step.canonicalPath ?? step.path)
 }
 
 /** Discover legacy trash beside flat or nested worktrees. */
@@ -154,7 +177,6 @@ async function collectLegacyTrashRoots(
   const pinnedIdentities = createPinnedDirectoryIdentities()
   const normalizedRoots: WorktreeTrashSweepRoot[] = []
   const seenRootKeys = new Set<string>()
-  const nestedRepoDirectories = new Set<string>()
 
   for (const input of workspaceRoots) {
     if (signal?.aborted) {
@@ -180,9 +202,6 @@ async function collectLegacyTrashRoots(
     const rootStep = input.verifiedChain.at(-1)
     if (!rootStep) {
       continue
-    }
-    if (input.verifiedChain.length > 1) {
-      nestedRepoDirectories.add(directoryScopeKey(rootStep))
     }
     for (const step of input.verifiedChain) {
       recordPinnedIdentity(pinnedIdentities, step)
@@ -219,40 +238,6 @@ async function collectLegacyTrashRoots(
     }
     const directTrashRoot = join(root.path, WORKTREE_TRASH_DIR_NAME)
     addCandidate(directTrashRoot, [...rootChain, { path: directTrashRoot }])
-    // A nested repo container stays direct-only even through another workspace base's alias.
-    const rootStep = rootChain.at(-1)
-    if (rootStep && nestedRepoDirectories.has(directoryScopeKey(rootStep))) {
-      continue
-    }
-
-    let entries
-    try {
-      entries = await readdirWithFileTypes(toHostRemovalPath(root.path))
-    } catch {
-      continue
-    }
-    let containerCount = 0
-    for (const entry of entries) {
-      if (containerCount >= LEGACY_TRASH_SWEEP_MAX_CONTAINERS) {
-        break
-      }
-      if (
-        !entry.isDirectory() ||
-        entry.isSymbolicLink() ||
-        entry.name === WORKTREE_TRASH_DIR_NAME ||
-        WORKTREE_TRASH_SIBLING_PATTERN.test(entry.name)
-      ) {
-        continue
-      }
-      containerCount += 1
-      const containerPath = join(root.path, entry.name)
-      const containerTrashRoot = join(containerPath, WORKTREE_TRASH_DIR_NAME)
-      addCandidate(containerTrashRoot, [
-        ...rootChain,
-        { path: containerPath },
-        { path: containerTrashRoot }
-      ])
-    }
   }
   return { candidates: [...candidates.values()], pinnedIdentities }
 }
@@ -264,6 +249,9 @@ export async function collectWorktreeTrashSweepRoots(
   options: SweepWorktreeTrashOptions = {}
 ): Promise<WorktreeTrashSweepRoot[]> {
   const { signal } = options
+  if (worktreeRemovalBlocked()) {
+    return []
+  }
   const rootsByPath = new Map<string, WorktreeTrashSweepRoot>()
   const workspaceRootSteps = new Map<string, VerifiedDirectoryStep | null>()
 
@@ -292,22 +280,27 @@ export async function collectWorktreeTrashSweepRoots(
       if (!rootsByPath.has(workspaceKey)) {
         rootsByPath.set(workspaceKey, { path: workspaceKey, verifiedChain: [workspaceStep] })
       }
-      if (!pathSettings.nestWorkspaces) {
-        continue
-      }
       const pathOps = getPathOps(repo.path)
       const repoName = pathOps.basename(repo.path).replace(/\.git$/, '')
       if (!repoName || repoName === '.' || repoName === '..') {
         continue
       }
       const repoRoot = pathOps.join(workspaceRoot, repoName)
+      if (isWorktreeTrashPath(repoRoot) || repoName === WORKTREE_TRASH_DIR_NAME) {
+        continue
+      }
       const repoKey = normalizeSweepPath(repoRoot)
       const existingRoot = rootsByPath.get(repoKey)
       if (existingRoot?.verifiedChain.length === 2) {
         continue
       }
       const repoStep = existingRoot?.verifiedChain[0] ?? (await readVerifiedDirectoryStep(repoKey))
-      if (repoStep) {
+      // A switch to flat layout can leave old trash in this repo's former container.
+      if (
+        repoStep &&
+        (pathSettings.nestWorkspaces ||
+          (await readVerifiedDirectoryStep(join(repoKey, WORKTREE_TRASH_DIR_NAME))))
+      ) {
         rootsByPath.set(repoKey, {
           path: repoKey,
           verifiedChain: [workspaceStep, repoStep]
@@ -317,5 +310,6 @@ export async function collectWorktreeTrashSweepRoots(
       // A repo with an unusable configured base path simply has no trash root to sweep.
     }
   }
-  return [...rootsByPath.values()]
+  const catalog = { repos, localWorktreeIds: options.localWorktreeIds }
+  return [...rootsByPath.values()].map((root) => ({ ...root, catalog }))
 }

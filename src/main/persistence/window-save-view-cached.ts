@@ -1,5 +1,6 @@
 // Apply a WindowViewRecord onto an already-loaded SavedPartition read without whole-partition reload/resave.
 
+import { removeSettledDraftRows } from '../../shared/workspace-layout/persistence/workspace-layout-save'
 import type { ExecutionHostId } from '../../shared/execution-host/execution-host'
 import { structuralValuesEqual } from '../../shared/collections/structural-value-equality'
 import {
@@ -41,7 +42,7 @@ export type CachedViewPatchAdvance = {
   facts: LoadedWorkspaceLayoutRead['facts']
   /** Workspaces whose saved records or view/fact maps actually changed. */
   changedWorkspaces: string[]
-  /** True when visited-row-owner addition or folded-row adoption requires normal partition reload. */
+  /** Only advance in place if the underlying layout stayed unchanged. */
   canAdvanceCache: boolean
 }
 
@@ -259,6 +260,7 @@ export function mergeViewRecordWithCachedRead(args: {
   const changedList = [...changedKeys]
   const fields = fieldsForViewSave(presentMaps, addedVisitedOwners.length > 0)
 
+  let removedDraftRows = false
   let session = stored
   if (changedList.length > 0 && fields.size > 0) {
     const addedSet = new Set(addedVisitedOwners)
@@ -281,6 +283,7 @@ export function mergeViewRecordWithCachedRead(args: {
       fields,
       afterHasOwner
     )
+    removedDraftRows = removeSettledDraftRows(afterPartial, cachedRead, changedList)
     session = patchSlicedSession(stored, beforePartial, afterPartial, touched)
   }
 
@@ -310,7 +313,8 @@ export function mergeViewRecordWithCachedRead(args: {
       desktopViewMaps: nextDesktopViewMaps,
       facts: nextFacts,
       changedWorkspaces: changedList,
-      canAdvanceCache: addedVisitedOwners.length === 0 && !wasFoldedRowAdopted(session)
+      canAdvanceCache:
+        !removedDraftRows && !addedVisitedOwners.length && !wasFoldedRowAdopted(session)
     }
   }
 }

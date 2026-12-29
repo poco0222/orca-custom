@@ -3181,6 +3181,7 @@
         "removeSecret": "移除機密",
         "removeFailed": "無法移除機密 {{name}}。請再試一次。",
         "removePartialHosts": "已移除 {{name}}，但無法清除以下主機上已儲存的值：{{hosts}}",
+        "hostHidesSettings": "{{host}} 上的 Orca 版本較舊，無法完整回傳 {{name}} 已儲存的設定，現在儲存可能會遺失部分設定。請更新該主機上的 Orca，或清除值後重新設定。",
         "saveFailed": "無法儲存機密 {{name}}。請再試一次。",
         "providerDisconnected": "已中斷連線",
         "declaredInYaml": "宣告於 orca.yaml",
@@ -17686,7 +17687,13 @@
           "editTooLarge": "此檔案過大，{{value0}} 無法儲存變更。請改用原始碼。",
           "saveBlocked": "無法儲存 {{value0}} 的最新變更。",
           "editsHeld": "{{value0}} 傳送變更的速度過快；Orca 稍後會套用最新的一筆。",
-          "largeFile": "檔案較大，可能需要一點時間。"
+          "largeFile": "檔案較大，可能需要一點時間。",
+          "reloadWaiting": "{{value0}} 需要重新載入，但尚未交出最新變更",
+          "retryFlush": "重試",
+          "reloadAnyway": "捨棄這些變更並重新載入",
+          "changesNotReturned": "{{value0}} 在交出最新變更前已關閉。Orca 保留了最後收到的變更",
+          "switchBlocked": "此編輯器尚未交出最新變更，因此 Orca 沒有切換檢視",
+          "switchAnyway": "捨棄這些變更並切換"
         },
         "PluginBytesCustomEditorSurface": {
           "retry": "重試",

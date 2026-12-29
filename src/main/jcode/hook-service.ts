@@ -1,4 +1,5 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, lstatSync, readFileSync } from 'node:fs'
+import { errnoCodeOrUnknown } from '../../shared/errors/errno-code'
 import type { SFTPWrapper } from 'ssh2'
 import type {
   AgentHookInstallState,
@@ -24,8 +25,7 @@ import {
 import {
   applyJcodeManagedHooks,
   parseJcodeHooksTable,
-  removeJcodeManagedHooks,
-  type JcodeHooksTable
+  removeJcodeManagedHooks
 } from './hook-config'
 import {
   getJcodeConfigPath,
@@ -100,15 +100,10 @@ export class JcodeHookService {
   getStatus(): AgentHookInstallStatus {
     const configPath = getJcodeConfigPath()
     const scriptPath = getJcodeManagedScriptPath()
-    const table = readJcodeHooksTable(configPath)
+    const content = readConfigContent(configPath)
+    const table = content === null ? null : parseJcodeHooksTable(content)
     if (table === null) {
-      return {
-        agent: 'jcode',
-        state: 'error',
-        configPath,
-        managedHooksPresent: false,
-        detail: 'Could not parse jcode config.toml [hooks] table'
-      }
+      return configError(configPath)
     }
     const scriptPresent = existsSync(scriptPath)
     const managedCommand = getJcodeManagedCommand(scriptPath)
@@ -165,18 +160,15 @@ export class JcodeHookService {
   install(): AgentHookInstallStatus {
     const configPath = getJcodeConfigPath()
     const scriptPath = getJcodeManagedScriptPath()
-    const table = readJcodeHooksTable(configPath)
-    if (table === null) {
-      return {
-        agent: 'jcode',
-        state: 'error',
-        configPath,
-        managedHooksPresent: false,
-        detail: 'Could not parse jcode config.toml [hooks] table'
-      }
+    const before = readConfigContent(configPath)
+    if (before === null || parseJcodeHooksTable(before) === null) {
+      return configError(configPath)
     }
     writeManagedScript(scriptPath, getManagedScript())
     const content = readConfigContent(configPath)
+    if (content === null || (content !== before && parseJcodeHooksTable(content) === null)) {
+      return configError(configPath)
+    }
     const edited = applyJcodeManagedHooks(
       content,
       JCODE_HOOK_EVENTS,
@@ -198,37 +190,48 @@ export class JcodeHookService {
     const remoteScriptFileName = getJcodePosixManagedScriptFileName()
     const remoteScriptPath = `${remoteHome.replace(/\/+$/, '')}/.orca/agent-hooks/${remoteScriptFileName}`
     try {
-      const body = await readTextFileRemote(sftp, remoteConfigPath)
-      const content = body === null ? '' : body
-      const parsed = parseJcodeHooksTable(content)
-      if (parsed === null) {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const body = await readTextFileRemote(sftp, remoteConfigPath)
+        const content = body === null ? '' : body
+        const parsed = parseJcodeHooksTable(content)
+        if (parsed === null) {
+          return {
+            agent: 'jcode',
+            state: 'error',
+            configPath: remoteConfigPath,
+            managedHooksPresent: false,
+            detail: 'Could not parse remote jcode config.toml [hooks] table'
+          }
+        }
+        // Publish the script before config so interrupted installs cannot reference a missing file.
+        if (attempt === 0) {
+          await writeManagedScriptRemote(sftp, remoteScriptPath, getManagedScript('posix'))
+        }
+        const edited = applyJcodeManagedHooks(
+          content,
+          JCODE_HOOK_EVENTS,
+          getJcodeRemoteManagedCommand(remoteScriptPath),
+          remoteScriptFileName
+        )
+        if (
+          !(await writeTextFileRemoteAtomic(sftp, remoteConfigPath, edited.content, {
+            computedFrom: body
+          }))
+        ) {
+          continue
+        }
         return {
           agent: 'jcode',
-          state: 'error',
+          state: edited.userOwnedEvents.length > 0 ? 'partial' : 'installed',
           configPath: remoteConfigPath,
-          managedHooksPresent: false,
-          detail: 'Could not parse remote jcode config.toml [hooks] table'
+          managedHooksPresent: true,
+          detail:
+            edited.userOwnedEvents.length > 0
+              ? `User-owned hooks kept for events: ${edited.userOwnedEvents.join(', ')}`
+              : null
         }
       }
-      // Publish the script before config so interrupted installs cannot reference a missing file.
-      await writeManagedScriptRemote(sftp, remoteScriptPath, getManagedScript('posix'))
-      const edited = applyJcodeManagedHooks(
-        content,
-        JCODE_HOOK_EVENTS,
-        getJcodeRemoteManagedCommand(remoteScriptPath),
-        remoteScriptFileName
-      )
-      await writeTextFileRemoteAtomic(sftp, remoteConfigPath, edited.content)
-      return {
-        agent: 'jcode',
-        state: edited.userOwnedEvents.length > 0 ? 'partial' : 'installed',
-        configPath: remoteConfigPath,
-        managedHooksPresent: true,
-        detail:
-          edited.userOwnedEvents.length > 0
-            ? `User-owned hooks kept for events: ${edited.userOwnedEvents.join(', ')}`
-            : null
-      }
+      throw new Error(`${remoteConfigPath} kept changing while Orca updated it`)
     } catch (error) {
       return {
         agent: 'jcode',
@@ -243,6 +246,9 @@ export class JcodeHookService {
   remove(): AgentHookInstallStatus {
     const configPath = getJcodeConfigPath()
     const content = readConfigContent(configPath)
+    if (content === null) {
+      return configError(configPath)
+    }
     const removed = removeJcodeManagedHooks(content, getJcodeManagedScriptFileName())
     if (removed.changed) {
       writeConfigContent(configPath, removed.content)
@@ -253,22 +259,29 @@ export class JcodeHookService {
 
 export const jcodeHookService = new JcodeHookService()
 
-function readJcodeHooksTable(configPath: string): JcodeHooksTable | null {
-  if (!existsSync(configPath)) {
-    return {}
-  }
+function readConfigContent(configPath: string): string | null {
   try {
-    return parseJcodeHooksTable(readFileSync(configPath, 'utf-8'))
-  } catch {
-    return null
+    return readFileSync(configPath, 'utf-8')
+  } catch (error) {
+    if (errnoCodeOrUnknown(error) !== 'ENOENT') {
+      return null
+    }
+    // A dangling symlink or a file created since the failed read isn't an empty config.
+    try {
+      return lstatSync(configPath, { throwIfNoEntry: false }) ? null : ''
+    } catch {
+      return null
+    }
   }
 }
 
-function readConfigContent(configPath: string): string {
-  try {
-    return existsSync(configPath) ? readFileSync(configPath, 'utf-8') : ''
-  } catch {
-    return ''
+function configError(configPath: string): AgentHookInstallStatus {
+  return {
+    agent: 'jcode',
+    state: 'error',
+    configPath,
+    managedHooksPresent: false,
+    detail: 'Could not read or parse jcode config.toml [hooks] table'
   }
 }
 

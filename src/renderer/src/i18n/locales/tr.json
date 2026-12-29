@@ -3172,6 +3172,7 @@
         "removeSecret": "Gizli bilgiyi kaldır",
         "removeFailed": "{{name}} gizli bilgisi kaldırılamadı. Yeniden deneyin.",
         "removePartialHosts": "{{name}} kaldırıldı ancak şu ana makinelerdeki kayıtlı değerler temizlenemedi: {{hosts}}",
+        "hostHidesSettings": "{{host}} üzerindeki Orca eski bir sürüm olduğundan {{name}} için kayıtlı tüm ayarları bildiremiyor; kaydederseniz bazıları kaybolabilir. Oradaki Orca’yı güncelleyin veya değeri temizleyip yeniden ayarlayın.",
         "saveFailed": "{{name}} gizli bilgisi kaydedilemedi. Yeniden deneyin.",
         "providerDisconnected": "Bağlantı kesildi",
         "declaredInYaml": "orca.yaml içinde tanımlı",
@@ -17654,7 +17655,13 @@
           "editTooLarge": "Bu dosya {{value0}} değişiklikleri kaydedemeyecek kadar büyük. Bunun yerine Kaynak’ı kullanın.",
           "saveBlocked": "{{value0}} kaynağındaki son değişiklikler kaydedilemedi.",
           "editsHeld": "{{value0}} değişiklikleri çok hızlı gönderiyor; Orca en sonuncusunu birazdan uygular.",
-          "largeFile": "Büyük dosya — biraz zaman alabilir."
+          "largeFile": "Büyük dosya — biraz zaman alabilir.",
+          "reloadWaiting": "{{value0}} yeniden yüklenmeli, ancak son değişikliklerini henüz teslim etmedi.",
+          "retryFlush": "Yeniden dene",
+          "reloadAnyway": "Onlar olmadan yeniden yükle",
+          "changesNotReturned": "{{value0}}, son değişikliklerini teslim etmeden kapandı. Orca aldığı son değişiklikleri korudu.",
+          "switchBlocked": "Bu düzenleyici son değişikliklerini henüz teslim etmedi, bu yüzden Orca onu açık tuttu.",
+          "switchAnyway": "Onlar olmadan geç"
         },
         "PluginBytesCustomEditorSurface": {
           "retry": "Tekrar dene",

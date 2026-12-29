@@ -16,13 +16,12 @@
 1 src/renderer/src/components/sidebar/workspace-card/activity/use-worktree-activity-status.ts
 1 src/renderer/src/components/sidebar/workspace-card/activity/worktree-agent-orchestration-index.ts
 1 src/renderer/src/components/sidebar/workspace-card/activity/worktree-agent-row-selectors.ts
-2 src/renderer/src/components/status-bar/accounts/codex-restart-status-summary.ts
 5 src/renderer/src/components/status-bar/resources/pty/resource-pty-view-model.ts
 1 src/renderer/src/components/status-bar/resources/session-actions/resource-session-navigation.ts
 1 src/renderer/src/components/status-bar/resources/workspace-attribution/merge-snapshot-and-sessions.ts
 4 src/renderer/src/components/status-bar/resources/workspace-attribution/resource-session-bindings.ts
 2 src/renderer/src/components/tab-bar/pane-actions/tab-move-to-pane-column.ts
-1 src/renderer/src/components/terminal-pane/account-restart/detached/codex-detached-pane-restart.ts
+1 src/renderer/src/components/terminal-pane/account-restart/detached/located-codex-pane.ts # reads one tab's layout by tab id; tabs come only from ownWorkspaceEntries
 1 src/renderer/src/components/terminal-pane/context-menu/open-terminal-beside-tab.ts
 1 src/renderer/src/components/terminal-pane/host-state/terminal-pane-claude-target.ts
 1 src/renderer/src/components/terminal-pane/layout/ownership/use-terminal-pane-layout-bindings.ts
@@ -51,7 +50,6 @@
 1 src/renderer/src/lib/agent-session/identity/claude-session-pane-holders.ts
 1 src/renderer/src/lib/agent-session/launch/pane/agent-launch-tab-publication.ts
 1 src/renderer/src/lib/agent-session/launch/structured-agent-session-launch-unconfirmed-recheck.ts
-1 src/renderer/src/lib/agent-session/messaging/paste/agent-ready-wait.ts
 1 src/renderer/src/lib/agent-session/open/open-agent-message-sender.ts
 1 src/renderer/src/lib/agent-session/resume/host-mirror-handle-gap-wait.ts
 1 src/renderer/src/lib/agent-session/resume/legacy-worker-terminal-recovery-event.ts

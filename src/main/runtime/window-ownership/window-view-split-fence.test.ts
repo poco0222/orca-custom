@@ -3,6 +3,8 @@ import { LOCAL_EXECUTION_HOST_ID } from '../../../shared/execution-host/executio
 import { LAYOUT_CACHE_ORACLE_ENV } from '../../../shared/workspace-layout/layout-cache-oracle-diff'
 import { MAIN_WINDOW_KEY } from '../../../shared/window-ownership/window-claims'
 import type { WorkspaceShare } from '../../../shared/window-ownership/window-group-claims'
+import { editorFileKey } from '../../../shared/workspace-layout/editor-tabs/workspace-layout-editor-tab-file'
+import { applyCommandToSession } from '../../persistence/terminal-topology/pane-admission/terminal-pane-admission'
 import { leafIdsOf } from '../../../shared/workspace-layout/commands/workspace-layout-command-steps'
 import {
   build,
@@ -100,6 +102,84 @@ function splitWorkspace() {
 }
 
 describe('view-save fence in a split workspace (§3.3, J4)', () => {
+  it('leaves read-only recovery to the workspace owner when the group moves or closes', () => {
+    const host = LOCAL_EXECUTION_HOST_ID
+    const file = { filePath: '/a.md', relativePath: 'a.md', language: 'markdown', readOnly: true }
+    const twin = { ...file, readOnly: false, runtimeEnvironmentId: 'other' }
+    const opened = applyCommandToSession(host, getDefaultWorkspaceSession(), {
+      type: 'openEditorTab',
+      workspace: WS,
+      contentType: 'editor',
+      file,
+      tabId: 'log'
+    })
+    const both = applyCommandToSession(host, opened.session!, {
+      type: 'openEditorTab',
+      workspace: WS,
+      contentType: 'editor',
+      file: twin,
+      tabId: 'edit'
+    })
+    const stored = both.session!
+    const groupIds = new Set(stored.tabGroups![WS]!.map((group) => group.id))
+    const share = (sender: string): WorkspaceShare => ({
+      kind: 'groups',
+      groupIds: sender === 'tabs' ? groupIds : new Set()
+    })
+    const drafts = (text: string): WindowViewRecord => ({
+      workspaces: [WS],
+      editorDrafts: {
+        [WS]: {
+          [editorFileKey(file)]: { dirtyDraftContent: text },
+          [editorFileKey(twin)]: { dirtyDraftContent: text }
+        }
+      }
+    })
+    const initial = windowViewSaveForMain(
+      stored,
+      getDefaultWorkspaceSession(),
+      host,
+      drafts('original')
+    )
+    const save = (
+      session: typeof initial,
+      sender: string,
+      view: WindowViewRecord,
+      owner = 'owner'
+    ) => {
+      const fenced = fenceWindowViewRecord(session, view, host, sender, () => owner, true, share)
+      return windowViewSaveForMain(session, getDefaultWorkspaceSession(), host, fenced)
+    }
+    const clear = { workspaces: [WS], editorDrafts: {} }
+    expect(
+      projectWindowSessionForRead(initial, host, 'tabs', () => 'owner', true, undefined, share)
+        .openFilesByWorktree
+    ).toEqual({})
+    expect(save(initial, 'tabs', clear, '').openFilesByWorktree![WS]![0]?.dirtyDraftContent).toBe(
+      'original'
+    )
+    expect(save(initial, 'tabs', clear).openFilesByWorktree![WS]![0]?.dirtyDraftContent).toBe(
+      'original'
+    )
+    const updated = save(initial, 'tabs', drafts('new'))
+    expect(updated.openFilesByWorktree![WS]!.map((row) => row.dirtyDraftContent)).toEqual([
+      'original',
+      'new'
+    ])
+    expect(
+      save(updated, 'owner', clear).openFilesByWorktree![WS]!.map((row) => row.dirtyDraftContent)
+    ).toEqual([undefined, 'new'])
+    const closed = applyCommandToSession(host, updated, {
+      type: 'closeTabs',
+      workspace: WS,
+      tabIds: ['log']
+    }).session!
+    expect(save(closed, 'owner', clear, '').openFilesByWorktree).toEqual(closed.openFilesByWorktree)
+    expect(save(closed, 'owner', clear).openFilesByWorktree![WS]).toEqual([
+      expect.objectContaining({ runtimeEnvironmentId: 'other', dirtyDraftContent: 'new' })
+    ])
+  })
+
   it('keeps each window to its own groups, tabs and panes, and the rest as main holds them', () => {
     const w = splitWorkspace()
     const record = (selection: string): WindowViewRecord => ({

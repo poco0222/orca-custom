@@ -33,7 +33,8 @@ const STALE_MS = 60_000
 type Entry = { read: PairedServerHostRead; at: number }
 
 const entries = new Map<ExecutionHostId, Entry>()
-const reading = new Set<ExecutionHostId>()
+// `overtaken`: a switch was saved after this read was sent, so its answer may predate the save.
+const reading = new Map<ExecutionHostId, { overtaken: boolean }>()
 const readAgain = new Set<ExecutionHostId>()
 const listeners = new Set<() => void>()
 let snapshot: ReadonlyMap<ExecutionHostId, PairedServerHostRead> = new Map()
@@ -85,6 +86,10 @@ export function showPairedServerAccess(
   environmentId: string,
   access: PairedServerListItem['access']
 ): void {
+  const inFlight = reading.get(hostId)
+  if (inFlight) {
+    inFlight.overtaken = true
+  }
   const entry = entries.get(hostId)
   if (!entry) {
     return
@@ -111,9 +116,14 @@ export function requestPairedServerHost(hostId: ExecutionHostId, fresh = false):
   if (!fresh && entry && Date.now() - entry.at < STALE_MS) {
     return
   }
-  reading.add(hostId)
+  const sent = { overtaken: false }
+  reading.set(hostId, sent)
   readHost(hostId, entry?.read)
     .then((read) => {
+      if (sent.overtaken) {
+        readAgain.add(hostId)
+        return
+      }
       entries.set(hostId, { read, at: Date.now() })
       publish()
     })
@@ -140,6 +150,15 @@ const NO_HOSTS: readonly ExecutionHostId[] = []
 const NO_READS: ReadonlyMap<ExecutionHostId, PairedServerHostRead> = new Map()
 const readNoHosts = (): readonly ExecutionHostId[] => NO_HOSTS
 const subscribeToNothing = (): (() => void) => () => {}
+
+const NO_SERVERS: readonly PairedServerListItem[] = []
+
+/** The servers `hostId` last said it is paired to, listed as a bot host or not: a paired web window
+ *  lists no bots of its own computer, yet shows its switches. Empty until read. */
+export function useReadPairedServers(hostId: ExecutionHostId): readonly PairedServerListItem[] {
+  const read = (): readonly PairedServerListItem[] => snapshot.get(hostId)?.servers ?? NO_SERVERS
+  return useSyncExternalStore(subscribe, read, read)
+}
 
 /** Each connected agent host's pairings, read when `wanted`; a host not read yet is absent. */
 export function usePairedServerHosts(

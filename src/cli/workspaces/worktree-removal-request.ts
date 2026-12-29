@@ -1,5 +1,8 @@
 import { z } from 'zod'
+import { isFolderWorkspaceInstanceId } from '../../shared/worktree/id'
 import {
+  WORKTREE_ARCHIVE_FAILURE_BLOCKING_RUNTIME_CAPABILITY,
+  WORKTREE_FOLDER_SETUP_RUNTIME_CAPABILITY,
   WORKTREE_REMOVE_BRANCH_POLICY_RUNTIME_CAPABILITY,
   WORKTREE_REMOVE_REPLY_BEFORE_CALLER_STOP_RUNTIME_CAPABILITY
 } from '../../shared/remote-runtime/protocol/worktree-runtime-capabilities'
@@ -58,6 +61,17 @@ export async function requestWorktreeRemoval(
             !capabilities.includes(WORKTREE_REMOVE_REPLY_BEFORE_CALLER_STOP_RUNTIME_CAPABILITY)
           ) {
             throw callerStopUnsupportedError(caller, request.worktree)
+          }
+          if (request.runHooks) {
+            const required = isFolderWorkspaceInstanceId(request.worktree)
+              ? WORKTREE_FOLDER_SETUP_RUNTIME_CAPABILITY
+              : WORKTREE_ARCHIVE_FAILURE_BLOCKING_RUNTIME_CAPABILITY
+            if (!capabilities.includes(required)) {
+              throw new RuntimeClientError(
+                'incompatible_runtime',
+                'This Orca host cannot guarantee Archive hook failure handling. Update Orca on that host before using --run-hooks. Nothing was removed.'
+              )
+            }
           }
           // The host answers once every refusal passed, then stops the caller and deletes.
           const params = caller ? { ...legacy, replyBeforeCallerStop: true } : legacy
