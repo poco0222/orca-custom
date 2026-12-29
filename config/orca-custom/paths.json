@@ -10441,6 +10441,7 @@
   "src/shared/source-control/ai/source-control-ai-operation-resolution.ts",
   "src/shared/source-control/ai/source-control-launch-agent-selection.test.ts",
   "src/shared/source-control/ai/source-control-launch-agent-selection.ts",
+  "src/shared/source-control/diff/large-diff-render-limit.ts",
   "src/shared/source-control/hosted-review/hosted-review-creation-providers.ts",
   "src/shared/source-control/runtime/source-control-runtime-capabilities.ts",
   "src/shared/speech/dictation/dictation-cleanup.test.ts",
