@@ -7039,6 +7039,7 @@
   "src/main/usage/cache/usage-source-cache-file.ts",
   "src/main/usage/provider-lifecycle/usage-provider-store-lifecycle.ts",
   "src/main/usage/scan-worker/usage-scan-worker-entry.ts",
+  "src/main/usage/worktree-attribution/usage-worktree-resolver.ts",
   "src/main/webhooks/webhook-call-runs.ts",
   "src/main/webhooks/webhook-host-service.ts",
   "src/main/window/activation/background-window-open.ts",
