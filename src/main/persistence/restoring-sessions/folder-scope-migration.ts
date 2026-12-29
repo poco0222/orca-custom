@@ -24,8 +24,9 @@ export function inferFolderScopeConnectionIdForMigration(args: {
   let hasLocalRepo = false
   const connectionIds = new Set<string>()
   for (const repo of candidateRepos) {
-    if (repo.connectionId) {
-      connectionIds.add(repo.connectionId)
+    const connectionId = repo.connectionId
+    if (connectionId) {
+      connectionIds.add(connectionId)
     } else {
       hasLocalRepo = true
     }
@@ -36,12 +37,47 @@ export function inferFolderScopeConnectionIdForMigration(args: {
   return [...connectionIds][0]
 }
 
+function canSkipFolderScopeBackfill(
+  groups: ProjectGroup[],
+  repos: Repo[],
+  workspaces: PersistedState['folderWorkspaces']
+): boolean {
+  // Leave malformed records to the migration, including errors during path comparison.
+  if (!Array.isArray(groups) || !Array.isArray(repos) || !Array.isArray(workspaces)) {
+    return false
+  }
+  let needsInference = false
+  for (const group of groups) {
+    if (
+      !group ||
+      group.connectionId ||
+      (group.parentPath && typeof group.parentPath !== 'string')
+    ) {
+      return false
+    }
+    needsInference ||= !!group.parentPath
+  }
+  for (const workspace of workspaces) {
+    if (typeof workspace?.folderPath !== 'string') {
+      return false
+    }
+    needsInference ||= !workspace.connectionId
+  }
+  // Routing can trim or replace the stored ID that this migration must preserve verbatim.
+  return (
+    needsInference && repos.every((repo) => typeof repo?.path === 'string' && !repo.connectionId)
+  )
+}
+
 export function backfillFolderScopeConnectionIds(state: PersistedState): {
   state: PersistedState
   changed: boolean
 } {
   const groups = state.projectGroups ?? []
   const repos = state.repos ?? []
+  if (canSkipFolderScopeBackfill(groups, repos, state.folderWorkspaces ?? [])) {
+    return { changed: false, state }
+  }
   let changed = false
   const projectGroups = groups.map((group) => {
     if (group.connectionId || !group.parentPath) {

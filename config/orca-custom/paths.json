@@ -6241,6 +6241,7 @@
   "src/main/persistence/profile-state/writer/profile-state-writer-errors.ts",
   "src/main/persistence/profile-state/writer/profile-state-writer-failure-recovery.ts",
   "src/main/persistence/profile-state/writer/profile-state-writer-worker.test.ts",
+  "src/main/persistence/restoring-sessions/folder-scope-migration.ts",
   "src/main/persistence/retired-desktop-view.test.ts",
   "src/main/persistence/switch-path-caches.performance.test.ts",
   "src/main/persistence/terminal-topology/layout-command-write-behind.ts",
