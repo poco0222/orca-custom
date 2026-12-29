@@ -98,22 +98,46 @@ function seconds(startedAt) {
   return `${((performance.now() - startedAt) / 1000).toFixed(1)}s`
 }
 
-function tail(text) {
+function tail(text, limit = OUTPUT_TAIL_LINES) {
   const lines = text.trimEnd().split(/\r?\n/)
-  if (lines.length <= OUTPUT_TAIL_LINES) {
+  if (lines.length <= limit) {
     return lines.join('\n')
   }
-  return [
-    `… ${lines.length - OUTPUT_TAIL_LINES} earlier lines omitted`,
-    ...lines.slice(-OUTPUT_TAIL_LINES)
-  ].join('\n')
+  return [`… ${lines.length - limit} earlier lines omitted`, ...lines.slice(-limit)].join('\n')
 }
 
 function fitsCommandLine(files) {
   return files.reduce((total, file) => total + file.length + 1, 0) <= MAX_PATH_ARGUMENT_CHARS
 }
 
-function chunkForCommandLine(files) {
+function chunkRootTests(files, maxWorkers, related) {
+  if (
+    related ||
+    process.platform !== 'darwin' ||
+    process.env.ORCA_CUSTOM_BUILD !== '1' ||
+    process.env.CI !== undefined ||
+    maxWorkers !== '6' ||
+    files.some((file) => file.length >= 1024 || Buffer.byteLength(file) !== file.length)
+  ) {
+    return chunkForCommandLine(files)
+  }
+
+  // run-vitest also exports argv as JSON. Reserve 64 KiB of 256 KiB for wrappers and flags.
+  const envBytes = Object.entries(process.env).reduce(
+    (total, [key, value]) =>
+      total + Buffer.byteLength(key) + Buffer.byteLength(value ?? '') + 2 + 8,
+    0
+  )
+  const chunks = chunkForCommandLine(files, 60_000)
+  return chunks.every((chunk) => {
+    const argvBytes = chunk.reduce((total, file) => total + Buffer.byteLength(file) + 1 + 8, 0)
+    return envBytes + argvBytes + Buffer.byteLength(JSON.stringify(chunk)) <= 192 * 1024
+  })
+    ? chunks
+    : chunkForCommandLine(files)
+}
+
+function chunkForCommandLine(files, budget = MAX_PATH_ARGUMENT_CHARS) {
   /** @type {string[][]} */
   const chunks = []
   let length = 0
@@ -122,7 +146,7 @@ function chunkForCommandLine(files) {
     if (added > MAX_PATH_ARGUMENT_CHARS) {
       throw new Error(`Test file path exceeds the command-line budget: ${file}`)
     }
-    if (chunks.length === 0 || length + added > MAX_PATH_ARGUMENT_CHARS) {
+    if (chunks.length === 0 || length + added > budget) {
       chunks.push([])
       length = 0
     }
@@ -267,7 +291,14 @@ export function buildTasks(root, plan, { files, mergeBase, maxWorkers, bun, tran
               )
             ]
           : []),
-        ...chunkForCommandLine(rootFiles).map((chunk) => vitest(['run', ...chunk]))
+        ...chunkRootTests(rootFiles, maxWorkers, transitive || useRelated).map((chunk) => {
+          const test = vitest(['run', ...chunk])
+          if (fitsCommandLine(chunk)) {
+            return test
+          }
+          // Keep one diagnostic tail per original command-line budget.
+          return { ...test, tailLines: OUTPUT_TAIL_LINES * chunkForCommandLine(chunk).length }
+        })
       ]
     ]
     tasks.push({
@@ -359,7 +390,7 @@ export async function runTask(task, { root, env, runProcess, stepTimeoutMs }) {
   const failures = []
   const timeoutMs = stepTimeoutMs || null
   for (const steps of task.groups ?? [task.steps]) {
-    for (const { program, args, label = args?.[0], independent, run } of steps) {
+    for (const { program, args, label = args?.[0], independent, run, tailLines } of steps) {
       let output
       try {
         const result = await (run
@@ -376,7 +407,7 @@ export async function runTask(task, { root, env, runProcess, stepTimeoutMs }) {
       } catch (error) {
         output = error.message ?? String(error)
       }
-      failures.push([label, tail(output)].filter(Boolean).join('\n'))
+      failures.push([label, tail(output, tailLines)].filter(Boolean).join('\n'))
       if (!independent) {
         break
       }
