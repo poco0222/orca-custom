@@ -155,6 +155,7 @@ function createFakeRelayDaemon(
   let nextRelay = 1
 
   const rawClient = {
+    socketPath: join(tmpdir(), `fake-relay-${instance}.sock`),
     isConnected: () => connected,
     ensureConnectedWithin: async () => connected,
     ensureConnected: async () => {

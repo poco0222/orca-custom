@@ -9,7 +9,7 @@ import {
 } from '../../../../shared/remote-runtime/host-catalog/runtime-environments'
 import { removeThroughOwningService } from './runtime-environment-host-service-ops'
 import { retireRemovedRuntimeEnvironment } from '../catalog/runtime-environment-removal-cleanup'
-import { runBeforeRuntimeEnvironmentRemoval } from '../catalog/runtime-environment-removal-hooks'
+import { removeWithRuntimeEnvironmentHooks } from '../catalog/runtime-environment-removal-hooks'
 import { removeRedundantManagedPairing } from '../catalog/runtime-environment-redundant-managed-removal'
 import { assertWslHostReachable } from '../../../wsl/host-lifecycle/wsl-host-gate'
 import { closeRemoteRuntimeRequestConnection } from '../connections/runtime-environment-request-connections'
@@ -65,8 +65,9 @@ export function registerRuntimeEnvironmentRemoveHandler({
         return redundantManagedRemoval
       }
       // While the pairing still holds its credential: what its agents' asks are owed goes back first.
-      await runBeforeRuntimeEnvironmentRemoval(environment.id)
-      const removed = await removeEnvironment(getUserDataPath(), args.selector)
+      const removed = await removeWithRuntimeEnvironmentHooks(environment.id, () =>
+        removeEnvironment(getUserDataPath(), args.selector)
+      )
       void retireRemovedRuntimeEnvironment(
         removed.id,
         invalidateTransport,

@@ -9,7 +9,17 @@ import {
   settleRemovedPairedServerAsks
 } from '../../../../orchestration/federation/paired-server-asks/paired-server-ask-removal'
 import { retireRemovedRuntimeEnvironment } from '../../../../../ipc/runtime-environments/catalog/runtime-environment-removal-cleanup'
-import { setAfterRuntimeEnvironmentRemoval } from '../../../../../ipc/runtime-environments/catalog/runtime-environment-removal-hooks'
+import {
+  activePairedServerAsks,
+  endPairedServerAsks,
+  refreshPairedServerAsks,
+  type PairedServerAsksHolder
+} from '../../../../orchestration/federation/paired-server-asks/paired-server-asks-loop'
+import {
+  setAfterRuntimeEnvironmentRemoval,
+  removeWithRuntimeEnvironmentHooks,
+  setBeforeRuntimeEnvironmentRemoval
+} from '../../../../../ipc/runtime-environments/catalog/runtime-environment-removal-hooks'
 import { listeningClients } from '../../../../orchestration/federation/client-asks/client-ask-listeners'
 import { readClientAskOutcome } from '../messaging/client-ask-card'
 import { usePairedServerRig } from './paired-server-rig.test-fixture'
@@ -60,6 +70,78 @@ describe('removing a paired server', () => {
     setHostRepoCatalogSnapshot: () => {},
     removeWorkspaceSessionHost: () => {}
   }
+
+  it('resumes listening under a fresh session when the store refuses removal', async () => {
+    await listening()
+    const runtime = rig.computer.runtime
+    const old = activePairedServerAsks(runtime, 'env_s')!.wire
+    setBeforeRuntimeEnvironmentRemoval((id, onFailure) =>
+      settlePairedServerAsksOnRemoval(runtime, id, onFailure)
+    )
+    const refused = new Error('store refused removal')
+    try {
+      await expect(
+        removeWithRuntimeEnvironmentHooks('env_s', async () => {
+          expect(listeningClients(rig.server.runtime, 'install_a')).toEqual([])
+          throw refused
+        })
+      ).rejects.toBe(refused)
+    } finally {
+      setBeforeRuntimeEnvironmentRemoval(null)
+    }
+    await listening()
+    const renewed = activePairedServerAsks(runtime, 'env_s')!.wire.session
+    expect(renewed).not.toBe(old.session)
+    expect(listeningClients(rig.server.runtime, 'install_a').map((entry) => entry.session)).toEqual(
+      [renewed]
+    )
+    const sent = await ask()
+    await vi.waitFor(async () =>
+      expect((await cards()).map((card) => card.messageId)).toEqual([sent.message.id])
+    )
+  })
+
+  it.each([false, true])(
+    'rechecks a session ended during a status read (removed: %s)',
+    async (removed) => {
+      const { runtime, db } = rig.computer
+      const server = {
+        ...(await runtime.resolveOrchestrationWorkerServer('env_s')),
+        environmentId: 'env_refresh'
+      }
+      const holder: PairedServerAsksHolder = { db, asksStale: true }
+      await refreshPairedServerAsks(runtime, holder, server, rig.transport)
+      const old = holder.asks!
+      expect(old).toBeDefined()
+      holder.asksStale = true
+      const reading = refreshPairedServerAsks(runtime, holder, server, rig.transport)
+      state.removed = removed
+      endPairedServerAsks(runtime, old, { unreachable: true })
+      await reading
+      expect(holder.asks).toBe(activePairedServerAsks(runtime, server.environmentId))
+      if (removed) {
+        expect(holder.asks).toBeUndefined()
+      } else {
+        expect(holder.asks!.wire.session).not.toBe(old.wire.session)
+      }
+    }
+  )
+
+  it('accepts an older client resuming the same session after a failed removal', async () => {
+    const clientAsks = { installationId: 'legacy_install', name: 'Older client', session: 'legacy' }
+    const pull = (leave: boolean) =>
+      rig.transport.call('env_s', 'orchestration.peerMailPull', {
+        waitMs: 0,
+        clientAsks: leave ? { ...clientAsks, leave } : clientAsks
+      })
+    expect((await pull(false)).ok).toBe(true)
+    expect((await pull(true)).ok).toBe(true)
+    expect(listeningClients(rig.server.runtime, 'legacy_install')).toEqual([])
+    expect((await pull(false)).ok).toBe(true)
+    expect(
+      listeningClients(rig.server.runtime, 'legacy_install').map((entry) => entry.session)
+    ).toEqual(['legacy'])
+  })
 
   it.each([
     [

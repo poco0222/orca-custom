@@ -73,6 +73,8 @@ const isLive = (listener: ClientAskListener, now: number, generation: number): b
 export type ClientAskListenerOwner = Pick<OrcaRuntimeService, 'getOrchestrationDb'>
 
 const listenersByOwner = new WeakMap<ClientAskListenerOwner, Map<string, ClientAskListener>>()
+// A late pull cannot restore a session that left. Bound remembered leaves per paired device.
+const leftByOwner = new WeakMap<ClientAskListenerOwner, Map<string, string[]>>()
 // The name each computer last pulled with, so a send while it's away can still name it.
 const namesByOwner = new WeakMap<ClientAskListenerOwner, Map<string, string>>()
 // Each pairing a re-pair replaced, by installation, to the pairing that replaced it; kept past the
@@ -101,7 +103,17 @@ export function clientAskPullStarted(
   const listeners = listenersOf(owner)
   const key = keyOf(caller.deviceId, pull.installationId)
   const current = listeners.get(key)
+  const devices = leftByOwner.get(owner) ?? new Map<string, string[]>()
+  const left = devices.get(caller.deviceId) ?? []
+  const id = JSON.stringify([pull.installationId, pull.session])
+  if (left.includes(id)) {
+    return null
+  }
   if (pull.leave) {
+    if (pull.finalLeave) {
+      leftByOwner.set(owner, devices)
+      devices.set(caller.deviceId, [id, ...left].slice(0, CLIENT_INSTALLATIONS_PER_DEVICE))
+    }
     if (current?.session === pull.session) {
       listeners.delete(key)
     }
@@ -288,6 +300,7 @@ export function lastClientAskName(owner: ClientAskListenerOwner, selector: strin
 }
 
 export function forgetClientAskDevice(owner: ClientAskListenerOwner, deviceId: string): void {
+  leftByOwner.get(owner)?.delete(deviceId)
   const listeners = listenersOf(owner)
   for (const [key, listener] of listeners) {
     if (listener.deviceId === deviceId) {

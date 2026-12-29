@@ -19,6 +19,7 @@ import { PAIRED_CLIENT_BOTS_MAX } from '../../../../../shared/rpc-contract/orche
 import type { Bot } from '../../../../../shared/bot-types'
 import { onPeerMailQueued } from '../peer-mail/peer-mail-waiters'
 import {
+  leavePairedServer,
   removedServerRoutes,
   knownServerAsksSupport,
   noteAnnounced,
@@ -85,12 +86,14 @@ export async function refreshPairedServerAsks(
 ): Promise<void> {
   const pairing = peerMailPairing(server)
   const known = supportKey(pairing, knownServerAsksSupport(runtime, server))
-  if (!holder.asksStale && known !== undefined && known === holder.asksFrom) {
-    return
-  }
-  if (holder.asks && holder.asks.pairing !== pairing) {
+  // Re-pairing can reuse both the id and credential after removal ended the active session.
+  const active = activeOf(runtime).get(server.environmentId)
+  if (holder.asks && (holder.asks.pairing !== pairing || holder.asks !== active)) {
     endPairedServerAsks(runtime, holder.asks)
-    holder.asks = null
+    holder.asks = undefined
+    holder.asksFrom = undefined
+  } else if (!holder.asksStale && known !== undefined && known === holder.asksFrom) {
+    return
   }
   if (
     known === undefined &&
@@ -106,15 +109,21 @@ export async function refreshPairedServerAsks(
     server,
     fresh: holder.asksStale
   }).catch(() => undefined)
+  if (holder.asks && holder.asks !== activeOf(runtime).get(server.environmentId)) {
+    holder.asks = undefined
+    holder.asksFrom = undefined
+    if (next && (await transport?.hasEnvironment?.(server.environmentId)) === false) {
+      return
+    }
+  }
   if (next === undefined) {
     // Unread: the next pull tries again.
     return
   }
   holder.asksStale = false
   holder.asksFrom = supportKey(pairing, knownServerAsksSupport(runtime, server))
-  const same =
-    next && holder.asks?.pairing === next.pairing && holder.asks.serverKey === next.serverKey
-  if (same) {
+  const current = holder.asks
+  if (next && current?.pairing === next.pairing && current.serverKey === next.serverKey) {
     return
   }
   endPairedServerAsks(runtime, holder.asks)
@@ -325,8 +334,6 @@ export async function importAsk(
   return true
 }
 
-const LEAVE_TIMEOUT_MS = 15_000
-
 /** The loop taking asks from that server now, or every one when no server is named. */
 export function activePairedServerAsks(runtime: OrcaRuntimeService): PairedServerAsks[]
 export function activePairedServerAsks(
@@ -339,19 +346,4 @@ export function activePairedServerAsks(
 ): PairedServerAsks[] | PairedServerAsks | undefined {
   const active = activeOf(runtime)
   return environmentId === undefined ? [...active.values()] : active.get(environmentId)
-}
-
-/** Tells the server this computer stops listening now, so sends there fail as offline at once. */
-export async function leavePairedServer(
-  runtime: OrcaRuntimeService,
-  asks: PairedServerAsks
-): Promise<void> {
-  await runtime
-    .callOrchestrationWorkerServer(
-      asks.environmentId,
-      'orchestration.peerMailPull',
-      { waitMs: 0, clientAsks: { ...asks.wire, leave: true } },
-      LEAVE_TIMEOUT_MS
-    )
-    .catch(() => undefined)
 }

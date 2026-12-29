@@ -201,8 +201,12 @@ export function initializeMainProcessRuntime(
   const pairedServerAskRemoval = () =>
     import('../../runtime/orchestration/federation/paired-server-asks/paired-server-ask-removal')
   // Best effort while the credential still exists: what is owed goes back and the server hears it.
-  setBeforeRuntimeEnvironmentRemoval(async (environmentId) =>
-    (await pairedServerAskRemoval()).settlePairedServerAsksOnRemoval(runtime, environmentId)
+  setBeforeRuntimeEnvironmentRemoval(async (environmentId, onFailure) =>
+    (await pairedServerAskRemoval()).settlePairedServerAsksOnRemoval(
+      runtime,
+      environmentId,
+      onFailure
+    )
   )
   setAfterRuntimeEnvironmentRemoval(async (environmentId) => {
     runtime.remoteServerLayouts.forgetEnvironment(environmentId, { removeLastSeen: true })

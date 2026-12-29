@@ -214,7 +214,7 @@ export const ORCHESTRATION_PEER_MAIL_METHODS = [
           : null
       const seenAs = asks ? { clientAsks: { seenAs: peerFingerprint } } : {}
       try {
-        if (asks && ctx.pairedDeviceId && asks.previousPairing) {
+        if (asks && ctx.pairedDeviceId && asks.previousPairing && (listening || asks.leave)) {
           settleReplacedClientPairing(ctx.runtime, {
             previousPairing: asks.previousPairing,
             currentFingerprint: peerFingerprint,
@@ -226,7 +226,7 @@ export const ORCHESTRATION_PEER_MAIL_METHODS = [
           return { items: [], ...seenAs }
         }
         const clientEnvironment =
-          asks && ctx.pairedDeviceId
+          listening && asks && ctx.pairedDeviceId
             ? clientEnvironmentId(ctx.pairedDeviceId, asks.installationId)
             : null
         const db = ctx.runtime.getOrchestrationDb()

@@ -3,11 +3,16 @@
 type RemovalHook = (environmentId: string) => Promise<void> | void
 type OnRemoved = (environmentId: string) => void
 
-let beforeRemoval: RemovalHook | null = null
+type BeforeRemoval = (
+  environmentId: string,
+  onFailure: (resume: () => void) => void
+) => Promise<void> | void
+
+let beforeRemoval: BeforeRemoval | null = null
 let afterRemoval: RemovalHook | null = null
 const removedListeners = new Set<OnRemoved>()
 
-export function setBeforeRuntimeEnvironmentRemoval(hook: RemovalHook | null): void {
+export function setBeforeRuntimeEnvironmentRemoval(hook: BeforeRemoval | null): void {
   beforeRemoval = hook
 }
 
@@ -34,12 +39,24 @@ export function notifyRuntimeEnvironmentRemoved(environmentId: string): void {
   }
 }
 
-/** A failure is logged, never thrown: the person's removal goes ahead. */
-export async function runBeforeRuntimeEnvironmentRemoval(environmentId: string): Promise<void> {
+/** Preparation is best effort. Only a failed store operation resumes the departed listener. */
+export async function removeWithRuntimeEnvironmentHooks<T>(
+  environmentId: string,
+  remove: () => Promise<T>
+): Promise<T> {
+  let resume: (() => void) | undefined
   try {
-    await beforeRemoval?.(environmentId)
+    await beforeRemoval?.(environmentId, (callback) => {
+      resume = callback
+    })
   } catch (error) {
     console.warn('[runtime-environments] Work before removing a server pairing failed:', error)
+  }
+  try {
+    return await remove()
+  } catch (error) {
+    resume?.()
+    throw error
   }
 }
 

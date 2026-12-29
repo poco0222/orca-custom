@@ -536,15 +536,33 @@ describe('agents on a paired server messaging an agent on this computer', () => 
       )
     )
 
+    const oldSession = activePairedServerAsks(rig.computer.runtime, 'env_s')!.wire
     // A person's removal settles while the pairing still holds its credential, then the store drops it.
     await settlePairedServerAsksOnRemoval(rig.computer.runtime, 'env_s')
     state.removed = true
 
     expect(access()).toBeNull()
-    // A pull already on its way may land after the leave; the loop then finds the pairing gone.
+    // Deliver a pull already on its way after the leave, before the old connection closes.
+    const latePull = () =>
+      rig.transport.call('env_s', 'orchestration.peerMailPull', {
+        waitMs: 0,
+        clientAsks: oldSession
+      })
+    expect((await latePull()).ok).toBe(true)
     await vi.waitFor(() => expect(listeningClients(rig.server.runtime, 'install_a')).toEqual([]))
     expect(awaiting(sent.message.id)).toBeNull()
     expect(awaiting(waiting.message.id)).toBeNull()
+
+    settleRemovedPairedServer(rig.computer.runtime, rig.computer.db, 'env_s', 'Build Box')
+    state.removed = false
+    await listening()
+    expect(access()).toBeNull()
+    const renewed = activePairedServerAsks(rig.computer.runtime, 'env_s')!.wire.session
+    expect(renewed).not.toBe(oldSession.session)
+    expect((await latePull()).ok).toBe(true)
+    expect(
+      listeningClients(rig.server.runtime, 'install_a').map((client) => client.session)
+    ).toEqual([renewed])
   })
   it("holds a teammate's turn on the server to the teammate on this computer", async () => {
     journals[RANGER_THREAD] = runningTurnItems(DANA_OPENER)

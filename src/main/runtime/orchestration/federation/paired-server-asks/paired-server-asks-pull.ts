@@ -214,3 +214,20 @@ export function removedServerRoutes(
     (environmentId) => !pairedEnvironments.has(environmentId)
   )
 }
+
+const LEAVE_TIMEOUT_MS = 15_000
+
+/** Tells the server this computer stops listening now, so sends there fail as offline at once. */
+export async function leavePairedServer(
+  runtime: OrcaRuntimeService,
+  asks: PairedServerAsks
+): Promise<void> {
+  await runtime
+    .callOrchestrationWorkerServer(
+      asks.environmentId,
+      'orchestration.peerMailPull',
+      { waitMs: 0, clientAsks: { ...asks.wire, leave: true, finalLeave: true } },
+      LEAVE_TIMEOUT_MS
+    )
+    .catch(() => undefined)
+}

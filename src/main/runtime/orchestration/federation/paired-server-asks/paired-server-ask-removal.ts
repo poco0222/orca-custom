@@ -6,9 +6,9 @@ import {
   listPairedServerAsks
 } from '../../db/federation/paired-server-asks-store'
 import { declineHeldPairedServerAsk } from './paired-server-ask-import'
-import { activePairedServerAsks, leavePairedServer } from './paired-server-asks-loop'
+import { activePairedServerAsks, endPairedServerAsks } from './paired-server-asks-loop'
 import { flushPairedServerReturns } from './paired-server-ask-returns'
-import { pairedServerAsksFor } from './paired-server-asks-pull'
+import { leavePairedServer, pairedServerAsksFor } from './paired-server-asks-pull'
 import { tellSender } from '../../../rpc/methods/orchestration/messaging/bot-request-sender-notice'
 import { notifyPairedServerCardsChanged } from './paired-server-card-notices'
 
@@ -74,6 +74,9 @@ export function settleRemovedPairedServerAsks(
   environmentId: string
 ): void {
   settleHeldAsks(runtime, environmentId)
+  endPairedServerAsks(runtime, activePairedServerAsks(runtime, environmentId), {
+    unreachable: true
+  })
   retirePairedServerRoute(runtime, environmentId)
 }
 
@@ -82,7 +85,8 @@ export function settleRemovedPairedServerAsks(
  *  its askers when this computer pairs again or is removed there. */
 export async function settlePairedServerAsksOnRemoval(
   runtime: OrcaRuntimeService,
-  environmentId: string
+  environmentId: string,
+  onFailure?: (resume: () => void) => void
 ): Promise<void> {
   const db = runtime.getOrchestrationDb()
   settleHeldAsks(runtime, environmentId)
@@ -92,6 +96,8 @@ export async function settlePairedServerAsksOnRemoval(
     (await pairedServerAsksFor(runtime, db, environmentId).catch(() => null))
   if (asks) {
     await flushPairedServerReturns(runtime, asks)
+    // Keep the loop on the departing session until the store decides whether removal succeeded.
+    onFailure?.(() => endPairedServerAsks(runtime, asks, { unreachable: true }))
     await leavePairedServer(runtime, asks)
   }
   retirePairedServerRoute(runtime, environmentId)
