@@ -114,12 +114,13 @@ const clickApply = async () => {
   await waitFor(() => expect(button.hasAttribute('disabled')).toBe(false))
   const before = vi.mocked(callRuntimeRpc).mock.calls.length
   fireEvent.click(button)
+  // Cancel stays disabled until the run has applied the rules or stopped for another review.
+  const cancel = screen.getByRole('button', { name: 'Cancel' })
+  expect(cancel.hasAttribute('disabled')).toBe(true)
   await waitFor(() =>
     expect(vi.mocked(callRuntimeRpc).mock.calls.length).toBeGreaterThan(before + 1)
   )
-  await act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 20))
-  })
+  await waitFor(() => expect(cancel.hasAttribute('disabled')).toBe(false))
 }
 
 it.each(unreviewed)('setup applies nothing until reviewed again when $when', async (change) => {

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+import { useEffect, useLayoutEffect, useMemo } from 'react'
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store/index'
@@ -16,24 +16,23 @@ type UnreturnedEditsMark = {
   edited: () => void
   /** The buffer has everything the frame held. */
   clear: () => void
+  /** A plugin update may rename its editor under a frame that still owes edits. */
+  rename: (title: string) => void
   mounted: () => () => void
 }
 
-function createUnreturnedEditsMark(
-  fileId: string,
-  isBinary: boolean,
-  getTitle: () => string
-): UnreturnedEditsMark {
+function createUnreturnedEditsMark(fileId: string, isBinary: boolean): UnreturnedEditsMark {
   const view = Symbol('plugin custom editor')
   let owed = false
   // Only a tab this frame made dirty is made clean again.
   let marked = false
   let live = false
+  let title = ''
   const openFile = () => useAppStore.getState().openFiles.find((file) => file.id === fileId)
 
   const reportLost = (): void => {
     if (openFile()) {
-      toast.warning(changesNotReturnedText(getTitle()), {
+      toast.warning(changesNotReturnedText(title), {
         id: `editor-changes-not-returned:${fileId}`
       })
     }
@@ -83,6 +82,9 @@ function createUnreturnedEditsMark(
     },
     edited,
     clear,
+    rename(next) {
+      title = next
+    },
     mounted() {
       live = true
       return () => {
@@ -110,15 +112,9 @@ export function useUnreturnedEditsMark(
   isBinary: boolean,
   title: string
 ): UnreturnedEditsMark {
-  // Why a ref: a plugin update may rename its editor under a frame that still owes edits.
-  const titleRef = useRef(title)
-  useLayoutEffect(() => {
-    titleRef.current = title
-  })
-  const mark = useMemo(
-    () => createUnreturnedEditsMark(fileId, isBinary, () => titleRef.current),
-    [fileId, isBinary]
-  )
+  const mark = useMemo(() => createUnreturnedEditsMark(fileId, isBinary), [fileId, isBinary])
+  // Why not a memo dep: a rename must keep this mark, which knows what the frame still owes.
+  useLayoutEffect(() => mark.rename(title), [mark, title])
   useEffect(() => mark.mounted(), [mark])
   return mark
 }
