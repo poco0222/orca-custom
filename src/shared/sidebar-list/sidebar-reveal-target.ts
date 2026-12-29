@@ -61,6 +61,30 @@ export type SidebarRevealOwner = {
 /** The bot row a worker line sits under, and the lines between them. */
 export type BotWorkerOwnership = { entryKey: string; ancestors: readonly WorkerRef[] }
 
+/** Text after the last NUL: always equal when the owner matcher's NUL-joined keys are equal. */
+function botIdBucket(botId: string): string {
+  const joined = `\0${botId}`
+  return joined.slice(joined.lastIndexOf('\0') + 1)
+}
+
+/** Stamped rows in `rows` order. Only narrows each bot's scan; the owner matcher still decides. */
+function bucketStampedRows(rows: readonly Worktree[]): ReadonlyMap<string, readonly Worktree[]> {
+  const buckets = new Map<string, Worktree[]>()
+  for (const row of rows) {
+    if (!row.botOwner) {
+      continue
+    }
+    const key = botIdBucket(row.botOwner.botId)
+    const bucket = buckets.get(key)
+    if (bucket) {
+      bucket.push(row)
+    } else {
+      buckets.set(key, [row])
+    }
+  }
+  return buckets
+}
+
 /** Each worker line's bot, by host identity, matching the exact tree the Bots section renders
  *  (`getBotWorkerWorktrees`). Groups list no workers. */
 export function buildBotWorkerOwners(
@@ -69,13 +93,14 @@ export function buildBotWorkerOwners(
   rows: readonly Worktree[] = []
 ): ReadonlyMap<string, BotWorkerOwnership> {
   const result = new Map<string, BotWorkerOwnership>()
+  const stampedRows = bucketStampedRows(rows)
   for (const owner of owners) {
     if (owner.kind !== 'bot') {
       continue
     }
     const stamped = owner.botId
       ? {
-          rows,
+          rows: stampedRows.get(botIdBucket(owner.botId)) ?? [],
           owner: {
             botId: owner.botId,
             hostId: owner.hostId ?? getRepoExecutionHostId(owner.home),

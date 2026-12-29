@@ -10430,6 +10430,7 @@
   "src/shared/sidebar-list/catalog/sidebar-feed-catalog.ts",
   "src/shared/sidebar-list/row-types.ts",
   "src/shared/sidebar-list/sections/group-sections.ts",
+  "src/shared/sidebar-list/sidebar-reveal-target.ts",
   "src/shared/skills/sharing/agent-skill-sharing-contract.ts",
   "src/shared/skills/sharing/agent-skill-sharing-gate.ts",
   "src/shared/skills/sharing/skill-cloud-contract.ts",
