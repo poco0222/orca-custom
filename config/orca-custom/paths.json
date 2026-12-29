@@ -10460,6 +10460,7 @@
   "src/shared/telemetry/telemetry-event-classification.ts",
   "src/shared/telemetry/telemetry-event-registry.ts",
   "src/shared/telemetry/telemetry-settings-types.ts",
+  "src/shared/terminal/links/terminal-links.ts",
   "src/shared/terminal/protocol/escape/terminal-control-stripping.test.ts",
   "src/shared/terminal/protocol/escape/terminal-control-stripping.ts",
   "src/shared/terminal/protocol/escape/terminal-escape-introducer.ts",
