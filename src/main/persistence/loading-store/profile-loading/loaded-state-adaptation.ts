@@ -49,6 +49,7 @@ export class LoadedStateAdaptationOperations {
     const childGroupIds = new Set(
       groups.flatMap((group) => (group.parentGroupId ? [group.parentGroupId] : []))
     )
+    let reposByGroupId: Map<(typeof repos)[number]['projectGroupId'], typeof repos> | undefined
     const initialGroupCount = groups.length
     for (let groupIndex = 0; groupIndex < initialGroupCount; groupIndex += 1) {
       const rootGroup = groups[groupIndex]
@@ -64,7 +65,9 @@ export class LoadedStateAdaptationOperations {
         continue
       }
       const rootPath = rootGroup.parentPath
-      const repoCandidates = repos.filter(
+      reposByGroupId ??= Map.groupBy(repos, (repo) => repo.projectGroupId)
+      // Duplicate root IDs can revisit repos moved by an earlier iteration.
+      const repoCandidates = (reposByGroupId.get(rootGroup.id) ?? []).filter(
         (repo) =>
           !isFolderRepo(repo) &&
           repo.projectGroupId === rootGroup.id &&
