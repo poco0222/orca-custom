@@ -28,6 +28,29 @@ const EMPTY_COUNTS: SessionSearchStateCounts = {
   sessionsByAgent: {}
 }
 
+function copyCounts(counts: SessionSearchStateCounts): SessionSearchStateCounts {
+  return { ...counts, sessionsByAgent: { ...counts.sessionsByAgent } }
+}
+
+function readCountsVersion(store: SessionSearchStore): string | undefined {
+  try {
+    const db = store.rawConnection
+    // Rollback does not reset total_changes(), so never cache a transaction's view.
+    if (db.isTransaction !== false) {
+      return undefined
+    }
+    const version = db
+      .prepare(
+        `SELECT total_changes() || ':' || data_version || ':' || schema_version AS version
+         FROM pragma_data_version, pragma_schema_version`
+      )
+      .get()?.version
+    return typeof version === 'string' ? version : undefined
+  } catch {
+    return undefined
+  }
+}
+
 /**
  * In-process writer store for the dedicated scanner child process: avoids spawning a second V8
  * isolate, structured-cloning transcript batches, and pinning a duplicate files Map in RAM.
@@ -41,6 +64,7 @@ export class SessionSearchDirectStore implements SessionSearchIndexStore {
   private committedStatStmt: ReturnType<SyncDatabase['prepare']> | null = null
   private dataVersion: unknown = undefined
   private cachedMessages: number | undefined = undefined
+  private cachedCounts?: { version: string; counts: SessionSearchStateCounts }
   private lastGeneration = 0
   private cutoff: number | null = null
   private closed = false
@@ -230,7 +254,21 @@ export class SessionSearchDirectStore implements SessionSearchIndexStore {
   }
 
   stateCounts(): SessionSearchStateCounts {
-    return this.store?.stateCounts(this.cachedMessages) ?? EMPTY_COUNTS
+    if (!this.store) {
+      return copyCounts(EMPTY_COUNTS)
+    }
+    // Sample first so a concurrent commit invalidates the next poll.
+    const version = readCountsVersion(this.store)
+    const cached = this.cachedCounts
+    if (cached && cached.version === version && cached.counts.messages === this.cachedMessages) {
+      return copyCounts(cached.counts)
+    }
+    this.cachedCounts = undefined
+    const counts = this.store.stateCounts(this.cachedMessages)
+    if (version !== undefined) {
+      this.cachedCounts = { version, counts: copyCounts(counts) }
+    }
+    return counts
   }
 
   removeFile(path: string): void {
@@ -271,6 +309,7 @@ export class SessionSearchDirectStore implements SessionSearchIndexStore {
       return
     }
     this.closed = true
+    this.cachedCounts = undefined
     this.committedStatStmt = null
     this.toolPurge = null
     const store = this.store
